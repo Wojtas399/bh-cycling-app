@@ -24,9 +24,13 @@ _Avoid_: Free ride (a kind of planned Workout), extra workout, unpaired ride
 One entry on a day of the athlete's calendar: a Workout (with its paired Activity, if any), a Race (with its paired Activity, if any), or an Unplanned Activity. A Note is not a Calendar Item: it has no pairing and can span several days.
 _Avoid_: Entry, calendar event (the Intervals.icu name for anything on the calendar, Notes included)
 
-**Strava Activity**:
-An Activity intervals.icu received from Strava but can't share through its API, so only its id and start time are known. It has no details. Unless it is paired to a Workout, it's an Unplanned Activity.
-_Avoid_: Stub, hidden activity
+**Withheld Activity**:
+An Activity whose Source won't let Intervals.icu share it through its API, so only its id, start time and Source are known. It has no name, sport, metrics, Route or profile. Strava is one such Source today; Garmin Connect is expected to follow. Like any Activity it may be paired to a Workout or a Race; unpaired, it's an Unplanned Activity. Whether an Activity is withheld depends on its Source, not on the device that recorded it.
+_Avoid_: Stub, hidden activity, locked activity, Strava Activity
+
+**Source**:
+The service an Activity reached Intervals.icu through: Strava, Garmin Connect, Zwift, or the athlete's own file upload. Not the device that recorded it: a ride recorded on a Garmin and uploaded by the athlete as a file has the upload as its Source.
+_Avoid_: Provider, platform, device
 
 **Workout Details**:
 The screen for one Workout, pushed over the tabs from any Workout tile. A completed Workout also shows what its paired Activity recorded, including that Activity's Route when it has one. A planned or missed Workout has no Activity, so it has no Route.
@@ -108,7 +112,7 @@ The tri-state of a planned workout: `completed` (the Workout is paired to an Act
 _Avoid_: Completion state, sync status
 
 **Race**:
-A competition on the athlete's Intervals.icu calendar, of any sport, with a Race Priority. A Race is always one day. It is not a Workout: it's the event the training builds toward. A Race paired to an Activity is completed and carries the same done marker as a completed Workout. An unpaired Race has no status: it's never planned or missed, because a Race paired to a Strava Activity can't be detected. Read-only in BH Cycling.
+A competition on the athlete's Intervals.icu calendar, of any sport, with a Race Priority. A Race is always one day. It is not a Workout: it's the event the training builds toward. A Race paired to an Activity is completed and carries the same done marker as a completed Workout. An unpaired Race has no status: it's never planned or missed, because a Race paired to a Withheld Activity can't be detected. Read-only in BH Cycling.
 _Avoid_: Event, competition, race workout
 
 **Race Priority**:
@@ -128,7 +132,7 @@ The athlete's day-by-day recovery and health data held on Intervals.icu, such as
 _Avoid_: Recovery, Readiness
 
 **Wellness Entry**:
-One athlete's Wellness record for one day. It may be missing or only partly filled, depending on what reached Intervals.icu that day.
+One athlete's Wellness record for one day. It may be missing or only partly filled, depending on what reached Intervals.icu that day. A value its source won't let Intervals.icu share looks the same as one never measured.
 _Avoid_: Wellness log, daily check-in
 
 **Training Load**:
