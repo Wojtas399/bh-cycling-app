@@ -571,6 +571,10 @@ const pl = {
       cancel: 'Anuluj',
       agree: 'Mam co najmniej 16 lat i się zgadzam',
       withdrawn: 'Wycofano zgodę na dane o zdrowiu',
+      withdrawTitle: 'Wycofać zgodę na dane o zdrowiu?',
+      withdrawBody:
+        'Intervals.icu poprosi o ponowne potwierdzenie dostępu, tym razem bez danych o zdrowiu. Zostaw zaznaczenia bez zmian i naciśnij OK.\n\nJeśli anulujesz na stronie Intervals.icu, zgoda zostanie zachowana.',
+      continue: 'Kontynuuj',
     },
     healthDataReauthorizationPrompt: {
       message:

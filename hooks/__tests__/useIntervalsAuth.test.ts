@@ -135,6 +135,22 @@ function mockGivenConsent() {
   });
 }
 
+async function turnConsentOff(
+  handleHealthDataConsentSwitch: (on: boolean) => void,
+) {
+  mockAlert.mockClear();
+
+  await act(() => {
+    handleHealthDataConsentSwitch(false);
+  });
+
+  const proceed = alertButtons().find(({ style }) => style !== 'cancel');
+
+  await act(async () => {
+    await proceed?.onPress?.();
+  });
+}
+
 function alertButtons(): AlertButton[] {
   const buttons = mockAlert.mock.calls[0][2];
 
@@ -745,6 +761,47 @@ describe('useIntervalsAuth', () => {
     });
 
     describe('turned off', () => {
+      it('explains the Intervals.icu page and waits for the athlete to continue before authorizing again', async () => {
+        mockGivenConsent();
+        const { result } = await renderAuth();
+
+        await act(() => {
+          result.current.handleHealthDataConsentSwitch(false);
+        });
+
+        expect(mockAlert).toHaveBeenCalledWith(
+          'intervals.healthDataConsentSwitch.withdrawTitle',
+          'intervals.healthDataConsentSwitch.withdrawBody',
+          [
+            {
+              text: 'intervals.healthDataConsentSwitch.cancel',
+              style: 'cancel',
+            },
+            {
+              text: 'intervals.healthDataConsentSwitch.continue',
+              onPress: expect.any(Function),
+            },
+          ],
+        );
+        expect(AuthSession.AuthRequest).not.toHaveBeenCalled();
+      });
+
+      it('withdraws nothing when the athlete cancels the dialog, so the consent stays', async () => {
+        mockGivenConsent();
+        const { result } = await renderAuth();
+
+        await act(() => {
+          result.current.handleHealthDataConsentSwitch(false);
+        });
+
+        const cancel = alertButtons().find(({ style }) => style === 'cancel');
+
+        expect(cancel?.onPress).toBeUndefined();
+        expect(mockPromptAsync).not.toHaveBeenCalled();
+        expect(mockHttpsCallable).not.toHaveBeenCalled();
+        expect(result.current.healthDataConsentGiven).toBe(true);
+      });
+
       it('authorizes again without Wellness access and withdraws the consent', async () => {
         const mockExchange = jest.fn().mockResolvedValue({ data: {} });
 
@@ -757,9 +814,7 @@ describe('useIntervalsAuth', () => {
 
         const { result } = await renderAuth();
 
-        await act(async () => {
-          result.current.handleHealthDataConsentSwitch(false);
-        });
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
 
         expect(AuthSession.AuthRequest).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -787,9 +842,7 @@ describe('useIntervalsAuth', () => {
         client.setQueryData(WELLNESS_KEY, { fitness: null, wellness: [] });
         client.setQueryData(FITNESS_KEY, []);
 
-        await act(async () => {
-          result.current.handleHealthDataConsentSwitch(false);
-        });
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
 
         await waitFor(() =>
           expect(client.getQueryData(WELLNESS_KEY)).toBeUndefined(),
@@ -816,9 +869,7 @@ describe('useIntervalsAuth', () => {
         expect(mockReadWellness).toHaveBeenCalledTimes(1);
         mockReadWellness.mockRejectedValue(new IntervalsApiError(403));
 
-        await act(async () => {
-          result.current.auth.handleHealthDataConsentSwitch(false);
-        });
+        await turnConsentOff(result.current.auth.handleHealthDataConsentSwitch);
         await settleQueries();
 
         expect(result.current.wellness.healthDataConsentPrompt).toBe(
@@ -841,9 +892,7 @@ describe('useIntervalsAuth', () => {
         });
         const { result, rerender } = await renderAuthWithWellness();
 
-        await act(async () => {
-          result.current.auth.handleHealthDataConsentSwitch(false);
-        });
+        await turnConsentOff(result.current.auth.handleHealthDataConsentSwitch);
         mockUseIntervalsConnection.mockReturnValue({
           isConnected: true,
           athleteName: null,
@@ -873,9 +922,7 @@ describe('useIntervalsAuth', () => {
         );
         const { result } = await renderAuthWithWellness();
 
-        await act(async () => {
-          result.current.auth.handleHealthDataConsentSwitch(false);
-        });
+        await turnConsentOff(result.current.auth.handleHealthDataConsentSwitch);
         await settleQueries();
 
         mockHttpsCallable.mockReturnValue(
@@ -903,9 +950,7 @@ describe('useIntervalsAuth', () => {
         });
         const { result } = await renderAuth();
 
-        await act(async () => {
-          result.current.handleHealthDataConsentSwitch(false);
-        });
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
 
         await waitFor(() =>
           expect(mockToast.success).toHaveBeenCalledWith(
@@ -923,9 +968,7 @@ describe('useIntervalsAuth', () => {
         client.setQueryData(WELLNESS_KEY, { fitness: null, wellness: [] });
         client.setQueryData(FITNESS_KEY, []);
 
-        await act(async () => {
-          result.current.handleHealthDataConsentSwitch(false);
-        });
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
 
         expect(mockHttpsCallable).not.toHaveBeenCalled();
         expect(client.getQueryData(WELLNESS_KEY)).toEqual({
