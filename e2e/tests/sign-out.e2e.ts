@@ -1,6 +1,6 @@
 import { EMAIL_PLACEHOLDER, LOAD_TIMEOUT } from '../support/constants';
 import { test } from '../support/fixtures';
-import { tapAlertButton } from '../support/locators';
+import { tapAlertButton, tapClearOfTabBar } from '../support/locators';
 import { signIn } from '../support/signIn';
 import { expect } from 'e2e';
 
@@ -15,7 +15,7 @@ test('sign out from Ustawienia → still signed out after a relaunch', async ({
   const signOutRow = screen.getByText(/Wyloguj się/);
 
   await screen.scrollUntilVisible(signOutRow);
-  await signOutRow.tap();
+  await tapClearOfTabBar(screen, signOutRow);
 
   await tapAlertButton(screen, 'Wyloguj');
 
