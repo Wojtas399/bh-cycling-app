@@ -32,6 +32,10 @@ _Avoid_: Stub, hidden activity, locked activity, Strava Activity
 The service an Activity reached Intervals.icu through: Strava, Garmin Connect, Zwift, or the athlete's own file upload. Not the device that recorded it: a ride recorded on a Garmin and uploaded by the athlete as a file has the upload as its Source.
 _Avoid_: Provider, platform, device
 
+**Garmin Connection**:
+An athlete's optional link between BH Cycling and their own Garmin account, separate from Intervals.icu. Through it Garmin sends BH Cycling the athlete's activities and wellness from the day they connect onward, never earlier. Intervals.icu stays the first place BH Cycling looks; data from the Garmin Connection only fills in what Intervals.icu withholds, such as a Withheld Activity whose Source is Garmin Connect. Without it, BH Cycling shows what Intervals.icu shares and nothing more.
+_Avoid_: Garmin sync, Garmin integration, Garmin Connect (that's the Source, not our link)
+
 **Workout Details**:
 The screen for one Workout, pushed over the tabs from any Workout tile. A completed Workout also shows what its paired Activity recorded, including that Activity's Route when it has one. A planned or missed Workout has no Activity, so it has no Route.
 _Avoid_: Workout sheet, workout page
