@@ -7,6 +7,10 @@ import GlassHeader from '@/components/GlassHeader';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import NoteCard from '@/components/NoteCard';
 import Text from '@/components/Text';
+import {
+  GarminAttributionPrototype,
+  GarminAttributionSwitcher,
+} from '@/components/home/GarminAttributionPrototype';
 import NextRaceCard from '@/components/home/NextRaceCard';
 import TodayCards from '@/components/home/TodayCards';
 import RaceDetailSheet from '@/components/race/RaceDetailSheet';
@@ -47,6 +51,7 @@ export default function HomeScreen() {
 
     return (
       <Box gap="xl">
+        <GarminAttributionPrototype />
         {nextRace && <NextRaceCard next={nextRace} onPress={raceSheet.open} />}
 
         <TodayCards state={todayCards} />
@@ -118,6 +123,7 @@ export default function HomeScreen() {
           <Text variant="h2">{tTabs('home')}</Text>
         </Box>
       </GlassHeader>
+      <GarminAttributionSwitcher />
 
       <RaceDetailSheet sheet={raceSheet} />
     </Box>
