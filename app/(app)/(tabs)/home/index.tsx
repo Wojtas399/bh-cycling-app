@@ -9,6 +9,10 @@ import NoteCard from '@/components/NoteCard';
 import Text from '@/components/Text';
 import NextRaceCard from '@/components/home/NextRaceCard';
 import TodayCards from '@/components/home/TodayCards';
+import {
+  PrototypeSwitcher,
+  WithheldDataPrototype,
+} from '@/components/home/WithheldDataPrototype';
 import RaceDetailSheet from '@/components/race/RaceDetailSheet';
 import { useAppTheme } from '@/constants/theme';
 import { useOpenActivityDetails } from '@/hooks/activity/useOpenActivityDetails';
@@ -47,6 +51,7 @@ export default function HomeScreen() {
 
     return (
       <Box gap="xl">
+        <WithheldDataPrototype />
         {nextRace && <NextRaceCard next={nextRace} onPress={raceSheet.open} />}
 
         <TodayCards state={todayCards} />
@@ -118,6 +123,7 @@ export default function HomeScreen() {
           <Text variant="h2">{tTabs('home')}</Text>
         </Box>
       </GlassHeader>
+      <PrototypeSwitcher />
 
       <RaceDetailSheet sheet={raceSheet} />
     </Box>
