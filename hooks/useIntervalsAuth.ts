@@ -167,12 +167,26 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
 
   function handleHealthDataConsentSwitch(on: boolean) {
     if (!on) {
-      authorize(consent.withdraw);
+      confirmWithdraw();
     } else if (consent.state === 'needsReauthorization') {
       authorize(consent.connect);
     } else {
       askForHealthDataConsent();
     }
+  }
+
+  function confirmWithdraw() {
+    Alert.alert(
+      t('healthDataConsentSwitch.withdrawTitle'),
+      t('healthDataConsentSwitch.withdrawBody'),
+      [
+        { text: t('healthDataConsentSwitch.cancel'), style: 'cancel' },
+        {
+          text: t('healthDataConsentSwitch.continue'),
+          onPress: () => authorize(consent.withdraw),
+        },
+      ],
+    );
   }
 
   function askForHealthDataConsent() {
