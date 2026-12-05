@@ -33,7 +33,7 @@ The service an Activity reached Intervals.icu through: Strava, Garmin Connect, Z
 _Avoid_: Provider, platform, device
 
 **Garmin Connection**:
-An athlete's optional link between BH Cycling and their own Garmin account, separate from Intervals.icu. Through it Garmin sends BH Cycling the athlete's activities and wellness from the day they connect onward, never earlier. Intervals.icu stays the first place BH Cycling looks; data from the Garmin Connection only fills in what Intervals.icu withholds, such as a Withheld Activity whose Source is Garmin Connect. Without it, BH Cycling shows what Intervals.icu shares and nothing more.
+An athlete's optional link between BH Cycling and their own Garmin account, separate from Intervals.icu. Through it Garmin sends BH Cycling the athlete's activities and wellness from the day they connect onward, never earlier. Intervals.icu stays the first place BH Cycling looks; data from the Garmin Connection only fills in what Intervals.icu withholds, such as a Withheld Activity whose Source is Garmin Connect. Without it, BH Cycling shows what Intervals.icu shares and nothing more. Only an athlete with Health Data Consent can have one; withdrawing the consent ends it, and ending it removes everything it brought.
 _Avoid_: Garmin sync, Garmin integration, Garmin Connect (that's the Source, not our link)
 
 **Workout Details**:
