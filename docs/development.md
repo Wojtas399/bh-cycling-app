@@ -87,6 +87,16 @@ npx firebase deploy --only firestore:rules
 
 `firebase.json` (repo root) points at `functions/` as the functions source and `firestore.rules` (repo root) as the Firestore rules file. The rules file defaults to deny-all; update it per-feature as Firestore-backed features are added.
 
+### Public website
+
+`website/` holds the public website: the privacy policy and terms the app links to (`constants/legal.ts`). It is plain HTML, in Polish (binding) and English, served by the Firebase Hosting site `bh-cycling` in the production project at `https://bh-cycling.web.app` (ADR 0024). Staging has no website. Deploy it by hand:
+
+```bash
+npx firebase deploy --only hosting -P production
+```
+
+Preview it locally with `npx firebase serve --only hosting -P production`. When the privacy policy changes what BH Cycling does with health data, bump `HEALTH_DATA_CONSENT_VERSION` in the same PR.
+
 ### Intervals.icu OAuth secrets
 
 `exchangeIntervalsToken` reads `INTERVALS_CLIENT_ID` and `INTERVALS_CLIENT_SECRET` from Firebase Secret Manager — set independently per project so each environment only ever talks to its own Intervals.icu OAuth app registration:
