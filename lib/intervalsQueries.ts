@@ -150,12 +150,19 @@ export async function removeIntervalsQueries(
   client.removeQueries({ queryKey: intervalsKeys.all });
 }
 
+const QUERY_KINDS_WITH_HEALTH_DATA: ReadonlySet<unknown> = new Set([
+  'wellness',
+  'fitness',
+  'activity',
+  'workout',
+]);
+
 const HEALTH_DATA_QUERIES = {
   queryKey: intervalsKeys.all,
   predicate: ({ queryKey }: { queryKey: QueryKey }) => {
     const [, , kind] = queryKey;
 
-    return kind === 'wellness' || kind === 'fitness';
+    return QUERY_KINDS_WITH_HEALTH_DATA.has(kind);
   },
 };
 

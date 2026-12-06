@@ -69,6 +69,21 @@ const INTERVALS_KEY = ['intervals', 'athlete-1', 'upcoming', '2026-10-11'];
 const ATHLETE_SETTINGS_KEY = ['intervals', 'athlete-1', 'athleteSettings'];
 const WELLNESS_KEY = ['intervals', 'athlete-1', 'wellness', '2026-10-11'];
 const FITNESS_KEY = ['intervals', 'athlete-1', 'fitness', '2026-10-11'];
+const ACTIVITY_DETAILS_KEY = [
+  'intervals',
+  'athlete-1',
+  'activity',
+  'i42',
+  { withHeartRate: true },
+];
+const WORKOUT_DETAILS_KEY = [
+  'intervals',
+  'athlete-1',
+  'workout',
+  7,
+  { withHeartRate: true },
+];
+const ROUTE_KEY = ['intervals', 'athlete-1', 'route', 'i42'];
 
 function renderAuth() {
   return renderHookWithClient(() => useIntervalsAuth());
@@ -827,6 +842,28 @@ describe('useIntervalsAuth', () => {
           codeVerifier: 'verifier-xyz',
           healthData: { action: 'withdraw' },
         });
+      });
+
+      it('drops the cached Activity and Workout Details, which may hold heart rate, once the withdraw succeeds, and keeps the Route', async () => {
+        mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
+        mockGivenConsent();
+        mockPromptAsync.mockResolvedValue({
+          type: 'success',
+          params: { code: 'auth-code' },
+        });
+        const { result, client } = await renderAuth();
+
+        client.setQueryData(ACTIVITY_DETAILS_KEY, { isStravaActivity: true });
+        client.setQueryData(WORKOUT_DETAILS_KEY, {});
+        client.setQueryData(ROUTE_KEY, null);
+
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
+
+        await waitFor(() =>
+          expect(client.getQueryData(ACTIVITY_DETAILS_KEY)).toBeUndefined(),
+        );
+        expect(client.getQueryData(WORKOUT_DETAILS_KEY)).toBeUndefined();
+        expect(client.getQueryState(ROUTE_KEY)).toBeDefined();
       });
 
       it('drops the cached Wellness and Fitness once the withdraw succeeds, and keeps the rest of the Intervals data', async () => {
