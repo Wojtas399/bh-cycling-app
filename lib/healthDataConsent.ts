@@ -28,6 +28,7 @@ export interface IntervalsAuthorization {
 
 export interface HealthDataConsent {
   state: HealthDataConsentState;
+  hasCurrentRecord: boolean;
   connect: IntervalsAuthorization;
   grant: IntervalsAuthorization;
   withdraw: IntervalsAuthorization;
@@ -47,6 +48,7 @@ export function healthDataConsent(
 
   return {
     state: consentState(hasCurrentRecord, grantedScope),
+    hasCurrentRecord,
     connect: {
       scopes: hasCurrentRecord
         ? SCOPES_WITH_HEALTH_DATA
