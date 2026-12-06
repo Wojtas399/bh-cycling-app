@@ -17,5 +17,11 @@
   ],
   "firestore": {
     "rules": "firestore.rules"
+  },
+  "hosting": {
+    "site": "bh-cycling",
+    "public": "website",
+    "cleanUrls": true,
+    "trailingSlash": false
   }
 }
