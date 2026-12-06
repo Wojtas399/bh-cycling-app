@@ -5,13 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Polityka prywatności · BH Cycling</title>
     <link rel="alternate" hreflang="en" href="/en/privacy" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icon.png" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
     <main>
       <header>
-        <a class="home" href="/">BH Cycling</a>
-        <a href="/en/privacy" lang="en">English</a>
+        <a class="home" href="/"
+          ><img src="/icon.png" alt="" width="32" height="32" />BH Cycling</a
+        >
+        <a class="lang" href="/en/privacy" lang="en">English</a>
       </header>
 
       <h1>Polityka prywatności</h1>
@@ -23,7 +28,30 @@
         Wersja angielska jest tłumaczeniem.
       </p>
 
-      <h2>1. Administrator danych</h2>
+      <nav class="toc" aria-label="Spis treści">
+        <p class="toc-title">Spis treści</p>
+        <ol>
+          <li><a href="#s1">Administrator danych</a></li>
+          <li><a href="#s2">Jakie dane przetwarzamy i po co</a></li>
+          <li><a href="#s3">Dane z Intervals.icu</a></li>
+          <li><a href="#s4">Zgoda na dane o zdrowiu</a></li>
+          <li><a href="#s5">Komu powierzamy dane</a></li>
+          <li><a href="#s6">Przekazywanie danych poza EOG</a></li>
+          <li><a href="#s7">Ta strona internetowa</a></li>
+          <li><a href="#s8">Kontakt e-mailowy</a></li>
+          <li><a href="#s9">Dane na Twoim urządzeniu</a></li>
+          <li><a href="#s10">Czy musisz podać dane</a></li>
+          <li><a href="#s11">Jak długo przechowujemy dane</a></li>
+          <li><a href="#s12">Jak chronimy dane</a></li>
+          <li><a href="#s13">Twoje prawa</a></li>
+          <li><a href="#s14">Profilowanie i zautomatyzowane decyzje</a></li>
+          <li><a href="#s15">Inspektor ochrony danych</a></li>
+          <li><a href="#s16">Wiek</a></li>
+          <li><a href="#s17">Zmiany polityki</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="s1"><span class="num">1</span>Administrator danych</h2>
       <p>
         Administratorem Twoich danych osobowych jest Wojciech Piekielny, osoba
         fizyczna, która tworzy BH Cycling. Kontakt we wszystkich sprawach danych
@@ -31,7 +59,7 @@
         <a href="mailto:bhcycling83@gmail.com">bhcycling83@gmail.com</a>.
       </p>
 
-      <h2>2. Jakie dane przetwarzamy i po co</h2>
+      <h2 id="s2"><span class="num">2</span>Jakie dane przetwarzamy i po co</h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -43,65 +71,73 @@
           </thead>
           <tbody>
             <tr>
-              <td>
+              <td data-label="Dane">
                 Konto: adres e-mail, hasło (przechowywane jako skrót),
                 identyfikator konta, daty utworzenia konta i logowania
               </td>
-              <td>Założenie konta, logowanie, zmiana hasła, usunięcie konta</td>
-              <td>
+              <td data-label="Cel">
+                Założenie konta, logowanie, zmiana hasła, usunięcie konta
+              </td>
+              <td data-label="Podstawa prawna">
                 Wykonanie umowy, czyli <a href="/terms">regulaminu</a> (art. 6
                 ust. 1 lit. b RODO)
               </td>
             </tr>
             <tr>
-              <td>
+              <td data-label="Dane">
                 Połączenie z Intervals.icu: token dostępu, identyfikator i nazwa
                 sportowca w Intervals.icu, przyznane uprawnienia
               </td>
-              <td>Odczytywanie Twoich danych z Intervals.icu</td>
-              <td>Wykonanie umowy (art. 6 ust. 1 lit. b RODO)</td>
+              <td data-label="Cel">
+                Odczytywanie Twoich danych z Intervals.icu
+              </td>
+              <td data-label="Podstawa prawna">
+                Wykonanie umowy (art. 6 ust. 1 lit. b RODO)
+              </td>
             </tr>
             <tr>
-              <td>
+              <td data-label="Dane">
                 Dane treningowe z Intervals.icu: zaplanowane treningi,
                 aktywności (w tym moc, tętno, trasa GPS), notatki, ustawienia
                 jazdy
               </td>
-              <td>Wyświetlanie ich w aplikacji</td>
-              <td>
+              <td data-label="Cel">Wyświetlanie ich w aplikacji</td>
+              <td data-label="Podstawa prawna">
                 Wykonanie umowy (art. 6 ust. 1 lit. b RODO). Dane o zdrowiu w
                 tych danych tylko za Twoją wyraźną zgodą, jak w wierszu niżej
               </td>
             </tr>
             <tr>
-              <td>
+              <td data-label="Dane">
                 Dane o zdrowiu z Intervals.icu: sen, tętno spoczynkowe, HRV,
                 tętno w aktywnościach oraz Fitness, Zmęczenie i Forma
               </td>
-              <td>Wyświetlanie ich w aplikacji</td>
-              <td>
+              <td data-label="Cel">Wyświetlanie ich w aplikacji</td>
+              <td data-label="Podstawa prawna">
                 Twoja wyraźna zgoda (art. 9 ust. 2 lit. a i art. 6 ust. 1 lit. a
                 RODO)
               </td>
             </tr>
             <tr>
-              <td>
+              <td data-label="Dane">
                 Zapis zgody: kiedy jej udzieliłeś, na którą wersję zgody i Twoje
                 oświadczenie, że masz co najmniej 16 lat
               </td>
-              <td>Wykazanie, że zgoda została udzielona</td>
-              <td>
+              <td data-label="Cel">Wykazanie, że zgoda została udzielona</td>
+              <td data-label="Podstawa prawna">
                 Obowiązek prawny (art. 7 ust. 1 i art. 6 ust. 1 lit. c RODO)
               </td>
             </tr>
             <tr>
-              <td>
+              <td data-label="Dane">
                 Raporty błędów: opis błędu, model urządzenia, wersja systemu i
                 aplikacji, losowy identyfikator konta. Bez adresu e-mail, adresu
                 IP, tokenów i danych treningowych
               </td>
-              <td>Wykrywanie i naprawianie błędów aplikacji</td>
-              <td>
+              <td data-label="Cel">
+                Wykrywanie i naprawianie błędów aplikacji
+              </td>
+              <td data-label="Podstawa prawna">
                 Prawnie uzasadniony interes administratora (art. 6 ust. 1 lit. f
                 RODO)
               </td>
@@ -110,7 +146,7 @@
         </table>
       </div>
 
-      <h2>3. Dane z Intervals.icu</h2>
+      <h2 id="s3"><span class="num">3</span>Dane z Intervals.icu</h2>
       <p>
         Aplikacja łączy się z Twoim kontem Intervals.icu tylko wtedy, gdy sam to
         zrobisz, i tylko z uprawnieniami do odczytu. Niczego w Intervals.icu nie
@@ -128,7 +164,7 @@
         >.
       </p>
 
-      <h2>4. Zgoda na dane o zdrowiu</h2>
+      <h2 id="s4"><span class="num">4</span>Zgoda na dane o zdrowiu</h2>
       <p>
         Sen, tętno spoczynkowe, HRV, tętno w aktywnościach oraz Fitness,
         Zmęczenie i Forma to dane o zdrowiu. Aplikacja pokazuje je tylko wtedy,
@@ -142,7 +178,7 @@
         tego, co działo się przed wycofaniem.
       </p>
 
-      <h2>5. Komu powierzamy dane</h2>
+      <h2 id="s5"><span class="num">5</span>Komu powierzamy dane</h2>
       <ul>
         <li>
           <strong>Google (Firebase)</strong>: konto i logowanie (Firebase
@@ -178,7 +214,7 @@
         wymaga tego prawo.
       </p>
 
-      <h2>6. Przekazywanie danych poza EOG</h2>
+      <h2 id="s6"><span class="num">6</span>Przekazywanie danych poza EOG</h2>
       <p>
         Dane konta w Firebase Authentication trafiają do USA, a Google, Sentry i
         Expo to firmy z USA. Przekazanie opiera się na decyzji Komisji
@@ -187,7 +223,7 @@
         warunkach tych dostawców.
       </p>
 
-      <h2>7. Ta strona internetowa</h2>
+      <h2 id="s7"><span class="num">7</span>Ta strona internetowa</h2>
       <p>
         Strona bh-cycling.web.app działa na Firebase Hosting. Żeby ją
         wyświetlić, serwer Google przetwarza adres IP Twojego urządzenia i dane
@@ -195,7 +231,7 @@
         analitycznych ani śledzących.
       </p>
 
-      <h2>8. Kontakt e-mailowy</h2>
+      <h2 id="s8"><span class="num">8</span>Kontakt e-mailowy</h2>
       <p>
         Gdy do nas piszesz, przetwarzamy Twój adres e-mail, treść wiadomości i
         dane, które w niej podasz. Robimy to, żeby odpowiedzieć i załatwić
@@ -205,7 +241,7 @@
         (art. 6 ust. 1 lit. c RODO). Skrzynkę obsługuje Google (Gmail).
       </p>
 
-      <h2>9. Dane na Twoim urządzeniu</h2>
+      <h2 id="s9"><span class="num">9</span>Dane na Twoim urządzeniu</h2>
       <ul>
         <li>
           Dane logowania zostają na urządzeniu, żeby nie trzeba było logować się
@@ -226,7 +262,7 @@
         </li>
       </ul>
 
-      <h2>10. Czy musisz podać dane</h2>
+      <h2 id="s10"><span class="num">10</span>Czy musisz podać dane</h2>
       <ul>
         <li>
           Adres e-mail i hasło są potrzebne do założenia konta. Bez nich nie
@@ -246,7 +282,7 @@
         </li>
       </ul>
 
-      <h2>11. Jak długo przechowujemy dane</h2>
+      <h2 id="s11"><span class="num">11</span>Jak długo przechowujemy dane</h2>
       <ul>
         <li>Konto: do jego usunięcia.</li>
         <li>
@@ -271,7 +307,7 @@
         naszych serwerów.
       </p>
 
-      <h2>12. Jak chronimy dane</h2>
+      <h2 id="s12"><span class="num">12</span>Jak chronimy dane</h2>
       <ul>
         <li>Cała komunikacja aplikacji z serwerami jest szyfrowana (HTTPS).</li>
         <li>
@@ -299,7 +335,7 @@
         powiadomimy także Ciebie, opisując, co się stało i co robimy.
       </p>
 
-      <h2>13. Twoje prawa</h2>
+      <h2 id="s13"><span class="num">13</span>Twoje prawa</h2>
       <ul>
         <li>
           <strong>Dostęp</strong>: możesz zapytać, jakie Twoje dane
@@ -345,20 +381,22 @@
         >).
       </p>
 
-      <h2>14. Profilowanie i zautomatyzowane decyzje</h2>
+      <h2 id="s14">
+        <span class="num">14</span>Profilowanie i zautomatyzowane decyzje
+      </h2>
       <p>
         Nie profilujemy Cię i nie podejmujemy wobec Ciebie decyzji opartych
         wyłącznie na zautomatyzowanym przetwarzaniu. Nie sprzedajemy danych, nie
         pokazujemy reklam i nie używamy narzędzi analitycznych.
       </p>
 
-      <h2>15. Inspektor ochrony danych</h2>
+      <h2 id="s15"><span class="num">15</span>Inspektor ochrony danych</h2>
       <p>
         Nie wyznaczyliśmy inspektora ochrony danych, bo prawo tego od nas nie
         wymaga. We wszystkich sprawach pisz bezpośrednio do administratora.
       </p>
 
-      <h2>16. Wiek</h2>
+      <h2 id="s16"><span class="num">16</span>Wiek</h2>
       <p>
         BH Cycling nie jest przeznaczone dla osób poniżej 16 lat. Jeśli dowiemy
         się, że konto założyła osoba młodsza, usuniemy je razem z danymi. Rodzic
@@ -366,7 +404,7 @@
         <a href="mailto:bhcycling83@gmail.com">bhcycling83@gmail.com</a>.
       </p>
 
-      <h2>17. Zmiany polityki</h2>
+      <h2 id="s17"><span class="num">17</span>Zmiany polityki</h2>
       <p>
         O zmianach informujemy na tej stronie, aktualizując datę wersji. Jeśli
         zmieni się to, co robimy z danymi o zdrowiu, aplikacja poprosi Cię o
