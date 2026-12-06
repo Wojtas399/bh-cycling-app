@@ -95,8 +95,8 @@
             <tr>
               <td>
                 Error reports: error details, device model, system and app
-                version, a random account id. No email address, tokens or
-                training data
+                version, a random account id. No email address, IP address,
+                tokens or training data
               </td>
               <td>Finding and fixing app errors</td>
               <td>The controller's legitimate interest (GDPR Art. 6(1)(f))</td>
@@ -284,7 +284,7 @@
         <li>
           Before an error report leaves the device, we strip tokens, sign-in
           codes and request contents from it. The app adds no email address to
-          reports.
+          reports, and Sentry does not store the IP address.
         </li>
         <li>
           Only the controller has access to the Firebase and Sentry projects.

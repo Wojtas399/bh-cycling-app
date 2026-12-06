@@ -97,8 +97,8 @@
             <tr>
               <td>
                 Raporty błędów: opis błędu, model urządzenia, wersja systemu i
-                aplikacji, losowy identyfikator konta. Bez adresu e-mail,
-                tokenów i danych treningowych
+                aplikacji, losowy identyfikator konta. Bez adresu e-mail, adresu
+                IP, tokenów i danych treningowych
               </td>
               <td>Wykrywanie i naprawianie błędów aplikacji</td>
               <td>
@@ -289,7 +289,7 @@
         <li>
           Zanim raport błędu opuści urządzenie, usuwamy z niego tokeny, kody
           logowania i treść zapytań. Aplikacja nie dołącza do raportów adresu
-          e-mail.
+          e-mail, a Sentry nie zapisuje adresu IP.
         </li>
         <li>Dostęp do projektów Firebase i Sentry ma tylko administrator.</li>
       </ul>
