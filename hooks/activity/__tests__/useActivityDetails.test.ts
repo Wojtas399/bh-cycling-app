@@ -701,7 +701,7 @@ describe('useActivityDetails', () => {
           title: 'Popołudniowa jazda',
         }),
       );
-      const otherKey = intervalsKeys.workout('athlete-1', 42);
+      const otherKey = intervalsKeys.workout('athlete-1', 42, true);
 
       client.setQueryData(otherKey, { stale: true });
       const before = client.getQueryState(otherKey)?.dataUpdatedAt;

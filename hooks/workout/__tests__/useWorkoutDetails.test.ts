@@ -853,6 +853,76 @@ describe('useWorkoutDetails', () => {
     });
   });
 
+  describe('heart rate under the Health Data Consent', () => {
+    const HEART_RATE_FIELDS = ['average_heartrate', 'max_heartrate'];
+    const SCOPE_WITHOUT_WELLNESS = 'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ';
+
+    async function requestedFields() {
+      mockGetCalendarEvent.mockResolvedValue(event());
+
+      const { result } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+
+      return mockGetActivities.mock.calls[0][2]?.fields;
+    }
+
+    it('requests the heart rate under a current consent record, even without Wellness access', async () => {
+      connectIntervals({ scope: SCOPE_WITHOUT_WELLNESS });
+
+      expect(await requestedFields()).toEqual(
+        expect.arrayContaining(HEART_RATE_FIELDS),
+      );
+    });
+
+    it.each([
+      ['without a consent record', null],
+      ['with a record for an older consent version', { consentVersion: 0 }],
+    ])(
+      'leaves the heart rate out of the request %s, keeping the other metrics',
+      async (_, healthDataConsent) => {
+        connectIntervals({ healthDataConsent });
+
+        const fields = await requestedFields();
+
+        expect(fields).not.toEqual(
+          expect.arrayContaining([expect.stringMatching(/heartrate/)]),
+        );
+        expect(fields).toEqual(
+          expect.arrayContaining(['moving_time', 'icu_average_watts']),
+        );
+      },
+    );
+
+    it('requests nothing while the consent record loads', async () => {
+      connectIntervals({ healthDataConsent: 'loading' });
+      mockGetCalendarEvent.mockResolvedValue(event());
+
+      const { result } = await renderDetails();
+
+      expect(result.current.query.isPending).toBe(true);
+      expect(mockGetCalendarEvent).not.toHaveBeenCalled();
+      expect(mockGetActivities).not.toHaveBeenCalled();
+    });
+
+    it('keys the details by whether they hold heart rate', async () => {
+      connectIntervals({ healthDataConsent: null });
+      mockGetCalendarEvent.mockResolvedValue(event());
+
+      const { result, client } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+      expect(
+        client.getQueryData(
+          intervalsKeys.workout('athlete-1', EVENT_ID, false),
+        ),
+      ).toBeDefined();
+      expect(
+        client.getQueryData(intervalsKeys.workout('athlete-1', EVENT_ID, true)),
+      ).toBeUndefined();
+    });
+  });
+
   describe('plan metrics', () => {
     async function planMetricsFor(overrides: Partial<IntervalsCalendarEvent>) {
       connectIntervals();
@@ -1348,7 +1418,13 @@ describe('useWorkoutDetails', () => {
   });
 
   describe('cache', () => {
-    const workoutKey = ['intervals', 'athlete-1', 'workout', EVENT_ID];
+    const workoutKey = [
+      'intervals',
+      'athlete-1',
+      'workout',
+      EVENT_ID,
+      { withHeartRate: true },
+    ];
 
     it('is refetched when everything for the athlete is invalidated', async () => {
       connectIntervals();

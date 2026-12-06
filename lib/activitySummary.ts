@@ -47,6 +47,21 @@ export type ActivityMetricField = (typeof ACTIVITY_METRIC_FIELDS)[number][1];
 export const ACTIVITY_METRIC_FIELD_NAMES: readonly ActivityMetricField[] =
   ACTIVITY_METRIC_FIELDS.map(([, field]) => field);
 
+export const ACTIVITY_HEART_RATE_FIELDS = [
+  'average_heartrate',
+  'max_heartrate',
+] as const satisfies readonly ActivityMetricField[];
+
+export type ActivityHeartRateField =
+  (typeof ACTIVITY_HEART_RATE_FIELDS)[number];
+
+export function withHeartRateFields<Field extends keyof IntervalsActivity>(
+  fields: readonly Field[],
+  withHeartRate: boolean,
+): readonly (Field | ActivityHeartRateField)[] {
+  return withHeartRate ? [...fields, ...ACTIVITY_HEART_RATE_FIELDS] : fields;
+}
+
 export function summariseActivity(
   activity: Pick<IntervalsActivity, ActivityMetricField>,
 ): ActivityMetric[] {

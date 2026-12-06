@@ -5,6 +5,7 @@ import {
 } from '@/test-utils/intervalsConnection';
 
 import { useIntervalsRead } from '../useIntervalsRead';
+import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
 import { IntervalsApiError } from '@/lib/intervalsApi';
 import type { IntervalsCredentials } from '@/lib/intervalsQueries';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
@@ -46,6 +47,30 @@ function selectedRideDatesQueryOptions(
   });
 }
 
+const fetchRideMetrics = jest.fn<
+  Promise<string[]>,
+  [accessToken: string, rideId: number, withHeartRate: boolean]
+>();
+
+function rideMetricsQueryOptions(
+  credentials: IntervalsCredentials | null,
+  rideId: number,
+  withHeartRate: boolean,
+) {
+  return queryOptions({
+    queryKey: [
+      'intervals',
+      credentials?.athleteId,
+      'rideMetrics',
+      rideId,
+      { withHeartRate },
+    ] as const,
+    queryFn: credentials
+      ? () => fetchRideMetrics(credentials.accessToken, rideId, withHeartRate)
+      : skipToken,
+  });
+}
+
 function rideDatesUpTo(stored: string[], today: string): Set<string> {
   return new Set(stored.filter(date => date <= today));
 }
@@ -54,7 +79,9 @@ describe('useIntervalsRead', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setNeedsReconnect(false);
+    setHealthDataConsentWithdrawn(false);
     fetchRideDates.mockResolvedValue(['2026-11-20', '2026-11-22']);
+    fetchRideMetrics.mockResolvedValue(['watts']);
   });
 
   function renderRideDates(rideId = 7) {
@@ -225,6 +252,98 @@ describe('useIntervalsRead', () => {
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
       expect(result.current.healthDataConsentPrompt).toBeNull();
       expect(fetchRideDates).toHaveBeenCalledWith('token-1', 7);
+    });
+  });
+
+  describe('Activity heart rate switch', () => {
+    const SCOPE_WITHOUT_WELLNESS = 'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ';
+
+    function renderRideMetrics() {
+      return renderHookWithClient(() =>
+        useIntervalsRead({
+          queryOptions: rideMetricsQueryOptions,
+          args: withHeartRate => [7, withHeartRate],
+          readsActivityHeartRate: true,
+        }),
+      );
+    }
+
+    it('reads with heart rate under a current consent record and Wellness access', async () => {
+      connectIntervals();
+
+      await renderRideMetrics();
+      await settleQueries();
+
+      expect(fetchRideMetrics).toHaveBeenCalledTimes(1);
+      expect(fetchRideMetrics).toHaveBeenCalledWith('token-1', 7, true);
+    });
+
+    it('reads with heart rate under a current consent record even without Wellness access, and prompts nothing', async () => {
+      connectIntervals({ scope: SCOPE_WITHOUT_WELLNESS });
+
+      const { result } = await renderRideMetrics();
+
+      await settleQueries();
+
+      expect(fetchRideMetrics).toHaveBeenCalledWith('token-1', 7, true);
+      expect(result.current.healthDataConsentPrompt).toBeNull();
+    });
+
+    it.each([
+      ['without a consent record', null],
+      ['with a record for an older consent version', { consentVersion: 0 }],
+    ])(
+      'reads without heart rate %s, and prompts nothing',
+      async (_, healthDataConsent) => {
+        connectIntervals({ healthDataConsent });
+
+        const { result } = await renderRideMetrics();
+
+        await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+        expect(fetchRideMetrics).toHaveBeenCalledTimes(1);
+        expect(fetchRideMetrics).toHaveBeenCalledWith('token-1', 7, false);
+        expect(result.current.healthDataConsentPrompt).toBeNull();
+      },
+    );
+
+    it('reads nothing while the consent record loads, rather than reading without heart rate first', async () => {
+      connectIntervals({ healthDataConsent: 'loading' });
+
+      const { result } = await renderRideMetrics();
+
+      await settleQueries();
+
+      expect(result.current.availability).toBe('available');
+      expect(result.current.query.isPending).toBe(true);
+      expect(fetchRideMetrics).not.toHaveBeenCalled();
+    });
+
+    it('reads again without heart rate once the consent is withdrawn, without a restart', async () => {
+      connectIntervals();
+
+      const { result, rerender } = await renderRideMetrics();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+
+      await act(() => setHealthDataConsentWithdrawn(true));
+      await rerender(undefined);
+      await settleQueries();
+
+      expect(fetchRideMetrics).toHaveBeenLastCalledWith('token-1', 7, false);
+    });
+
+    it('reads again with heart rate once the consent is given, without a restart', async () => {
+      connectIntervals({ healthDataConsent: null });
+
+      const { result, rerender } = await renderRideMetrics();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+
+      connectIntervals();
+      await rerender(undefined);
+      await settleQueries();
+
+      expect(fetchRideMetrics).toHaveBeenLastCalledWith('token-1', 7, true);
     });
   });
 

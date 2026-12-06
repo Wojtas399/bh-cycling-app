@@ -283,7 +283,7 @@ describe('useUpcomingWorkouts', () => {
       'athlete-1',
       toLocalDateString(new Date()),
     );
-    const otherKey = intervalsKeys.workout('athlete-1', 42);
+    const otherKey = intervalsKeys.workout('athlete-1', 42, true);
 
     const { result, client } = await renderHookWithClient(() =>
       useUpcomingWorkouts(),

@@ -25,7 +25,7 @@ describe('refreshIncludes', () => {
   });
 
   it('includes a query that is not a Route whatever its status', () => {
-    const queryKey = intervalsKeys.workout(ATHLETE_ID, 7);
+    const queryKey = intervalsKeys.workout(ATHLETE_ID, 7, true);
     const statuses: QueryStatus[] = ['success', 'error', 'pending'];
 
     expect(

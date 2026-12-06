@@ -136,7 +136,7 @@ describe('useActivityRoute', () => {
     const { result, client } = await renderRoute();
 
     await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-    const otherKey = intervalsKeys.workout('athlete-1', 7);
+    const otherKey = intervalsKeys.workout('athlete-1', 7, true);
 
     client.setQueryData(otherKey, {});
     const before = client.getQueryState(otherKey)?.dataUpdatedAt;

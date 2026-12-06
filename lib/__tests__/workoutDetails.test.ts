@@ -7,9 +7,9 @@ import type { LocalDateString } from '../localDate';
 import { resolveZoneConfig } from '../powerZones';
 import {
   type StoredWorkoutDetails,
-  WORKOUT_DETAILS_ACTIVITY_FIELDS,
   type WorkoutDetails,
   buildWorkoutDetails,
+  workoutDetailsActivityFields,
 } from '../workoutDetails';
 import { fakeCalendarReads } from '@/test-utils/calendarItems';
 
@@ -71,7 +71,7 @@ async function storedDetails(
   const paired = await readCalendarRange(
     fakeCalendarReads({ events, activities }),
     { oldest: plannedDay, newest: plannedDay },
-    { activityFields: WORKOUT_DETAILS_ACTIVITY_FIELDS },
+    { activityFields: workoutDetailsActivityFields(true) },
   );
 
   return { paired, rideSettings: { zoneConfig: ZONE_CONFIG, ftp: null } };

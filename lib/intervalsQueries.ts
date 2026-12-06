@@ -63,9 +63,9 @@ import {
 import { type WellnessRow, toWellnessRows } from './wellness';
 import {
   type StoredWorkoutDetails,
-  WORKOUT_DETAILS_ACTIVITY_FIELDS,
   type WorkoutDetails,
   buildWorkoutDetails,
+  workoutDetailsActivityFields,
 } from './workoutDetails';
 import {
   type QueryClient,
@@ -98,8 +98,17 @@ export const intervalsKeys = {
     [...intervalsKeys.athlete(athleteId), 'calendar'] as const,
   month: (athleteId: string | undefined, yearMonth: YearMonth) =>
     [...intervalsKeys.calendar(athleteId), 'month', yearMonth] as const,
-  workout: (athleteId: string | undefined, eventId: number) =>
-    [...intervalsKeys.athlete(athleteId), 'workout', eventId] as const,
+  workout: (
+    athleteId: string | undefined,
+    eventId: number,
+    withHeartRate: boolean,
+  ) =>
+    [
+      ...intervalsKeys.athlete(athleteId),
+      'workout',
+      eventId,
+      { withHeartRate },
+    ] as const,
   note: (athleteId: string | undefined, eventId: number) =>
     [...intervalsKeys.athlete(athleteId), 'note', eventId] as const,
   race: (athleteId: string | undefined, eventId: number | null) =>
@@ -336,10 +345,15 @@ export function selectWorkoutDetails(
 export function workoutDetailsQueryOptions(
   credentials: IntervalsCredentials | null,
   eventId: number,
+  withHeartRate: boolean,
   select: WorkoutDetailsSelect,
 ) {
   return queryOptions({
-    queryKey: intervalsKeys.workout(credentials?.athleteId, eventId),
+    queryKey: intervalsKeys.workout(
+      credentials?.athleteId,
+      eventId,
+      withHeartRate,
+    ),
     queryFn: credentials
       ? async ({ signal, client }): Promise<StoredWorkoutDetails> => {
           const { accessToken, athleteId } = credentials;
@@ -367,7 +381,7 @@ export function workoutDetailsQueryOptions(
               },
               { oldest: day, newest: day },
               {
-                activityFields: WORKOUT_DETAILS_ACTIVITY_FIELDS,
+                activityFields: workoutDetailsActivityFields(withHeartRate),
                 eventOptions: {
                   category: EVENT_CATEGORY.workout,
                   resolve: true,

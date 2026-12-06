@@ -80,7 +80,7 @@ describe('isRouteKey', () => {
       'an Activity with the same ID',
       intervalsKeys.activity('athlete-1', 'i42'),
     ],
-    ['a Workout', intervalsKeys.workout('athlete-1', 7)],
+    ['a Workout', intervalsKeys.workout('athlete-1', 7, true)],
     ['athlete settings', intervalsKeys.athleteSettings('athlete-1')],
     ['a Calendar month', intervalsKeys.month('athlete-1', '2026-11')],
     ['the athlete prefix', intervalsKeys.athlete('athlete-1')],
@@ -110,7 +110,7 @@ describe('query keys', () => {
     ],
     [
       "a Workout's details",
-      workoutDetailsQueryOptions(CREDENTIALS, 42, stored =>
+      workoutDetailsQueryOptions(CREDENTIALS, 42, true, stored =>
         selectWorkoutDetails(stored, 42, TODAY),
       ).queryKey,
     ],
@@ -206,7 +206,7 @@ describe('freshness', () => {
     ["today's Wellness Entry", todayQueryOptions(CREDENTIALS, TODAY)],
     [
       "a Workout's details",
-      workoutDetailsQueryOptions(CREDENTIALS, 42, stored =>
+      workoutDetailsQueryOptions(CREDENTIALS, 42, true, stored =>
         selectWorkoutDetails(stored, 42, TODAY),
       ),
     ],
@@ -243,6 +243,22 @@ describe('activityDetailsQueryOptions', () => {
       activityDetailsQueryOptions(CREDENTIALS, null, buildActivityDetails)
         .queryFn,
     ).toBe(skipToken);
+  });
+});
+
+describe('workoutDetailsQueryOptions', () => {
+  it('keys the Workout by its event id and by whether its Activity holds heart rate', () => {
+    expect(
+      workoutDetailsQueryOptions(CREDENTIALS, 42, false, stored =>
+        selectWorkoutDetails(stored, 42, TODAY),
+      ).queryKey,
+    ).toEqual([
+      'intervals',
+      'athlete-1',
+      'workout',
+      42,
+      { withHeartRate: false },
+    ]);
   });
 });
 
