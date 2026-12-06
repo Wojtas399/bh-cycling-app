@@ -167,9 +167,8 @@
         adres IP urządzenia i obszar wyświetlanej mapy.
       </p>
       <p>
-        Nie sprzedajemy danych, nie pokazujemy reklam, nie używamy narzędzi
-        analitycznych ani nie podejmujemy wobec Ciebie zautomatyzowanych
-        decyzji.
+        Dane możemy też przekazać organom publicznym, ale tylko wtedy, gdy
+        wymaga tego prawo.
       </p>
 
       <h2>6. Przekazywanie danych poza EOG</h2>
@@ -181,7 +180,62 @@
         warunkach tych dostawców.
       </p>
 
-      <h2>7. Jak długo przechowujemy dane</h2>
+      <h2>7. Ta strona internetowa</h2>
+      <p>
+        Strona bh-cycling.web.app działa na Firebase Hosting. Żeby ją
+        wyświetlić, serwer Google przetwarza adres IP Twojego urządzenia i dane
+        techniczne zapytania. Strona nie używa plików cookies, narzędzi
+        analitycznych ani śledzących.
+      </p>
+
+      <h2>8. Kontakt e-mailowy</h2>
+      <p>
+        Gdy do nas piszesz, przetwarzamy Twój adres e-mail, treść wiadomości i
+        dane, które w niej podasz. Robimy to, żeby odpowiedzieć i załatwić
+        sprawę, w tym wniosek o realizację Twoich praw. Podstawą jest nasz
+        prawnie uzasadniony interes w odpowiadaniu na wiadomości (art. 6 ust. 1
+        lit. f RODO), a przy wnioskach o realizację praw także obowiązek prawny
+        (art. 6 ust. 1 lit. c RODO). Skrzynkę obsługuje Google (Gmail).
+      </p>
+
+      <h2>9. Dane na Twoim urządzeniu</h2>
+      <ul>
+        <li>
+          Dane logowania zostają na urządzeniu, żeby nie trzeba było logować się
+          przy każdym uruchomieniu. Znikają po wylogowaniu albo odinstalowaniu
+          aplikacji.
+        </li>
+        <li>
+          Dane z Intervals.icu aplikacja trzyma tylko w pamięci, na czas jej
+          używania.
+        </li>
+        <li>
+          Raport błędu, którego nie udało się wysłać, na przykład bez internetu,
+          czeka na urządzeniu do następnej próby wysłania.
+        </li>
+      </ul>
+
+      <h2>10. Czy musisz podać dane</h2>
+      <ul>
+        <li>
+          Adres e-mail i hasło są potrzebne do założenia konta. Bez nich nie
+          możesz korzystać z aplikacji.
+        </li>
+        <li>
+          Połączenie z Intervals.icu jest dobrowolne, ale bez niego aplikacja
+          nie ma czego pokazać.
+        </li>
+        <li>
+          Zgoda na dane o zdrowiu jest dobrowolna. Bez niej nie zobaczysz tylko
+          danych o zdrowiu.
+        </li>
+        <li>
+          Raporty błędów aplikacja wysyła sama. Nie wpływa to na to, co widzisz
+          w aplikacji.
+        </li>
+      </ul>
+
+      <h2>11. Jak długo przechowujemy dane</h2>
       <ul>
         <li>Konto: do jego usunięcia.</li>
         <li>
@@ -195,39 +249,103 @@
           Raporty błędów: przez okres przechowywania w Sentry, nie dłużej niż 90
           dni.
         </li>
+        <li>
+          Korespondencja: do załatwienia sprawy, a potem nie dłużej niż 3 lata,
+          żeby móc wykazać, jak ją załatwiliśmy.
+        </li>
       </ul>
       <p>
         Konto możesz usunąć w aplikacji, w Ustawieniach. Usunięcie konta
-        unieważnia token w Intervals.icu i usuwa wszystkie dane konta z naszych
-        serwerów.
+        unieważnia token w Intervals.icu i od razu usuwa wszystkie dane konta z
+        naszych serwerów.
       </p>
 
-      <h2>8. Twoje prawa</h2>
-      <p>Masz prawo:</p>
+      <h2>12. Jak chronimy dane</h2>
       <ul>
-        <li>dostępu do swoich danych i otrzymania ich kopii,</li>
-        <li>sprostowania danych,</li>
-        <li>usunięcia danych,</li>
-        <li>ograniczenia przetwarzania,</li>
-        <li>przenoszenia danych,</li>
+        <li>Cała komunikacja aplikacji z serwerami jest szyfrowana (HTTPS).</li>
         <li>
-          sprzeciwu wobec przetwarzania opartego na prawnie uzasadnionym
-          interesie,
+          Hasło przechowuje Firebase Authentication jako skrót, którego nie da
+          się odwrócić. My go nie znamy.
         </li>
-        <li>wycofania zgody w dowolnym momencie.</li>
+        <li>
+          Token Intervals.icu i zapis zgody zapisują tylko funkcje serwerowe.
+          Aplikacja może je tylko odczytać, i tylko dla Twojego konta.
+        </li>
+        <li>
+          Token Intervals.icu pozwala tylko na odczyt. Odłączenie Intervals.icu
+          albo usunięcie konta unieważnia go w Intervals.icu.
+        </li>
+        <li>
+          Zanim raport błędu opuści urządzenie, usuwamy z niego tokeny, kody
+          logowania i treść zapytań. Aplikacja nie dołącza do raportów adresu
+          e-mail.
+        </li>
+        <li>Dostęp do projektów Firebase i Sentry ma tylko administrator.</li>
+      </ul>
+
+      <h2>13. Twoje prawa</h2>
+      <ul>
+        <li>
+          <strong>Dostęp</strong>: możesz zapytać, jakie Twoje dane
+          przetwarzamy, i dostać ich kopię.
+        </li>
+        <li>
+          <strong>Sprostowanie</strong>: możesz poprawić nieprawidłowe dane.
+          Adres e-mail i hasło zmienisz też sam w aplikacji.
+        </li>
+        <li>
+          <strong>Usunięcie</strong>: możesz żądać usunięcia danych. Najszybciej
+          zrobisz to, usuwając konto w aplikacji.
+        </li>
+        <li>
+          <strong>Ograniczenie przetwarzania</strong>: na przykład na czas
+          wyjaśnienia, czy dane są prawidłowe.
+        </li>
+        <li>
+          <strong>Przenoszenie</strong>: możesz dostać dane, które nam podałeś,
+          w formacie do odczytu maszynowego.
+        </li>
+        <li>
+          <strong>Sprzeciw</strong>: wobec przetwarzania opartego na prawnie
+          uzasadnionym interesie, czyli raportów błędów i korespondencji.
+        </li>
+        <li>
+          <strong>Wycofanie zgody</strong>: w każdej chwili, w Ustawieniach
+          aplikacji.
+        </li>
       </ul>
       <p>
         Napisz na
-        <a href="mailto:bhcycling83@gmail.com">bhcycling83@gmail.com</a>. Masz
-        też prawo wnieść skargę do Prezesa Urzędu Ochrony Danych Osobowych, ul.
-        Stawki 2, 00-193 Warszawa (<a href="https://uodo.gov.pl">uodo.gov.pl</a
+        <a href="mailto:bhcycling83@gmail.com">bhcycling83@gmail.com</a>,
+        najlepiej z adresu, którego używasz w aplikacji, żebyśmy mogli
+        potwierdzić, że to Twoje konto. Odpowiadamy bez opłat, w ciągu miesiąca.
+        W wyjątkowych przypadkach termin może się wydłużyć o kolejne dwa
+        miesiące, o czym Cię poinformujemy.
+      </p>
+      <p>
+        Masz też prawo wnieść skargę do Prezesa Urzędu Ochrony Danych Osobowych,
+        ul. Stawki 2, 00-193 Warszawa (<a href="https://uodo.gov.pl"
+          >uodo.gov.pl</a
         >).
       </p>
 
-      <h2>9. Wiek</h2>
+      <h2>14. Profilowanie i zautomatyzowane decyzje</h2>
+      <p>
+        Nie profilujemy Cię i nie podejmujemy wobec Ciebie decyzji opartych
+        wyłącznie na zautomatyzowanym przetwarzaniu. Nie sprzedajemy danych, nie
+        pokazujemy reklam i nie używamy narzędzi analitycznych.
+      </p>
+
+      <h2>15. Inspektor ochrony danych</h2>
+      <p>
+        Nie wyznaczyliśmy inspektora ochrony danych, bo prawo tego od nas nie
+        wymaga. We wszystkich sprawach pisz bezpośrednio do administratora.
+      </p>
+
+      <h2>16. Wiek</h2>
       <p>BH Cycling nie jest przeznaczone dla osób poniżej 16 lat.</p>
 
-      <h2>10. Zmiany polityki</h2>
+      <h2>17. Zmiany polityki</h2>
       <p>
         O zmianach informujemy na tej stronie, aktualizując datę wersji. Jeśli
         zmieni się to, co robimy z danymi o zdrowiu, aplikacja poprosi Cię o
