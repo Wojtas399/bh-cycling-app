@@ -10,6 +10,8 @@ The Garmin Connection (ADR 0021) is push-only: Garmin sends an athlete's data on
 
 Health Data Consent (ADR 0018) covers Wellness only, because Activities from Intervals.icu just pass through the phone. Garmin activities are different. They carry full heart-rate streams, BH Cycling keeps them with no end date, and Garmin's own data-processing annex lists "data relating to the health of a data subject". We treat them as health data under GDPR Article 9. Garmin's terms (§15.4) also ask for notice, consent that is easy to withdraw, and the rights to access, erase and export.
 
+Since then, [ADR 0025](0025-heart-rate-in-activities-needs-health-data-consent.md) has extended Health Data Consent to heart rate in Intervals.icu Activities, and the consent version has moved to 2. Intervals.icu Activities still pass through the phone and are never stored.
+
 ## Decision
 
 - Only an athlete with a current Health Data Consent can connect Garmin. If they don't have one, the screen shown before Garmin's consent page asks for it: the 16+ statement and the consent text. That screen also says what BH Cycling stores, where, for how long and how to remove it.
