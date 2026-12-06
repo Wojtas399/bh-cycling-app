@@ -25,6 +25,10 @@ export function intervalsActivityPath(activityId: string): string {
   return `/activity/${activityId}`;
 }
 
+export function intervalsActivityIntervalsPath(activityId: string): string {
+  return `${intervalsActivityPath(activityId)}/intervals`;
+}
+
 export function intervalsActivityMapPath(activityId: string): string {
   return `${intervalsActivityPath(activityId)}/map`;
 }

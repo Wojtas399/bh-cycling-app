@@ -2,7 +2,7 @@ import {
   IntervalsApiError,
   IntervalsAuthError,
   getActivities,
-  getActivity,
+  getActivityIntervals,
   getActivityMap,
   getAthleteSettings,
   getCalendarEvent,
@@ -158,9 +158,9 @@ describe('intervalsApi', () => {
         getCalendarEvent('token-1', 'athlete-1', 42, { signal }),
     ],
     [
-      'getActivity',
+      'getActivityIntervals',
       (signal: AbortSignal) =>
-        getActivity('token-1', 'i42', { intervals: true }, { signal }),
+        getActivityIntervals('token-1', 'i42', undefined, { signal }),
     ],
     [
       'getActivityMap',
@@ -232,17 +232,21 @@ describe('intervalsApi', () => {
     });
   });
 
-  describe('getActivity', () => {
-    it('reads one Activity with its intervals and the bearer token', async () => {
-      const activity = { id: 'i42', name: 'Morning ride', type: 'Ride' };
+  describe('getActivityIntervals', () => {
+    it("reads the Activity's intervals, projected by dot-separated fields, with the bearer token", async () => {
+      const intervals = {
+        icu_intervals: [{ start_time: 0, end_time: 600, intensity: 80 }],
+      };
 
-      mockFetchOnce(jsonResponse(activity));
+      mockFetchOnce(jsonResponse(intervals));
 
-      const result = await getActivity('token-1', 'i42', { intervals: true });
+      const result = await getActivityIntervals('token-1', 'i42', {
+        fields: ['icu_intervals.start_time', 'icu_intervals.end_time'],
+      });
 
-      expect(result).toEqual(activity);
+      expect(result).toEqual(intervals);
       expect(global.fetch).toHaveBeenCalledWith(
-        'https://intervals.icu/api/v1/activity/i42?intervals=true',
+        'https://intervals.icu/api/v1/activity/i42/intervals?fields=icu_intervals.start_time%2Cicu_intervals.end_time',
         { headers: { Authorization: 'Bearer token-1' } },
       );
     });
@@ -250,18 +254,17 @@ describe('intervalsApi', () => {
     it('throws IntervalsAuthError on a 401 response', async () => {
       mockFetchOnce(new Response(null, { status: 401 }));
 
-      await expect(getActivity('bad-token', 'i42')).rejects.toBeInstanceOf(
-        IntervalsAuthError,
-      );
+      await expect(
+        getActivityIntervals('bad-token', 'i42'),
+      ).rejects.toBeInstanceOf(IntervalsAuthError);
     });
 
     it('throws IntervalsApiError carrying the status of a 404', async () => {
       mockFetchOnce(new Response(null, { status: 404 }));
 
-      await expect(getActivity('token-1', 'i1')).rejects.toMatchObject({
-        name: 'IntervalsApiError',
-        status: 404,
-      });
+      await expect(getActivityIntervals('token-1', 'i1')).rejects.toMatchObject(
+        { name: 'IntervalsApiError', status: 404 },
+      );
     });
   });
 

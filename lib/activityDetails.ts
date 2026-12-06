@@ -1,20 +1,31 @@
 import {
   ACTIVITY_METRIC_FIELD_NAMES,
+  type ActivityHeartRateField,
   type ActivityMetric,
   summariseActivity,
+  withHeartRateFields,
 } from './activitySummary';
 import type {
   IntervalsActivity,
   IntervalsActivityInterval,
+  IntervalsActivityIntervalField,
+  IntervalsActivityIntervals,
 } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
+import type { LocalDateString } from './localDate';
 import type { LocalDateTimeString } from './localDateTime';
 import { type Zone, isZone } from './powerZones';
 import type { RecordedInterval, RecordedProfile } from './profileCard';
 import { resolveFtp } from './rideSettings';
 import { type RouteSummary, summariseRoute } from './route';
+import type { SharedActivity } from './stravaActivity';
 import { zoneTimesFromIcu } from './timeInZone';
 import { pick } from './typed';
+
+export interface ActivityOnDay {
+  id: string;
+  day: LocalDateString;
+}
 
 const STORED_ACTIVITY_FIELDS = [
   'id',
@@ -30,6 +41,16 @@ const STORED_ACTIVITY_FIELDS = [
   'icu_zone_times',
 ] as const;
 
+type StoredActivityField =
+  | (typeof STORED_ACTIVITY_FIELDS)[number]
+  | ActivityHeartRateField;
+
+export function activityDetailsFields(
+  withHeartRate: boolean,
+): readonly StoredActivityField[] {
+  return withHeartRateFields(STORED_ACTIVITY_FIELDS, withHeartRate);
+}
+
 const STORED_INTERVAL_FIELDS = [
   'start_time',
   'end_time',
@@ -37,15 +58,15 @@ const STORED_INTERVAL_FIELDS = [
   'zone',
 ] as const;
 
+export const ACTIVITY_DETAILS_INTERVAL_FIELDS: readonly IntervalsActivityIntervalField[] =
+  STORED_INTERVAL_FIELDS.map(field => `icu_intervals.${field}` as const);
+
 export type StoredActivityInterval = Pick<
   IntervalsActivityInterval,
   (typeof STORED_INTERVAL_FIELDS)[number]
 >;
 
-export type StoredActivity = Pick<
-  IntervalsActivity,
-  (typeof STORED_ACTIVITY_FIELDS)[number]
-> & {
+export type StoredActivity = Pick<IntervalsActivity, StoredActivityField> & {
   type: string;
   icu_intervals?: StoredActivityInterval[];
 };
@@ -68,25 +89,19 @@ export type ActivityDetails =
     }
   | { isStravaActivity: true };
 
-export function toStoredActivityDetails(
-  body: IntervalsActivity,
-): StoredActivityDetails {
-  const { type, icu_intervals } = body;
-  const isStravaActivityBody = type == null;
-
-  if (isStravaActivityBody) return { isStravaActivity: true };
-
+export function toStoredActivity(
+  listed: SharedActivity,
+  { icu_intervals }: IntervalsActivityIntervals,
+  withHeartRate: boolean,
+): StoredActivity {
   return {
-    isStravaActivity: false,
-    activity: {
-      ...pick(body, STORED_ACTIVITY_FIELDS),
-      type,
-      ...(icu_intervals != null && {
-        icu_intervals: icu_intervals.map(interval =>
-          pick(interval, STORED_INTERVAL_FIELDS),
-        ),
-      }),
-    },
+    ...pick(listed, activityDetailsFields(withHeartRate)),
+    type: listed.type,
+    ...(icu_intervals != null && {
+      icu_intervals: icu_intervals.map(interval =>
+        pick(interval, STORED_INTERVAL_FIELDS),
+      ),
+    }),
   };
 }
 

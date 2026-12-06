@@ -44,9 +44,6 @@ const ACTIVITY_METRIC_FIELDS = [
 
 export type ActivityMetricField = (typeof ACTIVITY_METRIC_FIELDS)[number][1];
 
-export const ACTIVITY_METRIC_FIELD_NAMES: readonly ActivityMetricField[] =
-  ACTIVITY_METRIC_FIELDS.map(([, field]) => field);
-
 export const ACTIVITY_HEART_RATE_FIELDS = [
   'average_heartrate',
   'max_heartrate',
@@ -54,6 +51,15 @@ export const ACTIVITY_HEART_RATE_FIELDS = [
 
 export type ActivityHeartRateField =
   (typeof ACTIVITY_HEART_RATE_FIELDS)[number];
+
+const HEART_RATE_FIELDS: ReadonlySet<ActivityMetricField> = new Set(
+  ACTIVITY_HEART_RATE_FIELDS,
+);
+
+export const ACTIVITY_METRIC_FIELD_NAMES: readonly ActivityMetricField[] =
+  ACTIVITY_METRIC_FIELDS.map(([, field]) => field).filter(
+    field => !HEART_RATE_FIELDS.has(field),
+  );
 
 export function withHeartRateFields<Field extends keyof IntervalsActivity>(
   fields: readonly Field[],

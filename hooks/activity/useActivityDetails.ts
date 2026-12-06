@@ -1,11 +1,15 @@
 import { useIntervalsRead } from '@/hooks/useIntervalsRead';
-import { buildActivityDetails } from '@/lib/activityDetails';
+import {
+  type ActivityOnDay,
+  buildActivityDetails,
+} from '@/lib/activityDetails';
 import { activityDetailsQueryOptions } from '@/lib/intervalsQueries';
 
-export function useActivityDetails(activityId: string) {
+export function useActivityDetails(activity: ActivityOnDay | null) {
   return useIntervalsRead({
     queryOptions: activityDetailsQueryOptions,
-    args: [activityId],
+    args: withHeartRate => [activity, withHeartRate],
+    readsActivityHeartRate: true,
     select: buildActivityDetails,
     selectArgs: [],
   });

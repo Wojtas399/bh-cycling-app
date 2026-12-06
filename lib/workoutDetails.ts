@@ -1,3 +1,4 @@
+import type { ActivityOnDay } from './activityDetails';
 import {
   type ActivityHeartRateField,
   type ActivityMetric,
@@ -83,7 +84,7 @@ export interface WorkoutDetails {
   description?: string;
   route: RouteSummary | null;
   stravaActivity: StravaActivitySummary | null;
-  recordedActivityId: string | null;
+  recordedActivity: ActivityOnDay | null;
 }
 
 export interface StravaActivitySummary {
@@ -148,7 +149,9 @@ export function buildWorkoutDetails(
           url: stravaActivityUrl(stravaWithoutNumbers.id),
         }
       : null,
-    recordedActivityId: measured ? measured.id : null,
+    recordedActivity: measured
+      ? { id: measured.id, day: measured.start_date_local.slice(0, 10) }
+      : null,
   };
 }
 

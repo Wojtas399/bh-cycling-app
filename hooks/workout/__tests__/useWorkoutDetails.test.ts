@@ -231,7 +231,7 @@ describe('useWorkoutDetails', () => {
         expect(result.current.query.data).toMatchObject({
           mode: 'completed',
           date: '2026-10-14',
-          recordedActivityId: 'i1',
+          recordedActivity: { id: 'i1', day: '2026-10-17' },
           activityMetrics: expect.arrayContaining([
             { metric: 'load', value: 55 },
           ]),
@@ -368,7 +368,7 @@ describe('useWorkoutDetails', () => {
       await waitFor(() =>
         expect(result.current.query.data).toMatchObject({
           mode: 'completed',
-          recordedActivityId: 'early',
+          recordedActivity: { id: 'early', day: '2026-10-17' },
         }),
       );
     });

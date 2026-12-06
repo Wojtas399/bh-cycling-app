@@ -24,7 +24,11 @@ import { useAthleteSettings } from '@/hooks/useAthleteSettings';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { useRaceSheet } from '@/hooks/useRaceSheet';
-import { type ActivityDetails, pairedEventIdOf } from '@/lib/activityDetails';
+import {
+  type ActivityDetails,
+  type ActivityOnDay,
+  pairedEventIdOf,
+} from '@/lib/activityDetails';
 import { buildProfileCard } from '@/lib/profileCard';
 import type { Race } from '@/lib/races';
 import { rideSettingsOrCoggan } from '@/lib/rideSettings';
@@ -32,8 +36,9 @@ import { useLocalSearchParams } from 'expo-router';
 
 export default function ActivityDetailsScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'activityDetails' });
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { availability, query } = useActivityDetails(id);
+  const { id, day } = useLocalSearchParams<{ id: string; day: string }>();
+  const activity = { id, day };
+  const { availability, query } = useActivityDetails(activity);
   const { refreshing, refresh } = useIntervalsRefresh();
   const pairedRace = usePairedRace(pairedEventIdOf(query.data));
   const raceSheet = useRaceSheet();
@@ -53,7 +58,7 @@ export default function ActivityDetailsScreen() {
         <ActivityUnavailable />
       ) : (
         <ActivityDetailsContent
-          activityId={id}
+          activity={activity}
           details={query.data}
           loadedPairedRace={pairedRace.race}
           onRacePress={raceSheet.open}
@@ -103,12 +108,12 @@ export default function ActivityDetailsScreen() {
 }
 
 function ActivityDetailsContent({
-  activityId,
+  activity,
   details,
   loadedPairedRace,
   onRacePress,
 }: {
-  activityId: string;
+  activity: ActivityOnDay;
   details: Extract<ActivityDetails, { isStravaActivity: false }>;
   loadedPairedRace: Race | undefined;
   onRacePress: (race: Race) => void;
@@ -131,7 +136,7 @@ function ActivityDetailsContent({
         <RouteBanner
           mapHref={{
             pathname: '/activity/[id]/map',
-            params: { id: activityId },
+            params: { id: activity.id, day: activity.day },
           }}
           summary={details.route}
         />

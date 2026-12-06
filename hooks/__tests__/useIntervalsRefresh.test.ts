@@ -13,10 +13,11 @@ import { useProfileCard } from '@/hooks/workout/useProfileCard';
 import { useWorkoutDetails } from '@/hooks/workout/useWorkoutDetails';
 import {
   type IntervalsActivity,
+  type IntervalsActivityIntervals,
   IntervalsApiError,
   type IntervalsCalendarEvent,
   getActivities,
-  getActivity,
+  getActivityIntervals,
   getActivityMap,
   getAthleteSettings,
   getCalendarEvent,
@@ -36,7 +37,7 @@ jest.mock('@/hooks/useToday', () => ({
 jest.mock('@/lib/intervalsApi', () => ({
   ...jest.requireActual('@/lib/intervalsApi'),
   getActivities: jest.fn(),
-  getActivity: jest.fn(),
+  getActivityIntervals: jest.fn(),
   getActivityMap: jest.fn(),
   getAthleteSettings: jest.fn(),
   getCalendarEvent: jest.fn(),
@@ -44,7 +45,7 @@ jest.mock('@/lib/intervalsApi', () => ({
 }));
 
 const mockGetActivities = jest.mocked(getActivities);
-const mockGetActivity = jest.mocked(getActivity);
+const mockGetActivityIntervals = jest.mocked(getActivityIntervals);
 const mockGetActivityMap = jest.mocked(getActivityMap);
 const mockGetAthleteSettings = jest.mocked(getAthleteSettings);
 const mockGetCalendarEvent = jest.mocked(getCalendarEvent);
@@ -61,14 +62,17 @@ const WORKOUT_EVENT: IntervalsCalendarEvent = {
   start_date_local: `${TODAY}T08:00:00`,
 };
 
-function recordedRide(endTimeSeconds: number): IntervalsActivity {
+const RECORDED_RIDE: IntervalsActivity = {
+  id: RECORDED_ACTIVITY_ID,
+  name: 'Popołudniowa jazda',
+  type: 'Ride',
+  start_date_local: `${TODAY}T16:42:00`,
+  moving_time: 600,
+  distance: 5000,
+};
+
+function recordedIntervals(endTimeSeconds: number): IntervalsActivityIntervals {
   return {
-    id: RECORDED_ACTIVITY_ID,
-    name: 'Popołudniowa jazda',
-    type: 'Ride',
-    start_date_local: `${TODAY}T16:42:00`,
-    moving_time: endTimeSeconds,
-    distance: 5000,
     icu_intervals: [
       { start_time: 0, end_time: endTimeSeconds, intensity: 60, zone: 2 },
     ],
@@ -81,7 +85,7 @@ function renderWorkoutDetailsReads() {
     profile: useProfileCard({
       rideSteps: [],
       rideSettings: resolveRideSettings({ ftp: 250 }),
-      recordedActivityId: RECORDED_ACTIVITY_ID,
+      recordedActivity: { id: RECORDED_ACTIVITY_ID, day: TODAY },
     }),
     screen: useIntervalsRefresh(),
   }));
@@ -135,9 +139,9 @@ beforeEach(() => {
   jest.mocked(useToday).mockReturnValue(TODAY);
   mockGetCalendarEvent.mockResolvedValue(WORKOUT_EVENT);
   mockGetCalendarEvents.mockResolvedValue([]);
-  mockGetActivities.mockResolvedValue([]);
+  mockGetActivities.mockResolvedValue([RECORDED_RIDE]);
   mockGetAthleteSettings.mockResolvedValue({ ftp: 250 });
-  mockGetActivity.mockResolvedValue(recordedRide(600));
+  mockGetActivityIntervals.mockResolvedValue(recordedIntervals(600));
   mockGetActivityMap.mockResolvedValue({
     latlngs: [
       [52.2, 21.0],
@@ -157,11 +161,11 @@ describe('useIntervalsRefresh', () => {
       expect(result.current.workout.query.isSuccess).toBe(true),
     );
 
-    mockGetActivity.mockResolvedValue(recordedRide(900));
+    mockGetActivityIntervals.mockResolvedValue(recordedIntervals(900));
     await act(() => result.current.screen.refresh());
 
     expect(mockGetCalendarEvent).toHaveBeenCalledTimes(2);
-    expect(mockGetActivity).toHaveBeenCalledTimes(2);
+    expect(mockGetActivityIntervals).toHaveBeenCalledTimes(2);
     expect(result.current.profile?.durationSeconds).toBe(900);
   });
 

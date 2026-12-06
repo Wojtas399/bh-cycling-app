@@ -1,21 +1,14 @@
-import { useIntervalsRead } from '@/hooks/useIntervalsRead';
-import { buildActivityDetails } from '@/lib/activityDetails';
-import { activityDetailsQueryOptions } from '@/lib/intervalsQueries';
+import { useActivityDetails } from '@/hooks/activity/useActivityDetails';
 import { type ProfileCard, buildProfileCard } from '@/lib/profileCard';
 import type { WorkoutDetails } from '@/lib/workoutDetails';
 
 export function useProfileCard(
   workout: Pick<
     WorkoutDetails,
-    'rideSteps' | 'rideSettings' | 'recordedActivityId'
+    'rideSteps' | 'rideSettings' | 'recordedActivity'
   >,
 ): ProfileCard | null {
-  const { query } = useIntervalsRead({
-    queryOptions: activityDetailsQueryOptions,
-    args: [workout.recordedActivityId],
-    select: buildActivityDetails,
-    selectArgs: [],
-  });
+  const { query } = useActivityDetails(workout.recordedActivity);
   const activity = query.data;
 
   return buildProfileCard(
