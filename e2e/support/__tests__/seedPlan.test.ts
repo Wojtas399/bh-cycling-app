@@ -188,11 +188,16 @@ describe('planSeed', () => {
   });
 });
 
-function trackpoints(tcx: string): { time: string; watts: number }[] {
+function trackpoints(
+  tcx: string,
+): { time: string; watts: number; heartRate: number }[] {
   return [...tcx.matchAll(/<Trackpoint>([\s\S]*?)<\/Trackpoint>/g)].map(
     ([, body]) => ({
       time: /<Time>(.*?)<\/Time>/.exec(body)?.[1] ?? '',
       watts: Number(/<ns3:Watts>(.*?)<\/ns3:Watts>/.exec(body)?.[1]),
+      heartRate: Number(
+        /<HeartRateBpm><Value>(.*?)<\/Value><\/HeartRateBpm>/.exec(body)?.[1],
+      ),
     }),
   );
 }
@@ -200,25 +205,25 @@ function trackpoints(tcx: string): { time: string; watts: number }[] {
 describe('rideTcx', () => {
   const start = new Date(Date.UTC(2026, 10, 8, 11, 0, 0));
 
-  it('writes a ride with a power sample every second, effort after effort', () => {
+  it('writes a ride with a power and heart-rate sample every second, effort after effort', () => {
     const points = trackpoints(
       rideTcx(start, [
-        { seconds: 2, watts: 120 },
-        { seconds: 3, watts: 250 },
+        { seconds: 2, watts: 120, heartRate: 110 },
+        { seconds: 3, watts: 250, heartRate: 150 },
       ]),
     );
 
     expect(points).toEqual([
-      { time: '2026-11-08T11:00:00.000Z', watts: 120 },
-      { time: '2026-11-08T11:00:01.000Z', watts: 120 },
-      { time: '2026-11-08T11:00:02.000Z', watts: 250 },
-      { time: '2026-11-08T11:00:03.000Z', watts: 250 },
-      { time: '2026-11-08T11:00:04.000Z', watts: 250 },
+      { time: '2026-11-08T11:00:00.000Z', watts: 120, heartRate: 110 },
+      { time: '2026-11-08T11:00:01.000Z', watts: 120, heartRate: 110 },
+      { time: '2026-11-08T11:00:02.000Z', watts: 250, heartRate: 150 },
+      { time: '2026-11-08T11:00:03.000Z', watts: 250, heartRate: 150 },
+      { time: '2026-11-08T11:00:04.000Z', watts: 250, heartRate: 150 },
     ]);
   });
 
   it('is a TCX bike ride starting at `start`, so Intervals.icu reads it as a Ride', () => {
-    const tcx = rideTcx(start, [{ seconds: 60, watts: 200 }]);
+    const tcx = rideTcx(start, [{ seconds: 60, watts: 200, heartRate: 140 }]);
 
     expect(tcx).toMatch(/^<\?xml version="1.0" encoding="UTF-8"\?>/);
     expect(tcx).toContain(

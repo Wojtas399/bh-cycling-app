@@ -72,7 +72,7 @@ e2e reads `E2E_TELEMETRY_DISABLED` when the CLI starts, before it loads the conf
 
 The test user is a verified staging email/password account, connected once from the staging app to the test athlete, which has no Strava link. Tests never go through the Intervals.icu OAuth flow. Connecting the athlete to the app again from anywhere replaces its token, so don't connect it from another account. If that happens, connect it again from the test user.
 
-The test user has also given Health Data Consent once, from the staging app, so the "Dane o zdrowiu" switch in Ustawienia starts on. The seed can't set it, and the withdraw test only taps Anuluj, so the consent stays. If the switch is off, turn it on from the test user in the staging app and agree on the Intervals.icu page.
+The test user has also given the current version of Health Data Consent, from the staging app, so the "Dane o zdrowiu" switch in Ustawienia starts on and Activity Details shows the heart rate of E2E Ride. The seed can't set it, and the withdraw test only taps Anuluj, so the consent stays. A new consent version turns the switch off for the test user too. If the switch is off, turn it on from the test user in the staging app and agree on the Intervals.icu page.
 
 The unverified user is a second staging email/password account whose email is never verified, so it always lands on verify-email. Create it by signing up in the staging app, and never tap the link in the verification email. The verify-email test signs in as it, which sends it a verification email on every run. It needs no Intervals.icu connection.
 

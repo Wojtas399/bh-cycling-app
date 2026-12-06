@@ -4,7 +4,7 @@ import { tapAlertButton } from '../support/locators';
 import { signIn } from '../support/signIn';
 import { expect } from 'e2e';
 
-test('turn Dane o zdrowiu off → the dialog explains the Intervals.icu page → Anuluj keeps the consent', async ({
+test('Dane o zdrowiu names heart rate in Activities → turn it off → the dialog explains the Intervals.icu page → Anuluj keeps the consent', async ({
   screen,
 }) => {
   await signIn(screen);
@@ -15,6 +15,7 @@ test('turn Dane o zdrowiu off → the dialog explains the Intervals.icu page →
 
   await screen.scrollUntilVisible(consentSwitch);
   await expect(consentSwitch).toBeChecked(LOAD_TIMEOUT);
+  await expect(screen.getByText(/tętno w aktywnościach/)).toBeVisible();
 
   await consentSwitch.tap();
 
