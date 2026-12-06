@@ -557,7 +557,7 @@ const pl = {
     healthDataConsentPrompt: {
       title: 'Zgoda na dane o zdrowiu',
       whatWeRead:
-        'Aby pokazać Twój sen, tętno spoczynkowe i HRV oraz Fitness, Zmęczenie i Formę, BH Cycling odczyta je z Intervals.icu.',
+        'Aby pokazać Twój sen, tętno spoczynkowe i HRV, tętno z Twoich aktywności oraz Fitness, Zmęczenie i Formę, BH Cycling odczyta je z Intervals.icu.',
       notStored: 'Nie przechowujemy tych danych na naszych serwerach.',
       withdraw: 'Zgodę możesz w każdej chwili wycofać w Ustawieniach.',
       privacyPolicy: 'Polityka prywatności',
@@ -568,6 +568,8 @@ const pl = {
       'Nie udzielono zgody na dane o zdrowiu, bo Intervals.icu ich nie udostępnia. Zaznacz Wellness na stronie Intervals.icu.',
     healthDataConsentSwitch: {
       label: 'Dane o zdrowiu',
+      description:
+        'Sen, tętno spoczynkowe, HRV, tętno w aktywnościach oraz Fitness, Zmęczenie i Forma',
       cancel: 'Anuluj',
       agree: 'Mam co najmniej 16 lat i się zgadzam',
       withdrawn: 'Wycofano zgodę na dane o zdrowiu',
@@ -578,7 +580,7 @@ const pl = {
     },
     healthDataReauthorizationPrompt: {
       message:
-        'Intervals.icu nie udostępnia BH Cycling Twoich danych o zdrowiu. Autoryzuj ponownie, aby zobaczyć Fitness i Wellness.',
+        'Intervals.icu nie udostępnia BH Cycling Twojego Wellness. Autoryzuj ponownie, aby zobaczyć Fitness i Wellness. Tętno w aktywnościach nadal widzisz, bo Twoja zgoda na dane o zdrowiu w BH Cycling obowiązuje. Aby je ukryć, wycofaj zgodę w Ustawieniach.',
       action: 'Autoryzuj ponownie',
     },
   },

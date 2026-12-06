@@ -166,6 +166,7 @@ export default function SettingsScreen() {
               icon="heart-outline"
               iconColor="danger"
               label={tIntervals('healthDataConsentSwitch.label')}
+              subtitle={tIntervals('healthDataConsentSwitch.description')}
               trailing={
                 <Switch
                   accessibilityLabel={tIntervals(
