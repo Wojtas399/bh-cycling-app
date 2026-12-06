@@ -7,9 +7,9 @@ import type { LocalDateString } from '../localDate';
 import { resolveZoneConfig } from '../powerZones';
 import {
   type StoredWorkoutDetails,
-  WORKOUT_DETAILS_ACTIVITY_FIELDS,
   type WorkoutDetails,
   buildWorkoutDetails,
+  workoutDetailsActivityFields,
 } from '../workoutDetails';
 import { fakeCalendarReads } from '@/test-utils/calendarItems';
 
@@ -71,7 +71,7 @@ async function storedDetails(
   const paired = await readCalendarRange(
     fakeCalendarReads({ events, activities }),
     { oldest: plannedDay, newest: plannedDay },
-    { activityFields: WORKOUT_DETAILS_ACTIVITY_FIELDS },
+    { activityFields: workoutDetailsActivityFields(true) },
   );
 
   return { paired, rideSettings: { zoneConfig: ZONE_CONFIG, ftp: null } };
@@ -113,7 +113,7 @@ describe('buildWorkoutDetails', () => {
         mode: 'completed',
         status: 'completed',
         date: '2026-10-12',
-        recordedActivityId: 'a1',
+        recordedActivity: { id: 'a1', day: '2026-10-15' },
         activityMetrics: expect.arrayContaining([
           { metric: 'load', value: 48 },
         ]),
@@ -133,7 +133,7 @@ describe('buildWorkoutDetails', () => {
         mode: 'completed',
         status: 'completed',
         activityMetrics: null,
-        recordedActivityId: null,
+        recordedActivity: null,
       });
     });
 
@@ -242,24 +242,24 @@ describe('buildWorkoutDetails', () => {
     });
   });
 
-  describe('recordedActivityId', () => {
-    it("is the paired Activity's id, to fetch its Activity Profile", async () => {
+  describe('recordedActivity', () => {
+    it("is the paired Activity's id and the day it was recorded, to fetch its Activity Profile", async () => {
       expect(
         await details(ride, { ...pairedActivity, type: 'Ride' }),
       ).toMatchObject({
         mode: 'completed',
-        recordedActivityId: 'a1',
+        recordedActivity: { id: 'a1', day: '2026-10-14' },
       });
     });
 
     it('is null for a Workout without its Activity', async () => {
-      expect((await details(ride)).recordedActivityId).toBeNull();
+      expect((await details(ride)).recordedActivity).toBeNull();
     });
 
     it('is null for a Strava Activity, which has no intervals to fetch', async () => {
       const strava = { ...pairedActivity, name: undefined, type: undefined };
 
-      expect((await details(ride, strava)).recordedActivityId).toBeNull();
+      expect((await details(ride, strava)).recordedActivity).toBeNull();
     });
   });
 

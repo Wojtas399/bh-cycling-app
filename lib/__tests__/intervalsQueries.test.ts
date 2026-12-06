@@ -21,6 +21,7 @@ import { type QueryKey, skipToken } from '@tanstack/react-query';
 
 const TODAY = '2026-02-11';
 const CREDENTIALS = { accessToken: 'token-1', athleteId: 'athlete-1' };
+const ACTIVITY = { id: 'i42', day: '2026-02-10' };
 
 describe('intervalsKeys', () => {
   it('nests every key under the intervals prefix and the athlete', () => {
@@ -58,11 +59,12 @@ describe('intervalsKeys', () => {
       'route',
       'i42',
     ]);
-    expect(intervalsKeys.activity('athlete-1', 'i42')).toEqual([
+    expect(intervalsKeys.activity('athlete-1', 'i42', true)).toEqual([
       'intervals',
       'athlete-1',
       'activity',
       'i42',
+      { withHeartRate: true },
     ]);
   });
 });
@@ -78,9 +80,9 @@ describe('isRouteKey', () => {
   it.each<[string, QueryKey]>([
     [
       'an Activity with the same ID',
-      intervalsKeys.activity('athlete-1', 'i42'),
+      intervalsKeys.activity('athlete-1', 'i42', true),
     ],
-    ['a Workout', intervalsKeys.workout('athlete-1', 7)],
+    ['a Workout', intervalsKeys.workout('athlete-1', 7, true)],
     ['athlete settings', intervalsKeys.athleteSettings('athlete-1')],
     ['a Calendar month', intervalsKeys.month('athlete-1', '2026-11')],
     ['the athlete prefix', intervalsKeys.athlete('athlete-1')],
@@ -110,15 +112,19 @@ describe('query keys', () => {
     ],
     [
       "a Workout's details",
-      workoutDetailsQueryOptions(CREDENTIALS, 42, stored =>
+      workoutDetailsQueryOptions(CREDENTIALS, 42, true, stored =>
         selectWorkoutDetails(stored, 42, TODAY),
       ).queryKey,
     ],
     ['a Note', noteDetailsQueryOptions(CREDENTIALS, 42).queryKey],
     [
       "an Activity's details",
-      activityDetailsQueryOptions(CREDENTIALS, 'i42', buildActivityDetails)
-        .queryKey,
+      activityDetailsQueryOptions(
+        CREDENTIALS,
+        ACTIVITY,
+        true,
+        buildActivityDetails,
+      ).queryKey,
     ],
     ['a paired Race', raceQueryOptions(CREDENTIALS, 42).queryKey],
     ['a Route', routeQueryOptions(CREDENTIALS, 'i42').queryKey],
@@ -140,9 +146,15 @@ describe('query keys', () => {
 
   it('keys a query skipped for want of an id under a null id', () => {
     expect(
-      activityDetailsQueryOptions(CREDENTIALS, null, buildActivityDetails)
+      activityDetailsQueryOptions(CREDENTIALS, null, true, buildActivityDetails)
         .queryKey,
-    ).toEqual(['intervals', 'athlete-1', 'activity', null]);
+    ).toEqual([
+      'intervals',
+      'athlete-1',
+      'activity',
+      null,
+      { withHeartRate: true },
+    ]);
     expect(raceQueryOptions(CREDENTIALS, null).queryKey).toEqual([
       'intervals',
       'athlete-1',
@@ -186,7 +198,8 @@ describe('freshness', () => {
   it("lets an Activity's details go stale after 5 minutes and refetch on focus", () => {
     const options = activityDetailsQueryOptions(
       CREDENTIALS,
-      'i42',
+      ACTIVITY,
+      true,
       buildActivityDetails,
     );
 
@@ -206,7 +219,7 @@ describe('freshness', () => {
     ["today's Wellness Entry", todayQueryOptions(CREDENTIALS, TODAY)],
     [
       "a Workout's details",
-      workoutDetailsQueryOptions(CREDENTIALS, 42, stored =>
+      workoutDetailsQueryOptions(CREDENTIALS, 42, true, stored =>
         selectWorkoutDetails(stored, 42, TODAY),
       ),
     ],
@@ -225,24 +238,65 @@ describe('fitnessQueryOptions', () => {
 });
 
 describe('activityDetailsQueryOptions', () => {
-  it("keys the Activity by its id under the athlete's prefix", () => {
+  it("keys the Activity by its id and by whether it holds heart rate, under the athlete's prefix", () => {
     expect(
-      activityDetailsQueryOptions(CREDENTIALS, 'i42', buildActivityDetails)
-        .queryKey,
-    ).toEqual(['intervals', 'athlete-1', 'activity', 'i42']);
+      activityDetailsQueryOptions(
+        CREDENTIALS,
+        ACTIVITY,
+        false,
+        buildActivityDetails,
+      ).queryKey,
+    ).toEqual([
+      'intervals',
+      'athlete-1',
+      'activity',
+      'i42',
+      { withHeartRate: false },
+    ]);
+    expect(
+      activityDetailsQueryOptions(
+        CREDENTIALS,
+        ACTIVITY,
+        true,
+        buildActivityDetails,
+      ).queryKey,
+    ).toEqual([
+      'intervals',
+      'athlete-1',
+      'activity',
+      'i42',
+      { withHeartRate: true },
+    ]);
   });
 
   it('is skipped without credentials', () => {
     expect(
-      activityDetailsQueryOptions(null, 'i42', buildActivityDetails).queryFn,
+      activityDetailsQueryOptions(null, ACTIVITY, true, buildActivityDetails)
+        .queryFn,
     ).toBe(skipToken);
   });
 
   it('is skipped without an Activity id', () => {
     expect(
-      activityDetailsQueryOptions(CREDENTIALS, null, buildActivityDetails)
+      activityDetailsQueryOptions(CREDENTIALS, null, true, buildActivityDetails)
         .queryFn,
     ).toBe(skipToken);
+  });
+});
+
+describe('workoutDetailsQueryOptions', () => {
+  it('keys the Workout by its event id and by whether its Activity holds heart rate', () => {
+    expect(
+      workoutDetailsQueryOptions(CREDENTIALS, 42, false, stored =>
+        selectWorkoutDetails(stored, 42, TODAY),
+      ).queryKey,
+    ).toEqual([
+      'intervals',
+      'athlete-1',
+      'workout',
+      42,
+      { withHeartRate: false },
+    ]);
   });
 });
 

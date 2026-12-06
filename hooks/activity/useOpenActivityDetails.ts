@@ -1,15 +1,16 @@
 import { useCallback } from 'react';
 
+import type { ActivityOnDay } from '@/lib/activityDetails';
 import { useRouter } from 'expo-router';
 
-export function useOpenActivityDetails(): (activityId: string) => void {
+export function useOpenActivityDetails(): (activity: ActivityOnDay) => void {
   const router = useRouter();
 
   return useCallback(
-    (activityId: string) =>
+    ({ id, day }: ActivityOnDay) =>
       router.push({
         pathname: '/activity/[id]',
-        params: { id: activityId },
+        params: { id, day },
       }),
     [router],
   );

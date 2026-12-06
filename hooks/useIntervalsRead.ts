@@ -47,35 +47,40 @@ type StoredSelect<TQueryFnData, TData, SelectArgs extends unknown[]> = (
   ...selectArgs: SelectArgs
 ) => TData;
 
-interface UnselectedRead<
+type ReadArgs<Args extends unknown[]> =
+  | { args: Args; readsActivityHeartRate?: never }
+  | {
+      args: (withHeartRate: boolean) => [...Args];
+      readsActivityHeartRate: true;
+    };
+
+type UnselectedRead<
   Args extends unknown[],
   TQueryFnData,
   TData,
   TQueryKey extends QueryKey,
-> {
+> = ReadArgs<Args> & {
   queryOptions: QueryOptionsFactory<Args, TQueryFnData, TData, TQueryKey>;
-  args: Args;
   readsHealthData?: true;
-}
+};
 
-interface SelectedRead<
+type SelectedRead<
   Args extends unknown[],
   TQueryFnData,
   TData,
   TQueryKey extends QueryKey,
   SelectArgs extends unknown[],
-> {
+> = ReadArgs<Args> & {
   queryOptions: SelectingQueryOptionsFactory<
     Args,
     TQueryFnData,
     TData,
     TQueryKey
   >;
-  args: Args;
   select: StoredSelect<TQueryFnData, TData, SelectArgs>;
   selectArgs: SelectArgs;
   readsHealthData?: true;
-}
+};
 
 export interface IntervalsRead<TData> {
   availability: IntervalsAvailability;
@@ -121,6 +126,26 @@ function selectBindingOf<
   return 'select' in read
     ? ['selected', read.queryOptions, read.select, ...read.selectArgs]
     : ['unselected', read.queryOptions];
+}
+
+function argsOf<Args extends unknown[]>(
+  read: ReadArgs<Args>,
+  consent: HealthDataConsentView,
+): Args {
+  return read.readsActivityHeartRate
+    ? read.args(consent.hasCurrentRecord)
+    : read.args;
+}
+
+function awaitsHealthDataConsent(
+  read: { readsHealthData?: true; readsActivityHeartRate?: true },
+  consent: HealthDataConsentView,
+): boolean {
+  if (read.readsHealthData && (consent.loading || consent.state !== 'given')) {
+    return true;
+  }
+
+  return read.readsActivityHeartRate === true && consent.loading;
 }
 
 function consentPromptFor(
@@ -182,16 +207,13 @@ export function useIntervalsRead<
 ): IntervalsRead<TData> {
   const { availability, credentials } = useIntervalsAvailability();
   const consent = useHealthDataConsent();
-  const awaitsHealthDataConsent =
-    read.readsHealthData === true &&
-    (consent.loading || consent.state !== 'given');
   const queryOptionsWithStableSelect = useStableSelect(
     bindSelectToQueryOptions,
     ...selectBindingOf(read),
   );
   const options = queryOptionsWithStableSelect(
-    awaitsHealthDataConsent ? null : credentials,
-    ...read.args,
+    awaitsHealthDataConsent(read, consent) ? null : credentials,
+    ...argsOf(read, consent),
   );
   const query = useQuery(options);
   const refetch = useRefetchQuery(options.queryKey);

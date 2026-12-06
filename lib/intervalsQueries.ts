@@ -1,7 +1,10 @@
 import {
+  ACTIVITY_DETAILS_INTERVAL_FIELDS,
   type ActivityDetails,
+  type ActivityOnDay,
   type StoredActivityDetails,
-  toStoredActivityDetails,
+  activityDetailsFields,
+  toStoredActivity,
 } from './activityDetails';
 import {
   type CalendarRange,
@@ -26,7 +29,7 @@ import {
   IntervalsApiError,
   type IntervalsCalendarEvent,
   getActivities,
-  getActivity,
+  getActivityIntervals,
   getActivityMap,
   getAthleteSettings,
   getCalendarEvent,
@@ -55,6 +58,7 @@ import {
 } from './races';
 import { type RideSettings, resolveRideSettings } from './rideSettings';
 import { type Route, toRoute } from './route';
+import { isSharedActivity } from './stravaActivity';
 import {
   type StoredUpcoming,
   type UpcomingItem,
@@ -63,9 +67,9 @@ import {
 import { type WellnessRow, toWellnessRows } from './wellness';
 import {
   type StoredWorkoutDetails,
-  WORKOUT_DETAILS_ACTIVITY_FIELDS,
   type WorkoutDetails,
   buildWorkoutDetails,
+  workoutDetailsActivityFields,
 } from './workoutDetails';
 import {
   type QueryClient,
@@ -98,14 +102,32 @@ export const intervalsKeys = {
     [...intervalsKeys.athlete(athleteId), 'calendar'] as const,
   month: (athleteId: string | undefined, yearMonth: YearMonth) =>
     [...intervalsKeys.calendar(athleteId), 'month', yearMonth] as const,
-  workout: (athleteId: string | undefined, eventId: number) =>
-    [...intervalsKeys.athlete(athleteId), 'workout', eventId] as const,
+  workout: (
+    athleteId: string | undefined,
+    eventId: number,
+    withHeartRate: boolean,
+  ) =>
+    [
+      ...intervalsKeys.athlete(athleteId),
+      'workout',
+      eventId,
+      { withHeartRate },
+    ] as const,
   note: (athleteId: string | undefined, eventId: number) =>
     [...intervalsKeys.athlete(athleteId), 'note', eventId] as const,
   race: (athleteId: string | undefined, eventId: number | null) =>
     [...intervalsKeys.athlete(athleteId), 'race', eventId] as const,
-  activity: (athleteId: string | undefined, activityId: string | null) =>
-    [...intervalsKeys.athlete(athleteId), 'activity', activityId] as const,
+  activity: (
+    athleteId: string | undefined,
+    activityId: string | null,
+    withHeartRate: boolean,
+  ) =>
+    [
+      ...intervalsKeys.athlete(athleteId),
+      'activity',
+      activityId,
+      { withHeartRate },
+    ] as const,
   routes: (athleteId: string | undefined) =>
     [...intervalsKeys.athlete(athleteId), 'route'] as const,
   route: (athleteId: string | undefined, activityId: string | null) =>
@@ -128,12 +150,19 @@ export async function removeIntervalsQueries(
   client.removeQueries({ queryKey: intervalsKeys.all });
 }
 
+const QUERY_KINDS_WITH_HEALTH_DATA: ReadonlySet<unknown> = new Set([
+  'wellness',
+  'fitness',
+  'activity',
+  'workout',
+]);
+
 const HEALTH_DATA_QUERIES = {
   queryKey: intervalsKeys.all,
   predicate: ({ queryKey }: { queryKey: QueryKey }) => {
     const [, , kind] = queryKey;
 
-    return kind === 'wellness' || kind === 'fitness';
+    return QUERY_KINDS_WITH_HEALTH_DATA.has(kind);
   },
 };
 
@@ -336,10 +365,15 @@ export function selectWorkoutDetails(
 export function workoutDetailsQueryOptions(
   credentials: IntervalsCredentials | null,
   eventId: number,
+  withHeartRate: boolean,
   select: WorkoutDetailsSelect,
 ) {
   return queryOptions({
-    queryKey: intervalsKeys.workout(credentials?.athleteId, eventId),
+    queryKey: intervalsKeys.workout(
+      credentials?.athleteId,
+      eventId,
+      withHeartRate,
+    ),
     queryFn: credentials
       ? async ({ signal, client }): Promise<StoredWorkoutDetails> => {
           const { accessToken, athleteId } = credentials;
@@ -367,7 +401,7 @@ export function workoutDetailsQueryOptions(
               },
               { oldest: day, newest: day },
               {
-                activityFields: WORKOUT_DETAILS_ACTIVITY_FIELDS,
+                activityFields: workoutDetailsActivityFields(withHeartRate),
                 eventOptions: {
                   category: EVENT_CATEGORY.workout,
                   resolve: true,
@@ -418,26 +452,74 @@ export type ActivityDetailsSelect = (
 
 export function activityDetailsQueryOptions(
   credentials: IntervalsCredentials | null,
-  activityId: string | null,
+  activity: ActivityOnDay | null,
+  withHeartRate: boolean,
   select: ActivityDetailsSelect,
 ) {
   return queryOptions({
-    queryKey: intervalsKeys.activity(credentials?.athleteId, activityId),
+    queryKey: intervalsKeys.activity(
+      credentials?.athleteId,
+      activity?.id ?? null,
+      withHeartRate,
+    ),
     queryFn:
-      credentials && activityId !== null
-        ? async ({ signal }): Promise<StoredActivityDetails> =>
-            toStoredActivityDetails(
-              await getActivity(
-                credentials.accessToken,
-                activityId,
-                { intervals: true },
-                { signal },
-              ),
-            )
+      credentials && activity
+        ? ({ signal }): Promise<StoredActivityDetails> =>
+            readActivityDetails(credentials, activity, withHeartRate, signal)
         : skipToken,
     select,
     ...CHANGING_DATA_FRESHNESS,
   });
+}
+
+async function readActivityDetails(
+  { accessToken, athleteId }: IntervalsCredentials,
+  { id, day }: ActivityOnDay,
+  withHeartRate: boolean,
+  signal: AbortSignal,
+): Promise<StoredActivityDetails> {
+  const [listedOnDay, intervals] = await Promise.allSettled([
+    getActivities(
+      accessToken,
+      athleteId,
+      {
+        oldest: day,
+        newest: day,
+        fields: activityDetailsFields(withHeartRate),
+      },
+      { signal },
+    ),
+    getActivityIntervals(
+      accessToken,
+      id,
+      { fields: ACTIVITY_DETAILS_INTERVAL_FIELDS },
+      { signal },
+    ),
+  ]);
+  const listed = fulfilledValue(listedOnDay).find(
+    activity => activity.id === id,
+  );
+
+  if (!listed) {
+    throw new IntervalsApiError(404, 'The Activity is not listed on its day.');
+  }
+
+  if (!isSharedActivity(listed)) return { isStravaActivity: true };
+
+  return {
+    isStravaActivity: false,
+    activity: toStoredActivity(
+      listed,
+      fulfilledValue(intervals),
+      withHeartRate,
+    ),
+  };
+}
+
+function fulfilledValue<T>(result: PromiseSettledResult<T>): T {
+  if (result.status === 'rejected') throw result.reason;
+
+  return result.value;
 }
 
 export function raceQueryOptions(

@@ -158,7 +158,10 @@ function CalendarLayout({
       case 'workout':
         return openWorkout(target.workout.id);
       case 'activity':
-        return openActivity(target.activity.id);
+        return openActivity({
+          id: target.activity.id,
+          day: target.activity.date,
+        });
       case 'race':
         return raceSheet.open(target.race);
       case 'note':
@@ -216,7 +219,9 @@ function CalendarLayout({
           sheet.closeThen(() => openWorkout(workout.id))
         }
         onActivityPress={activity =>
-          sheet.closeThen(() => openActivity(activity.id))
+          sheet.closeThen(() =>
+            openActivity({ id: activity.id, day: activity.date }),
+          )
         }
         onRacePress={raceSheet.openFromDaySheet}
         onNotePress={note => sheet.closeThen(() => openNote(note.id))}

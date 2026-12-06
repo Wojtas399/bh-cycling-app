@@ -281,7 +281,7 @@ describe('exchangeIntervalsTokenHandler', () => {
     it('leaves an existing consent record untouched on keep, and says the consent is given while Wellness access is granted', async () => {
       const earlierRecord = {
         givenAt: 'EARLIER_TIMESTAMP',
-        consentVersion: 1,
+        consentVersion: 2,
         ageConfirmed: true,
       };
 
@@ -297,8 +297,8 @@ describe('exchangeIntervalsTokenHandler', () => {
     });
 
     it.each([
-      ['an older', 0],
-      ['a newer', 2],
+      ['an older', 1],
+      ['a newer', 3],
     ])(
       'leaves a record for %s consent version untouched on keep, and says the consent is not given, since only the current version counts',
       async (_case, consentVersion) => {
@@ -323,7 +323,7 @@ describe('exchangeIntervalsTokenHandler', () => {
     it('says the consent is not given on keep when Wellness access is not granted', async () => {
       mockStoredDocs.set(CONSENT_PATH, {
         givenAt: 'EARLIER_TIMESTAMP',
-        consentVersion: 1,
+        consentVersion: 2,
         ageConfirmed: true,
       });
       mockTokenResponse(CONNECTION_SCOPE);
@@ -338,7 +338,7 @@ describe('exchangeIntervalsTokenHandler', () => {
     it('deletes the consent record on withdraw, still saves the token and says the consent is not given', async () => {
       mockStoredDocs.set(CONSENT_PATH, {
         givenAt: 'EARLIER_TIMESTAMP',
-        consentVersion: 1,
+        consentVersion: 2,
         ageConfirmed: true,
       });
       mockTokenResponse(CONNECTION_SCOPE);
@@ -358,7 +358,7 @@ describe('exchangeIntervalsTokenHandler', () => {
     it('keeps the consent record when Intervals.icu rejects the code of a withdraw, so the consent ends only once the Wellness access does', async () => {
       const earlierRecord = {
         givenAt: 'EARLIER_TIMESTAMP',
-        consentVersion: 1,
+        consentVersion: 2,
         ageConfirmed: true,
       };
 

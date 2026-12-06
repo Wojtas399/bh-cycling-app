@@ -1,6 +1,8 @@
 import {
+  ACTIVITY_HEART_RATE_FIELDS,
   ACTIVITY_METRIC_FIELD_NAMES,
   summariseActivity,
+  withHeartRateFields,
 } from '../activitySummary';
 
 describe('summariseActivity', () => {
@@ -35,7 +37,7 @@ describe('summariseActivity', () => {
 });
 
 describe('ACTIVITY_METRIC_FIELD_NAMES', () => {
-  it('names the field of every summary metric, in display order', () => {
+  it('names the field of every summary metric but heart rate, in display order', () => {
     expect(ACTIVITY_METRIC_FIELD_NAMES).toEqual([
       'moving_time',
       'distance',
@@ -43,14 +45,39 @@ describe('ACTIVITY_METRIC_FIELD_NAMES', () => {
       'icu_intensity',
       'icu_average_watts',
       'icu_weighted_avg_watts',
-      'average_heartrate',
-      'max_heartrate',
       'average_cadence',
       'total_elevation_gain',
       'calories',
       'average_speed',
       'elapsed_time',
       'icu_variability_index',
+    ]);
+  });
+});
+
+describe('ACTIVITY_HEART_RATE_FIELDS', () => {
+  it('names the average and max heart rate, which need the Health Data Consent', () => {
+    expect(ACTIVITY_HEART_RATE_FIELDS).toEqual([
+      'average_heartrate',
+      'max_heartrate',
+    ]);
+  });
+});
+
+describe('withHeartRateFields', () => {
+  it('adds the heart-rate fields with heart rate', () => {
+    expect(withHeartRateFields(['moving_time', 'distance'], true)).toEqual([
+      'moving_time',
+      'distance',
+      'average_heartrate',
+      'max_heartrate',
+    ]);
+  });
+
+  it('keeps the fields as they are without heart rate', () => {
+    expect(withHeartRateFields(['moving_time', 'distance'], false)).toEqual([
+      'moving_time',
+      'distance',
     ]);
   });
 });

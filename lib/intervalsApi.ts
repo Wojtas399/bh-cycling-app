@@ -2,8 +2,8 @@ import {
   INTERVALS_API_BASE_URL,
   INTERVALS_TOKEN_OWNER_PATH,
   intervalsActivitiesPath,
+  intervalsActivityIntervalsPath,
   intervalsActivityMapPath,
-  intervalsActivityPath,
   intervalsCalendarEventPath,
   intervalsCalendarEventsPath,
   intervalsWellnessPath,
@@ -82,16 +82,23 @@ export interface IntervalsProjectedRangeParams<
   fields?: readonly IntervalsField<Row>[];
 }
 
-export interface IntervalsActivityParams {
-  intervals?: boolean;
-}
-
 export interface IntervalsActivityInterval {
   start_time?: Seconds;
   end_time?: Seconds;
   intensity?: Percent | null;
   zone?: Zone | null;
   type?: 'WORK' | 'RECOVERY';
+}
+
+export interface IntervalsActivityIntervals {
+  icu_intervals?: IntervalsActivityInterval[] | null;
+}
+
+export type IntervalsActivityIntervalField =
+  `icu_intervals.${IntervalsField<IntervalsActivityInterval>}`;
+
+export interface IntervalsActivityIntervalsParams {
+  fields?: readonly IntervalsActivityIntervalField[];
 }
 
 export interface IntervalsZoneTime {
@@ -126,7 +133,6 @@ export interface IntervalsActivity {
   stream_types?: string[];
   trainer?: boolean;
   description?: string | null;
-  icu_intervals?: IntervalsActivityInterval[] | null;
   source?: string;
   _note?: string;
 }
@@ -185,7 +191,7 @@ type IntervalsQueryParams =
   | IntervalsCalendarEventsParams
   | IntervalsProjectedRangeParams<IntervalsActivity>
   | IntervalsProjectedRangeParams<IntervalsWellnessDay>
-  | IntervalsActivityParams;
+  | IntervalsActivityIntervalsParams;
 
 type IntervalsParamValue = string | readonly string[] | boolean;
 
@@ -300,14 +306,14 @@ export function getCalendarEvent(
   );
 }
 
-export function getActivity(
+export function getActivityIntervals(
   token: string,
   activityId: string,
-  params?: IntervalsActivityParams,
+  params?: IntervalsActivityIntervalsParams,
   options?: IntervalsRequestOptions,
-): Promise<IntervalsActivity> {
-  return request<IntervalsActivity>(
-    intervalsActivityPath(activityId),
+): Promise<IntervalsActivityIntervals> {
+  return request<IntervalsActivityIntervals>(
+    intervalsActivityIntervalsPath(activityId),
     token,
     params,
     options,

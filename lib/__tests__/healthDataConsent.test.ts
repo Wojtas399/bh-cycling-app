@@ -46,6 +46,39 @@ describe('healthDataConsent', () => {
     });
   });
 
+  describe('hasCurrentRecord, which alone unlocks heart rate in Activities', () => {
+    it('is true with a current record and Wellness access granted', () => {
+      expect(
+        healthDataConsent(CURRENT_RECORD, SCOPE_WITH_WELLNESS, CURRENT_VERSION)
+          .hasCurrentRecord,
+      ).toBe(true);
+    });
+
+    it('is true with a current record but no Wellness access, where the state needs only a re-authorization', () => {
+      expect(
+        healthDataConsent(
+          CURRENT_RECORD,
+          SCOPE_WITHOUT_WELLNESS,
+          CURRENT_VERSION,
+        ).hasCurrentRecord,
+      ).toBe(true);
+    });
+
+    it('is false without a record, even when a stale token still carries Wellness access', () => {
+      expect(
+        healthDataConsent(null, SCOPE_WITH_WELLNESS, CURRENT_VERSION)
+          .hasCurrentRecord,
+      ).toBe(false);
+    });
+
+    it('is false with a record for an older consent version', () => {
+      expect(
+        healthDataConsent(OLDER_RECORD, SCOPE_WITH_WELLNESS, CURRENT_VERSION)
+          .hasCurrentRecord,
+      ).toBe(false);
+    });
+  });
+
   describe('connect, which a new connection, a reconnect after a 401 and authorizing again all use', () => {
     const CONNECTION_SCOPES = [
       'ACTIVITY:READ',

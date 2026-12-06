@@ -34,6 +34,7 @@ export interface SeedRide {
 export interface RideEffort {
   seconds: number;
   watts: number;
+  heartRate: number;
 }
 
 export interface SeedPlan {
@@ -66,11 +67,11 @@ const SWEET_SPOT_IN_WORKOUT_SYNTAX = [
 const ENDURANCE_IN_WORKOUT_SYNTAX = ['Endurance', '- 90m 60-70%'].join('\n');
 
 const RIDE_EFFORTS_THROUGH_SEVERAL_ZONES: RideEffort[] = [
-  { seconds: 4 * 60, watts: 120 },
-  { seconds: 4 * 60, watts: 170 },
-  { seconds: 3 * 60, watts: 240 },
-  { seconds: 2 * 60, watts: 320 },
-  { seconds: 5 * 60, watts: 130 },
+  { seconds: 4 * 60, watts: 120, heartRate: 112 },
+  { seconds: 4 * 60, watts: 170, heartRate: 128 },
+  { seconds: 3 * 60, watts: 240, heartRate: 146 },
+  { seconds: 2 * 60, watts: 320, heartRate: 165 },
+  { seconds: 5 * 60, watts: 130, heartRate: 124 },
 ];
 
 export function planSeed(today: Date): SeedPlan {
@@ -135,14 +136,15 @@ export function planSeed(today: Date): SeedPlan {
 
 export function rideTcx(start: Date, efforts: RideEffort[]): string {
   const startTime = start.toISOString();
-  const watts = efforts.flatMap(effort =>
-    Array.from({ length: effort.seconds }, () => effort.watts),
+  const samples = efforts.flatMap(effort =>
+    Array.from({ length: effort.seconds }, () => effort),
   );
-  const trackpoints = watts.map((power, second) =>
+  const trackpoints = samples.map(({ watts, heartRate }, second) =>
     [
       '<Trackpoint>',
       `<Time>${new Date(start.getTime() + second * 1000).toISOString()}</Time>`,
-      `<Extensions><ns3:TPX><ns3:Watts>${power}</ns3:Watts></ns3:TPX></Extensions>`,
+      `<HeartRateBpm><Value>${heartRate}</Value></HeartRateBpm>`,
+      `<Extensions><ns3:TPX><ns3:Watts>${watts}</ns3:Watts></ns3:TPX></Extensions>`,
       '</Trackpoint>',
     ].join(''),
   );
@@ -154,7 +156,7 @@ export function rideTcx(start: Date, efforts: RideEffort[]): string {
     '<Activity Sport="Biking">',
     `<Id>${startTime}</Id>`,
     `<Lap StartTime="${startTime}">`,
-    `<TotalTimeSeconds>${watts.length}</TotalTimeSeconds>`,
+    `<TotalTimeSeconds>${samples.length}</TotalTimeSeconds>`,
     '<DistanceMeters>0</DistanceMeters>',
     '<Calories>0</Calories>',
     '<Intensity>Active</Intensity>',

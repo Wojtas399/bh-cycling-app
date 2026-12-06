@@ -1,9 +1,10 @@
 import {
   type ActivityDetails,
+  activityDetailsFields,
   buildActivityDetails,
   pairedEventIdOf,
   routeOf,
-  toStoredActivityDetails,
+  toStoredActivity,
 } from '../activityDetails';
 import type { RouteSummary } from '../route';
 
@@ -74,17 +75,75 @@ describe('pairedEventIdOf', () => {
   });
 });
 
-describe('toStoredActivityDetails', () => {
-  it('stores a body with no type, which is how intervals.icu sends a Strava Activity, as a Strava Activity marker', () => {
-    expect(
-      toStoredActivityDetails({
-        id: 'i42',
-        start_date_local: '2026-10-23T16:42:00',
-        moving_time: 0,
-        distance: 0,
-        _note: 'STRAVA activities are not available via the API',
-      }),
-    ).toEqual({ isStravaActivity: true });
+describe('activityDetailsFields', () => {
+  const HEART_RATE_FIELDS = ['average_heartrate', 'max_heartrate'];
+
+  it('asks for the heart rate only with it', () => {
+    expect(activityDetailsFields(true)).toEqual(
+      expect.arrayContaining(HEART_RATE_FIELDS),
+    );
+    expect(activityDetailsFields(false)).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/heartrate/)]),
+    );
+  });
+
+  it('asks for every other field Activity Details stores either way', () => {
+    expect(activityDetailsFields(false)).toEqual([
+      'id',
+      'name',
+      'type',
+      'start_date_local',
+      'description',
+      'moving_time',
+      'distance',
+      'icu_training_load',
+      'icu_intensity',
+      'icu_average_watts',
+      'icu_weighted_avg_watts',
+      'average_cadence',
+      'total_elevation_gain',
+      'calories',
+      'average_speed',
+      'elapsed_time',
+      'icu_variability_index',
+      'stream_types',
+      'trainer',
+      'paired_event_id',
+      'icu_ftp',
+      'icu_zone_times',
+    ]);
+    expect(activityDetailsFields(true)).toEqual([
+      ...activityDetailsFields(false),
+      ...HEART_RATE_FIELDS,
+    ]);
+  });
+});
+
+describe('toStoredActivity', () => {
+  const LISTED_WITH_HEART_RATE = {
+    id: 'i42',
+    name: 'Popołudniowa jazda',
+    type: 'Ride',
+    start_date_local: '2026-10-23T16:42:00',
+    moving_time: 600,
+    distance: 5000,
+    average_heartrate: 146,
+    max_heartrate: 178,
+  };
+
+  it('keeps the heart rate with it', () => {
+    expect(toStoredActivity(LISTED_WITH_HEART_RATE, {}, true)).toMatchObject({
+      average_heartrate: 146,
+      max_heartrate: 178,
+    });
+  });
+
+  it('keeps no heart rate without it, even when Intervals.icu sends one', () => {
+    const stored = toStoredActivity(LISTED_WITH_HEART_RATE, {}, false);
+
+    expect(stored).not.toHaveProperty('average_heartrate');
+    expect(stored).not.toHaveProperty('max_heartrate');
+    expect(stored).toMatchObject({ moving_time: 600, distance: 5000 });
   });
 });
 

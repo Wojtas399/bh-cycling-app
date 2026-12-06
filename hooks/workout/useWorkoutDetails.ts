@@ -10,7 +10,8 @@ export function useWorkoutDetails(eventId: number) {
 
   return useIntervalsRead({
     queryOptions: workoutDetailsQueryOptions,
-    args: [eventId],
+    args: withHeartRate => [eventId, withHeartRate],
+    readsActivityHeartRate: true,
     select: selectWorkoutDetails,
     selectArgs: [eventId, today],
   });

@@ -1,4 +1,10 @@
-import { type ActivityMetric, summariseActivity } from './activitySummary';
+import type { ActivityOnDay } from './activityDetails';
+import {
+  type ActivityHeartRateField,
+  type ActivityMetric,
+  summariseActivity,
+  withHeartRateFields,
+} from './activitySummary';
 import {
   type ActivityField,
   type PairedCalendarRange,
@@ -19,7 +25,7 @@ import type { WorkoutStep } from './workoutProfile';
 import { type WorkoutStatus, workoutStatus } from './workoutStatus';
 import { type WorkoutDetailsStep, buildWorkoutSteps } from './workoutSteps';
 
-export const WORKOUT_DETAILS_ACTIVITY_FIELDS = [
+const WORKOUT_DETAILS_ACTIVITY_FIELDS = [
   'moving_time',
   'distance',
   'elapsed_time',
@@ -28,8 +34,6 @@ export const WORKOUT_DETAILS_ACTIVITY_FIELDS = [
   'icu_average_watts',
   'icu_weighted_avg_watts',
   'icu_variability_index',
-  'average_heartrate',
-  'max_heartrate',
   'average_cadence',
   'total_elevation_gain',
   'calories',
@@ -41,7 +45,14 @@ export const WORKOUT_DETAILS_ACTIVITY_FIELDS = [
 ] as const satisfies readonly ActivityField[];
 
 type WorkoutDetailsActivityField =
-  (typeof WORKOUT_DETAILS_ACTIVITY_FIELDS)[number];
+  | (typeof WORKOUT_DETAILS_ACTIVITY_FIELDS)[number]
+  | ActivityHeartRateField;
+
+export function workoutDetailsActivityFields(
+  withHeartRate: boolean,
+): readonly WorkoutDetailsActivityField[] {
+  return withHeartRateFields(WORKOUT_DETAILS_ACTIVITY_FIELDS, withHeartRate);
+}
 
 export interface StoredWorkoutDetails {
   paired: PairedCalendarRange<WorkoutDetailsActivityField>;
@@ -73,7 +84,7 @@ export interface WorkoutDetails {
   description?: string;
   route: RouteSummary | null;
   stravaActivity: StravaActivitySummary | null;
-  recordedActivityId: string | null;
+  recordedActivity: ActivityOnDay | null;
 }
 
 export interface StravaActivitySummary {
@@ -138,7 +149,9 @@ export function buildWorkoutDetails(
           url: stravaActivityUrl(stravaWithoutNumbers.id),
         }
       : null,
-    recordedActivityId: measured ? measured.id : null,
+    recordedActivity: measured
+      ? { id: measured.id, day: measured.start_date_local.slice(0, 10) }
+      : null,
   };
 }
 

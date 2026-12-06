@@ -5,11 +5,14 @@ import {
 } from '@/test-utils/intervalsConnection';
 
 import { useActivityDetails } from '../useActivityDetails';
+import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
 import {
   type IntervalsActivity,
   type IntervalsActivityInterval,
+  type IntervalsActivityIntervals,
   IntervalsApiError,
-  getActivity,
+  getActivities,
+  getActivityIntervals,
 } from '@/lib/intervalsApi';
 import { intervalsKeys, removeIntervalsQueries } from '@/lib/intervalsQueries';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
@@ -23,12 +26,15 @@ import { act, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/lib/intervalsApi', () => ({
   ...jest.requireActual('@/lib/intervalsApi'),
-  getActivity: jest.fn(),
+  getActivities: jest.fn(),
+  getActivityIntervals: jest.fn(),
 }));
 
-const mockGetActivity = jest.mocked(getActivity);
+const mockGetActivities = jest.mocked(getActivities);
+const mockGetActivityIntervals = jest.mocked(getActivityIntervals);
 
 const ACTIVITY_ID = 'i196064284';
+const ACTIVITY_DAY = '2026-10-23';
 
 function activity(
   overrides: Partial<IntervalsJson<IntervalsActivity>> = {},
@@ -50,14 +56,25 @@ function missingFieldsAsIntervalsIcuSendsThem(
   return Object.fromEntries(fields.map(field => [field, null]));
 }
 
+function serve(
+  listed: IntervalsActivity,
+  intervals: IntervalsActivityIntervals = {},
+): void {
+  mockGetActivities.mockResolvedValue([listed]);
+  mockGetActivityIntervals.mockResolvedValue(intervals);
+}
+
 function renderDetails() {
-  return renderHookWithClient(() => useActivityDetails(ACTIVITY_ID));
+  return renderHookWithClient(() =>
+    useActivityDetails({ id: ACTIVITY_ID, day: ACTIVITY_DAY }),
+  );
 }
 
 describe('useActivityDetails', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setNeedsReconnect(false);
+    setHealthDataConsentWithdrawn(false);
   });
 
   describe('availability gate', () => {
@@ -68,7 +85,8 @@ describe('useActivityDetails', () => {
 
       expect(result.current.availability).toBe('loading');
       expect(result.current.query.isPending).toBe(true);
-      expect(mockGetActivity).not.toHaveBeenCalled();
+      expect(mockGetActivities).not.toHaveBeenCalled();
+      expect(mockGetActivityIntervals).not.toHaveBeenCalled();
     });
 
     it('is unavailable and fetches nothing when not connected', async () => {
@@ -77,7 +95,8 @@ describe('useActivityDetails', () => {
       const { result } = await renderDetails();
 
       expect(result.current.availability).toBe('unavailable');
-      expect(mockGetActivity).not.toHaveBeenCalled();
+      expect(mockGetActivities).not.toHaveBeenCalled();
+      expect(mockGetActivityIntervals).not.toHaveBeenCalled();
     });
 
     it('is unavailable and fetches nothing while a reconnect is needed', async () => {
@@ -87,13 +106,17 @@ describe('useActivityDetails', () => {
       const { result } = await renderDetails();
 
       expect(result.current.availability).toBe('unavailable');
-      expect(mockGetActivity).not.toHaveBeenCalled();
+      expect(mockGetActivities).not.toHaveBeenCalled();
+      expect(mockGetActivityIntervals).not.toHaveBeenCalled();
     });
   });
 
-  async function loadedDetailsOf(body: IntervalsActivity) {
+  async function loadedDetailsOf(
+    body: IntervalsActivity,
+    intervals?: IntervalsActivityIntervals,
+  ) {
     connectIntervals();
-    mockGetActivity.mockResolvedValue(body);
+    serve(body, intervals);
 
     const { result } = await renderDetails();
 
@@ -102,8 +125,11 @@ describe('useActivityDetails', () => {
     return result.current.query.data;
   }
 
-  async function shownDetailsOf(body: IntervalsActivity) {
-    const details = await loadedDetailsOf(body);
+  async function shownDetailsOf(
+    body: IntervalsActivity,
+    intervals?: IntervalsActivityIntervals,
+  ) {
+    const details = await loadedDetailsOf(body, intervals);
 
     if (!details || details.isStravaActivity) {
       throw new Error('Expected an Activity the screen can show.');
@@ -133,8 +159,6 @@ describe('useActivityDetails', () => {
     it.each([
       ['blank', ' \n '],
       ['empty', ''],
-      ['missing', undefined],
-      ['null', null],
     ])(
       'has no title when the name is %s, so the screen can fall back to the sport',
       async (_, name) => {
@@ -150,15 +174,13 @@ describe('useActivityDetails', () => {
 
   describe('Activity Profile', () => {
     it('carries each interval with power in seconds from the start of the first, with its intensity and zone', async () => {
-      const details = await shownDetailsOf(
-        activity({
-          icu_intervals: [
-            { start_time: 120, end_time: 720, intensity: 55, zone: 1 },
-            { start_time: 720, end_time: 1920, intensity: 96.4, zone: 4 },
-            { start_time: 1920, end_time: 2520, intensity: 121, zone: 6 },
-          ],
-        }),
-      );
+      const details = await shownDetailsOf(activity(), {
+        icu_intervals: [
+          { start_time: 120, end_time: 720, intensity: 55, zone: 1 },
+          { start_time: 720, end_time: 1920, intensity: 96.4, zone: 4 },
+          { start_time: 1920, end_time: 2520, intensity: 121, zone: 6 },
+        ],
+      });
 
       expect(details.recorded).toMatchObject({
         intervals: [
@@ -181,20 +203,18 @@ describe('useActivityDetails', () => {
         ],
       ],
     ])('has no interval to draw with %s', async (_, icu_intervals) => {
-      const details = await shownDetailsOf(activity({ icu_intervals }));
+      const details = await shownDetailsOf(activity(), { icu_intervals });
 
       expect(details.recorded.intervals).toEqual([]);
     });
 
     it('spans the interval without power after the only one with power', async () => {
-      const details = await shownDetailsOf(
-        activity({
-          icu_intervals: [
-            { start_time: 0, end_time: 1800, intensity: 88, zone: 3 },
-            { start_time: 1800, end_time: 3600, intensity: null, zone: null },
-          ],
-        }),
-      );
+      const details = await shownDetailsOf(activity(), {
+        icu_intervals: [
+          { start_time: 0, end_time: 1800, intensity: 88, zone: 3 },
+          { start_time: 1800, end_time: 3600, intensity: null, zone: null },
+        ],
+      });
 
       expect(details.recorded).toMatchObject({
         intervals: [
@@ -205,15 +225,13 @@ describe('useActivityDetails', () => {
     });
 
     it('leaves an interval without power out, as a gap in the span', async () => {
-      const details = await shownDetailsOf(
-        activity({
-          icu_intervals: [
-            { start_time: 0, end_time: 600, intensity: 60, zone: 2 },
-            { start_time: 600, end_time: 1200, intensity: null, zone: null },
-            { start_time: 1200, end_time: 2400, intensity: 105, zone: 5 },
-          ],
-        }),
-      );
+      const details = await shownDetailsOf(activity(), {
+        icu_intervals: [
+          { start_time: 0, end_time: 600, intensity: 60, zone: 2 },
+          { start_time: 600, end_time: 1200, intensity: null, zone: null },
+          { start_time: 1200, end_time: 2400, intensity: 105, zone: 5 },
+        ],
+      });
 
       expect(details.recorded).toMatchObject({
         intervals: [
@@ -225,14 +243,12 @@ describe('useActivityDetails', () => {
     });
 
     it('starts the span at the first interval with usable times, even one without power', async () => {
-      const details = await shownDetailsOf(
-        activity({
-          icu_intervals: [
-            { start_time: 1200, end_time: 2400, intensity: 105, zone: 5 },
-            { start_time: 300, end_time: 1200, intensity: null, zone: null },
-          ],
-        }),
-      );
+      const details = await shownDetailsOf(activity(), {
+        icu_intervals: [
+          { start_time: 1200, end_time: 2400, intensity: 105, zone: 5 },
+          { start_time: 300, end_time: 1200, intensity: null, zone: null },
+        ],
+      });
 
       expect(details.recorded).toMatchObject({
         intervals: [
@@ -466,7 +482,7 @@ describe('useActivityDetails', () => {
     it('makes a Strava Activity unavailable rather than an empty Activity', async () => {
       const stravaBodyAsVerified = readIntervalsBody<IntervalsActivity>(
         {
-          id: '20679555658',
+          id: ACTIVITY_ID,
           start_date_local: '2026-10-14T18:00:00',
           source: 'STRAVA',
           _note: 'STRAVA activities are not available via the API',
@@ -479,9 +495,38 @@ describe('useActivityDetails', () => {
       });
     });
 
-    it('surfaces a missing Activity as an API error with status 404', async () => {
+    it.each([
+      ['no name', { name: null }],
+      ['no type', { type: null }],
+    ])(
+      'takes an Activity listed with %s for a Strava Activity, as the Calendar does',
+      async (_, overrides) => {
+        expect(await loadedDetailsOf(activity(overrides))).toEqual({
+          isStravaActivity: true,
+        });
+      },
+    );
+
+    it('makes a Strava Activity unavailable even when its intervals cannot be read', async () => {
       connectIntervals();
-      mockGetActivity.mockRejectedValue(new IntervalsApiError(404));
+      mockGetActivities.mockResolvedValue([
+        readIntervalsBody<IntervalsActivity>({
+          id: ACTIVITY_ID,
+          start_date_local: '2026-10-23T16:42:00',
+        }),
+      ]);
+      mockGetActivityIntervals.mockRejectedValue(new IntervalsApiError(422));
+
+      const { result } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+      expect(result.current.query.data).toEqual({ isStravaActivity: true });
+    });
+
+    it('surfaces an Activity missing from its day as an API error with status 404', async () => {
+      connectIntervals();
+      mockGetActivities.mockResolvedValue([activity({ id: 'i1' })]);
+      mockGetActivityIntervals.mockRejectedValue(new IntervalsApiError(404));
 
       const { result } = await renderDetails();
 
@@ -490,10 +535,32 @@ describe('useActivityDetails', () => {
       expect(result.current.query.error).toMatchObject({ status: 404 });
       expect(result.current.query.data).toBeUndefined();
     });
+
+    it("surfaces a failed read of the day's activities as its error", async () => {
+      connectIntervals();
+      mockGetActivities.mockRejectedValue(new IntervalsApiError(500));
+      mockGetActivityIntervals.mockResolvedValue({});
+
+      const { result } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isError).toBe(true));
+      expect(result.current.query.error).toMatchObject({ status: 500 });
+    });
+
+    it('surfaces a failed read of the intervals of a shared Activity as its error', async () => {
+      connectIntervals();
+      mockGetActivities.mockResolvedValue([activity()]);
+      mockGetActivityIntervals.mockRejectedValue(new IntervalsApiError(500));
+
+      const { result } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isError).toBe(true));
+      expect(result.current.query.error).toMatchObject({ status: 500 });
+    });
   });
 
   describe('storage', () => {
-    const activityKey = ['intervals', 'athlete-1', 'activity', ACTIVITY_ID];
+    const activityKey = intervalsKeys.activity('athlete-1', ACTIVITY_ID, true);
 
     it('keeps only the agreed fields of the body, and of each interval, from a slice of the full body with fields Activity Details never reads', async () => {
       const body = readIntervalsBody<IntervalsActivity>(
@@ -520,6 +587,20 @@ describe('useActivityDetails', () => {
           stream_types: ['time', 'watts', 'latlng'],
           trainer: false,
           paired_event_id: 4242,
+          icu_ftp: 268,
+          icu_joules: 1_090_000,
+          compliance: null,
+          icu_zone_times: [{ id: 'Z1', secs: 900 }],
+        },
+        {
+          icu_athlete_id: 'athlete-1',
+          interval_summary: ['1x 1h28m 279w'],
+          icu_power_hr_z2: 1.4,
+        },
+      );
+
+      const intervals = readIntervalsBody<IntervalsActivityIntervals>(
+        {
           icu_intervals: [
             readIntervalsBody<IntervalsActivityInterval>(
               {
@@ -542,20 +623,12 @@ describe('useActivityDetails', () => {
               { label: null, average_watts: 279, moving_time: 4640 },
             ),
           ],
-          icu_ftp: 268,
-          icu_joules: 1_090_000,
-          compliance: null,
-          icu_zone_times: [{ id: 'Z1', secs: 900 }],
         },
-        {
-          icu_athlete_id: 'athlete-1',
-          interval_summary: ['1x 1h28m 279w'],
-          icu_power_hr_z2: 1.4,
-        },
+        { id: ACTIVITY_ID, icu_groups: [] },
       );
 
       connectIntervals();
-      mockGetActivity.mockResolvedValue(body);
+      serve(body, intervals);
 
       const { result, client } = await renderDetails();
 
@@ -597,14 +670,15 @@ describe('useActivityDetails', () => {
 
     it('keeps no field the body leaves out', async () => {
       connectIntervals();
-      mockGetActivity.mockResolvedValue(
+      serve(
         readIntervalsBody<IntervalsActivity>({
           id: ACTIVITY_ID,
+          name: 'Siłownia',
           type: 'WeightTraining',
           start_date_local: '2026-10-21T07:30:00',
           moving_time: 3480,
-          icu_intervals: [],
         }),
+        { icu_intervals: [] },
       );
 
       const { result, client } = await renderDetails();
@@ -614,6 +688,7 @@ describe('useActivityDetails', () => {
         isStravaActivity: false,
         activity: {
           id: ACTIVITY_ID,
+          name: 'Siłownia',
           type: 'WeightTraining',
           start_date_local: '2026-10-21T07:30:00',
           moving_time: 3480,
@@ -624,10 +699,10 @@ describe('useActivityDetails', () => {
 
     it('stores a Strava Activity as an explicit marker, with nothing of its body', async () => {
       connectIntervals();
-      mockGetActivity.mockResolvedValue(
+      serve(
         readIntervalsBody<IntervalsActivity>(
           {
-            id: '20679555658',
+            id: ACTIVITY_ID,
             start_date_local: '2026-10-14T18:00:00',
             source: 'STRAVA',
             _note: 'STRAVA activities are not available via the API',
@@ -646,11 +721,11 @@ describe('useActivityDetails', () => {
   });
 
   describe('cache', () => {
-    const activityKey = ['intervals', 'athlete-1', 'activity', ACTIVITY_ID];
+    const activityKey = intervalsKeys.activity('athlete-1', ACTIVITY_ID, true);
 
     it('is refetched when everything for the athlete is invalidated', async () => {
       connectIntervals();
-      mockGetActivity.mockResolvedValue(activity());
+      serve(activity());
 
       const { result, client } = await renderDetails();
 
@@ -661,12 +736,12 @@ describe('useActivityDetails', () => {
         }),
       );
 
-      expect(mockGetActivity).toHaveBeenCalledTimes(2);
+      expect(mockGetActivities).toHaveBeenCalledTimes(2);
     });
 
     it("is dropped with the rest of the ['intervals'] prefix", async () => {
       connectIntervals();
-      mockGetActivity.mockResolvedValue(activity());
+      serve(activity());
 
       const { result, client } = await renderDetails();
 
@@ -680,7 +755,7 @@ describe('useActivityDetails', () => {
 
     it('keeps the same refetch across renders', async () => {
       connectIntervals();
-      mockGetActivity.mockResolvedValue(activity());
+      serve(activity());
 
       const { result, rerender } = await renderDetails();
       const first = result.current.refetch;
@@ -692,7 +767,7 @@ describe('useActivityDetails', () => {
 
     it('refetches only this query on refetch', async () => {
       connectIntervals();
-      mockGetActivity.mockResolvedValue(activity());
+      serve(activity());
 
       const { result, client } = await renderDetails();
 
@@ -701,15 +776,15 @@ describe('useActivityDetails', () => {
           title: 'Popołudniowa jazda',
         }),
       );
-      const otherKey = intervalsKeys.workout('athlete-1', 42);
+      const otherKey = intervalsKeys.workout('athlete-1', 42, true);
 
       client.setQueryData(otherKey, { stale: true });
       const before = client.getQueryState(otherKey)?.dataUpdatedAt;
 
-      mockGetActivity.mockResolvedValue(activity({ name: 'Nowa nazwa' }));
+      serve(activity({ name: 'Nowa nazwa' }));
       await act(() => result.current.refetch());
 
-      expect(mockGetActivity).toHaveBeenCalledTimes(2);
+      expect(mockGetActivities).toHaveBeenCalledTimes(2);
       await waitFor(() =>
         expect(result.current.query.data).toMatchObject({
           title: 'Nowa nazwa',
@@ -720,19 +795,192 @@ describe('useActivityDetails', () => {
   });
 
   describe('request', () => {
-    it('reads the Activity by id with its intervals', async () => {
+    const STORED_INTERVAL_FIELDS = [
+      'icu_intervals.start_time',
+      'icu_intervals.end_time',
+      'icu_intervals.intensity',
+      'icu_intervals.zone',
+    ];
+
+    it("lists the activities of the Activity's day and reads its intervals, each with only the fields Activity Details stores", async () => {
       connectIntervals();
-      mockGetActivity.mockResolvedValue(activity());
+      serve(activity());
 
       const { result } = await renderDetails();
 
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-      expect(mockGetActivity).toHaveBeenCalledTimes(1);
-      expect(mockGetActivity).toHaveBeenCalledWith(
+      expect(mockGetActivities).toHaveBeenCalledTimes(1);
+      expect(mockGetActivities).toHaveBeenCalledWith(
+        'token-1',
+        'athlete-1',
+        {
+          oldest: ACTIVITY_DAY,
+          newest: ACTIVITY_DAY,
+          fields: expect.arrayContaining([
+            'id',
+            'name',
+            'type',
+            'start_date_local',
+            'icu_average_watts',
+            'icu_zone_times',
+          ]),
+        },
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
+      expect(mockGetActivityIntervals).toHaveBeenCalledTimes(1);
+      expect(mockGetActivityIntervals).toHaveBeenCalledWith(
         'token-1',
         ACTIVITY_ID,
-        { intervals: true },
+        { fields: STORED_INTERVAL_FIELDS },
         expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
+    });
+
+    it('picks the Activity by its id from the others listed on its day', async () => {
+      connectIntervals();
+      mockGetActivities.mockResolvedValue([
+        activity({ id: 'i1', name: 'Poranna jazda' }),
+        activity({ name: 'Popołudniowa jazda' }),
+        activity({ id: 'i2', name: 'Wieczorna jazda' }),
+      ]);
+      mockGetActivityIntervals.mockResolvedValue({});
+
+      const { result } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+      expect(result.current.query.data).toMatchObject({
+        title: 'Popołudniowa jazda',
+      });
+    });
+
+    it('reads nothing without an Activity', async () => {
+      connectIntervals();
+
+      const { result } = await renderHookWithClient(() =>
+        useActivityDetails(null),
+      );
+
+      expect(result.current.query.isPending).toBe(true);
+      expect(mockGetActivities).not.toHaveBeenCalled();
+      expect(mockGetActivityIntervals).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('heart rate under the Health Data Consent', () => {
+    const SCOPE_WITHOUT_WELLNESS = 'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ';
+    const HEART_RATE_FIELDS = ['average_heartrate', 'max_heartrate'];
+    const RIDE_WITH_HEART_RATE = activity({
+      average_heartrate: 146,
+      max_heartrate: 178,
+    });
+    const HEART_RATE_METRICS = [
+      { metric: 'averageHeartRate', value: 146 },
+      { metric: 'maxHeartRate', value: 178 },
+    ];
+
+    function listedFields() {
+      return mockGetActivities.mock.calls.at(-1)?.[2]?.fields;
+    }
+
+    it('asks for and shows the heart rate under a current consent record and Wellness access', async () => {
+      const details = await shownDetailsOf(RIDE_WITH_HEART_RATE);
+
+      expect(listedFields()).toEqual(expect.arrayContaining(HEART_RATE_FIELDS));
+      expect(details.metrics).toEqual(
+        expect.arrayContaining(HEART_RATE_METRICS),
+      );
+    });
+
+    it('asks for and shows the heart rate under a current consent record without Wellness access', async () => {
+      connectIntervals({ scope: SCOPE_WITHOUT_WELLNESS });
+      serve(RIDE_WITH_HEART_RATE);
+
+      const { result } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+      expect(listedFields()).toEqual(expect.arrayContaining(HEART_RATE_FIELDS));
+      expect(result.current.query.data).toMatchObject({
+        metrics: expect.arrayContaining(HEART_RATE_METRICS),
+      });
+    });
+
+    it.each([
+      ['without a consent record', null],
+      ['with a record for an older consent version', { consentVersion: 0 }],
+    ])(
+      'neither asks for nor shows the heart rate %s, and keeps the other metrics',
+      async (_, healthDataConsent) => {
+        connectIntervals({ healthDataConsent });
+        serve(RIDE_WITH_HEART_RATE);
+
+        const { result } = await renderDetails();
+
+        await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+        expect(listedFields()).not.toEqual(
+          expect.arrayContaining([expect.stringMatching(/heartrate/)]),
+        );
+        expect(result.current.query.data).toMatchObject({
+          metrics: [
+            { metric: 'movingTime', value: 5520 },
+            { metric: 'distance', value: 48_200 },
+          ],
+        });
+      },
+    );
+
+    it('reads nothing while the consent record loads', async () => {
+      connectIntervals({ healthDataConsent: 'loading' });
+      serve(RIDE_WITH_HEART_RATE);
+
+      const { result } = await renderDetails();
+
+      expect(result.current.query.isPending).toBe(true);
+      expect(mockGetActivities).not.toHaveBeenCalled();
+      expect(mockGetActivityIntervals).not.toHaveBeenCalled();
+    });
+
+    it('drops the heart rate once the consent is withdrawn, without a restart', async () => {
+      connectIntervals();
+      serve(RIDE_WITH_HEART_RATE);
+
+      const { result, rerender } = await renderDetails();
+
+      await waitFor(() =>
+        expect(result.current.query.data).toMatchObject({
+          metrics: expect.arrayContaining(HEART_RATE_METRICS),
+        }),
+      );
+
+      await act(() => setHealthDataConsentWithdrawn(true));
+      await rerender(undefined);
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+      expect(listedFields()).not.toEqual(
+        expect.arrayContaining([expect.stringMatching(/heartrate/)]),
+      );
+      expect(result.current.query.data).toMatchObject({
+        metrics: [
+          { metric: 'movingTime', value: 5520 },
+          { metric: 'distance', value: 48_200 },
+        ],
+      });
+    });
+
+    it('shows the heart rate once the consent is given, without a restart', async () => {
+      connectIntervals({ healthDataConsent: null });
+      serve(RIDE_WITH_HEART_RATE);
+
+      const { result, rerender } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+
+      connectIntervals();
+      await rerender(undefined);
+
+      await waitFor(() =>
+        expect(result.current.query.data).toMatchObject({
+          metrics: expect.arrayContaining(HEART_RATE_METRICS),
+        }),
       );
     });
   });

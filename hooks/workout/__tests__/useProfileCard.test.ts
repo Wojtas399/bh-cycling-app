@@ -1,9 +1,12 @@
 import { connectIntervals } from '@/test-utils/intervalsConnection';
 
 import { useProfileCard } from '../useProfileCard';
+import type { ActivityOnDay } from '@/lib/activityDetails';
 import {
   type IntervalsActivity,
-  getActivity,
+  type IntervalsActivityIntervals,
+  getActivities,
+  getActivityIntervals,
   getAthleteSettings,
 } from '@/lib/intervalsApi';
 import { resolveRideSettings } from '@/lib/rideSettings';
@@ -13,16 +16,21 @@ import { waitFor } from '@testing-library/react-native';
 
 jest.mock('@/lib/intervalsApi', () => ({
   ...jest.requireActual('@/lib/intervalsApi'),
-  getActivity: jest.fn(),
+  getActivities: jest.fn(),
+  getActivityIntervals: jest.fn(),
   getAthleteSettings: jest.fn(),
 }));
 
-const mockGetActivity = jest.mocked(getActivity);
+const mockGetActivities = jest.mocked(getActivities);
+const mockGetActivityIntervals = jest.mocked(getActivityIntervals);
 const mockGetAthleteSettings = jest.mocked(getAthleteSettings);
 
 const CURRENT_FTP = 250;
 
-const ACTIVITY_ID = 'i196064284';
+const RECORDED_ACTIVITY: ActivityOnDay = {
+  id: 'i196064284',
+  day: '2026-10-23',
+};
 
 const PLAN_OF_10_MINUTES_AT_60_PCT_THEN_10_AT_100: WorkoutStep[] = [
   { duration: 600, power: { units: '%ftp', value: 60 } },
@@ -30,24 +38,29 @@ const PLAN_OF_10_MINUTES_AT_60_PCT_THEN_10_AT_100: WorkoutStep[] = [
 ];
 
 const RIDE_DRAWING_A_600_S_PROFILE: IntervalsActivity = {
-  id: ACTIVITY_ID,
+  id: RECORDED_ACTIVITY.id,
   name: 'Popołudniowa jazda',
   type: 'Ride',
   start_date_local: '2026-10-23T16:42:00',
   moving_time: 600,
   distance: 5000,
+};
+
+const INTERVALS_DRAWING_A_600_S_PROFILE: IntervalsActivityIntervals = {
   icu_intervals: [
     { start_time: 0, end_time: 300, intensity: 60, zone: 2 },
     { start_time: 300, end_time: 600, intensity: 100, zone: 4 },
   ],
 };
 
-function renderCardWithCurrentRideSettings(recordedActivityId: string | null) {
+function renderCardWithCurrentRideSettings(
+  recordedActivity: ActivityOnDay | null,
+) {
   return renderHookWithClient(() =>
     useProfileCard({
       rideSteps: PLAN_OF_10_MINUTES_AT_60_PCT_THEN_10_AT_100,
       rideSettings: resolveRideSettings({ ftp: CURRENT_FTP }),
-      recordedActivityId,
+      recordedActivity,
     }),
   );
 }
@@ -75,6 +88,7 @@ const PLAN_ALONE = {
 beforeEach(() => {
   jest.clearAllMocks();
   connectIntervals();
+  mockGetActivityIntervals.mockResolvedValue(INTERVALS_DRAWING_A_600_S_PROFILE);
 });
 
 describe('useProfileCard', () => {
@@ -82,30 +96,38 @@ describe('useProfileCard', () => {
     const { result } = await renderCardWithCurrentRideSettings(null);
 
     expect(result.current).toMatchObject(PLAN_ALONE);
-    expect(mockGetActivity).not.toHaveBeenCalled();
+    expect(mockGetActivities).not.toHaveBeenCalled();
+    expect(mockGetActivityIntervals).not.toHaveBeenCalled();
   });
 
   it("shows the plan while the Activity loads, then the ride's strip below it, drawn from its detected intervals at the current FTP when the ride kept none of its own", async () => {
-    let resolveActivity: (activity: IntervalsActivity) => void = () => {};
+    let resolveListed: (activities: IntervalsActivity[]) => void = () => {};
 
-    mockGetActivity.mockReturnValue(
-      new Promise<IntervalsActivity>(resolve => {
-        resolveActivity = resolve;
+    mockGetActivities.mockReturnValue(
+      new Promise<IntervalsActivity[]>(resolve => {
+        resolveListed = resolve;
       }),
     );
 
-    const { result } = await renderCardWithCurrentRideSettings(ACTIVITY_ID);
+    const { result } =
+      await renderCardWithCurrentRideSettings(RECORDED_ACTIVITY);
 
-    await waitFor(() => expect(mockGetActivity).toHaveBeenCalled());
+    await waitFor(() => expect(mockGetActivities).toHaveBeenCalled());
     expect(result.current).toMatchObject(PLAN_ALONE);
 
-    resolveActivity(RIDE_DRAWING_A_600_S_PROFILE);
+    resolveListed([RIDE_DRAWING_A_600_S_PROFILE]);
 
     await waitFor(() => expect(result.current?.recorded).not.toBeNull());
-    expect(mockGetActivity).toHaveBeenCalledWith(
+    expect(mockGetActivities).toHaveBeenCalledWith(
       'token-1',
-      ACTIVITY_ID,
-      { intervals: true },
+      'athlete-1',
+      expect.objectContaining({ oldest: '2026-10-23', newest: '2026-10-23' }),
+      expect.anything(),
+    );
+    expect(mockGetActivityIntervals).toHaveBeenCalledWith(
+      'token-1',
+      RECORDED_ACTIVITY.id,
+      expect.anything(),
       expect.anything(),
     );
     expect(result.current?.durationSeconds).toBe(1200);
@@ -132,16 +154,19 @@ describe('useProfileCard', () => {
   });
 
   it("lists the plan's time in zone above the ride's from intervals.icu", async () => {
-    mockGetActivity.mockResolvedValue({
-      ...RIDE_DRAWING_A_600_S_PROFILE,
-      icu_zone_times: [
-        { id: 'Z1', secs: 30 },
-        { id: 'Z2', secs: 290 },
-        { id: 'Z4', secs: 280 },
-        { id: 'SS', secs: 120 },
-      ],
-    });
-    const { result } = await renderCardWithCurrentRideSettings(ACTIVITY_ID);
+    mockGetActivities.mockResolvedValue([
+      {
+        ...RIDE_DRAWING_A_600_S_PROFILE,
+        icu_zone_times: [
+          { id: 'Z1', secs: 30 },
+          { id: 'Z2', secs: 290 },
+          { id: 'Z4', secs: 280 },
+          { id: 'SS', secs: 120 },
+        ],
+      },
+    ]);
+    const { result } =
+      await renderCardWithCurrentRideSettings(RECORDED_ACTIVITY);
 
     await waitFor(() => expect(result.current?.recorded).not.toBeNull());
 
@@ -165,11 +190,12 @@ describe('useProfileCard', () => {
   });
 
   it('keeps the plan alone when the Activity fails to load', async () => {
-    mockGetActivity.mockRejectedValue(new Error('offline'));
+    mockGetActivities.mockRejectedValue(new Error('offline'));
 
-    const { result } = await renderCardWithCurrentRideSettings(ACTIVITY_ID);
+    const { result } =
+      await renderCardWithCurrentRideSettings(RECORDED_ACTIVITY);
 
-    await waitFor(() => expect(mockGetActivity).toHaveBeenCalled());
+    await waitFor(() => expect(mockGetActivities).toHaveBeenCalled());
     expect(result.current).toMatchObject(PLAN_ALONE);
   });
 
@@ -180,7 +206,7 @@ describe('useProfileCard', () => {
       useProfileCard({
         rideSteps: PLAN_OF_10_MINUTES_AT_60_PCT_THEN_10_AT_100,
         rideSettings: resolveRideSettings({ ftp: CURRENT_FTP }),
-        recordedActivityId: null,
+        recordedActivity: null,
       }),
     );
 
@@ -196,7 +222,7 @@ describe('useProfileCard', () => {
           { duration: 1800, hr: { units: '%hr', value: 75 } },
         ],
         rideSettings: resolveRideSettings({ ftp: CURRENT_FTP }),
-        recordedActivityId: null,
+        recordedActivity: null,
       }),
     );
 
@@ -208,7 +234,7 @@ describe('useProfileCard', () => {
       useProfileCard({
         rideSteps: PLAN_OF_10_MINUTES_AT_60_PCT_THEN_10_AT_100,
         rideSettings: resolveRideSettings(null),
-        recordedActivityId: null,
+        recordedActivity: null,
       }),
     );
 

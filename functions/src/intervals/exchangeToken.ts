@@ -23,7 +23,7 @@ export const intervalsClientSecret = defineSecret('INTERVALS_CLIENT_SECRET');
 
 const TOKEN_URL = 'https://intervals.icu/api/oauth/token';
 const HEALTH_DATA_SCOPE = 'WELLNESS:READ';
-const HEALTH_DATA_CONSENT_VERSION = 1;
+const HEALTH_DATA_CONSENT_VERSION = 2;
 
 const currentConsentRecordSchema = v.object({
   consentVersion: v.literal(HEALTH_DATA_CONSENT_VERSION),

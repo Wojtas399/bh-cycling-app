@@ -79,7 +79,9 @@ export default function HomeScreen() {
                   item={item}
                   dayLabel={t(item.dayLabel)}
                   onWorkoutPress={workout => openWorkout(workout.id)}
-                  onActivityPress={activity => openActivity(activity.id)}
+                  onActivityPress={activity =>
+                    openActivity({ id: activity.id, day: activity.date })
+                  }
                   onRacePress={raceSheet.open}
                 />
               )}

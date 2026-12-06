@@ -10,8 +10,8 @@ import { useLocalSearchParams } from 'expo-router';
 
 export default function ActivityRouteMapScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'activityDetails' });
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const details = useActivityDetails(id);
+  const { id, day } = useLocalSearchParams<{ id: string; day: string }>();
+  const details = useActivityDetails({ id, day });
   const { data, isError, error } = details.query;
 
   return (
