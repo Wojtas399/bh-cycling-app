@@ -74,7 +74,9 @@ function ConsentRequest() {
         disabled={!ageConfirmed || connecting}
         onPress={handleGrantHealthDataConsent}
       >
-        <Text variant="body-l-semibold">{t('agree')}</Text>
+        <Text variant="body-l-semibold" color="textInverse">
+          {t('agree')}
+        </Text>
       </Button>
     </SheenSurface>
   );
