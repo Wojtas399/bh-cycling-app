@@ -22,6 +22,8 @@ Wellness (sleep, resting heart rate, HRV) is data concerning health, a special c
 - **One consent screen before connecting:** it keeps health data mandatory for every athlete, which data minimisation argues against.
 - **Dropping `WELLNESS:READ`:** it removes the Article 9 question by removing Wellness, Fitness, Fatigue and Form.
 
+[ADR 0025](0025-heart-rate-in-activities-needs-health-data-consent.md) extends the consent to heart rate in Activities.
+
 ## Consequences
 
 - An athlete without the consent sees the prompt on Home and on Fitness, where it is the whole screen.
