@@ -9,6 +9,9 @@
       "distribution": "internal",
       "env": {
         "APP_ENV": "staging"
+      },
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2"
       }
     },
     "dev": {
@@ -21,6 +24,9 @@
       "channel": "dev",
       "android": {
         "buildType": "apk"
+      },
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2"
       }
     },
     "staging": {
@@ -29,12 +35,18 @@
       "env": {
         "APP_ENV": "staging"
       },
-      "channel": "staging"
+      "channel": "staging",
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2"
+      }
     },
     "preview": {
       "distribution": "internal",
       "env": {
         "APP_ENV": "staging"
+      },
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2"
       }
     },
     "production": {
@@ -42,7 +54,10 @@
       "env": {
         "APP_ENV": "production"
       },
-      "channel": "production"
+      "channel": "production",
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2"
+      }
     },
     "e2e": {
       "withoutCredentials": true,
@@ -53,6 +68,7 @@
         "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       },
       "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2",
         "simulator": true
       },
       "android": {

@@ -124,6 +124,8 @@ CI and releases run on GitHub Actions. The repo is public, so standard runners c
 | Push to `hotfix/vX.Y.Z`                  | OTA update to the matching staging build. Fails if native code changed                                                                                                |
 | Tag `vX.Y.Z-hotfix-N` on `hotfix/vX.Y.Z` | Production OTA update published at 0%. Raise it to 100% on expo.dev to accept it                                                                                      |
 
+Every build profile in `eas.json` pins its iOS image (`ios.image`) to an EAS image with Xcode 27, because App Store Connect requires the iOS 27 SDK from April 2027. The `auto` and `sdk-57` aliases still use Xcode 26. When you upgrade Xcode or the Expo SDK, move the pin to the newer image on the [EAS image list](https://docs.expo.dev/build-reference/infrastructure/#ios-server-images).
+
 New staging builds go to TestFlight and to the Google Play internal testing track. Android submits use the Google Play service account key in EAS credentials, which is assigned to the staging package only. Before the first `vX.Y.Z` tag, assign it to the production package (`eas credentials -p android`, `production` profile) and give the production submit profile its own `ascAppId`.
 
 The release script pulls the Firebase files from EAS, so their variables must have `Sensitive` visibility. `Secret` values cannot be read outside EAS servers.
