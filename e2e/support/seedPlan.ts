@@ -31,6 +31,13 @@ export interface SeedRide {
   tcx: string;
 }
 
+export interface SeedWeight {
+  date: LocalDateString;
+  day: Date;
+  kilograms: number;
+  shown: string;
+}
+
 export interface RideEffort {
   seconds: number;
   watts: number;
@@ -45,6 +52,7 @@ export interface SeedPlan {
     note: SeedNote;
   };
   ride: SeedRide;
+  weight: SeedWeight;
   deleteWindow: { oldest: LocalDateString; newest: LocalDateString };
   isSeedOwned: (item: { external_id?: string | null }) => boolean;
 }
@@ -125,6 +133,12 @@ export function planSeed(today: Date): SeedPlan {
       date: toLocalDate(sweetSpotDay),
       day: sweetSpotDay,
       tcx: rideTcx(rideStartAtLocalNoon, RIDE_EFFORTS_THROUGH_SEVERAL_ZONES),
+    },
+    weight: {
+      date: toLocalDate(sweetSpotDay),
+      day: sweetSpotDay,
+      kilograms: 71.3,
+      shown: '71,3 kg',
     },
     deleteWindow: {
       oldest: toLocalDate(new Date(year, month - 1, 1)),

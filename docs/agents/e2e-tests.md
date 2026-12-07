@@ -16,7 +16,7 @@ How agents run and write the end-to-end suite. `docs/e2e.md` is the full guide: 
 - **Keep the e2e devices free.** One run at a time per device, and no other agent-device session on "BH e2e iPhone" or `BH_e2e_Pixel` during a run, including T3's Device panel. A held device fails the run with `ENGINE_FAILURE: device … is owned by session …`.
 - **Never type the real password into a field that isn't secure,** and never put a secret in an agent step. Screenshots aren't redacted.
 - **An agent step never types a credential or personal value as plain text.** The replay cache in `.e2e/cache` is committed, and a recording keeps what the step typed. Credentials go through `credentials`, or the step uses a locator `fill`. `npm run e2e:check-cache` runs before the seed and fails when a cache file holds the test email, password or Intervals.icu key. It names only the files: delete them and record the step again.
-- **Leave the test athlete's data to the seed.** The seed owns only events and Activities whose `external_id` starts with `e2e-`. Don't create, edit or delete anything else on the test athlete or the test user.
+- **Leave the test athlete's data to the seed.** The seed owns only events and Activities whose `external_id` starts with `e2e-`, and the Weight in today's Wellness Entry. Don't create, edit or delete anything else on the test athlete or the test user. The one exception is the test user's Weight switch, which the Weight test turns on and back off.
 - **Write tests by `CODING_STANDARDS.md`:** locators first, a `testID` only when visible text is ambiguous or missing, `agent.act` only as a fallback, no `agent.assert`.
 
 ## iOS accessibility facts
