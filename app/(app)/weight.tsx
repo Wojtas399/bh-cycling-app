@@ -22,6 +22,7 @@ import {
   type WeightChartState,
   useWeightChart,
 } from '@/hooks/weight/useWeightChart';
+import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
 import type { FitnessRange } from '@/lib/fitness';
 import {
   type WeightMeasurement,
@@ -91,7 +92,7 @@ function WeightChartBody({
   range: FitnessRange;
   onRetry: () => void;
 }) {
-  const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
+  const { t } = useTranslation();
 
   switch (state.status) {
     case 'loading':
@@ -101,13 +102,13 @@ function WeightChartBody({
     case 'error':
       return (
         <MessageWithAction
-          message={t('error')}
-          actionLabel={t('retry')}
+          message={t('weight.chart.error')}
+          actionLabel={t('common.retry')}
           onAction={onRetry}
         />
       );
     case 'empty':
-      return <Message>{t('empty')}</Message>;
+      return <Message>{t('weight.chart.empty')}</Message>;
     case 'ready':
       return (
         <WeightChartContent
@@ -128,19 +129,15 @@ function WeightChartContent({
   change: number | null;
   range: FitnessRange;
 }) {
-  const { t } = useTranslation();
   const today = useToday();
+  const dateLabels = useWeightDateLabels();
   const [touched, setTouched] = useState<number | null>(null);
   const shown = weightReadout(measurements, touched);
 
   return (
     <Box flex={1} gap="base">
       <WeightReadout
-        date={formatWeightDate(shown.date, today, {
-          today: t('weight.chart.today'),
-          yesterday: t('weight.chart.yesterday'),
-          monthsShort: t('note.monthsShort', { returnObjects: true }),
-        })}
+        date={formatWeightDate(shown.date, today, dateLabels)}
         weight={formatWeight(shown.kilograms)}
         change={change === null ? null : formatWeightChange(change)}
       />

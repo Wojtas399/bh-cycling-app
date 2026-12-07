@@ -4,14 +4,14 @@ import Box from '@/components/Box';
 import SkeletonBar from '@/components/SkeletonBar';
 
 export default function WeightChartSkeleton() {
-  const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
+  const { t } = useTranslation();
 
   return (
     <Box
       flex={1}
       gap="base"
       accessible
-      accessibilityLabel={t('loading')}
+      accessibilityLabel={t('weight.loading')}
       accessibilityState={{ busy: true }}
     >
       <Box gap="xs">

@@ -6,6 +6,7 @@ const pl = {
     showPassword: 'Pokaż hasło',
     hidePassword: 'Ukryj hasło',
     stravaActivity: 'Aktywność ze Stravy',
+    retry: 'Spróbuj ponownie',
   },
   renderError: {
     title: 'Coś poszło nie tak',
@@ -221,15 +222,14 @@ const pl = {
     },
   },
   weight: {
+    loading: 'Wczytywanie wagi',
+    today: 'dziś',
+    yesterday: 'wczoraj',
     chart: {
       title: 'Waga',
-      loading: 'Wczytywanie wagi',
-      today: 'Dziś',
-      yesterday: 'Wczoraj',
       change: 'Zmiana',
       empty: 'Brak pomiarów wagi w tym okresie.',
       error: 'Nie udało się wczytać wagi.',
-      retry: 'Spróbuj ponownie',
       off: 'Waga jest wyłączona. Włączysz ją w Ustawieniach, w sekcji Funkcje.',
     },
   },
@@ -249,11 +249,8 @@ const pl = {
     },
     weight: {
       title: 'Waga',
-      loading: 'Wczytywanie wagi',
       empty:
         'Brak pomiarów wagi z ostatniego roku. Pomiary trafiają do Intervals.icu z inteligentnej wagi, Garmin Connect lub z Twojego wpisu.',
-      today: 'dziś',
-      yesterday: 'wczoraj',
       seeMore: 'Zobacz więcej',
       cardLabel: 'Waga {{weight}}, {{date}}. Otwiera ekran Waga',
       cardLabelEmpty:

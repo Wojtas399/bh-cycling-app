@@ -8,17 +8,19 @@ import SkeletonBar from '@/components/SkeletonBar';
 import Text from '@/components/Text';
 import type { ShownWeightCardState } from '@/hooks/home/useWeightCard';
 import { useToday } from '@/hooks/useToday';
+import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
 import { formatWeight, formatWeightDate } from '@/lib/weight';
 import { useRouter } from 'expo-router';
 
 export default function WeightCard({ state }: { state: ShownWeightCardState }) {
   const { t } = useTranslation();
   const today = useToday();
+  const dateLabels = useWeightDateLabels();
 
   switch (state.status) {
     case 'loading':
       return (
-        <Card loadingLabel={t('home.weight.loading')}>
+        <Card loadingLabel={t('weight.loading')}>
           <ValueDateRow>
             <SkeletonBar width={88} height={24} marginVertical={4} />
             <SkeletonBar width={48} height={14} marginVertical={3} />
@@ -35,11 +37,7 @@ export default function WeightCard({ state }: { state: ShownWeightCardState }) {
       );
     case 'ready': {
       const weight = formatWeight(state.latest.kilograms);
-      const date = formatWeightDate(state.latest.date, today, {
-        today: t('home.weight.today'),
-        yesterday: t('home.weight.yesterday'),
-        monthsShort: t('note.monthsShort', { returnObjects: true }),
-      });
+      const date = formatWeightDate(state.latest.date, today, dateLabels);
 
       return (
         <OpensWeightScreen label={t('home.weight.cardLabel', { weight, date })}>
