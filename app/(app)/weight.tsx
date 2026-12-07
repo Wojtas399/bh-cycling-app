@@ -33,13 +33,11 @@ import {
 
 export default function WeightChartScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
-  const { state, range, setRange, refetch } = useWeightChart();
+  const { state, showsChartArea, range, setRange, refetch } = useWeightChart();
   const { refreshing, refresh } = useIntervalsRefresh();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const header = useGlassHeader('pushed');
-  const showsChartArea =
-    state.status !== 'notConnected' && state.status !== 'off';
 
   return (
     <Box flex={1} backgroundColor="bgPrimary">
@@ -87,13 +85,16 @@ function WeightChartBody({
   range,
   onRetry,
 }: {
-  state: Exclude<WeightChartState, { status: 'notConnected' | 'off' }>;
+  state: WeightChartState;
   range: FitnessRange;
   onRetry: () => void;
 }) {
   const { t } = useTranslation();
 
   switch (state.status) {
+    case 'notConnected':
+    case 'off':
+      return null;
     case 'loading':
       return <WeightChartSkeleton />;
     case 'needsScope':

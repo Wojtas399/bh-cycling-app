@@ -44,8 +44,11 @@ export function useWeightChart() {
     today,
   );
 
+  const state = toChartState(preferences, read, shown);
+
   return {
-    state: toChartState(preferences, read, shown),
+    state,
+    showsChartArea: state.status !== 'notConnected' && state.status !== 'off',
     range,
     setRange,
     refetch: read.refetch,
