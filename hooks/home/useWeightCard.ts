@@ -10,6 +10,7 @@ export type WeightCardState =
   | { status: 'loading' }
   | { status: 'hidden' }
   | { status: 'needsScope'; prompt: HealthDataConsentPrompt }
+  | { status: 'empty' }
   | { status: 'ready'; latest: WeightMeasurement };
 
 export function useWeightCard() {
@@ -29,7 +30,7 @@ function toCardState(
   {
     availability,
     healthDataConsentPrompt,
-    query: { data },
+    query: { data, isError },
   }: IntervalsRead<WeightMeasurement[]>,
   today: LocalDateString,
 ): WeightCardState {
@@ -41,7 +42,11 @@ function toCardState(
     return { status: 'needsScope', prompt: healthDataConsentPrompt };
   }
 
-  const latest = data && latestWeight(data, today);
+  if (data !== undefined) {
+    const latest = latestWeight(data, today);
 
-  return latest ? { status: 'ready', latest } : { status: 'loading' };
+    return latest ? { status: 'ready', latest } : { status: 'empty' };
+  }
+
+  return isError ? { status: 'hidden' } : { status: 'loading' };
 }

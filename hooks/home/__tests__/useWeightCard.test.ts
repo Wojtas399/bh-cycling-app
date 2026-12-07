@@ -181,6 +181,36 @@ describe('useWeightCard', () => {
     expect(result.current.state).toEqual({ status: 'hidden' });
   });
 
+  it('shows no card when the read fails for any other reason', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual({ status: 'hidden' });
+  });
+
+  it('says there are no measurements when the last year has none', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([
+      { id: '2026-11-20', weight: null },
+      { id: '2026-12-03' },
+    ]);
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual({ status: 'empty' });
+  });
+
+  it('says there are no measurements when nothing came back for the last year', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([]);
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual({ status: 'empty' });
+  });
+
   it('shows the latest Weight from a read of only the dates and Weight over the last year', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue([
