@@ -1,5 +1,4 @@
 import { type FitnessRange, fitnessRangeWindow } from './fitness';
-import { withPolishDecimalComma } from './formatWorkoutMetric';
 import type { IntervalsField, IntervalsWellnessDay } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import {
@@ -10,6 +9,7 @@ import {
   toLocalDateString,
 } from './localDate';
 import { type NoteDateLabels, formatDayMonth } from './noteDates';
+import { withPolishDecimalComma } from './withPolishDecimalComma';
 
 export interface WeightMeasurement {
   date: LocalDateString;

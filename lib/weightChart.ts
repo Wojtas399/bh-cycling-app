@@ -9,7 +9,6 @@ import {
   roundToTenthOfPoint,
   xTickLabel,
 } from './fitnessChart';
-import { withPolishDecimalComma } from './formatWorkoutMetric';
 import {
   type LocalDateString,
   addDays,
@@ -17,6 +16,7 @@ import {
   fromLocalDateString,
 } from './localDate';
 import type { WeightMeasurement } from './weight';
+import { withPolishDecimalComma } from './withPolishDecimalComma';
 
 const Y_LABEL_GUTTER_RIGHT_OF_PLOT_PT = 28;
 const ROOM_FOR_TOP_LABEL_PT = 6;
