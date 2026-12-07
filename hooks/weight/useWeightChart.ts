@@ -19,6 +19,7 @@ export type WeightChartState =
   | { status: 'notConnected' }
   | { status: 'off' }
   | { status: 'needsScope'; prompt: HealthDataConsentPrompt }
+  | { status: 'error' }
   | { status: 'empty' }
   | {
       status: 'ready';
@@ -42,7 +43,12 @@ export function useWeightChart() {
     today,
   );
 
-  return { state: toChartState(preferences, read, shown), range, setRange };
+  return {
+    state: toChartState(preferences, read, shown),
+    range,
+    setRange,
+    refetch: read.refetch,
+  };
 }
 
 function measurementsInRange(
@@ -55,7 +61,11 @@ function measurementsInRange(
 
 function toChartState(
   { loading, weightEnabled }: Preferences,
-  { availability, healthDataConsentPrompt }: IntervalsRead<WeightMeasurement[]>,
+  {
+    availability,
+    healthDataConsentPrompt,
+    query: { isError },
+  }: IntervalsRead<WeightMeasurement[]>,
   shown: WeightMeasurement[] | undefined,
 ): WeightChartState {
   if (availability === 'unavailable') return { status: 'notConnected' };
@@ -78,5 +88,5 @@ function toChartState(
     };
   }
 
-  return { status: 'loading' };
+  return isError ? { status: 'error' } : { status: 'loading' };
 }

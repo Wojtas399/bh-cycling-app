@@ -11,6 +11,7 @@ import { handleIntervalsAuthError } from '@/lib/handleIntervalsAuthError';
 import { IntervalsApiError, getWellnessRange } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { renderHookWithClient } from '@/test-utils/queryClient';
+import { settleQueries } from '@/test-utils/settle';
 import { act, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/hooks/usePreferences', () => ({
@@ -66,6 +67,13 @@ function turnWeightOff() {
 
 function preferencesLoading() {
   mockWeightPreference(true, false);
+}
+
+async function refetchAndSettle(hook: {
+  result: { current: { refetch: () => Promise<void> } };
+}) {
+  await act(() => hook.result.current.refetch());
+  await settleQueries();
 }
 
 async function renderSettled() {
@@ -204,6 +212,42 @@ describe('useWeightChart', () => {
     expect(result.current.state).toEqual(NEEDS_REAUTHORIZATION);
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
     expect(handleIntervalsAuthError).not.toHaveBeenCalled();
+  });
+
+  it('fails with a retry when the read fails for any other reason', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual({ status: 'error' });
+  });
+
+  it('refetch retries a failed read', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
+
+    const hook = await renderSettled();
+
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
+    await refetchAndSettle(hook);
+
+    expect(hook.result.current.state).toMatchObject({ status: 'ready' });
+  });
+
+  it('keeps the chart when a refetch fails', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
+
+    const hook = await renderSettled();
+    const loaded = hook.result.current.state;
+
+    mockGetWellnessRange.mockRejectedValue(new Error('Network request failed'));
+    await refetchAndSettle(hook);
+
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(2);
+    expect(loaded.status).toBe('ready');
+    expect(hook.result.current.state).toEqual(loaded);
   });
 
   it('is loading while the year is on its way', async () => {
