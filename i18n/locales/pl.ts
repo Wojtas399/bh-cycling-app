@@ -116,6 +116,13 @@ const pl = {
     integrations: {
       title: 'Integracje',
     },
+    features: {
+      title: 'Funkcje',
+      weight: {
+        label: 'Waga',
+        description: 'Ostatni pomiar i zmiany wagi z Intervals.icu',
+      },
+    },
     about: {
       title: 'O aplikacji',
       version: 'Wersja',
