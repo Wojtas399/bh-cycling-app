@@ -38,7 +38,7 @@ const METRIC_FORMATS: Record<WorkoutMetric, (value: number) => string> = {
   variabilityIndex: value => withPolishDecimalComma(value, 2),
 };
 
-function withPolishDecimalComma(value: number, digits: number): string {
+export function withPolishDecimalComma(value: number, digits: number): string {
   return value.toFixed(digits).replace('.', ',');
 }
 

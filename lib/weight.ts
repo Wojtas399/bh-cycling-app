@@ -1,3 +1,4 @@
+import { withPolishDecimalComma } from './formatWorkoutMetric';
 import {
   type LocalDateString,
   addDays,
@@ -37,4 +38,8 @@ export function latestWeight(
     },
     null,
   );
+}
+
+export function formatWeight(kilograms: number): string {
+  return `${withPolishDecimalComma(kilograms, 1)} kg`;
 }

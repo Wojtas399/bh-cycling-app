@@ -1,4 +1,4 @@
-import { latestWeight } from '../weight';
+import { formatWeight, latestWeight } from '../weight';
 
 const TODAY = '2026-12-07';
 
@@ -30,5 +30,15 @@ describe('latestWeight', () => {
 
   it('has nothing to show without measurements', () => {
     expect(latestWeight([], TODAY)).toBeNull();
+  });
+});
+
+describe('formatWeight', () => {
+  it('shows kilograms to one decimal place with a Polish decimal comma', () => {
+    expect(formatWeight(72.36)).toBe('72,4 kg');
+  });
+
+  it('keeps the decimal place on a whole number of kilograms', () => {
+    expect(formatWeight(72)).toBe('72,0 kg');
   });
 });
