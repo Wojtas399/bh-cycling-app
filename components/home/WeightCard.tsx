@@ -3,24 +3,19 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
-import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import SheenSurface from '@/components/SheenSurface';
 import SkeletonBar from '@/components/SkeletonBar';
 import Text from '@/components/Text';
-import type { WeightCardState } from '@/hooks/home/useWeightCard';
+import type { ShownWeightCardState } from '@/hooks/home/useWeightCard';
 import { useToday } from '@/hooks/useToday';
 import { formatWeight, formatWeightDate } from '@/lib/weight';
 import { useRouter } from 'expo-router';
 
-export default function WeightCard({ state }: { state: WeightCardState }) {
+export default function WeightCard({ state }: { state: ShownWeightCardState }) {
   const { t } = useTranslation();
   const today = useToday();
 
   switch (state.status) {
-    case 'hidden':
-      return null;
-    case 'needsScope':
-      return <HealthDataConsentPrompt prompt={state.prompt} />;
     case 'loading':
       return (
         <Card loadingLabel={t('home.weight.loading')}>
