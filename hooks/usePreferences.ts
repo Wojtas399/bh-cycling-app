@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 
+import { subscribeToNothing } from '@/lib/externalStore';
 import { auth, firestore } from '@/lib/firebase';
 import { preferencesDocPath } from '@/lib/firestorePaths';
 import { useMutation } from '@tanstack/react-query';
@@ -25,7 +26,11 @@ interface PreferencesStore {
   getSnapshot: () => StoredPreferences;
 }
 
-function createPreferencesStore(uid: string): PreferencesStore {
+function createPreferencesStore(uid: string | undefined): PreferencesStore {
+  if (!uid) {
+    return { subscribe: subscribeToNothing, getSnapshot: () => NOT_SET };
+  }
+
   let state = LOADING;
 
   return {
@@ -45,12 +50,15 @@ function createPreferencesStore(uid: string): PreferencesStore {
 }
 
 export function usePreferences(): Preferences {
-  const [uid] = useState(() => auth().currentUser?.uid ?? '');
+  const [uid] = useState(() => auth().currentUser?.uid);
   const [store] = useState(() => createPreferencesStore(uid));
   const stored = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const storeWeightEnabled = useMutation({
-    mutationFn: (weightEnabled: boolean) =>
-      firestore().doc(preferencesDocPath(uid)).set({ weightEnabled }),
+    mutationFn: async (weightEnabled: boolean) => {
+      if (!uid) return;
+
+      await firestore().doc(preferencesDocPath(uid)).set({ weightEnabled });
+    },
   });
 
   return { ...stored, setWeightEnabled: storeWeightEnabled.mutate };

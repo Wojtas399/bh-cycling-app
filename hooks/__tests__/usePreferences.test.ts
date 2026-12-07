@@ -77,4 +77,42 @@ describe('usePreferences', () => {
     );
     expect(mockSet).toHaveBeenCalledWith({ weightEnabled: true });
   });
+
+  it('keeps Weight off and is not loading when signed out, without listening', async () => {
+    mockCurrentUser = null;
+
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    expect(result.current).toMatchObject({
+      loading: false,
+      weightEnabled: false,
+    });
+    expect(mockDoc).not.toHaveBeenCalled();
+  });
+
+  it('keeps Weight off, rather than loading for ever, when the snapshot listener errors', async () => {
+    const { result } = await renderHookWithClient(() => usePreferences());
+    const onNext = mockOnSnapshot.mock.calls[0][0];
+
+    await act(() => {
+      onNext(null, new Error('permission-denied'));
+    });
+
+    expect(result.current).toMatchObject({
+      loading: false,
+      weightEnabled: false,
+    });
+  });
+
+  it('stops listening when unmounted', async () => {
+    const unsubscribe = jest.fn();
+
+    mockOnSnapshot.mockReturnValueOnce(unsubscribe);
+
+    const { unmount } = await renderHookWithClient(() => usePreferences());
+
+    await unmount();
+
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
 });
