@@ -15,6 +15,7 @@ import {
 
 export type WeightChartState =
   | { status: 'loading' }
+  | { status: 'empty' }
   | {
       status: 'ready';
       measurements: WeightMeasurement[];
@@ -51,6 +52,8 @@ function measurementsInRange(
 function toChartState(
   shown: WeightMeasurement[] | undefined,
 ): WeightChartState {
+  if (shown?.length === 0) return { status: 'empty' };
+
   if (shown !== undefined) {
     return {
       status: 'ready',

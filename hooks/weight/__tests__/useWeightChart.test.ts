@@ -6,7 +6,7 @@ import { useToday } from '@/hooks/useToday';
 import { getWellnessRange } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { renderHookWithClient } from '@/test-utils/queryClient';
-import { waitFor } from '@testing-library/react-native';
+import { act, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/hooks/usePreferences', () => ({
   usePreferences: jest.fn(),
@@ -89,5 +89,76 @@ describe('useWeightChart', () => {
       { oldest: '2025-12-08', newest: TODAY, fields: ['id', 'weight'] },
       expect.anything(),
     );
+  });
+
+  it('slices the other ranges from the same read', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
+
+    const { result } = await renderSettled();
+
+    await act(async () => result.current.setRange('6w'));
+
+    expect(result.current.state).toEqual({
+      status: 'ready',
+      measurements: [
+        { date: '2026-11-20', kilograms: 73.1 },
+        { date: '2026-12-03', kilograms: 72.4 },
+      ],
+      change: -0.7,
+    });
+
+    await act(async () => result.current.setRange('1y'));
+
+    expect(result.current.state).toMatchObject({
+      status: 'ready',
+      change: -5.8,
+    });
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no change from a single measurement in range', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([
+      { id: '2026-12-03', weight: 72.4 },
+    ]);
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual({
+      status: 'ready',
+      measurements: [{ date: '2026-12-03', kilograms: 72.4 }],
+      change: null,
+    });
+  });
+
+  it('is empty in a range without measurements, while a longer range has them', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([
+      { id: '2026-09-15', weight: 74.1 },
+      { id: '2026-10-01', weight: 73.8 },
+    ]);
+
+    const { result } = await renderSettled();
+
+    await act(async () => result.current.setRange('6w'));
+
+    expect(result.current.state).toEqual({ status: 'empty' });
+
+    await act(async () => result.current.setRange('3m'));
+
+    expect(result.current.state).toMatchObject({ status: 'ready' });
+  });
+
+  it.each([
+    ['no rows', []],
+    ['rows without Weight', [{ id: '2026-12-03', weight: null }]],
+  ])('is empty when the year has %s', async (_name, rows) => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue(rows);
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual({ status: 'empty' });
   });
 });
