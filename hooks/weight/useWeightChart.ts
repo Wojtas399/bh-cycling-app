@@ -5,6 +5,7 @@ import { type Preferences, usePreferences } from '@/hooks/usePreferences';
 import { useStableSelect } from '@/hooks/useStableSelect';
 import { useToday } from '@/hooks/useToday';
 import { DEFAULT_FITNESS_RANGE, type FitnessRange } from '@/lib/fitness';
+import type { HealthDataConsentPrompt } from '@/lib/healthDataConsent';
 import { weightQueryOptions } from '@/lib/intervalsQueries';
 import type { LocalDateString } from '@/lib/localDate';
 import {
@@ -17,6 +18,7 @@ export type WeightChartState =
   | { status: 'loading' }
   | { status: 'notConnected' }
   | { status: 'off' }
+  | { status: 'needsScope'; prompt: HealthDataConsentPrompt }
   | { status: 'empty' }
   | {
       status: 'ready';
@@ -53,13 +55,17 @@ function measurementsInRange(
 
 function toChartState(
   { loading, weightEnabled }: Preferences,
-  { availability }: IntervalsRead<WeightMeasurement[]>,
+  { availability, healthDataConsentPrompt }: IntervalsRead<WeightMeasurement[]>,
   shown: WeightMeasurement[] | undefined,
 ): WeightChartState {
   if (availability === 'unavailable') return { status: 'notConnected' };
 
   if (!weightEnabled) {
     return loading ? { status: 'loading' } : { status: 'off' };
+  }
+
+  if (healthDataConsentPrompt) {
+    return { status: 'needsScope', prompt: healthDataConsentPrompt };
   }
 
   if (shown?.length === 0) return { status: 'empty' };

@@ -7,7 +7,8 @@ import {
 import { useWeightChart } from '../useWeightChart';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
-import { getWellnessRange } from '@/lib/intervalsApi';
+import { handleIntervalsAuthError } from '@/lib/handleIntervalsAuthError';
+import { IntervalsApiError, getWellnessRange } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { act, waitFor } from '@testing-library/react-native';
@@ -31,6 +32,13 @@ const mockGetWellnessRange = jest.mocked(getWellnessRange);
 const TODAY = '2026-12-07';
 
 const FIRST_DAY_OF_3M = '2026-09-08';
+
+const SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR = 'ACTIVITY:READ,CALENDAR:READ';
+
+const NEEDS_REAUTHORIZATION = {
+  status: 'needsScope',
+  prompt: 'needsReauthorization',
+};
 
 const A_YEAR_OF_WEEKLY_WEIGH_INS = [
   { id: '2026-01-12', weight: 78.2 },
@@ -155,6 +163,47 @@ describe('useWeightChart', () => {
       expect(result.current.state).toMatchObject({ status: 'ready' }),
     );
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the Health Data Consent, and asks for nothing, without a consent record', async () => {
+    connectIntervals({ healthDataConsent: null });
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    expect(result.current.state).toEqual({
+      status: 'needsScope',
+      prompt: 'needsConsent',
+    });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('is loading and asks for nothing while the consent record resolves', async () => {
+    connectIntervals({ healthDataConsent: 'loading' });
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    expect(result.current.state).toEqual({ status: 'loading' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('asks only to authorize again, and asks for nothing, when a consent is recorded but the stored scope lacks Wellness', async () => {
+    connectIntervals({ scope: SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR });
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    expect(result.current.state).toEqual(NEEDS_REAUTHORIZATION);
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('asks only to authorize again when the read is refused for its scope, without retrying it or the global reconnect', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(403));
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual(NEEDS_REAUTHORIZATION);
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
+    expect(handleIntervalsAuthError).not.toHaveBeenCalled();
   });
 
   it('is loading while the year is on its way', async () => {
