@@ -70,6 +70,25 @@ export function weightsInRange(
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
+export function weightChangeInRange(
+  inDateOrder: WeightMeasurement[],
+): number | null {
+  if (inDateOrder.length < 2) return null;
+
+  const first = inDateOrder[0];
+  const last = inDateOrder[inDateOrder.length - 1];
+
+  return (toShownTenths(last.kilograms) - toShownTenths(first.kilograms)) / 10;
+}
+
+function toShownTenths(kilograms: number): number {
+  return Math.round(kilograms * 10);
+}
+
+export function formatWeightChange(kilograms: number): string {
+  return `${kilograms > 0 ? '+' : ''}${formatWeight(kilograms)}`;
+}
+
 export function formatWeight(kilograms: number): string {
   return `${withPolishDecimalComma(kilograms, 1)} kg`;
 }

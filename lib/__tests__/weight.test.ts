@@ -1,7 +1,9 @@
 import {
   formatWeight,
+  formatWeightChange,
   formatWeightDate,
   latestWeight,
+  weightChangeInRange,
   weightsInRange,
 } from '../weight';
 
@@ -127,4 +129,49 @@ describe('weightsInRange', () => {
       ).toEqual([{ date: firstDay, kilograms: 74.2 }]);
     },
   );
+});
+
+describe('weightChangeInRange', () => {
+  it('has no change without measurements', () => {
+    expect(weightChangeInRange([])).toBeNull();
+  });
+
+  it('has no change from a single measurement', () => {
+    expect(
+      weightChangeInRange([{ date: '2026-12-03', kilograms: 72.4 }]),
+    ).toBeNull();
+  });
+
+  it('goes from the first measurement to the last, whatever lies between', () => {
+    expect(
+      weightChangeInRange([
+        { date: '2026-11-20', kilograms: 73.1 },
+        { date: '2026-11-27', kilograms: 75.0 },
+        { date: '2026-12-03', kilograms: 72.4 },
+      ]),
+    ).toBe(-0.7);
+  });
+
+  it('matches the Weights as shown to one decimal place', () => {
+    expect(
+      weightChangeInRange([
+        { date: '2026-11-20', kilograms: 72.36 },
+        { date: '2026-12-03', kilograms: 72.44 },
+      ]),
+    ).toBe(0);
+  });
+});
+
+describe('formatWeightChange', () => {
+  it('signs a gain', () => {
+    expect(formatWeightChange(0.8)).toBe('+0,8 kg');
+  });
+
+  it('signs a loss', () => {
+    expect(formatWeightChange(-1.2)).toBe('-1,2 kg');
+  });
+
+  it('leaves no change unsigned', () => {
+    expect(formatWeightChange(0)).toBe('0,0 kg');
+  });
 });
