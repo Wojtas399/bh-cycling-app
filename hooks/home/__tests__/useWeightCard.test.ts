@@ -5,13 +5,15 @@ import {
 } from '@/test-utils/intervalsConnection';
 
 import { useWeightCard } from '../useWeightCard';
+import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
 import { handleIntervalsAuthError } from '@/lib/handleIntervalsAuthError';
 import { IntervalsApiError, getWellnessRange } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { renderHookWithClient } from '@/test-utils/queryClient';
-import { waitFor } from '@testing-library/react-native';
+import { settleQueries } from '@/test-utils/settle';
+import { act, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/hooks/usePreferences', () => ({
   usePreferences: jest.fn(),
@@ -233,5 +235,64 @@ describe('useWeightCard', () => {
       { oldest: '2025-12-08', newest: TODAY, fields: ['id', 'weight'] },
       expect.anything(),
     );
+  });
+
+  it('reads Weight once the athlete turns it on, without a restart', async () => {
+    connectIntervals();
+    turnWeightOff();
+    mockGetWellnessRange.mockResolvedValue([
+      { id: '2026-12-07', weight: 71.9 },
+    ]);
+
+    const { result, rerender } = await renderHookWithClient(() =>
+      useWeightCard(),
+    );
+
+    turnWeightOn();
+    await rerender({});
+
+    await waitFor(() =>
+      expect(result.current.state).toEqual({
+        status: 'ready',
+        latest: { date: '2026-12-07', kilograms: 71.9 },
+      }),
+    );
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the last year again on a screen refresh, and keeps the shown Weight when that fails', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([
+      { id: '2026-12-03', weight: 72.4 },
+    ]);
+
+    const hook = await renderHookWithClient(() => ({
+      state: useWeightCard().state,
+      refreshScreen: useIntervalsRefresh().refresh,
+    }));
+
+    await waitFor(() => expect(hook.result.current.state.status).toBe('ready'));
+
+    mockGetWellnessRange.mockResolvedValue([
+      { id: '2026-12-03', weight: 72.4 },
+      { id: '2026-12-07', weight: 71.9 },
+    ]);
+    await act(() => hook.result.current.refreshScreen());
+    await settleQueries();
+
+    expect(hook.result.current.state).toEqual({
+      status: 'ready',
+      latest: { date: '2026-12-07', kilograms: 71.9 },
+    });
+
+    mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
+    await act(() => hook.result.current.refreshScreen());
+    await settleQueries();
+
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(3);
+    expect(hook.result.current.state).toEqual({
+      status: 'ready',
+      latest: { date: '2026-12-07', kilograms: 71.9 },
+    });
   });
 });

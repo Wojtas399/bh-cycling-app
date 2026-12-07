@@ -161,6 +161,7 @@ export async function removeIntervalsQueries(
 const QUERY_KINDS_WITH_HEALTH_DATA: ReadonlySet<unknown> = new Set([
   'wellness',
   'fitness',
+  'weight',
   'activity',
   'workout',
 ]);
