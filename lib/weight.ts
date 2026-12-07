@@ -1,4 +1,6 @@
 import { withPolishDecimalComma } from './formatWorkoutMetric';
+import type { IntervalsField, IntervalsWellnessDay } from './intervalsApi';
+import { isFiniteNumber } from './isFiniteNumber';
 import {
   type LocalDateString,
   addDays,
@@ -14,6 +16,19 @@ export interface WeightMeasurement {
 }
 
 const WEIGHT_HISTORY_DAYS = 365;
+
+export const WEIGHT_FIELDS: readonly IntervalsField<IntervalsWellnessDay>[] = [
+  'id',
+  'weight',
+];
+
+export function toWeightMeasurements(
+  rows: IntervalsWellnessDay[],
+): WeightMeasurement[] {
+  return rows.flatMap(({ id, weight }) =>
+    isFiniteNumber(weight) ? [{ date: id, kilograms: weight }] : [],
+  );
+}
 
 export function weightHistoryWindow(today: LocalDateString): {
   oldest: LocalDateString;
