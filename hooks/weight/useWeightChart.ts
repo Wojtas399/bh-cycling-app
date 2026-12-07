@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { useIntervalsRead } from '@/hooks/useIntervalsRead';
+import { type IntervalsRead, useIntervalsRead } from '@/hooks/useIntervalsRead';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useStableSelect } from '@/hooks/useStableSelect';
 import { useToday } from '@/hooks/useToday';
@@ -15,6 +15,7 @@ import {
 
 export type WeightChartState =
   | { status: 'loading' }
+  | { status: 'notConnected' }
   | { status: 'empty' }
   | {
       status: 'ready';
@@ -38,7 +39,7 @@ export function useWeightChart() {
     today,
   );
 
-  return { state: toChartState(shown), range, setRange };
+  return { state: toChartState(read, shown), range, setRange };
 }
 
 function measurementsInRange(
@@ -50,8 +51,11 @@ function measurementsInRange(
 }
 
 function toChartState(
+  { availability }: IntervalsRead<WeightMeasurement[]>,
   shown: WeightMeasurement[] | undefined,
 ): WeightChartState {
+  if (availability === 'unavailable') return { status: 'notConnected' };
+
   if (shown?.length === 0) return { status: 'empty' };
 
   if (shown !== undefined) {

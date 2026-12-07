@@ -1,4 +1,8 @@
-import { connectIntervals } from '@/test-utils/intervalsConnection';
+import {
+  connectIntervals,
+  disconnectIntervals,
+  intervalsConnectionLoading,
+} from '@/test-utils/intervalsConnection';
 
 import { useWeightChart } from '../useWeightChart';
 import { usePreferences } from '@/hooks/usePreferences';
@@ -64,6 +68,43 @@ describe('useWeightChart', () => {
     setNeedsReconnect(false);
     mockUseToday.mockReturnValue(TODAY);
     turnWeightOn();
+  });
+
+  it('asks to connect, and asks for nothing, when not connected', async () => {
+    disconnectIntervals();
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    expect(result.current.state).toEqual({ status: 'notConnected' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('asks to connect, and asks for nothing, once the token is known to be bad', async () => {
+    connectIntervals();
+    setNeedsReconnect(true);
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    expect(result.current.state).toEqual({ status: 'notConnected' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('is loading and asks for nothing while the connection itself resolves', async () => {
+    intervalsConnectionLoading();
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    expect(result.current.state).toEqual({ status: 'loading' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('is loading while the year is on its way', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockReturnValue(new Promise(() => {}));
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    expect(result.current.state).toEqual({ status: 'loading' });
   });
 
   it('opens on 3 months of the year read once, with only the measured days and the change across them', async () => {
