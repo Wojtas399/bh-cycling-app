@@ -2,9 +2,11 @@ import { withPolishDecimalComma } from './formatWorkoutMetric';
 import {
   type LocalDateString,
   addDays,
+  daysBetween,
   fromLocalDateString,
   toLocalDateString,
 } from './localDate';
+import { type NoteDateLabels, formatDayMonth } from './noteDates';
 
 export interface WeightMeasurement {
   date: LocalDateString;
@@ -42,4 +44,24 @@ export function latestWeight(
 
 export function formatWeight(kilograms: number): string {
   return `${withPolishDecimalComma(kilograms, 1)} kg`;
+}
+
+export interface WeightDateLabels extends Pick<NoteDateLabels, 'monthsShort'> {
+  today: string;
+  yesterday: string;
+}
+
+export function formatWeightDate(
+  date: LocalDateString,
+  today: LocalDateString,
+  labels: WeightDateLabels,
+): string {
+  switch (daysBetween(date, today)) {
+    case 0:
+      return labels.today;
+    case 1:
+      return labels.yesterday;
+    default:
+      return formatDayMonth(date, today, labels.monthsShort);
+  }
 }
