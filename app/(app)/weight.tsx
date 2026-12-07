@@ -24,11 +24,10 @@ import {
 } from '@/hooks/weight/useWeightChart';
 import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
 import type { FitnessRange } from '@/lib/fitness';
+import type { Kilograms } from '@/lib/intervalsApi';
 import {
   type WeightMeasurement,
-  formatWeight,
-  formatWeightChange,
-  formatWeightDate,
+  formatWeightReadout,
   weightReadout,
 } from '@/lib/weight';
 
@@ -126,21 +125,22 @@ function WeightChartContent({
   range,
 }: {
   measurements: WeightMeasurement[];
-  change: number | null;
+  change: Kilograms | null;
   range: FitnessRange;
 }) {
   const today = useToday();
   const dateLabels = useWeightDateLabels();
   const [touched, setTouched] = useState<number | null>(null);
-  const shown = weightReadout(measurements, touched);
+  const readout = formatWeightReadout(
+    weightReadout(measurements, touched),
+    change,
+    today,
+    dateLabels,
+  );
 
   return (
     <Box flex={1} gap="base">
-      <WeightReadout
-        date={formatWeightDate(shown.date, today, dateLabels)}
-        weight={formatWeight(shown.kilograms)}
-        change={change === null ? null : formatWeightChange(change)}
-      />
+      <WeightReadout readout={readout} />
       <WeightChart
         measurements={measurements}
         range={range}

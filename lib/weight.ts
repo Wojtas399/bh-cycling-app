@@ -110,3 +110,22 @@ export function formatWeightDate(
       return formatDayMonth(date, today, labels.monthsShort);
   }
 }
+
+export interface WeightReadoutText {
+  date: string;
+  weight: string;
+  change: string | null;
+}
+
+export function formatWeightReadout(
+  { date, kilograms }: WeightMeasurement,
+  change: Kilograms | null,
+  today: LocalDateString,
+  labels: WeightDateLabels,
+): WeightReadoutText {
+  return {
+    date: formatWeightDate(date, today, labels),
+    weight: formatWeight(kilograms),
+    change: change === null ? null : formatWeightChange(change),
+  };
+}

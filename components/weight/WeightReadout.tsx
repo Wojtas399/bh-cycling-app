@@ -2,15 +2,12 @@ import { useTranslation } from 'react-i18next';
 
 import Box from '@/components/Box';
 import Text from '@/components/Text';
+import type { WeightReadoutText } from '@/lib/weight';
 
 export default function WeightReadout({
-  date,
-  weight,
-  change,
+  readout: { date, weight, change },
 }: {
-  date: string;
-  weight: string;
-  change: string | null;
+  readout: WeightReadoutText;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
 

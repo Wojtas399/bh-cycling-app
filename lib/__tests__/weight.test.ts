@@ -2,6 +2,7 @@ import {
   formatWeight,
   formatWeightChange,
   formatWeightDate,
+  formatWeightReadout,
   latestWeight,
   weightChangeInRange,
   weightReadout,
@@ -202,5 +203,40 @@ describe('weightReadout', () => {
       date: '2026-12-03',
       kilograms: 72.4,
     });
+  });
+});
+
+describe('formatWeightReadout', () => {
+  it('shows the measurement’s date, its Weight and the change in range', () => {
+    expect(
+      formatWeightReadout(
+        { date: '2026-12-03', kilograms: 72.4 },
+        -0.7,
+        TODAY,
+        DATE_LABELS,
+      ),
+    ).toEqual({ date: '3 gru', weight: '72,4 kg', change: '-0,7 kg' });
+  });
+
+  it('names a measurement from today', () => {
+    expect(
+      formatWeightReadout(
+        { date: TODAY, kilograms: 71.3 },
+        0.5,
+        TODAY,
+        DATE_LABELS,
+      ),
+    ).toEqual({ date: 'dziś', weight: '71,3 kg', change: '+0,5 kg' });
+  });
+
+  it('shows no change when the range has none', () => {
+    expect(
+      formatWeightReadout(
+        { date: TODAY, kilograms: 71.3 },
+        null,
+        TODAY,
+        DATE_LABELS,
+      ).change,
+    ).toBeNull();
   });
 });
