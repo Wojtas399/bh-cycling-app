@@ -1,4 +1,9 @@
-import { formatWeight, formatWeightDate, latestWeight } from '../weight';
+import {
+  formatWeight,
+  formatWeightDate,
+  latestWeight,
+  weightsInRange,
+} from '../weight';
 
 const TODAY = '2026-12-07';
 
@@ -82,4 +87,44 @@ describe('formatWeightDate', () => {
       '20 gru 2026',
     );
   });
+});
+
+describe('weightsInRange', () => {
+  it('keeps the measurements from the first day of the range to today, in date order', () => {
+    expect(
+      weightsInRange(
+        [
+          { date: TODAY, kilograms: 72.4 },
+          { date: '2026-10-26', kilograms: 73.6 },
+          { date: '2026-10-27', kilograms: 73.5 },
+          { date: '2026-11-15', kilograms: 73.0 },
+        ],
+        '6w',
+        TODAY,
+      ),
+    ).toEqual([
+      { date: '2026-10-27', kilograms: 73.5 },
+      { date: '2026-11-15', kilograms: 73.0 },
+      { date: TODAY, kilograms: 72.4 },
+    ]);
+  });
+
+  it.each([
+    ['3m', '2026-09-07', '2026-09-08'],
+    ['1y', '2025-12-07', '2025-12-08'],
+  ] as const)(
+    'leaves out the day before %s starts',
+    (range, dayBefore, firstDay) => {
+      expect(
+        weightsInRange(
+          [
+            { date: dayBefore, kilograms: 74.6 },
+            { date: firstDay, kilograms: 74.2 },
+          ],
+          range,
+          TODAY,
+        ),
+      ).toEqual([{ date: firstDay, kilograms: 74.2 }]);
+    },
+  );
 });

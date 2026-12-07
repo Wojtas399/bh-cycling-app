@@ -60,6 +60,18 @@ const RANGE_DAYS_ENDING_TODAY: Record<FitnessRange, number> = {
 
 export const FITNESS_HISTORY_DAYS = RANGE_DAYS_ENDING_TODAY['1y'];
 
+export function fitnessRangeWindow(
+  today: LocalDateString,
+  range: FitnessRange,
+): { oldest: LocalDateString; newest: LocalDateString } {
+  const oldest = addDays(
+    fromLocalDateString(today),
+    1 - RANGE_DAYS_ENDING_TODAY[range],
+  );
+
+  return { oldest: toLocalDateString(oldest), newest: today };
+}
+
 export function sliceFitnessRange(
   days: FitnessDay[],
   range: FitnessRange,

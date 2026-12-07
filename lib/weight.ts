@@ -1,3 +1,4 @@
+import { type FitnessRange, fitnessRangeWindow } from './fitness';
 import { withPolishDecimalComma } from './formatWorkoutMetric';
 import type { IntervalsField, IntervalsWellnessDay } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
@@ -55,6 +56,18 @@ export function latestWeight(
     },
     null,
   );
+}
+
+export function weightsInRange(
+  measurements: WeightMeasurement[],
+  range: FitnessRange,
+  today: LocalDateString,
+): WeightMeasurement[] {
+  const { oldest, newest } = fitnessRangeWindow(today, range);
+
+  return measurements
+    .filter(({ date }) => date >= oldest && date <= newest)
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function formatWeight(kilograms: number): string {
