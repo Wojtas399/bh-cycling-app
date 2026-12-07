@@ -1,0 +1,63 @@
+import { useState } from 'react';
+
+import { useIntervalsRead } from '@/hooks/useIntervalsRead';
+import { usePreferences } from '@/hooks/usePreferences';
+import { useStableSelect } from '@/hooks/useStableSelect';
+import { useToday } from '@/hooks/useToday';
+import { DEFAULT_FITNESS_RANGE, type FitnessRange } from '@/lib/fitness';
+import { weightQueryOptions } from '@/lib/intervalsQueries';
+import type { LocalDateString } from '@/lib/localDate';
+import {
+  type WeightMeasurement,
+  weightChangeInRange,
+  weightsInRange,
+} from '@/lib/weight';
+
+export type WeightChartState =
+  | { status: 'loading' }
+  | {
+      status: 'ready';
+      measurements: WeightMeasurement[];
+      change: number | null;
+    };
+
+export function useWeightChart() {
+  const today = useToday();
+  const { weightEnabled } = usePreferences();
+  const [range, setRange] = useState<FitnessRange>(DEFAULT_FITNESS_RANGE);
+  const read = useIntervalsRead({
+    queryOptions: weightQueryOptions,
+    args: [today, weightEnabled],
+    readsHealthData: true,
+  });
+  const shown = useStableSelect(
+    measurementsInRange,
+    read.query.data,
+    range,
+    today,
+  );
+
+  return { state: toChartState(shown), range, setRange };
+}
+
+function measurementsInRange(
+  year: WeightMeasurement[] | undefined,
+  range: FitnessRange,
+  today: LocalDateString,
+): WeightMeasurement[] | undefined {
+  return year && weightsInRange(year, range, today);
+}
+
+function toChartState(
+  shown: WeightMeasurement[] | undefined,
+): WeightChartState {
+  if (shown !== undefined) {
+    return {
+      status: 'ready',
+      measurements: shown,
+      change: weightChangeInRange(shown),
+    };
+  }
+
+  return { status: 'loading' };
+}
