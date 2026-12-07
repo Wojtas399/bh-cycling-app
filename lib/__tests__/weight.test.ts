@@ -4,6 +4,7 @@ import {
   formatWeightDate,
   latestWeight,
   weightChangeInRange,
+  weightReadout,
   weightsInRange,
 } from '../weight';
 
@@ -173,5 +174,33 @@ describe('formatWeightChange', () => {
 
   it('leaves no change unsigned', () => {
     expect(formatWeightChange(0)).toBe('0,0 kg');
+  });
+});
+
+describe('weightReadout', () => {
+  const SHOWN = [
+    { date: '2026-11-20', kilograms: 73.1 },
+    { date: '2026-12-03', kilograms: 72.4 },
+  ];
+
+  it('reads the measurement under the finger', () => {
+    expect(weightReadout(SHOWN, 0)).toEqual({
+      date: '2026-11-20',
+      kilograms: 73.1,
+    });
+  });
+
+  it('reads the latest measurement when nothing is touched', () => {
+    expect(weightReadout(SHOWN, null)).toEqual({
+      date: '2026-12-03',
+      kilograms: 72.4,
+    });
+  });
+
+  it('reads the latest measurement when the touched one left with a shorter range', () => {
+    expect(weightReadout(SHOWN, 5)).toEqual({
+      date: '2026-12-03',
+      kilograms: 72.4,
+    });
   });
 });

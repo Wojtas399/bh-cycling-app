@@ -85,6 +85,17 @@ function toShownTenths(kilograms: number): number {
   return Math.round(kilograms * 10);
 }
 
+export function weightReadout(
+  inDateOrder: WeightMeasurement[],
+  touchedIndex: number | null,
+): WeightMeasurement {
+  const latest = inDateOrder[inDateOrder.length - 1];
+
+  return (
+    (touchedIndex === null ? undefined : inDateOrder[touchedIndex]) ?? latest
+  );
+}
+
 export function formatWeightChange(kilograms: number): string {
   return `${kilograms > 0 ? '+' : ''}${formatWeight(kilograms)}`;
 }
