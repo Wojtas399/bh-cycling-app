@@ -1,5 +1,6 @@
 import { usePreferences } from '../usePreferences';
 import { renderHookWithClient } from '@/test-utils/queryClient';
+import { act } from '@testing-library/react-native';
 
 type SnapshotListener = (
   snapshot: { data: () => Record<string, unknown> | undefined } | null,
@@ -16,6 +17,14 @@ jest.mock('@/lib/firebase', () => ({
   firestore: () => ({ doc: mockDoc }),
 }));
 
+async function emitSnapshot(data: Record<string, unknown> | undefined) {
+  const onNext = mockOnSnapshot.mock.calls[0][0];
+
+  await act(() => {
+    onNext({ data: () => data });
+  });
+}
+
 describe('usePreferences', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -31,5 +40,16 @@ describe('usePreferences', () => {
       weightEnabled: false,
     });
     expect(mockDoc).toHaveBeenCalledWith('users/user-1/preferences/features');
+  });
+
+  it('keeps Weight off for an athlete who never set their preferences', async () => {
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot(undefined);
+
+    expect(result.current).toMatchObject({
+      loading: false,
+      weightEnabled: false,
+    });
   });
 });

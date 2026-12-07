@@ -14,20 +14,25 @@ export interface Preferences extends StoredPreferences {
 
 const LOADING: StoredPreferences = { loading: true, weightEnabled: false };
 
+const NOT_SET: StoredPreferences = { loading: false, weightEnabled: false };
+
 interface PreferencesStore {
   subscribe: (onChange: () => void) => () => void;
   getSnapshot: () => StoredPreferences;
 }
 
 function createPreferencesStore(uid: string): PreferencesStore {
-  const state = LOADING;
+  let state = LOADING;
 
   return {
     getSnapshot: () => state,
-    subscribe: () =>
+    subscribe: onChange =>
       firestore()
         .doc(preferencesDocPath(uid))
-        .onSnapshot(() => {}),
+        .onSnapshot(() => {
+          state = NOT_SET;
+          onChange();
+        }),
   };
 }
 
