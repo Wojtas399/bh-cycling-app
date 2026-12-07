@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 
 import { auth, firestore } from '@/lib/firebase';
 import { preferencesDocPath } from '@/lib/firestorePaths';
+import * as v from 'valibot';
 
 interface StoredPreferences {
   loading: boolean;
@@ -16,6 +17,8 @@ const LOADING: StoredPreferences = { loading: true, weightEnabled: false };
 
 const NOT_SET: StoredPreferences = { loading: false, weightEnabled: false };
 
+const preferencesSchema = v.object({ weightEnabled: v.boolean() });
+
 interface PreferencesStore {
   subscribe: (onChange: () => void) => () => void;
   getSnapshot: () => StoredPreferences;
@@ -29,8 +32,12 @@ function createPreferencesStore(uid: string): PreferencesStore {
     subscribe: onChange =>
       firestore()
         .doc(preferencesDocPath(uid))
-        .onSnapshot(() => {
-          state = NOT_SET;
+        .onSnapshot(snapshot => {
+          const parsed = v.safeParse(preferencesSchema, snapshot?.data());
+
+          state = parsed.success
+            ? { loading: false, weightEnabled: parsed.output.weightEnabled }
+            : NOT_SET;
           onChange();
         }),
   };

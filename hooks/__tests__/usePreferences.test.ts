@@ -52,4 +52,15 @@ describe('usePreferences', () => {
       weightEnabled: false,
     });
   });
+
+  it('turns Weight on for an athlete who stored it on', async () => {
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot({ weightEnabled: true });
+
+    expect(result.current).toMatchObject({
+      loading: false,
+      weightEnabled: true,
+    });
+  });
 });
