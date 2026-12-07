@@ -311,20 +311,22 @@ export function fitnessQueryOptions(
 export function weightQueryOptions(
   credentials: IntervalsCredentials | null,
   today: LocalDateString,
+  weightEnabled: boolean,
 ) {
   return queryOptions({
     queryKey: intervalsKeys.weight(credentials?.athleteId, today),
-    queryFn: credentials
-      ? async ({ signal }): Promise<WeightMeasurement[]> =>
-          toWeightMeasurements(
-            await getWellnessRange(
-              credentials.accessToken,
-              credentials.athleteId,
-              { ...weightHistoryWindow(today), fields: WEIGHT_FIELDS },
-              { signal },
-            ),
-          )
-      : skipToken,
+    queryFn:
+      credentials && weightEnabled
+        ? async ({ signal }): Promise<WeightMeasurement[]> =>
+            toWeightMeasurements(
+              await getWellnessRange(
+                credentials.accessToken,
+                credentials.athleteId,
+                { ...weightHistoryWindow(today), fields: WEIGHT_FIELDS },
+                { signal },
+              ),
+            )
+        : skipToken,
     ...CHANGING_DATA_FRESHNESS,
   });
 }

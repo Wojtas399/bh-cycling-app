@@ -1,12 +1,16 @@
 import { connectIntervals } from '@/test-utils/intervalsConnection';
 
 import { useWeightCard } from '../useWeightCard';
+import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
 import { getWellnessRange } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
-import { turnWeightOn } from '@/test-utils/preferences';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { waitFor } from '@testing-library/react-native';
+
+jest.mock('@/hooks/usePreferences', () => ({
+  usePreferences: jest.fn(),
+}));
 
 jest.mock('@/hooks/useToday', () => ({
   useToday: jest.fn(),
@@ -21,6 +25,24 @@ const mockUseToday = jest.mocked(useToday);
 const mockGetWellnessRange = jest.mocked(getWellnessRange);
 
 const TODAY = '2026-12-07';
+
+function mockWeightPreference(loading: boolean, weightEnabled: boolean) {
+  jest
+    .mocked(usePreferences)
+    .mockReturnValue({ loading, weightEnabled, setWeightEnabled: jest.fn() });
+}
+
+function turnWeightOn() {
+  mockWeightPreference(false, true);
+}
+
+function turnWeightOff() {
+  mockWeightPreference(false, false);
+}
+
+function preferencesLoading() {
+  mockWeightPreference(true, false);
+}
 
 async function renderSettled() {
   const rendered = await renderHookWithClient(() => useWeightCard());
@@ -38,6 +60,26 @@ describe('useWeightCard', () => {
     setNeedsReconnect(false);
     mockUseToday.mockReturnValue(TODAY);
     turnWeightOn();
+  });
+
+  it('shows no card, and asks for nothing, with Weight off', async () => {
+    connectIntervals();
+    turnWeightOff();
+
+    const { result } = await renderHookWithClient(() => useWeightCard());
+
+    expect(result.current.state).toEqual({ status: 'hidden' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('shows no card, and asks for nothing, while the Weight preference loads', async () => {
+    connectIntervals();
+    preferencesLoading();
+
+    const { result } = await renderHookWithClient(() => useWeightCard());
+
+    expect(result.current.state).toEqual({ status: 'hidden' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
   });
 
   it('shows the latest Weight from a read of only the dates and Weight over the last year', async () => {
