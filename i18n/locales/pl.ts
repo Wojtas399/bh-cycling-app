@@ -220,6 +220,19 @@ const pl = {
       retry: 'Spróbuj ponownie',
     },
   },
+  weight: {
+    chart: {
+      title: 'Waga',
+      loading: 'Wczytywanie wagi',
+      today: 'Dziś',
+      yesterday: 'Wczoraj',
+      change: 'Zmiana',
+      empty: 'Brak pomiarów wagi w tym okresie.',
+      error: 'Nie udało się wczytać wagi.',
+      retry: 'Spróbuj ponownie',
+      off: 'Waga jest wyłączona. Włączysz ją w Ustawieniach, w sekcji Funkcje.',
+    },
+  },
   home: {
     wellness: {
       title: 'Wellness',
@@ -241,6 +254,10 @@ const pl = {
         'Brak pomiarów wagi z ostatniego roku. Pomiary trafiają do Intervals.icu z inteligentnej wagi, Garmin Connect lub z Twojego wpisu.',
       today: 'dziś',
       yesterday: 'wczoraj',
+      seeMore: 'Zobacz więcej',
+      cardLabel: 'Waga {{weight}}, {{date}}. Otwiera ekran Waga',
+      cardLabelEmpty:
+        'Brak pomiarów wagi z ostatniego roku. Otwiera ekran Waga',
     },
     nextRace: {
       eyebrow: 'Następny wyścig',

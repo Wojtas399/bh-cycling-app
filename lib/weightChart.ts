@@ -28,6 +28,7 @@ const MOST_SCALE_STEPS = 4;
 
 export interface WeightChartGeometry {
   plotWidth: number;
+  slotWidth: number;
   plotHeight: number;
   line: string;
   dots: WeightChartDot[];
@@ -69,6 +70,7 @@ export function weightChartGeometry(
 
   return {
     plotWidth,
+    slotWidth,
     plotHeight: ROOM_FOR_TOP_LABEL_PT + plotHeight,
     line: dots
       .map((dot, index) => `${index === 0 ? 'M' : 'L'}${point(dot.x, dot.y)}`)
