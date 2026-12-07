@@ -1,9 +1,14 @@
-import { connectIntervals } from '@/test-utils/intervalsConnection';
+import {
+  connectIntervals,
+  disconnectIntervals,
+  intervalsConnectionLoading,
+} from '@/test-utils/intervalsConnection';
 
 import { useWeightCard } from '../useWeightCard';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
-import { getWellnessRange } from '@/lib/intervalsApi';
+import { handleIntervalsAuthError } from '@/lib/handleIntervalsAuthError';
+import { IntervalsApiError, getWellnessRange } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { waitFor } from '@testing-library/react-native';
@@ -25,6 +30,13 @@ const mockUseToday = jest.mocked(useToday);
 const mockGetWellnessRange = jest.mocked(getWellnessRange);
 
 const TODAY = '2026-12-07';
+
+const SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR = 'ACTIVITY:READ,CALENDAR:READ';
+
+const NEEDS_REAUTHORIZATION = {
+  status: 'needsScope',
+  prompt: 'needsReauthorization',
+};
 
 function mockWeightPreference(loading: boolean, weightEnabled: boolean) {
   jest
@@ -62,6 +74,25 @@ describe('useWeightCard', () => {
     turnWeightOn();
   });
 
+  it('shows no card, and asks for nothing, when not connected', async () => {
+    disconnectIntervals();
+
+    const { result } = await renderHookWithClient(() => useWeightCard());
+
+    expect(result.current.state).toEqual({ status: 'hidden' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('shows no card, and asks for nothing, once the token is known to be bad', async () => {
+    connectIntervals();
+    setNeedsReconnect(true);
+
+    const { result } = await renderHookWithClient(() => useWeightCard());
+
+    expect(result.current.state).toEqual({ status: 'hidden' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
   it('shows no card, and asks for nothing, with Weight off', async () => {
     connectIntervals();
     turnWeightOff();
@@ -80,6 +111,74 @@ describe('useWeightCard', () => {
 
     expect(result.current.state).toEqual({ status: 'hidden' });
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('is loading and asks for nothing while the connection itself resolves', async () => {
+    intervalsConnectionLoading();
+
+    const { result } = await renderHookWithClient(() => useWeightCard());
+
+    expect(result.current.state).toEqual({ status: 'loading' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('is loading while the year is on its way', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockReturnValue(new Promise(() => {}));
+
+    const { result } = await renderHookWithClient(() => useWeightCard());
+
+    expect(result.current.state).toEqual({ status: 'loading' });
+  });
+
+  it('asks for the Health Data Consent, and asks for nothing, without a consent record', async () => {
+    connectIntervals({ healthDataConsent: null });
+
+    const { result } = await renderHookWithClient(() => useWeightCard());
+
+    expect(result.current.state).toEqual({
+      status: 'needsScope',
+      prompt: 'needsConsent',
+    });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('is loading and asks for nothing while the consent record resolves', async () => {
+    connectIntervals({ healthDataConsent: 'loading' });
+
+    const { result } = await renderHookWithClient(() => useWeightCard());
+
+    expect(result.current.state).toEqual({ status: 'loading' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('asks only to authorize again, and asks for nothing, when a consent is recorded but the stored scope lacks Wellness', async () => {
+    connectIntervals({ scope: SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR });
+
+    const { result } = await renderHookWithClient(() => useWeightCard());
+
+    expect(result.current.state).toEqual(NEEDS_REAUTHORIZATION);
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('asks only to authorize again when the read is refused for its scope, without retrying it or the global reconnect', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(403));
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual(NEEDS_REAUTHORIZATION);
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
+    expect(handleIntervalsAuthError).not.toHaveBeenCalled();
+  });
+
+  it('shows no card, and no consent prompt, without a consent record while Weight is off', async () => {
+    connectIntervals({ healthDataConsent: null });
+    turnWeightOff();
+
+    const { result } = await renderHookWithClient(() => useWeightCard());
+
+    expect(result.current.state).toEqual({ status: 'hidden' });
   });
 
   it('shows the latest Weight from a read of only the dates and Weight over the last year', async () => {
