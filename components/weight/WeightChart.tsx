@@ -26,9 +26,6 @@ interface Size {
 }
 
 const LINE_WIDTH = 2;
-const LARGEST_DOT_RADIUS = 3.5;
-const SMALLEST_DOT_RADIUS = 1.5;
-const DOT_SHARE_OF_DAY = 0.8;
 const LABEL_SIZE = 10;
 const BASELINE_LIFT_CENTRING_LABEL = 4;
 const Y_LABEL_GAP_TO_PLOT = 6;
@@ -155,17 +152,13 @@ function MeasuredWeightChart({
 }
 
 function WeightChartPlot({
-  geometry: { plotWidth, slotWidth, line, dots, yTicks, xTicks },
+  geometry: { plotWidth, line, dots, dotRadius, yTicks, xTicks },
   size,
 }: {
   geometry: WeightChartGeometry;
   size: Size;
 }) {
   const { colors } = useAppTheme();
-  const dotRadius = Math.min(
-    LARGEST_DOT_RADIUS,
-    Math.max(SMALLEST_DOT_RADIUS, slotWidth * DOT_SHARE_OF_DAY),
-  );
 
   return (
     <Svg width={size.width} height={size.height}>

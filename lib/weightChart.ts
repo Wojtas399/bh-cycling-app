@@ -26,13 +26,16 @@ const MARGIN_SHARE_OF_SPREAD = 0.15;
 const LEAST_MARGIN_KG = 0.5;
 const SCALE_STEPS_KG = [0.5, 1, 2, 5, 10, 20, 50] as const;
 const MOST_SCALE_STEPS = 4;
+const LARGEST_DOT_RADIUS_PT = 3.5;
+const SMALLEST_DOT_RADIUS_PT = 1.5;
+const DOT_RADIUS_SHARE_OF_DAY = 0.8;
 
 export interface WeightChartGeometry {
   plotWidth: number;
-  slotWidth: number;
   plotHeight: number;
   line: string;
   dots: WeightChartDot[];
+  dotRadius: number;
   yTicks: { y: number; label: string }[];
   xTicks: { x: number; label: string }[];
 }
@@ -71,12 +74,15 @@ export function weightChartGeometry(
 
   return {
     plotWidth,
-    slotWidth,
     plotHeight: ROOM_FOR_TOP_LABEL_PT + plotHeight,
     line: dots
       .map((dot, index) => `${index === 0 ? 'M' : 'L'}${point(dot.x, dot.y)}`)
       .join(''),
     dots,
+    dotRadius: Math.min(
+      LARGEST_DOT_RADIUS_PT,
+      Math.max(SMALLEST_DOT_RADIUS_PT, slotWidth * DOT_RADIUS_SHARE_OF_DAY),
+    ),
     yTicks: scale.ticks.map(kilograms => ({
       y: y(kilograms),
       label: Number.isInteger(kilograms)
