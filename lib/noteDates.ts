@@ -34,6 +34,19 @@ export function formatShortDate(
   return `${weekday}, ${day.getDate()} ${labels.monthsShort[day.getMonth()]}`;
 }
 
+export function formatDayMonth(
+  date: LocalDateString,
+  today: LocalDateString,
+  monthsShort: MonthNamesFromJanuary,
+): string {
+  const day = fromLocalDateString(date);
+  const dayMonth = `${day.getDate()} ${monthsShort[day.getMonth()]}`;
+
+  return day.getFullYear() === fromLocalDateString(today).getFullYear()
+    ? dayMonth
+    : `${dayMonth} ${day.getFullYear()}`;
+}
+
 export function formatLongDate(
   date: LocalDateString,
   labels: NoteDateLabels,

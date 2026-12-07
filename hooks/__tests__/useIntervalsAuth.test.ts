@@ -69,6 +69,7 @@ const INTERVALS_KEY = ['intervals', 'athlete-1', 'upcoming', '2026-10-11'];
 const ATHLETE_SETTINGS_KEY = ['intervals', 'athlete-1', 'athleteSettings'];
 const WELLNESS_KEY = ['intervals', 'athlete-1', 'wellness', '2026-10-11'];
 const FITNESS_KEY = ['intervals', 'athlete-1', 'fitness', '2026-10-11'];
+const WEIGHT_KEY = ['intervals', 'athlete-1', 'weight', '2026-10-11'];
 const ACTIVITY_DETAILS_KEY = [
   'intervals',
   'athlete-1',
@@ -866,7 +867,7 @@ describe('useIntervalsAuth', () => {
         expect(client.getQueryState(ROUTE_KEY)).toBeDefined();
       });
 
-      it('drops the cached Wellness and Fitness once the withdraw succeeds, and keeps the rest of the Intervals data', async () => {
+      it('drops the cached Wellness, Fitness and Weight once the withdraw succeeds, and keeps the rest of the Intervals data', async () => {
         mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
         mockGivenConsent();
         mockPromptAsync.mockResolvedValue({
@@ -878,6 +879,7 @@ describe('useIntervalsAuth', () => {
         client.setQueryData(INTERVALS_KEY, []);
         client.setQueryData(WELLNESS_KEY, { fitness: null, wellness: [] });
         client.setQueryData(FITNESS_KEY, []);
+        client.setQueryData(WEIGHT_KEY, []);
 
         await turnConsentOff(result.current.handleHealthDataConsentSwitch);
 
@@ -885,6 +887,7 @@ describe('useIntervalsAuth', () => {
           expect(client.getQueryData(WELLNESS_KEY)).toBeUndefined(),
         );
         expect(client.getQueryData(FITNESS_KEY)).toBeUndefined();
+        expect(client.getQueryData(WEIGHT_KEY)).toBeUndefined();
         expect(client.getQueryData(INTERVALS_KEY)).toEqual([]);
       });
 

@@ -234,6 +234,14 @@ const pl = {
         restingHr: 'Tętno spocz.',
       },
     },
+    weight: {
+      title: 'Waga',
+      loading: 'Wczytywanie wagi',
+      empty:
+        'Brak pomiarów wagi z ostatniego roku. Pomiary trafiają do Intervals.icu z inteligentnej wagi, Garmin Connect lub z Twojego wpisu.',
+      today: 'dziś',
+      yesterday: 'wczoraj',
+    },
     nextRace: {
       eyebrow: 'Następny wyścig',
       today: 'Dziś',

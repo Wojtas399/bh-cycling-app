@@ -10,7 +10,7 @@ import {
   fromLocalDateString,
   toLocalDateString,
 } from './localDate';
-import type { NoteDateLabels } from './noteDates';
+import { type NoteDateLabels, formatDayMonth } from './noteDates';
 
 export interface FitnessValues {
   fitness: number;
@@ -135,7 +135,10 @@ export function formatFitnessReadout(
   const { date, load } = day;
 
   return {
-    date: date === today ? labels.today : formatDate(date, today, labels),
+    date:
+      date === today
+        ? labels.today
+        : formatDayMonth(date, today, labels.monthsShort),
     ...formatValues(day),
     load: load === null ? MISSING_VALUE_DASH : `${load}`,
   };
@@ -185,17 +188,4 @@ function formatValues({
     fatigue: fatigue === null ? MISSING_VALUE_DASH : `${fatigue}`,
     form: form === null ? MISSING_VALUE_DASH : formatForm(form),
   };
-}
-
-function formatDate(
-  date: LocalDateString,
-  today: LocalDateString,
-  { monthsShort }: FitnessLabels,
-): string {
-  const day = fromLocalDateString(date);
-  const dayMonth = `${day.getDate()} ${monthsShort[day.getMonth()]}`;
-
-  return day.getFullYear() === fromLocalDateString(today).getFullYear()
-    ? dayMonth
-    : `${dayMonth} ${day.getFullYear()}`;
 }
