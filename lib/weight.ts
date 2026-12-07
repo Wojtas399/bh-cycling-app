@@ -1,3 +1,4 @@
+import { type FitnessRange, fitnessRangeWindow } from './fitness';
 import { withPolishDecimalComma } from './formatWorkoutMetric';
 import type { IntervalsField, IntervalsWellnessDay } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
@@ -55,6 +56,48 @@ export function latestWeight(
     },
     null,
   );
+}
+
+export function weightsInRange(
+  measurements: WeightMeasurement[],
+  range: FitnessRange,
+  today: LocalDateString,
+): WeightMeasurement[] {
+  const { oldest, newest } = fitnessRangeWindow(today, range);
+
+  return measurements
+    .filter(({ date }) => date >= oldest && date <= newest)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function weightChangeInRange(
+  inDateOrder: WeightMeasurement[],
+): number | null {
+  if (inDateOrder.length < 2) return null;
+
+  const first = inDateOrder[0];
+  const last = inDateOrder[inDateOrder.length - 1];
+
+  return (toShownTenths(last.kilograms) - toShownTenths(first.kilograms)) / 10;
+}
+
+function toShownTenths(kilograms: number): number {
+  return Math.round(kilograms * 10);
+}
+
+export function weightReadout(
+  inDateOrder: WeightMeasurement[],
+  touchedIndex: number | null,
+): WeightMeasurement {
+  const latest = inDateOrder[inDateOrder.length - 1];
+
+  return (
+    (touchedIndex === null ? undefined : inDateOrder[touchedIndex]) ?? latest
+  );
+}
+
+export function formatWeightChange(kilograms: number): string {
+  return `${kilograms > 0 ? '+' : ''}${formatWeight(kilograms)}`;
 }
 
 export function formatWeight(kilograms: number): string {

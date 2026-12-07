@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
@@ -9,6 +10,7 @@ import Text from '@/components/Text';
 import type { WeightCardState } from '@/hooks/home/useWeightCard';
 import { useToday } from '@/hooks/useToday';
 import { formatWeight, formatWeightDate } from '@/lib/weight';
+import { useRouter } from 'expo-router';
 
 export default function WeightCard({ state }: { state: WeightCardState }) {
   const { t } = useTranslation();
@@ -30,30 +32,66 @@ export default function WeightCard({ state }: { state: WeightCardState }) {
       );
     case 'empty':
       return (
-        <Card>
+        <OpensWeightScreen label={t('home.weight.cardLabelEmpty')}>
           <Text variant="body-s-regular" color="textSecondary">
             {t('home.weight.empty')}
           </Text>
-        </Card>
+        </OpensWeightScreen>
       );
-    case 'ready':
+    case 'ready': {
+      const weight = formatWeight(state.latest.kilograms);
+      const date = formatWeightDate(state.latest.date, today, {
+        today: t('home.weight.today'),
+        yesterday: t('home.weight.yesterday'),
+        monthsShort: t('note.monthsShort', { returnObjects: true }),
+      });
+
       return (
-        <Card>
+        <OpensWeightScreen label={t('home.weight.cardLabel', { weight, date })}>
           <ValueDateRow>
             <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
-              {formatWeight(state.latest.kilograms)}
+              {weight}
             </Text>
             <Text variant="body-s-regular" color="textSecondary">
-              {formatWeightDate(state.latest.date, today, {
-                today: t('home.weight.today'),
-                yesterday: t('home.weight.yesterday'),
-                monthsShort: t('note.monthsShort', { returnObjects: true }),
-              })}
+              {date}
             </Text>
           </ValueDateRow>
-        </Card>
+        </OpensWeightScreen>
       );
+    }
   }
+}
+
+function OpensWeightScreen({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const router = useRouter();
+
+  return (
+    <Pressable
+      onPress={() => router.push('/weight')}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      <Card>
+        {children}
+        <Text
+          variant="body-xs-medium"
+          color="textSecondary"
+          textAlign="center"
+          marginTop="sm"
+        >
+          {t('home.weight.seeMore')}
+        </Text>
+      </Card>
+    </Pressable>
+  );
 }
 
 function Card({

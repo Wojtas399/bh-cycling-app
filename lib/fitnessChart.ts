@@ -155,10 +155,10 @@ export function fitnessDayIndexAt(
   return Math.min(dayCount - 1, Math.max(0, Math.floor(x / slotWidth)));
 }
 
-function xTickLabel(
+export function xTickLabel(
   date: Date,
   range: FitnessRange,
-  { monthsShort }: FitnessLabels,
+  { monthsShort }: Pick<FitnessLabels, 'monthsShort'>,
 ): string | null {
   const month = date.getMonth();
 
@@ -260,10 +260,10 @@ function lineBrokenAtDaysWithout(
   return path;
 }
 
-function point(x: number, y: number): string {
+export function point(x: number, y: number): string {
   return `${roundToTenthOfPoint(x)} ${roundToTenthOfPoint(y)}`;
 }
 
-function roundToTenthOfPoint(value: number): number {
+export function roundToTenthOfPoint(value: number): number {
   return Math.round(value * 10) / 10;
 }

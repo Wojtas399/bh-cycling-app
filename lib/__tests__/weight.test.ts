@@ -1,4 +1,12 @@
-import { formatWeight, formatWeightDate, latestWeight } from '../weight';
+import {
+  formatWeight,
+  formatWeightChange,
+  formatWeightDate,
+  latestWeight,
+  weightChangeInRange,
+  weightReadout,
+  weightsInRange,
+} from '../weight';
 
 const TODAY = '2026-12-07';
 
@@ -81,5 +89,118 @@ describe('formatWeightDate', () => {
     expect(formatWeightDate('2026-12-20', '2027-01-10', DATE_LABELS)).toBe(
       '20 gru 2026',
     );
+  });
+});
+
+describe('weightsInRange', () => {
+  it('keeps the measurements from the first day of the range to today, in date order', () => {
+    expect(
+      weightsInRange(
+        [
+          { date: TODAY, kilograms: 72.4 },
+          { date: '2026-10-26', kilograms: 73.6 },
+          { date: '2026-10-27', kilograms: 73.5 },
+          { date: '2026-11-15', kilograms: 73.0 },
+        ],
+        '6w',
+        TODAY,
+      ),
+    ).toEqual([
+      { date: '2026-10-27', kilograms: 73.5 },
+      { date: '2026-11-15', kilograms: 73.0 },
+      { date: TODAY, kilograms: 72.4 },
+    ]);
+  });
+
+  it.each([
+    ['3m', '2026-09-07', '2026-09-08'],
+    ['1y', '2025-12-07', '2025-12-08'],
+  ] as const)(
+    'leaves out the day before %s starts',
+    (range, dayBefore, firstDay) => {
+      expect(
+        weightsInRange(
+          [
+            { date: dayBefore, kilograms: 74.6 },
+            { date: firstDay, kilograms: 74.2 },
+          ],
+          range,
+          TODAY,
+        ),
+      ).toEqual([{ date: firstDay, kilograms: 74.2 }]);
+    },
+  );
+});
+
+describe('weightChangeInRange', () => {
+  it('has no change without measurements', () => {
+    expect(weightChangeInRange([])).toBeNull();
+  });
+
+  it('has no change from a single measurement', () => {
+    expect(
+      weightChangeInRange([{ date: '2026-12-03', kilograms: 72.4 }]),
+    ).toBeNull();
+  });
+
+  it('goes from the first measurement to the last, whatever lies between', () => {
+    expect(
+      weightChangeInRange([
+        { date: '2026-11-20', kilograms: 73.1 },
+        { date: '2026-11-27', kilograms: 75.0 },
+        { date: '2026-12-03', kilograms: 72.4 },
+      ]),
+    ).toBe(-0.7);
+  });
+
+  it('matches the Weights as shown to one decimal place', () => {
+    expect(
+      weightChangeInRange([
+        { date: '2026-11-20', kilograms: 72.36 },
+        { date: '2026-12-03', kilograms: 72.44 },
+      ]),
+    ).toBe(0);
+  });
+});
+
+describe('formatWeightChange', () => {
+  it('signs a gain', () => {
+    expect(formatWeightChange(0.8)).toBe('+0,8 kg');
+  });
+
+  it('signs a loss', () => {
+    expect(formatWeightChange(-1.2)).toBe('-1,2 kg');
+  });
+
+  it('leaves no change unsigned', () => {
+    expect(formatWeightChange(0)).toBe('0,0 kg');
+  });
+});
+
+describe('weightReadout', () => {
+  const SHOWN = [
+    { date: '2026-11-20', kilograms: 73.1 },
+    { date: '2026-12-03', kilograms: 72.4 },
+  ];
+
+  it('reads the measurement under the finger', () => {
+    expect(weightReadout(SHOWN, 0)).toEqual({
+      date: '2026-11-20',
+      kilograms: 73.1,
+    });
+  });
+
+  it('reads the latest measurement when nothing is touched', () => {
+    expect(weightReadout(SHOWN, null)).toEqual({
+      date: '2026-12-03',
+      kilograms: 72.4,
+    });
+  });
+
+  it('reads the latest measurement when the touched one left with a shorter range', () => {
+    expect(weightReadout(SHOWN, 5)).toEqual({
+      date: '2026-12-03',
+      kilograms: 72.4,
+    });
   });
 });
