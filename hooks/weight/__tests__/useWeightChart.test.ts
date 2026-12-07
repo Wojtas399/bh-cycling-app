@@ -52,6 +52,14 @@ function turnWeightOn() {
   mockWeightPreference(false, true);
 }
 
+function turnWeightOff() {
+  mockWeightPreference(false, false);
+}
+
+function preferencesLoading() {
+  mockWeightPreference(true, false);
+}
+
 async function renderSettled() {
   const rendered = await renderHookWithClient(() => useWeightChart());
 
@@ -96,6 +104,57 @@ describe('useWeightChart', () => {
 
     expect(result.current.state).toEqual({ status: 'loading' });
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('is loading, and asks for nothing, while the Weight preference loads', async () => {
+    connectIntervals();
+    preferencesLoading();
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    expect(result.current.state).toEqual({ status: 'loading' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('says Weight is off, and asks for nothing, with Weight off, even a year read earlier', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
+
+    const { result, rerender } = await renderSettled();
+
+    turnWeightOff();
+    await rerender({});
+
+    expect(result.current.state).toEqual({ status: 'off' });
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
+  });
+
+  it('says Weight is off, and shows no consent prompt, without a consent record while Weight is off', async () => {
+    connectIntervals({ healthDataConsent: null });
+    turnWeightOff();
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    expect(result.current.state).toEqual({ status: 'off' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('reads Weight once the athlete turns it on, without a restart', async () => {
+    connectIntervals();
+    turnWeightOff();
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
+
+    const { result, rerender } = await renderHookWithClient(() =>
+      useWeightChart(),
+    );
+
+    turnWeightOn();
+    await rerender({});
+
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ status: 'ready' }),
+    );
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
   });
 
   it('is loading while the year is on its way', async () => {

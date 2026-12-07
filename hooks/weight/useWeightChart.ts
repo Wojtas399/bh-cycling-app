@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { type IntervalsRead, useIntervalsRead } from '@/hooks/useIntervalsRead';
-import { usePreferences } from '@/hooks/usePreferences';
+import { type Preferences, usePreferences } from '@/hooks/usePreferences';
 import { useStableSelect } from '@/hooks/useStableSelect';
 import { useToday } from '@/hooks/useToday';
 import { DEFAULT_FITNESS_RANGE, type FitnessRange } from '@/lib/fitness';
@@ -16,6 +16,7 @@ import {
 export type WeightChartState =
   | { status: 'loading' }
   | { status: 'notConnected' }
+  | { status: 'off' }
   | { status: 'empty' }
   | {
       status: 'ready';
@@ -25,11 +26,11 @@ export type WeightChartState =
 
 export function useWeightChart() {
   const today = useToday();
-  const { weightEnabled } = usePreferences();
+  const preferences = usePreferences();
   const [range, setRange] = useState<FitnessRange>(DEFAULT_FITNESS_RANGE);
   const read = useIntervalsRead({
     queryOptions: weightQueryOptions,
-    args: [today, weightEnabled],
+    args: [today, preferences.weightEnabled],
     readsHealthData: true,
   });
   const shown = useStableSelect(
@@ -39,7 +40,7 @@ export function useWeightChart() {
     today,
   );
 
-  return { state: toChartState(read, shown), range, setRange };
+  return { state: toChartState(preferences, read, shown), range, setRange };
 }
 
 function measurementsInRange(
@@ -51,10 +52,15 @@ function measurementsInRange(
 }
 
 function toChartState(
+  { loading, weightEnabled }: Preferences,
   { availability }: IntervalsRead<WeightMeasurement[]>,
   shown: WeightMeasurement[] | undefined,
 ): WeightChartState {
   if (availability === 'unavailable') return { status: 'notConnected' };
+
+  if (!weightEnabled) {
+    return loading ? { status: 'loading' } : { status: 'off' };
+  }
 
   if (shown?.length === 0) return { status: 'empty' };
 
