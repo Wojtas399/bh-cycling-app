@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
+import ContentArrival from '@/components/ContentArrival';
 import DetailsLoadError from '@/components/DetailsLoadError';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import ScreenHeader from '@/components/ScreenHeader';
@@ -39,6 +41,7 @@ export default function ActivityDetailsScreen() {
   const { id, day } = useLocalSearchParams<{ id: string; day: string }>();
   const activity = { id, day };
   const { availability, query } = useActivityDetails(activity);
+  const [arrivesAfterSkeleton] = useState(() => query.data === undefined);
   const { refreshing, refresh } = useIntervalsRefresh();
   const pairedRace = usePairedRace(pairedEventIdOf(query.data));
   const raceSheet = useRaceSheet();
@@ -54,15 +57,19 @@ export default function ActivityDetailsScreen() {
     if (availability === 'unavailable') return <IntervalsConnectPrompt />;
 
     if (query.data) {
-      return query.data.isStravaActivity ? (
-        <ActivityUnavailable />
-      ) : (
-        <ActivityDetailsContent
-          activity={activity}
-          details={query.data}
-          loadedPairedRace={pairedRace.race}
-          onRacePress={raceSheet.open}
-        />
+      return (
+        <ContentArrival afterSkeleton={arrivesAfterSkeleton}>
+          {query.data.isStravaActivity ? (
+            <ActivityUnavailable />
+          ) : (
+            <ActivityDetailsContent
+              activity={activity}
+              details={query.data}
+              loadedPairedRace={pairedRace.race}
+              onRacePress={raceSheet.open}
+            />
+          )}
+        </ContentArrival>
       );
     }
 

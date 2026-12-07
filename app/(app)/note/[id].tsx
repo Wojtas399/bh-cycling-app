@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type LayoutChangeEvent,
@@ -7,6 +8,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
+import ContentArrival from '@/components/ContentArrival';
 import DetailsLoadError from '@/components/DetailsLoadError';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import NoteMarkdown from '@/components/NoteMarkdown';
@@ -28,6 +30,7 @@ import { useLocalSearchParams } from 'expo-router';
 export default function NoteDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { availability, query } = useNoteDetails(Number(id));
+  const [arrivesAfterSkeleton] = useState(() => query.data === undefined);
   const { refreshing, refresh } = useIntervalsRefresh();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -44,6 +47,7 @@ export default function NoteDetailsScreen() {
       return (
         <NoteDetailsScrollChildren
           note={query.data}
+          afterSkeleton={arrivesAfterSkeleton}
           onTopBlockLayoutInScrollContent={topBlock.onLayout}
         />
       );
@@ -98,9 +102,11 @@ export default function NoteDetailsScreen() {
 
 function NoteDetailsScrollChildren({
   note,
+  afterSkeleton,
   onTopBlockLayoutInScrollContent,
 }: {
   note: Note;
+  afterSkeleton: boolean;
   onTopBlockLayoutInScrollContent: (event: LayoutChangeEvent) => void;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'note' });
@@ -110,34 +116,37 @@ function NoteDetailsScrollChildren({
 
   return (
     <>
-      <Box
-        paddingHorizontal="md"
-        gap="base"
+      <ContentArrival
+        afterSkeleton={afterSkeleton}
         onLayout={onTopBlockLayoutInScrollContent}
       >
-        <Text variant="h1">{noteTitle(note)}</Text>
-        <Box flexDirection="row" alignItems="center" gap="sm">
-          <Box
-            width={10}
-            height={10}
-            borderRadius="full"
-            style={{ backgroundColor: noteFill(note.color) }}
-          />
-          <Text variant="body-s-regular" color="textSecondary">
-            {formatNoteDates(note, dateLabels)}
-          </Text>
+        <Box paddingHorizontal="md" gap="base">
+          <Text variant="h1">{noteTitle(note)}</Text>
+          <Box flexDirection="row" alignItems="center" gap="sm">
+            <Box
+              width={10}
+              height={10}
+              borderRadius="full"
+              style={{ backgroundColor: noteFill(note.color) }}
+            />
+            <Text variant="body-s-regular" color="textSecondary">
+              {formatNoteDates(note, dateLabels)}
+            </Text>
+          </Box>
+          <Box height={1} backgroundColor="borderDefault" />
         </Box>
-        <Box height={1} backgroundColor="borderDefault" />
-      </Box>
-      <Box paddingHorizontal="md" marginTop="lg">
-        {text ? (
-          <NoteMarkdown textWithHtmlStripped={text} />
-        ) : (
-          <Text variant="body-l-regular" color="textSecondary">
-            {t('empty')}
-          </Text>
-        )}
-      </Box>
+      </ContentArrival>
+      <ContentArrival afterSkeleton={afterSkeleton}>
+        <Box paddingHorizontal="md" marginTop="lg">
+          {text ? (
+            <NoteMarkdown textWithHtmlStripped={text} />
+          ) : (
+            <Text variant="body-l-regular" color="textSecondary">
+              {t('empty')}
+            </Text>
+          )}
+        </Box>
+      </ContentArrival>
     </>
   );
 }
