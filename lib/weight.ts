@@ -5,13 +5,7 @@ import type {
   Kilograms,
 } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
-import {
-  type LocalDateString,
-  addDays,
-  daysBetween,
-  fromLocalDateString,
-  toLocalDateString,
-} from './localDate';
+import { type LocalDateString, daysBetween } from './localDate';
 import { type NoteDateLabels, formatDayMonth } from './noteDates';
 import { withPolishDecimalComma } from './withPolishDecimalComma';
 
@@ -19,8 +13,6 @@ export interface WeightMeasurement {
   date: LocalDateString;
   kilograms: Kilograms;
 }
-
-const WEIGHT_HISTORY_DAYS = 365;
 
 export const WEIGHT_FIELDS: readonly IntervalsField<IntervalsWellnessDay>[] = [
   'id',
@@ -35,20 +27,11 @@ export function toWeightMeasurements(
   );
 }
 
-export function weightHistoryWindow(today: LocalDateString): {
-  oldest: LocalDateString;
-  newest: LocalDateString;
-} {
-  const oldest = addDays(fromLocalDateString(today), 1 - WEIGHT_HISTORY_DAYS);
-
-  return { oldest: toLocalDateString(oldest), newest: today };
-}
-
 export function latestWeight(
   measurements: WeightMeasurement[],
   today: LocalDateString,
 ): WeightMeasurement | null {
-  const { oldest, newest } = weightHistoryWindow(today);
+  const { oldest, newest } = fitnessRangeWindow(today, '1y');
 
   return measurements.reduce<WeightMeasurement | null>(
     (latest, measurement) => {

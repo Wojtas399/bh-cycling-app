@@ -21,6 +21,7 @@ import {
   type FitnessDay,
   type FitnessValues,
   fitnessHistoryWindow,
+  fitnessRangeWindow,
   toFitnessDays,
   toFitnessValues,
 } from './fitness';
@@ -68,7 +69,6 @@ import {
   WEIGHT_FIELDS,
   type WeightMeasurement,
   toWeightMeasurements,
-  weightHistoryWindow,
 } from './weight';
 import { type WellnessRow, toWellnessRows } from './wellness';
 import {
@@ -323,7 +323,7 @@ export function weightQueryOptions(
               await getWellnessRange(
                 credentials.accessToken,
                 credentials.athleteId,
-                { ...weightHistoryWindow(today), fields: WEIGHT_FIELDS },
+                { ...fitnessRangeWindow(today, '1y'), fields: WEIGHT_FIELDS },
                 { signal },
               ),
             )
