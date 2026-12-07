@@ -5,6 +5,7 @@ import {
 } from '@/test-utils/intervalsConnection';
 
 import { useWeightChart } from '../useWeightChart';
+import { useWeightCard } from '@/hooks/home/useWeightCard';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
 import { handleIntervalsAuthError } from '@/lib/handleIntervalsAuthError';
@@ -353,5 +354,23 @@ describe('useWeightChart', () => {
     const { result } = await renderSettled();
 
     expect(result.current.state).toEqual({ status: 'empty' });
+  });
+
+  it('shares one read with the Home card', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
+
+    const { result } = await renderHookWithClient(() => ({
+      card: useWeightCard().state,
+      chart: useWeightChart().state,
+    }));
+
+    await waitFor(() => expect(result.current.chart.status).toBe('ready'));
+
+    expect(result.current.card).toEqual({
+      status: 'ready',
+      latest: { date: '2026-12-03', kilograms: 72.4 },
+    });
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
   });
 });
