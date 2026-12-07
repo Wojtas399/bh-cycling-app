@@ -28,3 +28,19 @@ export function rangeArrival(direction: -1 | 1, reduceMotion: boolean) {
     .duration(180)
     .reduceMotion(ReduceMotion.Never);
 }
+
+export function bannerEnter(reduceMotion: boolean) {
+  return new Keyframe({
+    0: { opacity: 0, transform: [{ translateY: reduceMotion ? 0 : -8 }] },
+    100: { opacity: 1, transform: [{ translateY: 0 }], easing: EASE_OUT },
+  })
+    .duration(250)
+    .reduceMotion(ReduceMotion.Never);
+}
+
+export const BANNER_EXIT = new Keyframe({
+  0: { opacity: 1 },
+  100: { opacity: 0, easing: EASE_OUT },
+})
+  .duration(150)
+  .reduceMotion(ReduceMotion.Never);
