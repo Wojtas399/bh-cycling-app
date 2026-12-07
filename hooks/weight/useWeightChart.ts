@@ -6,6 +6,7 @@ import { useStableSelect } from '@/hooks/useStableSelect';
 import { useToday } from '@/hooks/useToday';
 import { DEFAULT_FITNESS_RANGE, type FitnessRange } from '@/lib/fitness';
 import type { HealthDataConsentPrompt } from '@/lib/healthDataConsent';
+import type { Kilograms } from '@/lib/intervalsApi';
 import { weightQueryOptions } from '@/lib/intervalsQueries';
 import type { LocalDateString } from '@/lib/localDate';
 import {
@@ -24,7 +25,7 @@ export type WeightChartState =
   | {
       status: 'ready';
       measurements: WeightMeasurement[];
-      change: number | null;
+      change: Kilograms | null;
     };
 
 export function useWeightChart() {
@@ -43,8 +44,11 @@ export function useWeightChart() {
     today,
   );
 
+  const state = toChartState(preferences, read, shown);
+
   return {
-    state: toChartState(preferences, read, shown),
+    state,
+    showsChartArea: state.status !== 'notConnected' && state.status !== 'off',
     range,
     setRange,
     refetch: read.refetch,

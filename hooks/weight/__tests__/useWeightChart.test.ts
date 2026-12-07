@@ -373,4 +373,63 @@ describe('useWeightChart', () => {
     });
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
   });
+
+  it('leaves out the range selector and pull to refresh while asking to connect', async () => {
+    disconnectIntervals();
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    expect(result.current.showsChartArea).toBe(false);
+  });
+
+  it('leaves out the range selector and pull to refresh with Weight off', async () => {
+    connectIntervals();
+    turnWeightOff();
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    expect(result.current.showsChartArea).toBe(false);
+  });
+
+  it.each([
+    [
+      'loading',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockReturnValue(new Promise(() => {}));
+      },
+    ],
+    ['needsScope', () => connectIntervals({ healthDataConsent: null })],
+    [
+      'error',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
+      },
+    ],
+    [
+      'empty',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockResolvedValue([]);
+      },
+    ],
+    [
+      'ready',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
+      },
+    ],
+  ])(
+    'shows the range selector and pull to refresh when the chart is %s',
+    async (status, arrange) => {
+      arrange();
+
+      const { result } = await renderHookWithClient(() => useWeightChart());
+
+      await waitFor(() => expect(result.current.state.status).toBe(status));
+      expect(result.current.showsChartArea).toBe(true);
+    },
+  );
 });

@@ -84,6 +84,31 @@ describe('weightChartGeometry', () => {
     ]);
     expect(line).toBe('M245 66L375 112.7');
   });
+
+  it('draws dots at their largest when the days are wide', () => {
+    expect(geometryOf(TWO_WEEKS_DOWN).dotRadius).toBe(3.5);
+  });
+
+  it('sizes dots to the day when a year narrows the days', () => {
+    const twoAndAHalfPointsADay = {
+      ...SIZE,
+      width: Y_LABEL_GUTTER_PT + 365 * 2.5,
+    };
+
+    expect(
+      weightChartGeometry(TWO_WEEKS_DOWN, '1y', TODAY, twoAndAHalfPointsADay, {
+        monthsShort: MONTHS_SHORT,
+      }).dotRadius,
+    ).toBe(2);
+  });
+
+  it('keeps dots visible when a year squeezes the days below a point', () => {
+    expect(
+      weightChartGeometry(TWO_WEEKS_DOWN, '1y', TODAY, SIZE, {
+        monthsShort: MONTHS_SHORT,
+      }).dotRadius,
+    ).toBe(1.5);
+  });
 });
 
 describe('nearestWeightIndexAt', () => {

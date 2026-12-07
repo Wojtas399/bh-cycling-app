@@ -90,9 +90,7 @@ export function fitnessHistoryWindow(today: LocalDateString): {
   oldest: LocalDateString;
   newest: LocalDateString;
 } {
-  const oldest = addDays(fromLocalDateString(today), 1 - FITNESS_HISTORY_DAYS);
-
-  return { oldest: toLocalDateString(oldest), newest: today };
+  return fitnessRangeWindow(today, '1y');
 }
 
 export function toFitnessDays(

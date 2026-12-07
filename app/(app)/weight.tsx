@@ -22,24 +22,22 @@ import {
   type WeightChartState,
   useWeightChart,
 } from '@/hooks/weight/useWeightChart';
+import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
 import type { FitnessRange } from '@/lib/fitness';
+import type { Kilograms } from '@/lib/intervalsApi';
 import {
   type WeightMeasurement,
-  formatWeight,
-  formatWeightChange,
-  formatWeightDate,
+  formatWeightReadout,
   weightReadout,
 } from '@/lib/weight';
 
 export default function WeightChartScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
-  const { state, range, setRange, refetch } = useWeightChart();
+  const { state, showsChartArea, range, setRange, refetch } = useWeightChart();
   const { refreshing, refresh } = useIntervalsRefresh();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const header = useGlassHeader('pushed');
-  const showsChartArea =
-    state.status !== 'notConnected' && state.status !== 'off';
 
   return (
     <Box flex={1} backgroundColor="bgPrimary">
@@ -87,13 +85,16 @@ function WeightChartBody({
   range,
   onRetry,
 }: {
-  state: Exclude<WeightChartState, { status: 'notConnected' | 'off' }>;
+  state: WeightChartState;
   range: FitnessRange;
   onRetry: () => void;
 }) {
-  const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
+  const { t } = useTranslation();
 
   switch (state.status) {
+    case 'notConnected':
+    case 'off':
+      return null;
     case 'loading':
       return <WeightChartSkeleton />;
     case 'needsScope':
@@ -101,13 +102,13 @@ function WeightChartBody({
     case 'error':
       return (
         <MessageWithAction
-          message={t('error')}
-          actionLabel={t('retry')}
+          message={t('weight.chart.error')}
+          actionLabel={t('common.retry')}
           onAction={onRetry}
         />
       );
     case 'empty':
-      return <Message>{t('empty')}</Message>;
+      return <Message>{t('weight.chart.empty')}</Message>;
     case 'ready':
       return (
         <WeightChartContent
@@ -125,25 +126,22 @@ function WeightChartContent({
   range,
 }: {
   measurements: WeightMeasurement[];
-  change: number | null;
+  change: Kilograms | null;
   range: FitnessRange;
 }) {
-  const { t } = useTranslation();
   const today = useToday();
+  const dateLabels = useWeightDateLabels();
   const [touched, setTouched] = useState<number | null>(null);
-  const shown = weightReadout(measurements, touched);
+  const readout = formatWeightReadout(
+    weightReadout(measurements, touched),
+    change,
+    today,
+    dateLabels,
+  );
 
   return (
     <Box flex={1} gap="base">
-      <WeightReadout
-        date={formatWeightDate(shown.date, today, {
-          today: t('weight.chart.today'),
-          yesterday: t('weight.chart.yesterday'),
-          monthsShort: t('note.monthsShort', { returnObjects: true }),
-        })}
-        weight={formatWeight(shown.kilograms)}
-        change={change === null ? null : formatWeightChange(change)}
-      />
+      <WeightReadout readout={readout} />
       <WeightChart
         measurements={measurements}
         range={range}

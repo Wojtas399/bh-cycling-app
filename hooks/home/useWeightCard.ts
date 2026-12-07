@@ -13,6 +13,11 @@ export type WeightCardState =
   | { status: 'empty' }
   | { status: 'ready'; latest: WeightMeasurement };
 
+export type ShownWeightCardState = Extract<
+  WeightCardState,
+  { status: 'loading' | 'empty' | 'ready' }
+>;
+
 export function useWeightCard() {
   const today = useToday();
   const { weightEnabled } = usePreferences();

@@ -13,9 +13,8 @@ import RaceDetailSheet from '@/components/race/RaceDetailSheet';
 import { useAppTheme } from '@/constants/theme';
 import { useOpenActivityDetails } from '@/hooks/activity/useOpenActivityDetails';
 import { useNextRace } from '@/hooks/home/useNextRace';
-import { useTodayCards } from '@/hooks/home/useTodayCards';
+import { useTodayCardsView } from '@/hooks/home/useTodayCardsView';
 import { useUpcomingWorkouts } from '@/hooks/home/useUpcomingWorkouts';
-import { useWeightCard } from '@/hooks/home/useWeightCard';
 import { useOpenNoteDetails } from '@/hooks/note/useOpenNoteDetails';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
@@ -31,8 +30,7 @@ export default function HomeScreen() {
   const theme = useAppTheme();
   const header = useGlassHeader('tab');
   const { availability, query } = useUpcomingWorkouts();
-  const { state: todayCards } = useTodayCards();
-  const { state: weightCard } = useWeightCard();
+  const { view: todayCards } = useTodayCardsView();
   const { next: nextRace } = useNextRace();
   const { refreshing, refresh } = useIntervalsRefresh();
   const openWorkout = useOpenWorkoutDetails();
@@ -51,7 +49,7 @@ export default function HomeScreen() {
       <Box gap="xl">
         {nextRace && <NextRaceCard next={nextRace} onPress={raceSheet.open} />}
 
-        <TodayCards state={todayCards} weight={weightCard} />
+        <TodayCards view={todayCards} />
 
         <Box>
           <Text variant="h2">{t('title')}</Text>

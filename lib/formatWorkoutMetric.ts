@@ -1,5 +1,6 @@
 import type { ActivityMetricKey } from './activitySummary';
 import { formatDuration } from './formatDuration';
+import { withPolishDecimalComma } from './withPolishDecimalComma';
 import type { ComparisonMetric, WorkoutPlanMetrics } from './workoutDetails';
 
 export type PlanMetricKey =
@@ -37,10 +38,6 @@ const METRIC_FORMATS: Record<WorkoutMetric, (value: number) => string> = {
   averageSpeed: value => `${withPolishDecimalComma(value * 3.6, 1)} km/h`,
   variabilityIndex: value => withPolishDecimalComma(value, 2),
 };
-
-export function withPolishDecimalComma(value: number, digits: number): string {
-  return value.toFixed(digits).replace('.', ',');
-}
 
 function whole(value: number): string {
   return `${Math.round(value)}`;

@@ -9,7 +9,7 @@ import {
   roundToTenthOfPoint,
   xTickLabel,
 } from './fitnessChart';
-import { withPolishDecimalComma } from './formatWorkoutMetric';
+import type { Kilograms } from './intervalsApi';
 import {
   type LocalDateString,
   addDays,
@@ -17,6 +17,7 @@ import {
   fromLocalDateString,
 } from './localDate';
 import type { WeightMeasurement } from './weight';
+import { withPolishDecimalComma } from './withPolishDecimalComma';
 
 const Y_LABEL_GUTTER_RIGHT_OF_PLOT_PT = 28;
 const ROOM_FOR_TOP_LABEL_PT = 6;
@@ -25,13 +26,16 @@ const MARGIN_SHARE_OF_SPREAD = 0.15;
 const LEAST_MARGIN_KG = 0.5;
 const SCALE_STEPS_KG = [0.5, 1, 2, 5, 10, 20, 50] as const;
 const MOST_SCALE_STEPS = 4;
+const LARGEST_DOT_RADIUS_PT = 3.5;
+const SMALLEST_DOT_RADIUS_PT = 1.5;
+const DOT_RADIUS_SHARE_OF_DAY = 0.8;
 
 export interface WeightChartGeometry {
   plotWidth: number;
-  slotWidth: number;
   plotHeight: number;
   line: string;
   dots: WeightChartDot[];
+  dotRadius: number;
   yTicks: { y: number; label: string }[];
   xTicks: { x: number; label: string }[];
 }
@@ -57,7 +61,7 @@ export function weightChartGeometry(
     size.height - ROOM_FOR_TOP_LABEL_PT - X_LABEL_STRIP_PT,
   );
   const scale = fittedScale(inDateOrder.map(({ kilograms }) => kilograms));
-  const y = (kilograms: number) =>
+  const y = (kilograms: Kilograms) =>
     ROOM_FOR_TOP_LABEL_PT +
     ((scale.max - kilograms) / (scale.max - scale.min)) * plotHeight;
   const dots = inDateOrder.map(({ date, kilograms }) => ({
@@ -70,12 +74,15 @@ export function weightChartGeometry(
 
   return {
     plotWidth,
-    slotWidth,
     plotHeight: ROOM_FOR_TOP_LABEL_PT + plotHeight,
     line: dots
       .map((dot, index) => `${index === 0 ? 'M' : 'L'}${point(dot.x, dot.y)}`)
       .join(''),
     dots,
+    dotRadius: Math.min(
+      LARGEST_DOT_RADIUS_PT,
+      Math.max(SMALLEST_DOT_RADIUS_PT, slotWidth * DOT_RADIUS_SHARE_OF_DAY),
+    ),
     yTicks: scale.ticks.map(kilograms => ({
       y: y(kilograms),
       label: Number.isInteger(kilograms)
@@ -92,10 +99,10 @@ export function weightChartGeometry(
   };
 }
 
-function fittedScale(kilograms: number[]): {
-  min: number;
-  max: number;
-  ticks: number[];
+function fittedScale(kilograms: Kilograms[]): {
+  min: Kilograms;
+  max: Kilograms;
+  ticks: Kilograms[];
 } {
   const lowest = Math.min(...kilograms);
   const highest = Math.max(...kilograms);

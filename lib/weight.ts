@@ -1,22 +1,18 @@
 import { type FitnessRange, fitnessRangeWindow } from './fitness';
-import { withPolishDecimalComma } from './formatWorkoutMetric';
-import type { IntervalsField, IntervalsWellnessDay } from './intervalsApi';
+import type {
+  IntervalsField,
+  IntervalsWellnessDay,
+  Kilograms,
+} from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
-import {
-  type LocalDateString,
-  addDays,
-  daysBetween,
-  fromLocalDateString,
-  toLocalDateString,
-} from './localDate';
+import { type LocalDateString, daysBetween } from './localDate';
 import { type NoteDateLabels, formatDayMonth } from './noteDates';
+import { withPolishDecimalComma } from './withPolishDecimalComma';
 
 export interface WeightMeasurement {
   date: LocalDateString;
-  kilograms: number;
+  kilograms: Kilograms;
 }
-
-const WEIGHT_HISTORY_DAYS = 365;
 
 export const WEIGHT_FIELDS: readonly IntervalsField<IntervalsWellnessDay>[] = [
   'id',
@@ -31,20 +27,11 @@ export function toWeightMeasurements(
   );
 }
 
-export function weightHistoryWindow(today: LocalDateString): {
-  oldest: LocalDateString;
-  newest: LocalDateString;
-} {
-  const oldest = addDays(fromLocalDateString(today), 1 - WEIGHT_HISTORY_DAYS);
-
-  return { oldest: toLocalDateString(oldest), newest: today };
-}
-
 export function latestWeight(
   measurements: WeightMeasurement[],
   today: LocalDateString,
 ): WeightMeasurement | null {
-  const { oldest, newest } = weightHistoryWindow(today);
+  const { oldest, newest } = fitnessRangeWindow(today, '1y');
 
   return measurements.reduce<WeightMeasurement | null>(
     (latest, measurement) => {
@@ -72,7 +59,7 @@ export function weightsInRange(
 
 export function weightChangeInRange(
   inDateOrder: WeightMeasurement[],
-): number | null {
+): Kilograms | null {
   if (inDateOrder.length < 2) return null;
 
   const first = inDateOrder[0];
@@ -81,7 +68,7 @@ export function weightChangeInRange(
   return (toShownTenths(last.kilograms) - toShownTenths(first.kilograms)) / 10;
 }
 
-function toShownTenths(kilograms: number): number {
+function toShownTenths(kilograms: Kilograms): number {
   return Math.round(kilograms * 10);
 }
 
@@ -96,11 +83,11 @@ export function weightReadout(
   );
 }
 
-export function formatWeightChange(kilograms: number): string {
+export function formatWeightChange(kilograms: Kilograms): string {
   return `${kilograms > 0 ? '+' : ''}${formatWeight(kilograms)}`;
 }
 
-export function formatWeight(kilograms: number): string {
+export function formatWeight(kilograms: Kilograms): string {
   return `${withPolishDecimalComma(kilograms, 1)} kg`;
 }
 
@@ -122,4 +109,23 @@ export function formatWeightDate(
     default:
       return formatDayMonth(date, today, labels.monthsShort);
   }
+}
+
+export interface WeightReadoutText {
+  date: string;
+  weight: string;
+  change: string | null;
+}
+
+export function formatWeightReadout(
+  { date, kilograms }: WeightMeasurement,
+  change: Kilograms | null,
+  today: LocalDateString,
+  labels: WeightDateLabels,
+): WeightReadoutText {
+  return {
+    date: formatWeightDate(date, today, labels),
+    weight: formatWeight(kilograms),
+    change: change === null ? null : formatWeightChange(change),
+  };
 }

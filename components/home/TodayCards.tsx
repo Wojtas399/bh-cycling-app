@@ -3,28 +3,25 @@ import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import FitnessCard from '@/components/home/FitnessCard';
 import WeightCard from '@/components/home/WeightCard';
 import WellnessCard from '@/components/home/WellnessCard';
-import type { TodayCardsState } from '@/hooks/home/useTodayCards';
-import type { WeightCardState } from '@/hooks/home/useWeightCard';
+import type { TodayCardsView } from '@/hooks/home/useTodayCardsView';
 
 export default function TodayCards({
-  state,
-  weight,
+  view: { fitnessAndWellness, weight, consentPrompt },
 }: {
-  state: TodayCardsState;
-  weight: WeightCardState;
+  view: TodayCardsView;
 }) {
-  switch (state.status) {
-    case 'hidden':
-      return <WeightCard state={weight} />;
-    case 'needsScope':
-      return <HealthDataConsentPrompt prompt={state.prompt} />;
-    default:
-      return (
-        <Box gap="md">
-          <FitnessCard state={state} />
-          <WellnessCard state={state} />
-          <WeightCard state={weight} />
-        </Box>
-      );
-  }
+  if (!fitnessAndWellness && !weight && !consentPrompt) return null;
+
+  return (
+    <Box gap="md">
+      {fitnessAndWellness && (
+        <>
+          <FitnessCard state={fitnessAndWellness} />
+          <WellnessCard state={fitnessAndWellness} />
+        </>
+      )}
+      {weight && <WeightCard state={weight} />}
+      {consentPrompt && <HealthDataConsentPrompt prompt={consentPrompt} />}
+    </Box>
+  );
 }
