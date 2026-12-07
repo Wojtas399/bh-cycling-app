@@ -9,6 +9,7 @@ import {
   roundToTenthOfPoint,
   xTickLabel,
 } from './fitnessChart';
+import type { Kilograms } from './intervalsApi';
 import {
   type LocalDateString,
   addDays,
@@ -57,7 +58,7 @@ export function weightChartGeometry(
     size.height - ROOM_FOR_TOP_LABEL_PT - X_LABEL_STRIP_PT,
   );
   const scale = fittedScale(inDateOrder.map(({ kilograms }) => kilograms));
-  const y = (kilograms: number) =>
+  const y = (kilograms: Kilograms) =>
     ROOM_FOR_TOP_LABEL_PT +
     ((scale.max - kilograms) / (scale.max - scale.min)) * plotHeight;
   const dots = inDateOrder.map(({ date, kilograms }) => ({
@@ -92,10 +93,10 @@ export function weightChartGeometry(
   };
 }
 
-function fittedScale(kilograms: number[]): {
-  min: number;
-  max: number;
-  ticks: number[];
+function fittedScale(kilograms: Kilograms[]): {
+  min: Kilograms;
+  max: Kilograms;
+  ticks: Kilograms[];
 } {
   const lowest = Math.min(...kilograms);
   const highest = Math.max(...kilograms);

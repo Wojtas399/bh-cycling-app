@@ -1,5 +1,9 @@
 import { type FitnessRange, fitnessRangeWindow } from './fitness';
-import type { IntervalsField, IntervalsWellnessDay } from './intervalsApi';
+import type {
+  IntervalsField,
+  IntervalsWellnessDay,
+  Kilograms,
+} from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import {
   type LocalDateString,
@@ -13,7 +17,7 @@ import { withPolishDecimalComma } from './withPolishDecimalComma';
 
 export interface WeightMeasurement {
   date: LocalDateString;
-  kilograms: number;
+  kilograms: Kilograms;
 }
 
 const WEIGHT_HISTORY_DAYS = 365;
@@ -72,7 +76,7 @@ export function weightsInRange(
 
 export function weightChangeInRange(
   inDateOrder: WeightMeasurement[],
-): number | null {
+): Kilograms | null {
   if (inDateOrder.length < 2) return null;
 
   const first = inDateOrder[0];
@@ -81,7 +85,7 @@ export function weightChangeInRange(
   return (toShownTenths(last.kilograms) - toShownTenths(first.kilograms)) / 10;
 }
 
-function toShownTenths(kilograms: number): number {
+function toShownTenths(kilograms: Kilograms): number {
   return Math.round(kilograms * 10);
 }
 
@@ -96,11 +100,11 @@ export function weightReadout(
   );
 }
 
-export function formatWeightChange(kilograms: number): string {
+export function formatWeightChange(kilograms: Kilograms): string {
   return `${kilograms > 0 ? '+' : ''}${formatWeight(kilograms)}`;
 }
 
-export function formatWeight(kilograms: number): string {
+export function formatWeight(kilograms: Kilograms): string {
   return `${withPolishDecimalComma(kilograms, 1)} kg`;
 }
 
