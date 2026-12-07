@@ -564,7 +564,7 @@ const pl = {
     healthDataConsentPrompt: {
       title: 'Zgoda na dane o zdrowiu',
       whatWeRead:
-        'Aby pokazać Twój sen, tętno spoczynkowe i HRV, tętno z Twoich aktywności oraz Fitness, Zmęczenie i Formę, BH Cycling odczyta je z Intervals.icu.',
+        'Aby pokazać Twój sen, tętno spoczynkowe, HRV i wagę, tętno z Twoich aktywności oraz Fitness, Zmęczenie i Formę, BH Cycling odczyta je z Intervals.icu.',
       notStored: 'Nie przechowujemy tych danych na naszych serwerach.',
       withdraw: 'Zgodę możesz w każdej chwili wycofać w Ustawieniach.',
       privacyPolicy: 'Polityka prywatności',
@@ -576,7 +576,7 @@ const pl = {
     healthDataConsentSwitch: {
       label: 'Dane o zdrowiu',
       description:
-        'Sen, tętno spoczynkowe, HRV, tętno w aktywnościach oraz Fitness, Zmęczenie i Forma',
+        'Sen, tętno spoczynkowe, HRV, waga, tętno w aktywnościach oraz Fitness, Zmęczenie i Forma',
       cancel: 'Anuluj',
       agree: 'Mam co najmniej 16 lat i się zgadzam',
       withdrawn: 'Wycofano zgodę na dane o zdrowiu',

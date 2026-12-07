@@ -1,4 +1,5 @@
 import { healthDataConsent } from '../healthDataConsent';
+import { HEALTH_DATA_CONSENT_VERSION } from '@/constants/legal';
 
 const CURRENT_VERSION = 3;
 const CURRENT_RECORD = { consentVersion: CURRENT_VERSION };
@@ -150,6 +151,28 @@ describe('healthDataConsent', () => {
         scopes: ['ACTIVITY:READ', 'CALENDAR:READ', 'SETTINGS:READ'],
         healthData: { action: 'withdraw' },
       });
+    });
+  });
+
+  describe("at the app's consent version, which names Weight", () => {
+    it('needs consent with a version 2 record, given before the consent named Weight', () => {
+      expect(
+        healthDataConsent(
+          { consentVersion: 2 },
+          SCOPE_WITH_WELLNESS,
+          HEALTH_DATA_CONSENT_VERSION,
+        ).state,
+      ).toBe('needsConsent');
+    });
+
+    it('is given with a version 3 record', () => {
+      expect(
+        healthDataConsent(
+          { consentVersion: 3 },
+          SCOPE_WITH_WELLNESS,
+          HEALTH_DATA_CONSENT_VERSION,
+        ).state,
+      ).toBe('given');
     });
   });
 });
