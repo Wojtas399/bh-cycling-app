@@ -63,4 +63,18 @@ describe('usePreferences', () => {
       weightEnabled: true,
     });
   });
+
+  it("stores Weight turned on under the athlete's account", async () => {
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot(undefined);
+    await act(() => {
+      result.current.setWeightEnabled(true);
+    });
+
+    expect(mockDoc).toHaveBeenLastCalledWith(
+      'users/user-1/preferences/features',
+    );
+    expect(mockSet).toHaveBeenCalledWith({ weightEnabled: true });
+  });
 });

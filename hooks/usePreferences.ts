@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 
 import { auth, firestore } from '@/lib/firebase';
 import { preferencesDocPath } from '@/lib/firestorePaths';
+import { useMutation } from '@tanstack/react-query';
 import * as v from 'valibot';
 
 interface StoredPreferences {
@@ -44,10 +45,13 @@ function createPreferencesStore(uid: string): PreferencesStore {
 }
 
 export function usePreferences(): Preferences {
-  const [store] = useState(() =>
-    createPreferencesStore(auth().currentUser?.uid ?? ''),
-  );
+  const [uid] = useState(() => auth().currentUser?.uid ?? '');
+  const [store] = useState(() => createPreferencesStore(uid));
   const stored = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const storeWeightEnabled = useMutation({
+    mutationFn: (weightEnabled: boolean) =>
+      firestore().doc(preferencesDocPath(uid)).set({ weightEnabled }),
+  });
 
-  return { ...stored, setWeightEnabled: () => {} };
+  return { ...stored, setWeightEnabled: storeWeightEnabled.mutate };
 }
