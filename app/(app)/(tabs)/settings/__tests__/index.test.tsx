@@ -74,6 +74,14 @@ jest.mock('@/hooks/useIntervalsAuth', () => ({
   useIntervalsAuth: jest.fn(),
 }));
 
+jest.mock('@/hooks/usePreferences', () => ({
+  usePreferences: () => ({
+    loading: false,
+    weightEnabled: false,
+    setWeightEnabled: jest.fn(),
+  }),
+}));
+
 const mockUseIntervalsConnection = jest.mocked(useIntervalsConnection);
 const mockUseIntervalsAuth = jest.mocked(useIntervalsAuth);
 
