@@ -242,6 +242,19 @@ describe('exchangeIntervalsTokenHandler', () => {
       expect(result.healthDataConsentGiven).toBe(true);
     });
 
+    it('records the consent when the athlete ticked Wellness write access, which covers read', async () => {
+      mockTokenResponse(
+        'ACTIVITY:WRITE,CALENDAR:WRITE,SETTINGS:WRITE,WELLNESS:WRITE',
+      );
+
+      const result = await exchangeIntervalsTokenHandler(
+        buildRequest('valid-code', GRANT),
+      );
+
+      expect(mockStoredDocs.has(CONSENT_PATH)).toBe(true);
+      expect(result.healthDataConsentGiven).toBe(true);
+    });
+
     it.each([
       ['without the age statement', { action: 'grant', consentVersion: 2 }],
       [

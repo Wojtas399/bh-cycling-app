@@ -20,5 +20,12 @@ export function lacksScope(
   granted: string | null,
   scope: IntervalsScope,
 ): boolean {
-  return granted !== null && !granted.split(/[\s,]+/).includes(scope);
+  if (granted === null) return false;
+
+  const grantedScopes = granted.split(/[\s,]+/);
+
+  return (
+    !grantedScopes.includes(scope) &&
+    !grantedScopes.includes(scope.replace(/:READ$/, ':WRITE'))
+  );
 }

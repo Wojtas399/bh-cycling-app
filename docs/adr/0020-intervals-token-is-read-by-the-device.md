@@ -10,7 +10,9 @@ The Intervals.icu access token sits in Firestore in plain text, and the athlete'
 
 ## Decision
 
-The token stays where it is. Only a Cloud Function writes it, the owner alone can read it, the scopes are read-only, and disconnecting or deleting the account revokes it on Intervals.icu. GDPR Article 32 asks for security fit for the risk. A read-only token for one athlete, on a device already signed in as that athlete, meets that bar.
+The token stays where it is. Only a Cloud Function writes it, the owner alone can read it, the app asks only for read scopes and never writes, and disconnecting or deleting the account revokes it on Intervals.icu. GDPR Article 32 asks for security fit for the risk. A token for one athlete, used only to read, on a device already signed in as that athlete, meets that bar.
+
+- The Intervals.icu consent page shows a READ and a WRITE box for each scope, whatever the app asks for. An athlete who ticks WRITE gets a token that can write, and Intervals.icu stores only the higher scope, such as `WELLNESS:WRITE`. The app accepts that token and counts a write scope as the read scope it covers: refusing it would leave the athlete unable to connect over one box. A leaked token of that kind could change the athlete's data on Intervals.icu, not only read it. The safeguards below still hold, and the risk stays with one athlete.
 
 - The OAuth flow uses PKCE, so an app that intercepts the redirect to the custom scheme can't redeem the code through our function under another account.
 - No log line, Sentry event or data export carries the token.
