@@ -236,7 +236,12 @@ describe('useIntervalsAuth', () => {
         }),
       );
       expect(mockExchange).toHaveBeenCalledWith(
-        expect.objectContaining({ healthData: { action: 'keep' } }),
+        expect.objectContaining({
+          healthData: {
+            action: 'keep',
+            consentVersion: HEALTH_DATA_CONSENT_VERSION,
+          },
+        }),
       );
     });
 
@@ -273,7 +278,10 @@ describe('useIntervalsAuth', () => {
       expect(mockExchange).toHaveBeenCalledWith({
         code: 'auth-code',
         codeVerifier: 'verifier-xyz',
-        healthData: { action: 'keep' },
+        healthData: {
+          action: 'keep',
+          consentVersion: HEALTH_DATA_CONSENT_VERSION,
+        },
       });
       expect(result.current.connecting).toBe(false);
     });
@@ -771,7 +779,12 @@ describe('useIntervalsAuth', () => {
           }),
         );
         expect(mockExchange).toHaveBeenCalledWith(
-          expect.objectContaining({ healthData: { action: 'keep' } }),
+          expect.objectContaining({
+            healthData: {
+              action: 'keep',
+              consentVersion: HEALTH_DATA_CONSENT_VERSION,
+            },
+          }),
         );
       });
     });

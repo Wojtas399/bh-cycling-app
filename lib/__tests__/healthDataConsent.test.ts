@@ -90,7 +90,7 @@ describe('healthDataConsent', () => {
     it('asks only for the connection scopes and keeps the consent without a record', () => {
       expect(healthDataConsent(null, null, CURRENT_VERSION).connect).toEqual({
         scopes: CONNECTION_SCOPES,
-        healthData: { action: 'keep' },
+        healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
       });
     });
 
@@ -99,7 +99,7 @@ describe('healthDataConsent', () => {
         healthDataConsent(CURRENT_RECORD, null, CURRENT_VERSION).connect,
       ).toEqual({
         scopes: [...CONNECTION_SCOPES, 'WELLNESS:READ'],
-        healthData: { action: 'keep' },
+        healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
       });
     });
 
@@ -112,7 +112,7 @@ describe('healthDataConsent', () => {
         ).connect,
       ).toEqual({
         scopes: [...CONNECTION_SCOPES, 'WELLNESS:READ'],
-        healthData: { action: 'keep' },
+        healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
       });
     });
 
@@ -120,7 +120,10 @@ describe('healthDataConsent', () => {
       expect(
         healthDataConsent(OLDER_RECORD, SCOPE_WITH_WELLNESS, CURRENT_VERSION)
           .connect,
-      ).toEqual({ scopes: CONNECTION_SCOPES, healthData: { action: 'keep' } });
+      ).toEqual({
+        scopes: CONNECTION_SCOPES,
+        healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
+      });
     });
   });
 

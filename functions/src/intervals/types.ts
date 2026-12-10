@@ -22,13 +22,18 @@ export const intervalsTokenResponseSchema = v.object({
   }),
 });
 
+const consentVersionSchema = v.pipe(v.number(), v.integer(), v.minValue(1));
+
 export const healthDataActionSchema = v.variant('action', [
   v.object({
     action: v.literal('grant'),
-    consentVersion: v.pipe(v.number(), v.integer(), v.minValue(1)),
+    consentVersion: consentVersionSchema,
     ageConfirmed: v.literal(true),
   }),
-  v.object({ action: v.literal('keep') }),
+  v.object({
+    action: v.literal('keep'),
+    consentVersion: v.optional(consentVersionSchema),
+  }),
   v.object({ action: v.literal('withdraw') }),
 ]);
 

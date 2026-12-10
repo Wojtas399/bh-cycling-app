@@ -25,7 +25,8 @@ const INTEGRATION_PATH = 'users/user-1/integrations/intervals';
 const CONSENT_PATH = 'users/user-1/consents/healthData';
 const CONNECTION_SCOPE = 'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ';
 const SCOPE_WITH_WELLNESS = `${CONNECTION_SCOPE},WELLNESS:READ`;
-const KEEP = { action: 'keep' };
+const KEEP = { action: 'keep', consentVersion: 3 };
+const KEEP_FROM_AN_APP_THAT_SENDS_NO_VERSION = { action: 'keep' };
 const GRANT = { action: 'grant', consentVersion: 3, ageConfirmed: true };
 const WITHDRAW = { action: 'withdraw' };
 
@@ -300,7 +301,7 @@ describe('exchangeIntervalsTokenHandler', () => {
       ['an older', 2],
       ['a newer', 4],
     ])(
-      'leaves a record for %s consent version untouched on keep, and says the consent is not given, since only the current version counts',
+      'leaves a record for %s consent version than the app keeps untouched on keep, and says the consent is not given, since only the version the app shows counts',
       async (_case, consentVersion) => {
         const otherVersionRecord = {
           givenAt: 'EARLIER_TIMESTAMP',
@@ -317,6 +318,46 @@ describe('exchangeIntervalsTokenHandler', () => {
 
         expect(mockStoredDocs.get(CONSENT_PATH)).toEqual(otherVersionRecord);
         expect(result.healthDataConsentGiven).toBe(false);
+      },
+    );
+
+    it.each([
+      ['given', 2, true],
+      ['not given', 3, false],
+    ])(
+      'says the consent is %s on keep from an app that sends no version when the record is for version %i, the version such apps show',
+      async (_case, consentVersion, given) => {
+        mockStoredDocs.set(CONSENT_PATH, {
+          givenAt: 'EARLIER_TIMESTAMP',
+          consentVersion,
+          ageConfirmed: true,
+        });
+        mockTokenResponse(SCOPE_WITH_WELLNESS);
+
+        const result = await exchangeIntervalsTokenHandler(
+          buildRequest('valid-code', KEEP_FROM_AN_APP_THAT_SENDS_NO_VERSION),
+        );
+
+        expect(result.healthDataConsentGiven).toBe(given);
+      },
+    );
+
+    it.each([
+      ['zero', 0],
+      ['a fraction', 2.5],
+      ['text', '3'],
+    ])(
+      'rejects a keep whose consent version is %s, before calling Intervals.icu',
+      async (_case, consentVersion) => {
+        const fetchSpy = jest.spyOn(global, 'fetch');
+
+        await expect(
+          exchangeIntervalsTokenHandler(
+            buildRequest('valid-code', { action: 'keep', consentVersion }),
+          ),
+        ).rejects.toMatchObject({ code: 'invalid-argument' });
+
+        expect(fetchSpy).not.toHaveBeenCalled();
       },
     );
 

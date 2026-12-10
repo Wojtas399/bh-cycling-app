@@ -23,11 +23,9 @@ export const intervalsClientSecret = defineSecret('INTERVALS_CLIENT_SECRET');
 
 const TOKEN_URL = 'https://intervals.icu/api/oauth/token';
 const HEALTH_DATA_SCOPE = 'WELLNESS:READ';
-const HEALTH_DATA_CONSENT_VERSION = 3;
+const CONSENT_VERSION_OF_APPS_THAT_KEEP_WITHOUT_ONE = 2;
 
-const currentConsentRecordSchema = v.object({
-  consentVersion: v.literal(HEALTH_DATA_CONSENT_VERSION),
-});
+const consentRecordVersionSchema = v.object({ consentVersion: v.number() });
 
 export async function exchangeIntervalsTokenHandler(
   request: CallableRequest<unknown>,
@@ -128,7 +126,17 @@ async function applyHealthDataAction(
   if (!healthDataGranted) return false;
 
   if (healthData.action === 'keep') {
-    return v.is(currentConsentRecordSchema, (await consentDoc.get()).data());
+    const recordParse = v.safeParse(
+      consentRecordVersionSchema,
+      (await consentDoc.get()).data(),
+    );
+
+    return (
+      recordParse.success &&
+      recordParse.output.consentVersion ===
+        (healthData.consentVersion ??
+          CONSENT_VERSION_OF_APPS_THAT_KEEP_WITHOUT_ONE)
+    );
   }
 
   const record: HealthDataConsentRecord = {
