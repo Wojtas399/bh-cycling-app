@@ -28,7 +28,7 @@ These are facts about iOS's accessibility tree and system UI. Each one has a hel
 - **A pushed screen keeps the screen below it in the tree.** Under Workout Details or Note Details, the Home tile or card is still there, and its label starts with the same name. Match a details title whole with `wholeText`.
 - **A readout's rows sit beside its node, not inside it.** Find the Scrub Readout's reading on the screen, not inside the readout's `testID`.
 - **iOS reports a full-screen "Toolbar" over the Calendar header.** A locator tap on "Następny", "Dziś" or the view toggle fails as covered, though nothing covers it. `tapThroughCalendarToolbar` taps the middle of the target's bounds instead.
-- **A row scrolled into view can stop under the tab bar.** `tapClearOfTabBar` swipes it clear, then taps it.
+- **A row scrolled into view can stop under the tab bar.** `tapClearOfTabBar` swipes it clear, waits until the list stops moving, then taps it: on Android a tap during the fling only stops the scroll.
 - **The keyboard covers the "Zaloguj się" button.** A locator then finds only the screen title, and tapping it just closes the keyboard. `tapKeyboardDone` submits with the keyboard's Done key.
 - **iOS may offer to save the password in a system sheet over the app,** in Polish on the local simulator and in English on Expo Simulators. `dismissSavePasswordSheet` taps "Nie teraz" or "Not Now" when it shows.
 - **A React Native `Alert` is the platform's own dialog,** and its buttons are in the tree on both platforms. `device.alert('accept')` matches only English labels like "OK" on iOS, and Android may report a button in capitals. `tapAlertButton` taps the button by its text, in any case.

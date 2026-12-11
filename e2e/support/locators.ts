@@ -33,12 +33,31 @@ export function wholeText(text: string): RegExp {
   return new RegExp(`^${text}$`);
 }
 
+const SETTLE_POLL_MS = 150;
+const SETTLE_TIMEOUT_MS = 5000;
+
 export async function tapClearOfTabBar(
   screen: Screen,
   target: Locator,
 ): Promise<void> {
   await screen.swipe({ direction: 'down' });
+  await waitUntilScrollSettles(target);
   await target.tap();
+}
+
+async function waitUntilScrollSettles(target: Locator): Promise<void> {
+  const deadline = Date.now() + SETTLE_TIMEOUT_MS;
+  let previousY = (await target.boundingBox())?.y;
+
+  while (Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, SETTLE_POLL_MS));
+
+    const y = (await target.boundingBox())?.y;
+
+    if (y === previousY) return;
+
+    previousY = y;
+  }
 }
 
 export async function tapKeyboardDone(field: Locator): Promise<void> {
