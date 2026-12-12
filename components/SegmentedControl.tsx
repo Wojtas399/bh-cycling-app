@@ -29,6 +29,7 @@ export default function SegmentedControl<Option extends string>({
   labelOf,
   segmentStyle,
   equalWidths = false,
+  slideFrom,
 }: {
   options: readonly Option[];
   selected: Option;
@@ -36,12 +37,16 @@ export default function SegmentedControl<Option extends string>({
   labelOf: (option: Option) => string;
   segmentStyle: ViewStyle;
   equalWidths?: boolean;
+  slideFrom?: Option;
 }) {
   const { spacing } = useAppTheme();
   const [layouts, setLayouts] = useState<
     Partial<Record<Option, SegmentLayout>>
   >({});
-  const thumb = layouts[selected];
+  const [slid, setSlid] = useState(slideFrom === undefined);
+  const target = layouts[selected];
+  const start = slideFrom === undefined ? target : layouts[slideFrom];
+  const thumb = slid ? target : start;
 
   function measure(option: Option) {
     return (event: LayoutChangeEvent) => {
@@ -54,7 +59,9 @@ export default function SegmentedControl<Option extends string>({
   return (
     <GlassControl placement="chrome" surfaceStyle={{ padding: spacing.xs }}>
       <Box flexDirection="row">
-        {thumb && <Thumb layout={thumb} />}
+        {thumb && target && (
+          <Thumb layout={thumb} onFirstLayout={() => setSlid(true)} />
+        )}
         {options.map(option => {
           const isSelected = option === selected;
 
@@ -85,7 +92,13 @@ export default function SegmentedControl<Option extends string>({
   );
 }
 
-function Thumb({ layout }: { layout: SegmentLayout }) {
+function Thumb({
+  layout,
+  onFirstLayout,
+}: {
+  layout: SegmentLayout;
+  onFirstLayout: () => void;
+}) {
   const style = useAnimatedStyle(() => ({
     width: withSpring(layout.width, SEGMENT_SPRING),
     transform: [{ translateX: withSpring(layout.x, SEGMENT_SPRING) }],
@@ -94,6 +107,7 @@ function Thumb({ layout }: { layout: SegmentLayout }) {
   return (
     <Animated.View
       pointerEvents="none"
+      onLayout={onFirstLayout}
       style={[{ position: 'absolute', top: 0, bottom: 0, left: 0 }, style]}
     >
       <GlassControl placement="chrome" prominent surfaceStyle={{ flex: 1 }} />
