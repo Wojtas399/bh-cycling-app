@@ -122,6 +122,8 @@ const pl = {
       weight: {
         label: 'Waga',
         description: 'Ostatni pomiar i zmiany wagi z Intervals.icu',
+        needsIntervals: 'Wymaga połączenia z Intervals.icu',
+        saveError: 'Nie udało się zapisać ustawienia Wagi. Spróbuj ponownie.',
       },
     },
     about: {
@@ -223,8 +225,8 @@ const pl = {
   },
   weight: {
     loading: 'Wczytywanie wagi',
-    today: 'dziś',
-    yesterday: 'wczoraj',
+    today: 'Dziś',
+    yesterday: 'Wczoraj',
     chart: {
       title: 'Waga',
       change: 'Zmiana',

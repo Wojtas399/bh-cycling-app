@@ -189,13 +189,17 @@ export default function SettingsScreen() {
             icon="scale-outline"
             iconColor="accent"
             label={t('features.weight.label')}
-            subtitle={t('features.weight.description')}
+            subtitle={
+              connection.isConnected
+                ? t('features.weight.description')
+                : t('features.weight.needsIntervals')
+            }
             trailing={
               <Switch
                 accessibilityLabel={t('features.weight.label')}
-                value={preferences.weightEnabled}
+                value={connection.isConnected && preferences.weightEnabled}
                 onValueChange={preferences.setWeightEnabled}
-                disabled={preferences.loading}
+                disabled={preferences.loading || !connection.isConnected}
                 trackColor={{ true: theme.colors.success }}
               />
             }

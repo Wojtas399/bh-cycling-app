@@ -35,7 +35,7 @@ test('Ustawienia → Waga on → Home shows E2E Weight on the Waga card → Waga
   );
   const card = byComposedLabel(
     screen,
-    new RegExp(`^Waga ${shown}, dziś\\. Otwiera ekran Waga$`),
+    new RegExp(`^Waga ${shown}, Dziś\\. Otwiera ekran Waga$`),
   );
 
   await screen.scrollUntilVisible(anyWeightCard, LOAD_TIMEOUT);

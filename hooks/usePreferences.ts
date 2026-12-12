@@ -1,8 +1,10 @@
 import { useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { subscribeToNothing } from '@/lib/externalStore';
 import { auth, firestore } from '@/lib/firebase';
 import { preferencesDocPath } from '@/lib/firestorePaths';
+import { toast } from '@/lib/toast';
 import { useMutation } from '@tanstack/react-query';
 import * as v from 'valibot';
 
@@ -50,6 +52,9 @@ function createPreferencesStore(uid: string | undefined): PreferencesStore {
 }
 
 export function usePreferences(): Preferences {
+  const { t } = useTranslation(undefined, {
+    keyPrefix: 'settings.features.weight',
+  });
   const [uid] = useState(() => auth().currentUser?.uid);
   const [store] = useState(() => createPreferencesStore(uid));
   const stored = useSyncExternalStore(store.subscribe, store.getSnapshot);
@@ -59,6 +64,7 @@ export function usePreferences(): Preferences {
 
       await firestore().doc(preferencesDocPath(uid)).set({ weightEnabled });
     },
+    onError: () => toast.error(t('saveError')),
   });
 
   return { ...stored, setWeightEnabled: storeWeightEnabled.mutate };

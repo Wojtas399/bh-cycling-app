@@ -1,4 +1,5 @@
 import { usePreferences } from '../usePreferences';
+import { toast } from '@/lib/toast';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { act } from '@testing-library/react-native';
 
@@ -15,6 +16,17 @@ let mockCurrentUser: { uid: string } | null = { uid: 'user-1' };
 jest.mock('@/lib/firebase', () => ({
   auth: () => ({ currentUser: mockCurrentUser }),
   firestore: () => ({ doc: mockDoc }),
+}));
+
+jest.mock('react-i18next', () => ({
+  useTranslation: (_ns?: string, options?: { keyPrefix?: string }) => ({
+    t: (key: string) =>
+      options?.keyPrefix ? `${options.keyPrefix}.${key}` : key,
+  }),
+}));
+
+jest.mock('@/lib/toast', () => ({
+  toast: { success: jest.fn(), warning: jest.fn(), error: jest.fn() },
 }));
 
 async function emitSnapshot(data: Record<string, unknown> | undefined) {
@@ -76,6 +88,21 @@ describe('usePreferences', () => {
       'users/user-1/preferences/features',
     );
     expect(mockSet).toHaveBeenCalledWith({ weightEnabled: true });
+  });
+
+  it('tells the athlete when storing Weight fails, so the switch going back is not silent', async () => {
+    mockSet.mockRejectedValue(new Error('permission-denied'));
+
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot(undefined);
+    await act(() => {
+      result.current.setWeightEnabled(true);
+    });
+
+    expect(jest.mocked(toast).error).toHaveBeenCalledWith(
+      'settings.features.weight.saveError',
+    );
   });
 
   it('keeps Weight off and is not loading when signed out, without listening', async () => {

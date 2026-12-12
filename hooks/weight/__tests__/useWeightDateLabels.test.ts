@@ -4,9 +4,9 @@ import { renderHook } from '@testing-library/react-native';
 const mockMonthsShort = ['sty', 'lut', 'mar'];
 
 function mockT(key: string) {
-  if (key === 'weight.today') return 'dziś';
+  if (key === 'weight.today') return 'Dziś';
 
-  if (key === 'weight.yesterday') return 'wczoraj';
+  if (key === 'weight.yesterday') return 'Wczoraj';
 
   return key === 'note.monthsShort' ? mockMonthsShort : key;
 }
@@ -20,8 +20,8 @@ describe('useWeightDateLabels', () => {
     const { result } = await renderHook(() => useWeightDateLabels());
 
     expect(result.current).toEqual({
-      today: 'dziś',
-      yesterday: 'wczoraj',
+      today: 'Dziś',
+      yesterday: 'Wczoraj',
       monthsShort: ['sty', 'lut', 'mar'],
     });
   });

@@ -12,8 +12,8 @@ import {
 const TODAY = '2026-12-07';
 
 const DATE_LABELS = {
-  today: 'dziś',
-  yesterday: 'wczoraj',
+  today: 'Dziś',
+  yesterday: 'Wczoraj',
   monthsShort: [
     'sty',
     'lut',
@@ -73,12 +73,12 @@ describe('formatWeight', () => {
 
 describe('formatWeightDate', () => {
   it('says today for a measurement taken today', () => {
-    expect(formatWeightDate('2026-12-07', TODAY, DATE_LABELS)).toBe('dziś');
+    expect(formatWeightDate('2026-12-07', TODAY, DATE_LABELS)).toBe('Dziś');
   });
 
   it('says yesterday for a measurement taken the day before, across a month', () => {
     expect(formatWeightDate('2026-11-30', '2026-12-01', DATE_LABELS)).toBe(
-      'wczoraj',
+      'Wczoraj',
     );
   });
 
@@ -226,7 +226,7 @@ describe('formatWeightReadout', () => {
         TODAY,
         DATE_LABELS,
       ),
-    ).toEqual({ date: 'dziś', weight: '71,3 kg', change: '+0,5 kg' });
+    ).toEqual({ date: 'Dziś', weight: '71,3 kg', change: '+0,5 kg' });
   });
 
   it('shows no change when the range has none', () => {
