@@ -7,6 +7,7 @@ import Text from '@/components/Text';
 import WorkoutProfile from '@/components/WorkoutProfile';
 import WorkoutStatusDot from '@/components/WorkoutStatusDot';
 import { formatDuration } from '@/lib/formatDuration';
+import { statusGlow } from '@/lib/statusGlow';
 import type { WorkoutBlock } from '@/lib/workoutProfile';
 import type { WorkoutStatus } from '@/lib/workoutStatus';
 
@@ -31,7 +32,10 @@ export default function WorkoutTile({
 }: WorkoutTileProps) {
   const { t } = useTranslation();
   const card = (
-    <SheenSurface padding="base">
+    <SheenSurface
+      padding="base"
+      glow={status === undefined ? null : statusGlow(status)}
+    >
       <Box
         flexDirection="row"
         justifyContent="space-between"
