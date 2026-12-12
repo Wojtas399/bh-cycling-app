@@ -40,6 +40,12 @@ const palette = {
 const pageColor = palette.black;
 const statusGlowOpacity = 0.22;
 
+function withAlpha(hex: string, alpha: number): string {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 const theme = createTheme({
   colors: {
     ...palette,
@@ -78,10 +84,10 @@ const theme = createTheme({
     workoutPlanned: palette.zone1,
     workoutDone: palette.green,
     workoutMissed: palette.red,
-    workoutDoneGlow: `rgba(52, 199, 89, ${statusGlowOpacity})`,
-    workoutDoneGlowFade: 'rgba(52, 199, 89, 0)',
-    workoutMissedGlow: `rgba(255, 59, 48, ${statusGlowOpacity})`,
-    workoutMissedGlowFade: 'rgba(255, 59, 48, 0)',
+    workoutDoneGlow: withAlpha(palette.green, statusGlowOpacity),
+    workoutDoneGlowFade: withAlpha(palette.green, 0),
+    workoutMissedGlow: withAlpha(palette.red, statusGlowOpacity),
+    workoutMissedGlowFade: withAlpha(palette.red, 0),
 
     race: palette.raceRed,
 

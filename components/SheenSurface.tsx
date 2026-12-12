@@ -21,7 +21,7 @@ export default function SheenSurface({
   const { paint, hairlineStrong } = useSurfaceTreatment({ kind: 'sheen' });
   const backgroundLayers = [
     glow &&
-      `radial-gradient(ellipse 120% 140% at top left, ${glow.corner} 0%, ${glow.fade} 55%)`,
+      `radial-gradient(ellipse 120% 140% at top left, ${glow.cornerColor} 0%, ${glow.fadeColor} 55%)`,
     paint === 'gradient' &&
       `linear-gradient(160deg, ${colors.sheenFrom}, ${colors.sheenTo})`,
   ].filter(layer => typeof layer === 'string');

@@ -4,18 +4,18 @@ import type { WorkoutStatus } from '@/lib/workoutStatus';
 const { colors } = theme;
 
 export interface StatusGlow {
-  corner: string;
-  fade: string;
+  cornerColor: string;
+  fadeColor: string;
 }
 
 const STATUS_GLOWS: Record<WorkoutStatus, StatusGlow | null> = {
   completed: {
-    corner: colors.workoutDoneGlow,
-    fade: colors.workoutDoneGlowFade,
+    cornerColor: colors.workoutDoneGlow,
+    fadeColor: colors.workoutDoneGlowFade,
   },
   missed: {
-    corner: colors.workoutMissedGlow,
-    fade: colors.workoutMissedGlowFade,
+    cornerColor: colors.workoutMissedGlow,
+    fadeColor: colors.workoutMissedGlowFade,
   },
   planned: null,
 };
