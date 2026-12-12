@@ -29,6 +29,7 @@ const MOST_SCALE_STEPS = 4;
 const LARGEST_DOT_RADIUS_PT = 3.5;
 const SMALLEST_DOT_RADIUS_PT = 1.5;
 const DOT_RADIUS_SHARE_OF_DAY = 0.8;
+const Y_LABEL_CLEARANCE_FROM_AVERAGE_TAG_PT = 12;
 
 export interface WeightChartGeometry {
   plotWidth: number;
@@ -36,7 +37,8 @@ export interface WeightChartGeometry {
   line: string;
   dots: WeightChartDot[];
   dotRadius: number;
-  yTicks: { y: number; label: string }[];
+  averageY: number | null;
+  yTicks: { y: number; label: string | null }[];
   xTicks: { x: number; label: string }[];
 }
 
@@ -47,6 +49,7 @@ export interface WeightChartDot {
 
 export function weightChartGeometry(
   inDateOrder: WeightMeasurement[],
+  average: Kilograms | null,
   range: FitnessRange,
   today: LocalDateString,
   size: { width: number; height: number },
@@ -71,6 +74,10 @@ export function weightChartGeometry(
     y: roundToTenthOfPoint(y(kilograms)),
   }));
   const firstDay = fromLocalDateString(oldest);
+  const averageY = average === null ? null : roundToTenthOfPoint(y(average));
+  const underAverageTag = (tickY: number) =>
+    averageY !== null &&
+    Math.abs(tickY - averageY) < Y_LABEL_CLEARANCE_FROM_AVERAGE_TAG_PT;
 
   return {
     plotWidth,
@@ -83,12 +90,15 @@ export function weightChartGeometry(
       LARGEST_DOT_RADIUS_PT,
       Math.max(SMALLEST_DOT_RADIUS_PT, slotWidth * DOT_RADIUS_SHARE_OF_DAY),
     ),
-    yTicks: scale.ticks.map(kilograms => ({
-      y: y(kilograms),
-      label: Number.isInteger(kilograms)
-        ? `${kilograms}`
-        : withPolishDecimalComma(kilograms, 1),
-    })),
+    averageY,
+    yTicks: scale.ticks.map(kilograms => {
+      const tickY = y(kilograms);
+
+      return {
+        y: tickY,
+        label: underAverageTag(tickY) ? null : yTickLabel(kilograms),
+      };
+    }),
     xTicks: Array.from({ length: dayCount }, (_, index) => {
       const label = xTickLabel(addDays(firstDay, index), range, labels);
 
@@ -97,6 +107,12 @@ export function weightChartGeometry(
         : [{ x: fitnessSlotCentre(index, slotWidth), label }];
     }).flat(),
   };
+}
+
+function yTickLabel(kilograms: Kilograms): string {
+  return Number.isInteger(kilograms)
+    ? `${kilograms}`
+    : withPolishDecimalComma(kilograms, 1);
 }
 
 function fittedScale(kilograms: Kilograms[]): {

@@ -12,7 +12,7 @@ import type { LocalDateString } from '@/lib/localDate';
 import {
   RECENT_WEIGHT_RANGE,
   type WeightMeasurement,
-  weightChangeInRange,
+  averageWeight,
   weightsInRange,
 } from '@/lib/weight';
 
@@ -26,7 +26,7 @@ export type WeightChartState =
   | {
       status: 'ready';
       measurements: WeightMeasurement[];
-      change: Kilograms | null;
+      average: Kilograms | null;
     };
 
 export function useWeightChart() {
@@ -89,7 +89,7 @@ function toChartState(
     return {
       status: 'ready',
       measurements: shown,
-      change: weightChangeInRange(shown),
+      average: averageWeight(shown),
     };
   }
 

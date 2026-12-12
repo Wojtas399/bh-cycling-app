@@ -58,15 +58,14 @@ export function weightsInRange(
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function weightChangeInRange(
+export function averageWeight(
   inDateOrder: WeightMeasurement[],
 ): Kilograms | null {
   if (inDateOrder.length < 2) return null;
 
-  const first = inDateOrder[0];
-  const last = inDateOrder[inDateOrder.length - 1];
+  const total = inDateOrder.reduce((sum, { kilograms }) => sum + kilograms, 0);
 
-  return (toShownTenths(last.kilograms) - toShownTenths(first.kilograms)) / 10;
+  return toShownTenths(total / inDateOrder.length) / 10;
 }
 
 export const RECENT_WEIGHT_RANGE: FitnessRange = '6w';
@@ -81,19 +80,19 @@ export function recentWeightTrend(
   today: LocalDateString,
 ): WeightTrend | null {
   const inDateOrder = weightsInRange(measurements, RECENT_WEIGHT_RANGE, today);
+  const average = averageWeight(inDateOrder);
 
-  if (inDateOrder.length < 2) return null;
+  if (average === null) return null;
 
   const { oldest } = fitnessRangeWindow(today, RECENT_WEIGHT_RANGE);
   const windowDays = daysBetween(oldest, today);
-  const total = inDateOrder.reduce((sum, { kilograms }) => sum + kilograms, 0);
 
   return {
     points: inDateOrder.map(({ date, kilograms }) => ({
       at: daysBetween(oldest, date) / windowDays,
       value: kilograms,
     })),
-    average: toShownTenths(total / inDateOrder.length) / 10,
+    average,
   };
 }
 
@@ -110,10 +109,6 @@ export function weightReadout(
   return (
     (touchedIndex === null ? undefined : inDateOrder[touchedIndex]) ?? latest
   );
-}
-
-export function formatWeightChange(kilograms: Kilograms): string {
-  return `${kilograms > 0 ? '+' : ''}${formatWeight(kilograms)}`;
 }
 
 export function formatWeight(kilograms: Kilograms): string {
@@ -143,18 +138,18 @@ export function formatWeightDate(
 export interface WeightReadoutText {
   date: string;
   weight: string;
-  change: string | null;
+  average: string | null;
 }
 
 export function formatWeightReadout(
   { date, kilograms }: WeightMeasurement,
-  change: Kilograms | null,
+  average: Kilograms | null,
   today: LocalDateString,
   labels: WeightDateLabels,
 ): WeightReadoutText {
   return {
     date: formatWeightDate(date, today, labels),
     weight: formatWeight(kilograms),
-    change: change === null ? null : formatWeightChange(change),
+    average: average === null ? null : formatWeight(average),
   };
 }

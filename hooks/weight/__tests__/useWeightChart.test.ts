@@ -273,7 +273,7 @@ describe('useWeightChart', () => {
         { date: '2026-11-20', kilograms: 73.1 },
         { date: '2026-12-03', kilograms: 72.4 },
       ],
-      change: -0.7,
+      average: 72.8,
     });
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
     expect(mockGetWellnessRange).toHaveBeenCalledWith(
@@ -284,7 +284,7 @@ describe('useWeightChart', () => {
     );
   });
 
-  it('slices the other ranges from the same read, with only the measured days and the change across them', async () => {
+  it('slices the other ranges from the same read, with only the measured days and their average', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
 
@@ -299,19 +299,19 @@ describe('useWeightChart', () => {
         { date: '2026-11-20', kilograms: 73.1 },
         { date: '2026-12-03', kilograms: 72.4 },
       ],
-      change: -2.2,
+      average: 73.4,
     });
 
     await act(async () => result.current.setRange('1y'));
 
     expect(result.current.state).toMatchObject({
       status: 'ready',
-      change: -5.8,
+      average: 74.7,
     });
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
   });
 
-  it('shows no change from a single measurement in range', async () => {
+  it('shows no average from a single measurement in range', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue([
       { id: '2026-12-03', weight: 72.4 },
@@ -322,7 +322,7 @@ describe('useWeightChart', () => {
     expect(result.current.state).toEqual({
       status: 'ready',
       measurements: [{ date: '2026-12-03', kilograms: 72.4 }],
-      change: null,
+      average: null,
     });
   });
 

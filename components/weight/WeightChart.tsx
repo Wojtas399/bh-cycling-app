@@ -1,11 +1,18 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
-import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Line,
+  Path,
+  Rect,
+  Text as SvgText,
+} from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { chartReadoutGesture } from '@/components/chartReadoutGesture';
@@ -13,6 +20,7 @@ import { useAppTheme } from '@/constants/theme';
 import { useFitnessLabels } from '@/hooks/fitness/useFitnessLabels';
 import { NOTHING_CROSSED, crossesToJs } from '@/lib/crossesToJs';
 import type { FitnessRange } from '@/lib/fitness';
+import type { Kilograms } from '@/lib/intervalsApi';
 import type { LocalDateString } from '@/lib/localDate';
 import type { WeightMeasurement } from '@/lib/weight';
 import {
@@ -31,14 +39,20 @@ const LABEL_SIZE = 10;
 const BASELINE_LIFT_CENTRING_LABEL = 4;
 const Y_LABEL_GAP_TO_PLOT = 6;
 const CURSOR_WIDTH = 1;
+const AVERAGE_DASH = '4 4';
+const AVERAGE_TAG_HEIGHT = 14;
+const AVERAGE_TAG_GAP_TO_PLOT = 2;
+const AVERAGE_TAG_RADIUS = 4;
 
 export default function WeightChart({
   measurements,
+  average,
   range,
   today,
   onTouchMeasurement,
 }: {
   measurements: WeightMeasurement[];
+  average: Kilograms | null;
   range: FitnessRange;
   today: LocalDateString;
   onTouchMeasurement: (index: number | null) => void;
@@ -59,6 +73,7 @@ export default function WeightChart({
       {size && size.width > 0 && size.height > 0 && (
         <MeasuredWeightChart
           measurements={measurements}
+          average={average}
           range={range}
           today={today}
           size={size}
@@ -71,12 +86,14 @@ export default function WeightChart({
 
 function MeasuredWeightChart({
   measurements,
+  average,
   range,
   today,
   size,
   onTouchMeasurement,
 }: {
   measurements: WeightMeasurement[];
+  average: Kilograms | null;
   range: FitnessRange;
   today: LocalDateString;
   size: Size;
@@ -85,8 +102,9 @@ function MeasuredWeightChart({
   const { colors } = useAppTheme();
   const labels = useFitnessLabels();
   const geometry = useMemo(
-    () => weightChartGeometry(measurements, range, today, size, labels),
-    [measurements, range, today, size, labels],
+    () =>
+      weightChartGeometry(measurements, average, range, today, size, labels),
+    [measurements, average, range, today, size, labels],
   );
   const dotXs = useMemo(() => geometry.dots.map(({ x }) => x), [geometry]);
 
@@ -155,13 +173,16 @@ function MeasuredWeightChart({
 }
 
 function WeightChartPlot({
-  geometry: { plotWidth, line, dots, dotRadius, yTicks, xTicks },
+  geometry: { plotWidth, line, dots, dotRadius, averageY, yTicks, xTicks },
   size,
 }: {
   geometry: WeightChartGeometry;
   size: Size;
 }) {
   const { colors } = useAppTheme();
+  const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
+  const tagX = plotWidth + AVERAGE_TAG_GAP_TO_PLOT;
+  const tagWidth = size.width - tagX;
 
   return (
     <Svg width={size.width} height={size.height}>
@@ -176,6 +197,17 @@ function WeightChartPlot({
           strokeWidth={1}
         />
       ))}
+      {averageY !== null && (
+        <Line
+          x1={0}
+          x2={plotWidth}
+          y1={averageY}
+          y2={averageY}
+          stroke={colors.textSecondary}
+          strokeWidth={1}
+          strokeDasharray={AVERAGE_DASH}
+        />
+      )}
       <Path
         d={line}
         stroke={colors.accent}
@@ -185,16 +217,40 @@ function WeightChartPlot({
       {dots.map(({ x, y }) => (
         <Circle key={`${x}`} cx={x} cy={y} r={dotRadius} fill={colors.accent} />
       ))}
-      {yTicks.map(({ y, label }) => (
-        <ChartLabel
-          key={`${y}`}
-          x={plotWidth + Y_LABEL_GAP_TO_PLOT}
-          y={y + BASELINE_LIFT_CENTRING_LABEL}
-          anchor="start"
-        >
-          {label}
-        </ChartLabel>
-      ))}
+      {yTicks.map(({ y, label }) =>
+        label === null ? null : (
+          <ChartLabel
+            key={`${y}`}
+            x={plotWidth + Y_LABEL_GAP_TO_PLOT}
+            y={y + BASELINE_LIFT_CENTRING_LABEL}
+            anchor="start"
+          >
+            {label}
+          </ChartLabel>
+        ),
+      )}
+      {averageY !== null && (
+        <>
+          <Rect
+            x={tagX}
+            y={averageY - AVERAGE_TAG_HEIGHT / 2}
+            width={tagWidth}
+            height={AVERAGE_TAG_HEIGHT}
+            rx={AVERAGE_TAG_RADIUS}
+            fill={colors.textSecondary}
+          />
+          <SvgText
+            x={tagX + tagWidth / 2}
+            y={averageY + BASELINE_LIFT_CENTRING_LABEL}
+            fill={colors.textInverse}
+            fontSize={LABEL_SIZE}
+            fontWeight="700"
+            textAnchor="middle"
+          >
+            {t('averageTag')}
+          </SvgText>
+        </>
+      )}
       {xTicks.map(({ x, label }) => (
         <ChartLabel
           key={`${x}`}

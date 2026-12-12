@@ -113,7 +113,7 @@ function WeightChartBody({
       return (
         <WeightChartContent
           measurements={state.measurements}
-          change={state.change}
+          average={state.average}
           range={range}
         />
       );
@@ -122,11 +122,11 @@ function WeightChartBody({
 
 function WeightChartContent({
   measurements,
-  change,
+  average,
   range,
 }: {
   measurements: WeightMeasurement[];
-  change: Kilograms | null;
+  average: Kilograms | null;
   range: FitnessRange;
 }) {
   const today = useToday();
@@ -134,7 +134,7 @@ function WeightChartContent({
   const [touched, setTouched] = useState<number | null>(null);
   const readout = formatWeightReadout(
     weightReadout(measurements, touched),
-    change,
+    average,
     today,
     dateLabels,
   );
@@ -144,6 +144,7 @@ function WeightChartContent({
       <WeightReadout readout={readout} />
       <WeightChart
         measurements={measurements}
+        average={average}
         range={range}
         today={today}
         onTouchMeasurement={setTouched}

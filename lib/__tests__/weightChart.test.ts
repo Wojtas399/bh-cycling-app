@@ -1,3 +1,4 @@
+import type { Kilograms } from '../intervalsApi';
 import type { WeightMeasurement } from '../weight';
 import { nearestWeightIndexAt, weightChartGeometry } from '../weightChart';
 
@@ -33,8 +34,11 @@ const TWO_WEEKS_DOWN: WeightMeasurement[] = [
   { date: '2026-12-03', kilograms: 72.4 },
 ];
 
-function geometryOf(measurements: WeightMeasurement[]) {
-  return weightChartGeometry(measurements, '6w', TODAY, SIZE, {
+function geometryOf(
+  measurements: WeightMeasurement[],
+  average: Kilograms | null = null,
+) {
+  return weightChartGeometry(measurements, average, '6w', TODAY, SIZE, {
     monthsShort: MONTHS_SHORT,
   });
 }
@@ -85,6 +89,26 @@ describe('weightChartGeometry', () => {
     expect(line).toBe('M245 66L375 112.7');
   });
 
+  it('puts the average on the scale of the measurements', () => {
+    expect(geometryOf(TWO_WEEKS_DOWN, 72.8).averageY).toBe(86);
+  });
+
+  it('hides the tick label the average tag would cover', () => {
+    expect(
+      geometryOf(TWO_WEEKS_DOWN, 73.1).yTicks.map(({ label }) => label),
+    ).toEqual(['74', null, '72', '71']);
+  });
+
+  it('keeps tick labels clear of the average tag', () => {
+    expect(
+      geometryOf(TWO_WEEKS_DOWN, 72.8).yTicks.map(({ label }) => label),
+    ).toEqual(['74', '73', '72', '71']);
+  });
+
+  it('draws no average line without an average', () => {
+    expect(geometryOf(TWO_WEEKS_DOWN).averageY).toBeNull();
+  });
+
   it('draws dots at their largest when the days are wide', () => {
     expect(geometryOf(TWO_WEEKS_DOWN).dotRadius).toBe(3.5);
   });
@@ -96,15 +120,22 @@ describe('weightChartGeometry', () => {
     };
 
     expect(
-      weightChartGeometry(TWO_WEEKS_DOWN, '1y', TODAY, twoAndAHalfPointsADay, {
-        monthsShort: MONTHS_SHORT,
-      }).dotRadius,
+      weightChartGeometry(
+        TWO_WEEKS_DOWN,
+        null,
+        '1y',
+        TODAY,
+        twoAndAHalfPointsADay,
+        {
+          monthsShort: MONTHS_SHORT,
+        },
+      ).dotRadius,
     ).toBe(2);
   });
 
   it('keeps dots visible when a year squeezes the days below a point', () => {
     expect(
-      weightChartGeometry(TWO_WEEKS_DOWN, '1y', TODAY, SIZE, {
+      weightChartGeometry(TWO_WEEKS_DOWN, null, '1y', TODAY, SIZE, {
         monthsShort: MONTHS_SHORT,
       }).dotRadius,
     ).toBe(1.5);

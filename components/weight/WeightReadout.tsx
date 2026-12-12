@@ -5,7 +5,7 @@ import Text from '@/components/Text';
 import type { WeightReadoutText } from '@/lib/weight';
 
 export default function WeightReadout({
-  readout: { date, weight, change },
+  readout: { date, weight, average },
 }: {
   readout: WeightReadoutText;
 }) {
@@ -21,13 +21,13 @@ export default function WeightReadout({
           {weight}
         </Text>
       </Box>
-      {change !== null && (
+      {average !== null && (
         <Box alignItems="flex-end" gap="xs">
           <Text variant="body-xs-regular" color="textSecondary">
-            {t('change')}
+            {t('average')}
           </Text>
           <Text variant="h3" style={{ fontVariant: ['tabular-nums'] }}>
-            {change}
+            {average}
           </Text>
         </Box>
       )}

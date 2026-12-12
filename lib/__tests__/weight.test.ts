@@ -1,11 +1,10 @@
 import {
+  averageWeight,
   formatWeight,
-  formatWeightChange,
   formatWeightDate,
   formatWeightReadout,
   latestWeight,
   recentWeightTrend,
-  weightChangeInRange,
   weightReadout,
   weightsInRange,
 } from '../weight';
@@ -134,48 +133,23 @@ describe('weightsInRange', () => {
   );
 });
 
-describe('weightChangeInRange', () => {
-  it('has no change without measurements', () => {
-    expect(weightChangeInRange([])).toBeNull();
+describe('averageWeight', () => {
+  it('has no average without measurements', () => {
+    expect(averageWeight([])).toBeNull();
   });
 
-  it('has no change from a single measurement', () => {
-    expect(
-      weightChangeInRange([{ date: '2026-12-03', kilograms: 72.4 }]),
-    ).toBeNull();
+  it('has no average from a single measurement', () => {
+    expect(averageWeight([{ date: '2026-12-03', kilograms: 72.4 }])).toBeNull();
   });
 
-  it('goes from the first measurement to the last, whatever lies between', () => {
+  it('averages every measurement in range, to the tenth it is shown with', () => {
     expect(
-      weightChangeInRange([
-        { date: '2026-11-20', kilograms: 73.1 },
-        { date: '2026-11-27', kilograms: 75.0 },
+      averageWeight([
+        { date: '2026-11-20', kilograms: 74.6 },
+        { date: '2026-11-27', kilograms: 73.1 },
         { date: '2026-12-03', kilograms: 72.4 },
       ]),
-    ).toBe(-0.7);
-  });
-
-  it('matches the Weights as shown to one decimal place', () => {
-    expect(
-      weightChangeInRange([
-        { date: '2026-11-20', kilograms: 72.36 },
-        { date: '2026-12-03', kilograms: 72.44 },
-      ]),
-    ).toBe(0);
-  });
-});
-
-describe('formatWeightChange', () => {
-  it('signs a gain', () => {
-    expect(formatWeightChange(0.8)).toBe('+0,8 kg');
-  });
-
-  it('signs a loss', () => {
-    expect(formatWeightChange(-1.2)).toBe('-1,2 kg');
-  });
-
-  it('leaves no change unsigned', () => {
-    expect(formatWeightChange(0)).toBe('0,0 kg');
+    ).toBe(73.4);
   });
 });
 
@@ -208,36 +182,36 @@ describe('weightReadout', () => {
 });
 
 describe('formatWeightReadout', () => {
-  it('shows the measurement’s date, its Weight and the change in range', () => {
+  it('shows the measurement’s date, its Weight and the range average', () => {
     expect(
       formatWeightReadout(
         { date: '2026-12-03', kilograms: 72.4 },
-        -0.7,
+        73.4,
         TODAY,
         DATE_LABELS,
       ),
-    ).toEqual({ date: '3 gru', weight: '72,4 kg', change: '-0,7 kg' });
+    ).toEqual({ date: '3 gru', weight: '72,4 kg', average: '73,4 kg' });
   });
 
   it('names a measurement from today', () => {
     expect(
       formatWeightReadout(
         { date: TODAY, kilograms: 71.3 },
-        0.5,
+        71.8,
         TODAY,
         DATE_LABELS,
       ),
-    ).toEqual({ date: 'Dziś', weight: '71,3 kg', change: '+0,5 kg' });
+    ).toEqual({ date: 'Dziś', weight: '71,3 kg', average: '71,8 kg' });
   });
 
-  it('shows no change when the range has none', () => {
+  it('shows no average when the range has none', () => {
     expect(
       formatWeightReadout(
         { date: TODAY, kilograms: 71.3 },
         null,
         TODAY,
         DATE_LABELS,
-      ).change,
+      ).average,
     ).toBeNull();
   });
 });
