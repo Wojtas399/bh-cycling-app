@@ -4,6 +4,7 @@ import {
   formatWeightDate,
   formatWeightReadout,
   latestWeight,
+  recentWeightTrend,
   weightChangeInRange,
   weightReadout,
   weightsInRange,
@@ -238,5 +239,53 @@ describe('formatWeightReadout', () => {
         DATE_LABELS,
       ).change,
     ).toBeNull();
+  });
+});
+
+describe('recentWeightTrend', () => {
+  it('has no trend from fewer than two measurements in the last six weeks', () => {
+    expect(
+      recentWeightTrend(
+        [
+          { date: '2026-10-26', kilograms: 74 },
+          { date: '2026-12-03', kilograms: 72.4 },
+        ],
+        TODAY,
+      ),
+    ).toBeNull();
+  });
+
+  it('keeps the last six weeks in date order with their average', () => {
+    expect(
+      recentWeightTrend(
+        [
+          { date: '2026-12-07', kilograms: 72 },
+          { date: '2026-10-26', kilograms: 80 },
+          { date: '2026-10-27', kilograms: 73 },
+          { date: '2026-11-20', kilograms: 72.5 },
+        ],
+        TODAY,
+      ),
+    ).toEqual({
+      inDateOrder: [
+        { date: '2026-10-27', kilograms: 73 },
+        { date: '2026-11-20', kilograms: 72.5 },
+        { date: '2026-12-07', kilograms: 72 },
+      ],
+      average: 72.5,
+    });
+  });
+
+  it('rounds the average to the tenth of a kilogram it is shown with', () => {
+    expect(
+      recentWeightTrend(
+        [
+          { date: '2026-12-01', kilograms: 72 },
+          { date: '2026-12-02', kilograms: 72.1 },
+          { date: '2026-12-03', kilograms: 72.1 },
+        ],
+        TODAY,
+      )?.average,
+    ).toBe(72.1);
   });
 });

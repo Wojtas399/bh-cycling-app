@@ -367,7 +367,7 @@ describe('useWeightChart', () => {
 
     await waitFor(() => expect(result.current.chart.status).toBe('ready'));
 
-    expect(result.current.card).toEqual({
+    expect(result.current.card).toMatchObject({
       status: 'ready',
       latest: { date: '2026-12-03', kilograms: 72.4 },
     });

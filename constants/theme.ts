@@ -49,6 +49,7 @@ const theme = createTheme({
     textPrimary: palette.gray100,
     textSecondary: palette.gray500,
     textTertiary: palette.gray700,
+    textMuted: palette.gray600,
     textInverse: palette.black,
 
     borderDefault: '#2C2C2E',

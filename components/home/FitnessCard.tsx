@@ -72,7 +72,7 @@ export default function FitnessCard({
         )}
         <Text
           variant="body-xs-medium"
-          color="textSecondary"
+          color="textMuted"
           textAlign="center"
           marginTop="base"
         >

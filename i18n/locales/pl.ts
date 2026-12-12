@@ -206,7 +206,7 @@ const pl = {
     },
     loading: 'Wczytywanie Fitness',
     noValueToday: 'Brak danych na dziś.',
-    seeMore: 'Zobacz więcej',
+    seeMore: 'Pokaż więcej',
     cardLabel:
       'Fitness {{fitness}}, Zmęczenie {{fatigue}}, Forma {{form}}. Otwiera ekran Fitness i zmęczenie',
     cardLabelNoValue: 'Brak danych na dziś. Otwiera ekran Fitness i zmęczenie',
@@ -253,7 +253,9 @@ const pl = {
       title: 'Waga',
       empty:
         'Brak pomiarów wagi z ostatniego roku. Pomiary trafiają do Intervals.icu z inteligentnej wagi, Garmin Connect lub z Twojego wpisu.',
-      seeMore: 'Zobacz więcej',
+      seeMore: 'Pokaż więcej',
+      recentRange: '6 tyg.',
+      recentAverage: 'śr. {{weight}}',
       cardLabel: 'Waga {{weight}}, {{date}}. Otwiera ekran Waga',
       cardLabelEmpty:
         'Brak pomiarów wagi z ostatniego roku. Otwiera ekran Waga',

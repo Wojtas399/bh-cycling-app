@@ -227,6 +227,13 @@ describe('useWeightCard', () => {
     expect(result.current.state).toEqual({
       status: 'ready',
       latest: { date: '2026-12-03', kilograms: 72.4 },
+      trend: {
+        inDateOrder: [
+          { date: '2026-11-20', kilograms: 73.1 },
+          { date: '2026-12-03', kilograms: 72.4 },
+        ],
+        average: 72.8,
+      },
     });
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
     expect(mockGetWellnessRange).toHaveBeenCalledWith(
@@ -255,6 +262,7 @@ describe('useWeightCard', () => {
       expect(result.current.state).toEqual({
         status: 'ready',
         latest: { date: '2026-12-07', kilograms: 71.9 },
+        trend: null,
       }),
     );
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
@@ -283,6 +291,13 @@ describe('useWeightCard', () => {
     expect(hook.result.current.state).toEqual({
       status: 'ready',
       latest: { date: '2026-12-07', kilograms: 71.9 },
+      trend: {
+        inDateOrder: [
+          { date: '2026-12-03', kilograms: 72.4 },
+          { date: '2026-12-07', kilograms: 71.9 },
+        ],
+        average: 72.2,
+      },
     });
 
     mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
@@ -293,6 +308,13 @@ describe('useWeightCard', () => {
     expect(hook.result.current.state).toEqual({
       status: 'ready',
       latest: { date: '2026-12-07', kilograms: 71.9 },
+      trend: {
+        inDateOrder: [
+          { date: '2026-12-03', kilograms: 72.4 },
+          { date: '2026-12-07', kilograms: 71.9 },
+        ],
+        average: 72.2,
+      },
     });
   });
 });

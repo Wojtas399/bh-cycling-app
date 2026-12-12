@@ -26,6 +26,7 @@ const FITNESS_AND_WELLNESS_READY = {
 const WEIGHT_READY = {
   status: 'ready',
   latest: { date: '2026-12-07', kilograms: 71.3 },
+  trend: null,
 } satisfies WeightCardState;
 
 const TODAY_STATES = {

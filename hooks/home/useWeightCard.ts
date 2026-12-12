@@ -4,14 +4,19 @@ import { useToday } from '@/hooks/useToday';
 import type { HealthDataConsentPrompt } from '@/lib/healthDataConsent';
 import { weightQueryOptions } from '@/lib/intervalsQueries';
 import type { LocalDateString } from '@/lib/localDate';
-import { type WeightMeasurement, latestWeight } from '@/lib/weight';
+import {
+  type WeightMeasurement,
+  type WeightTrend,
+  latestWeight,
+  recentWeightTrend,
+} from '@/lib/weight';
 
 export type WeightCardState =
   | { status: 'loading' }
   | { status: 'hidden' }
   | { status: 'needsScope'; prompt: HealthDataConsentPrompt }
   | { status: 'empty' }
-  | { status: 'ready'; latest: WeightMeasurement };
+  | { status: 'ready'; latest: WeightMeasurement; trend: WeightTrend | null };
 
 export type ShownWeightCardState = Extract<
   WeightCardState,
@@ -50,7 +55,9 @@ function toCardState(
   if (data !== undefined) {
     const latest = latestWeight(data, today);
 
-    return latest ? { status: 'ready', latest } : { status: 'empty' };
+    return latest
+      ? { status: 'ready', latest, trend: recentWeightTrend(data, today) }
+      : { status: 'empty' };
   }
 
   return isError ? { status: 'hidden' } : { status: 'loading' };

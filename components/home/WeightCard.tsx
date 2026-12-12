@@ -6,10 +6,11 @@ import Box from '@/components/Box';
 import SheenSurface from '@/components/SheenSurface';
 import SkeletonBar from '@/components/SkeletonBar';
 import Text from '@/components/Text';
+import WeightSparkline from '@/components/weight/WeightSparkline';
 import type { ShownWeightCardState } from '@/hooks/home/useWeightCard';
 import { useToday } from '@/hooks/useToday';
 import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
-import { formatWeight, formatWeightDate } from '@/lib/weight';
+import { type WeightTrend, formatWeight, formatWeightDate } from '@/lib/weight';
 import { useRouter } from 'expo-router';
 
 export default function WeightCard({ state }: { state: ShownWeightCardState }) {
@@ -21,10 +22,10 @@ export default function WeightCard({ state }: { state: ShownWeightCardState }) {
     case 'loading':
       return (
         <Card loadingLabel={t('weight.loading')}>
-          <ValueDateRow>
-            <SkeletonBar width={88} height={24} marginVertical={4} />
-            <SkeletonBar width={48} height={14} marginVertical={3} />
-          </ValueDateRow>
+          <SkeletonBar width={88} height={24} marginVertical={4} />
+          <Box marginTop="md">
+            <SkeletonBar width="100%" height={48} />
+          </Box>
         </Card>
       );
     case 'empty':
@@ -41,14 +42,10 @@ export default function WeightCard({ state }: { state: ShownWeightCardState }) {
 
       return (
         <OpensWeightScreen label={t('home.weight.cardLabel', { weight, date })}>
-          <ValueDateRow>
-            <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
-              {weight}
-            </Text>
-            <Text variant="body-s-regular" color="textSecondary">
-              {date}
-            </Text>
-          </ValueDateRow>
+          <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
+            {weight}
+          </Text>
+          {state.trend && <RecentTrend trend={state.trend} />}
         </OpensWeightScreen>
       );
     }
@@ -76,9 +73,9 @@ function OpensWeightScreen({
         {children}
         <Text
           variant="body-xs-medium"
-          color="textSecondary"
+          color="textMuted"
           textAlign="center"
-          marginTop="sm"
+          marginTop="base"
         >
           {t('home.weight.seeMore')}
         </Text>
@@ -111,15 +108,24 @@ function Card({
   );
 }
 
-function ValueDateRow({ children }: { children: ReactNode }) {
+function RecentTrend({ trend }: { trend: WeightTrend }) {
+  const { t } = useTranslation(undefined, { keyPrefix: 'home.weight' });
+
   return (
-    <Box
-      flexDirection="row"
-      justifyContent="space-between"
-      alignItems="center"
-      paddingVertical="sm"
-    >
-      {children}
+    <Box marginTop="md">
+      <WeightSparkline inDateOrder={trend.inDateOrder} />
+      <Box flexDirection="row" justifyContent="space-between" marginTop="xs">
+        <Text variant="body-xs-regular" color="textTertiary">
+          {t('recentRange')}
+        </Text>
+        <Text
+          variant="body-xs-regular"
+          color="textTertiary"
+          style={{ fontVariant: ['tabular-nums'] }}
+        >
+          {t('recentAverage', { weight: formatWeight(trend.average) })}
+        </Text>
+      </Box>
     </Box>
   );
 }

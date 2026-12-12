@@ -68,6 +68,27 @@ export function weightChangeInRange(
   return (toShownTenths(last.kilograms) - toShownTenths(first.kilograms)) / 10;
 }
 
+export interface WeightTrend {
+  inDateOrder: WeightMeasurement[];
+  average: Kilograms;
+}
+
+export function recentWeightTrend(
+  measurements: WeightMeasurement[],
+  today: LocalDateString,
+): WeightTrend | null {
+  const inDateOrder = weightsInRange(measurements, '6w', today);
+
+  if (inDateOrder.length < 2) return null;
+
+  const total = inDateOrder.reduce((sum, { kilograms }) => sum + kilograms, 0);
+
+  return {
+    inDateOrder,
+    average: toShownTenths(total / inDateOrder.length) / 10,
+  };
+}
+
 function toShownTenths(kilograms: Kilograms): number {
   return Math.round(kilograms * 10);
 }
