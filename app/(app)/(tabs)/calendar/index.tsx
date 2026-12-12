@@ -10,7 +10,10 @@ import CalendarHeader from '@/components/calendar/CalendarHeader';
 import CalendarMonthGrid from '@/components/calendar/CalendarMonthGrid';
 import CalendarRangeArrival from '@/components/calendar/CalendarRangeArrival';
 import CalendarWeekAgenda from '@/components/calendar/CalendarWeekAgenda';
-import { useCalendarLabels } from '@/components/calendar/useCalendarLabels';
+import {
+  type CalendarTitle,
+  useCalendarLabels,
+} from '@/components/calendar/useCalendarLabels';
 import RaceDetailSheet from '@/components/race/RaceDetailSheet';
 import { useOpenActivityDetails } from '@/hooks/activity/useOpenActivityDetails';
 import { useArrivalDirection } from '@/hooks/calendar/useArrivalDirection';
@@ -138,7 +141,7 @@ interface CalendarLayoutProps {
   previousView?: CalendarView;
   fillWithoutScrollOrPadding?: boolean;
   onViewChange: (view: CalendarView) => void;
-  title: string;
+  title: CalendarTitle;
   range: CalendarRangeView;
   onPrevious: () => void;
   onNext: () => void;
