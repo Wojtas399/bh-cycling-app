@@ -26,6 +26,17 @@ jest.mock('@/hooks/useNeedsReconnect', () => ({
   useNeedsReconnect: jest.fn(),
 }));
 
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: jest.requireActual('react-native').View },
+  useReducedMotion: () => false,
+}));
+
+jest.mock('@/constants/motion', () => ({
+  bannerEnter: () => undefined,
+  BANNER_EXIT: undefined,
+}));
+
 const mockUseNeedsReconnect = jest.mocked(useNeedsReconnect);
 
 function renderBanner() {

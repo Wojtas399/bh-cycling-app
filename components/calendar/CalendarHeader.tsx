@@ -23,6 +23,7 @@ const NativeGlassGroupOrPlainView = liquidGlassAvailable
 
 export interface CalendarHeaderProps {
   view: CalendarView;
+  previousView?: CalendarView;
   onViewChange: (view: CalendarView) => void;
   title: string;
   onPrevious: () => void;
@@ -35,6 +36,7 @@ export interface CalendarHeaderProps {
 
 export default function CalendarHeader({
   view,
+  previousView,
   onViewChange,
   title,
   onPrevious,
@@ -55,7 +57,11 @@ export default function CalendarHeader({
         justifyContent="space-between"
         paddingHorizontal="lg"
       >
-        <CalendarViewToggle view={view} onViewChange={onViewChange} />
+        <CalendarViewToggle
+          view={view}
+          previousView={previousView}
+          onViewChange={onViewChange}
+        />
 
         <Box flexDirection="row" alignItems="center" gap="md">
           {showTodayPill && (
