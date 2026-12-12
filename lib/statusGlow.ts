@@ -8,10 +8,18 @@ export interface StatusGlow {
   fade: string;
 }
 
-export function statusGlow(status: WorkoutStatus): StatusGlow | null {
-  if (status === 'completed') {
-    return { corner: colors.workoutDoneGlow, fade: colors.workoutDoneGlowFade };
-  }
+const STATUS_GLOWS: Record<WorkoutStatus, StatusGlow | null> = {
+  completed: {
+    corner: colors.workoutDoneGlow,
+    fade: colors.workoutDoneGlowFade,
+  },
+  missed: {
+    corner: colors.workoutMissedGlow,
+    fade: colors.workoutMissedGlowFade,
+  },
+  planned: null,
+};
 
-  return null;
+export function statusGlow(status: WorkoutStatus): StatusGlow | null {
+  return STATUS_GLOWS[status];
 }

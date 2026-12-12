@@ -80,6 +80,8 @@ const theme = createTheme({
     workoutMissed: palette.red,
     workoutDoneGlow: `rgba(52, 199, 89, ${statusGlowOpacity})`,
     workoutDoneGlowFade: 'rgba(52, 199, 89, 0)',
+    workoutMissedGlow: `rgba(255, 59, 48, ${statusGlowOpacity})`,
+    workoutMissedGlowFade: 'rgba(255, 59, 48, 0)',
 
     race: palette.raceRed,
 

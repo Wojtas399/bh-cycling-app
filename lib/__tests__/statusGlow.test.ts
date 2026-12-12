@@ -7,4 +7,11 @@ describe('statusGlow', () => {
       fade: 'rgba(52, 199, 89, 0)',
     });
   });
+
+  it('gives a missed Workout a red glow as strong as the green one', () => {
+    expect(statusGlow('missed')).toEqual({
+      corner: 'rgba(255, 59, 48, 0.22)',
+      fade: 'rgba(255, 59, 48, 0)',
+    });
+  });
 });
