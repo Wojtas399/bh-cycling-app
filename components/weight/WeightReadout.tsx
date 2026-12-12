@@ -12,24 +12,24 @@ export default function WeightReadout({
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
 
   return (
-    <Box flexDirection="row" alignItems="flex-end">
-      <Box flex={1} gap="xs">
-        <Text variant="body-s-medium" color="textSecondary">
-          {date}
-        </Text>
-        <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
-          {weight}
-        </Text>
-      </Box>
+    <Box gap="xs">
+      <Text variant="body-s-medium" color="textSecondary">
+        {date}
+      </Text>
+      <Text variant="h1" style={{ fontVariant: ['tabular-nums'] }}>
+        {weight}
+      </Text>
       {average !== null && (
-        <Box alignItems="flex-end" gap="xs">
-          <Text variant="body-xs-regular" color="textSecondary">
-            {t('average')}
-          </Text>
-          <Text variant="h3" style={{ fontVariant: ['tabular-nums'] }}>
+        <Text variant="body-s-regular" color="textSecondary">
+          {t('average')}{' '}
+          <Text
+            variant="body-s-medium"
+            color="textPrimary"
+            style={{ fontVariant: ['tabular-nums'] }}
+          >
             {average}
           </Text>
-        </Box>
+        </Text>
       )}
     </Box>
   );

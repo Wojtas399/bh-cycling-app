@@ -229,7 +229,7 @@ const pl = {
     yesterday: 'Wczoraj',
     chart: {
       title: 'Waga',
-      average: 'Średnia',
+      average: 'Średnia z okresu:',
       averageTag: 'śr.',
       empty: 'Brak pomiarów wagi w tym okresie.',
       error: 'Nie udało się wczytać wagi.',
