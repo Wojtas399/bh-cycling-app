@@ -20,7 +20,7 @@
       </header>
 
       <h1>Privacy policy</h1>
-      <p class="meta">Version of 6 December 2026</p>
+      <p class="meta">Version of 12 December 2026</p>
 
       <p>
         This policy explains what data the BH Cycling mobile app processes, why,
@@ -34,20 +34,21 @@
           <li><a href="#s1">Data controller</a></li>
           <li><a href="#s2">What data we process and why</a></li>
           <li><a href="#s3">Data from Intervals.icu</a></li>
-          <li><a href="#s4">Consent to health data</a></li>
-          <li><a href="#s5">Who processes data on our behalf</a></li>
-          <li><a href="#s6">Transfers outside the EEA</a></li>
-          <li><a href="#s7">This website</a></li>
-          <li><a href="#s8">Email contact</a></li>
-          <li><a href="#s9">Data on your device</a></li>
-          <li><a href="#s10">Do you have to provide data</a></li>
-          <li><a href="#s11">How long we keep data</a></li>
-          <li><a href="#s12">How we protect data</a></li>
-          <li><a href="#s13">Your rights</a></li>
-          <li><a href="#s14">Profiling and automated decisions</a></li>
-          <li><a href="#s15">Data protection officer</a></li>
-          <li><a href="#s16">Age</a></li>
-          <li><a href="#s17">Changes to this policy</a></li>
+          <li><a href="#s4">Data from Garmin Connect</a></li>
+          <li><a href="#s5">Consent to health data</a></li>
+          <li><a href="#s6">Who processes data on our behalf</a></li>
+          <li><a href="#s7">Transfers outside the EEA</a></li>
+          <li><a href="#s8">This website</a></li>
+          <li><a href="#s9">Email contact</a></li>
+          <li><a href="#s10">Data on your device</a></li>
+          <li><a href="#s11">Do you have to provide data</a></li>
+          <li><a href="#s12">How long we keep data</a></li>
+          <li><a href="#s13">How we protect data</a></li>
+          <li><a href="#s14">Your rights</a></li>
+          <li><a href="#s15">Profiling and automated decisions</a></li>
+          <li><a href="#s16">Data protection officer</a></li>
+          <li><a href="#s17">Age</a></li>
+          <li><a href="#s18">Changes to this policy</a></li>
         </ol>
       </nav>
 
@@ -116,6 +117,28 @@
             </tr>
             <tr>
               <td data-label="Data">
+                Garmin Connect connection: Garmin user id, access token, granted
+                permissions
+              </td>
+              <td data-label="Purpose">Receiving your data from Garmin</td>
+              <td data-label="Legal basis">
+                Performance of a contract (GDPR Art. 6(1)(b))
+              </td>
+            </tr>
+            <tr>
+              <td data-label="Data">
+                Data from Garmin Connect: activities (including heart rate,
+                power, cadence, GPS route), sleep, resting heart rate, HRV
+              </td>
+              <td data-label="Purpose">
+                Storing it and showing it to you in the app
+              </td>
+              <td data-label="Legal basis">
+                Your explicit consent (GDPR Art. 9(2)(a) and Art. 6(1)(a))
+              </td>
+            </tr>
+            <tr>
+              <td data-label="Data">
                 Consent record: when you gave it, to which consent version, and
                 your statement that you are at least 16
               </td>
@@ -157,7 +180,54 @@
         >.
       </p>
 
-      <h2 id="s4"><span class="num">4</span>Consent to health data</h2>
+      <h2 id="s4"><span class="num">4</span>Data from Garmin Connect</h2>
+      <p>
+        We are preparing an optional connection to Garmin Connect. Until it is
+        available in the app, we receive no data from Garmin. Once it is, the
+        rules below apply.
+      </p>
+      <p>
+        The app connects to your Garmin Connect account only when you choose to,
+        through Garmin's own sign-in page. We never see your Garmin password.
+        You can connect only after giving consent to health data (section 5).
+        From the moment you connect, with no earlier history, Garmin sends us:
+      </p>
+      <ul>
+        <li>
+          your activities: their summary, GPS route and sensor data such as
+          heart rate, power, cadence and speed, possibly as the original
+          activity file;
+        </li>
+        <li>your sleep, resting heart rate and HRV.</li>
+      </ul>
+      <p>
+        We use this data only to show it to you in the app, where Intervals.icu
+        cannot share it. We do not sell it, share it with third parties, use it
+        for advertising or process it with artificial intelligence systems.
+      </p>
+      <p>
+        Garmin sends this data only once, so, unlike data from Intervals.icu, we
+        store it on our servers: in Google Firebase (Cloud Firestore and Cloud
+        Storage) in the European Union. Only our server functions write it, and
+        only your account can read it. Garmin access tokens never leave the
+        server.
+      </p>
+      <p>
+        We delete all data received from Garmin when you disconnect Garmin in
+        the app, remove BH Cycling in Garmin Connect, withdraw consent to health
+        data, delete your account, or ask us by email. Sleep, resting heart rate
+        and HRV are also deleted when you stop sharing health data with BH
+        Cycling in Garmin Connect.
+      </p>
+      <p>
+        Garmin is a separate controller of the data in your Garmin Connect
+        account. See the
+        <a href="https://www.garmin.com/privacy/connect"
+          >Garmin Connect privacy notice</a
+        >.
+      </p>
+
+      <h2 id="s5"><span class="num">5</span>Consent to health data</h2>
       <p>
         Sleep, resting heart rate, HRV, heart rate in activities, and Fitness,
         Fatigue and Form are health data. The app shows them only after you give
@@ -170,17 +240,23 @@
         is as easy as giving it, and it does not affect the lawfulness of
         processing before the withdrawal.
       </p>
+      <p>
+        Connecting Garmin Connect also requires this consent. Withdrawing it
+        disconnects Garmin and deletes all data received from Garmin, activities
+        included, because they contain heart rate.
+      </p>
 
-      <h2 id="s5">
-        <span class="num">5</span>Who processes data on our behalf
+      <h2 id="s6">
+        <span class="num">6</span>Who processes data on our behalf
       </h2>
       <ul>
         <li>
           <strong>Google (Firebase)</strong>: accounts and sign-in (Firebase
           Authentication), storing the Intervals.icu token and the consent
-          record (Cloud Firestore), and server functions (Cloud Functions).
-          Firestore and Cloud Functions run in the European Union. Account data
-          in Firebase Authentication is stored in the USA.
+          record (Cloud Firestore), storing data received from Garmin (Cloud
+          Firestore and Cloud Storage), and server functions (Cloud Functions).
+          Firestore, Cloud Storage and Cloud Functions run in the European
+          Union. Account data in Firebase Authentication is stored in the USA.
         </li>
         <li>
           <strong>Sentry</strong> (Functional Software, Inc.): error reports,
@@ -198,6 +274,11 @@
         the device's IP address and the area of the map shown.
       </p>
       <p>
+        Data received from Garmin is processed only by Google Firebase, in the
+        European Union. It does not go to Sentry, Expo, OpenFreeMap or anyone
+        else.
+      </p>
+      <p>
         These providers' privacy policies:
         <a href="https://firebase.google.com/support/privacy">Firebase</a>,
         <a href="https://sentry.io/privacy/">Sentry</a>,
@@ -209,7 +290,7 @@
         requires it.
       </p>
 
-      <h2 id="s6"><span class="num">6</span>Transfers outside the EEA</h2>
+      <h2 id="s7"><span class="num">7</span>Transfers outside the EEA</h2>
       <p>
         Account data in Firebase Authentication goes to the USA, and Google,
         Sentry and Expo are US companies. Transfers rely on the European
@@ -217,14 +298,14 @@
         on the standard contractual clauses in these providers' terms.
       </p>
 
-      <h2 id="s7"><span class="num">7</span>This website</h2>
+      <h2 id="s8"><span class="num">8</span>This website</h2>
       <p>
         bh-cycling.web.app runs on Firebase Hosting. To show it, Google's server
         processes your device's IP address and the technical details of the
         request. The website uses no cookies, analytics or tracking tools.
       </p>
 
-      <h2 id="s8"><span class="num">8</span>Email contact</h2>
+      <h2 id="s9"><span class="num">9</span>Email contact</h2>
       <p>
         When you write to us, we process your email address, the message and any
         data you include in it. We do this to reply and deal with your matter,
@@ -234,7 +315,7 @@
         mailbox is run by Google (Gmail).
       </p>
 
-      <h2 id="s9"><span class="num">9</span>Data on your device</h2>
+      <h2 id="s10"><span class="num">10</span>Data on your device</h2>
       <ul>
         <li>
           Sign-in data stays on the device so you don't have to sign in every
@@ -255,7 +336,7 @@
         </li>
       </ul>
 
-      <h2 id="s10"><span class="num">10</span>Do you have to provide data</h2>
+      <h2 id="s11"><span class="num">11</span>Do you have to provide data</h2>
       <ul>
         <li>
           An email address and a password are needed to create an account.
@@ -269,13 +350,14 @@
           Consent to health data is voluntary. Without it you only miss the
           health data.
         </li>
+        <li>Connecting Garmin Connect is voluntary.</li>
         <li>
           The app sends error reports on its own. This doesn't change what you
           see in the app.
         </li>
       </ul>
 
-      <h2 id="s11"><span class="num">11</span>How long we keep data</h2>
+      <h2 id="s12"><span class="num">12</span>How long we keep data</h2>
       <ul>
         <li>Account: until you delete it.</li>
         <li>
@@ -287,6 +369,11 @@
           or delete your account.
         </li>
         <li>
+          Data from Garmin Connect and the Garmin token: until you disconnect
+          Garmin, remove BH Cycling in Garmin Connect, withdraw consent to
+          health data, delete your account or ask us to delete it.
+        </li>
+        <li>
           Error reports: for Sentry's retention period, no longer than 90 days.
         </li>
         <li>
@@ -296,11 +383,12 @@
       </ul>
       <p>
         You can delete your account in the app, in Settings. Deleting the
-        account revokes the token on Intervals.icu and immediately removes all
-        the account's data from our servers.
+        account revokes the token on Intervals.icu, ends the Garmin Connect
+        connection and immediately removes all the account's data from our
+        servers.
       </p>
 
-      <h2 id="s12"><span class="num">12</span>How we protect data</h2>
+      <h2 id="s13"><span class="num">13</span>How we protect data</h2>
       <ul>
         <li>
           All traffic between the app and the servers is encrypted (HTTPS).
@@ -312,6 +400,11 @@
         <li>
           Only server functions write the Intervals.icu token and the consent
           record. The app can only read them, and only for your account.
+        </li>
+        <li>
+          Only server functions receive and write data from Garmin and the
+          Garmin token. The app can only read your own Garmin data, and never
+          sees the token.
         </li>
         <li>
           The Intervals.icu token only allows reading. Disconnecting
@@ -332,7 +425,7 @@
         risk, we also tell you what happened and what we are doing about it.
       </p>
 
-      <h2 id="s13"><span class="num">13</span>Your rights</h2>
+      <h2 id="s14"><span class="num">14</span>Your rights</h2>
       <ul>
         <li>
           <strong>Access</strong>: you can ask what data of yours we process and
@@ -377,22 +470,23 @@
         (<a href="https://uodo.gov.pl">uodo.gov.pl</a>).
       </p>
 
-      <h2 id="s14">
-        <span class="num">14</span>Profiling and automated decisions
+      <h2 id="s15">
+        <span class="num">15</span>Profiling and automated decisions
       </h2>
       <p>
         We do not profile you or make decisions about you based solely on
         automated processing. We do not sell data, show ads or use analytics
-        tools.
+        tools. We do not process data from Intervals.icu or Garmin with
+        artificial intelligence systems.
       </p>
 
-      <h2 id="s15"><span class="num">15</span>Data protection officer</h2>
+      <h2 id="s16"><span class="num">16</span>Data protection officer</h2>
       <p>
         We have not appointed a data protection officer, as the law does not
         require one from us. Write directly to the controller about anything.
       </p>
 
-      <h2 id="s16"><span class="num">16</span>Age</h2>
+      <h2 id="s17"><span class="num">17</span>Age</h2>
       <p>
         BH Cycling is not meant for people under 16. If we learn that someone
         younger created an account, we delete it with its data. A parent or
@@ -400,7 +494,7 @@
         <a href="mailto:bhcycling83@gmail.com">bhcycling83@gmail.com</a>.
       </p>
 
-      <h2 id="s17"><span class="num">17</span>Changes to this policy</h2>
+      <h2 id="s18"><span class="num">18</span>Changes to this policy</h2>
       <p>
         We announce changes on this page by updating the version date. If what
         we do with health data changes, the app asks for your consent again.
