@@ -112,11 +112,15 @@ The GPS track of an Activity, i.e. where the athlete actually rode. A Workout ha
 _Avoid_: Workout route, track, GPS trace
 
 **Workout Status**:
-The tri-state of a planned workout: `completed` (the Workout is paired to an Activity), `planned` (in the future, not paired yet), or `missed` (in the past, not paired). Derived from today's date at read time, never stored, so it moves from `planned` to `missed` as days pass without a refetch. Drives the green/gray/red status dots on Home and Calendar.
+The tri-state of a planned workout: `completed` (the Workout is paired to an Activity), `planned` (in the future, not paired yet), or `missed` (in the past, not paired). Derived from today's date at read time, never stored, so it moves from `planned` to `missed` as days pass without a refetch. Drives the green/gray/red status dots on Home and Calendar, and the green or red Status Glow on a completed or missed Workout's tile. A planned Workout has no glow.
 _Avoid_: Completion state, sync status
 
+**Status Glow**:
+A soft tint of the Workout Status colour spreading from the top-left corner of a Workout's tile, so a completed or missed Workout reads at a glance. Only completed (green) and missed (red) Workouts have one. It stays when the athlete asks for higher contrast.
+_Avoid_: Status gradient, status background
+
 **Race**:
-A competition on the athlete's Intervals.icu calendar, of any sport, with a Race Priority. A Race is always one day. It is not a Workout: it's the event the training builds toward. A Race paired to an Activity is completed and carries the same done marker as a completed Workout. An unpaired Race has no status: it's never planned or missed, because a Race paired to a Withheld Activity can't be detected. Read-only in BH Cycling.
+A competition on the athlete's Intervals.icu calendar, of any sport, with a Race Priority. A Race is always one day. It is not a Workout: it's the event the training builds toward. A Race paired to an Activity is completed and carries the same done marker as a completed Workout: the green status dot, without a Status Glow. An unpaired Race has no status: it's never planned or missed, because a Race paired to a Withheld Activity can't be detected. Read-only in BH Cycling.
 _Avoid_: Event, competition, race workout
 
 **Race Priority**:
