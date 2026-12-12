@@ -5,6 +5,7 @@ import Box from '@/components/Box';
 import GlassControl from '@/components/GlassControl';
 import Text from '@/components/Text';
 import CalendarViewToggle from '@/components/calendar/CalendarViewToggle';
+import type { CalendarTitle } from '@/components/calendar/useCalendarLabels';
 import { useAppTheme } from '@/constants/theme';
 import type { CalendarRefreshStatus } from '@/lib/calendarRefreshStatus';
 import type { CalendarView } from '@/lib/calendarView';
@@ -25,7 +26,7 @@ export interface CalendarHeaderProps {
   view: CalendarView;
   previousView?: CalendarView;
   onViewChange: (view: CalendarView) => void;
-  title: string;
+  title: CalendarTitle;
   onPrevious: () => void;
   onNext: () => void;
   showTodayPill: boolean;
@@ -122,7 +123,13 @@ export default function CalendarHeader({
           label={t('previous')}
           onPress={onPrevious}
         />
-        <Text variant="h3">{title}</Text>
+        <Text
+          variant="h3"
+          accessibilityRole="header"
+          accessibilityLabel={title.spoken}
+        >
+          {title.shown}
+        </Text>
         <NavButton icon="chevron-forward" label={t('next')} onPress={onNext} />
       </Box>
     </NativeGlassGroupOrPlainView>
