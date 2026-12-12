@@ -17,6 +17,7 @@ import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsAuth } from '@/hooks/useIntervalsAuth';
 import { useIntervalsConnection } from '@/hooks/useIntervalsConnection';
+import { usePreferences } from '@/hooks/usePreferences';
 import { formatRunningUpdate } from '@/lib/appUpdate';
 import { formatAppVersion } from '@/lib/appVersion';
 import { auth } from '@/lib/firebase';
@@ -57,6 +58,7 @@ export default function SettingsScreen() {
     connecting,
     disconnecting,
   } = useIntervalsAuth();
+  const preferences = usePreferences();
 
   const user = auth().currentUser;
   const signInMethods = getSignInMethods(user);
@@ -180,6 +182,24 @@ export default function SettingsScreen() {
               }
             />
           ) : null}
+        </SettingsSection>
+
+        <SettingsSection title={t('features.title')}>
+          <SettingsRow
+            icon="scale-outline"
+            iconColor="accent"
+            label={t('features.weight.label')}
+            subtitle={t('features.weight.description')}
+            trailing={
+              <Switch
+                accessibilityLabel={t('features.weight.label')}
+                value={preferences.weightEnabled}
+                onValueChange={preferences.setWeightEnabled}
+                disabled={preferences.loading}
+                trackColor={{ true: theme.colors.success }}
+              />
+            }
+          />
         </SettingsSection>
 
         <SettingsSection title={t('about.title')}>

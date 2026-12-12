@@ -10,7 +10,7 @@ import {
   fromLocalDateString,
   toLocalDateString,
 } from './localDate';
-import type { NoteDateLabels } from './noteDates';
+import { type NoteDateLabels, formatDayMonth } from './noteDates';
 
 export interface FitnessValues {
   fitness: number;
@@ -60,6 +60,18 @@ const RANGE_DAYS_ENDING_TODAY: Record<FitnessRange, number> = {
 
 export const FITNESS_HISTORY_DAYS = RANGE_DAYS_ENDING_TODAY['1y'];
 
+export function fitnessRangeWindow(
+  today: LocalDateString,
+  range: FitnessRange,
+): { oldest: LocalDateString; newest: LocalDateString } {
+  const oldest = addDays(
+    fromLocalDateString(today),
+    1 - RANGE_DAYS_ENDING_TODAY[range],
+  );
+
+  return { oldest: toLocalDateString(oldest), newest: today };
+}
+
 export function sliceFitnessRange(
   days: FitnessDay[],
   range: FitnessRange,
@@ -78,9 +90,7 @@ export function fitnessHistoryWindow(today: LocalDateString): {
   oldest: LocalDateString;
   newest: LocalDateString;
 } {
-  const oldest = addDays(fromLocalDateString(today), 1 - FITNESS_HISTORY_DAYS);
-
-  return { oldest: toLocalDateString(oldest), newest: today };
+  return fitnessRangeWindow(today, '1y');
 }
 
 export function toFitnessDays(
@@ -135,7 +145,10 @@ export function formatFitnessReadout(
   const { date, load } = day;
 
   return {
-    date: date === today ? labels.today : formatDate(date, today, labels),
+    date:
+      date === today
+        ? labels.today
+        : formatDayMonth(date, today, labels.monthsShort),
     ...formatValues(day),
     load: load === null ? MISSING_VALUE_DASH : `${load}`,
   };
@@ -185,17 +198,4 @@ function formatValues({
     fatigue: fatigue === null ? MISSING_VALUE_DASH : `${fatigue}`,
     form: form === null ? MISSING_VALUE_DASH : formatForm(form),
   };
-}
-
-function formatDate(
-  date: LocalDateString,
-  today: LocalDateString,
-  { monthsShort }: FitnessLabels,
-): string {
-  const day = fromLocalDateString(date);
-  const dayMonth = `${day.getDate()} ${monthsShort[day.getMonth()]}`;
-
-  return day.getFullYear() === fromLocalDateString(today).getFullYear()
-    ? dayMonth
-    : `${dayMonth} ${day.getFullYear()}`;
 }

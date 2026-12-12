@@ -18,7 +18,7 @@ export interface HealthDataConsentRecord {
 
 export type HealthDataAction =
   | { action: 'grant'; consentVersion: number; ageConfirmed: true }
-  | { action: 'keep' }
+  | { action: 'keep'; consentVersion: number }
   | { action: 'withdraw' };
 
 export interface IntervalsAuthorization {
@@ -53,7 +53,7 @@ export function healthDataConsent(
       scopes: hasCurrentRecord
         ? SCOPES_WITH_HEALTH_DATA
         : [...CONNECTION_SCOPES],
-      healthData: { action: 'keep' },
+      healthData: { action: 'keep', consentVersion: currentVersion },
     },
     grant: {
       scopes: SCOPES_WITH_HEALTH_DATA,

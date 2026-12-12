@@ -1,3 +1,4 @@
+import { formatWeight } from '../../../lib/weight';
 import { planSeed, rideTcx } from '../seedPlan';
 
 describe('planSeed', () => {
@@ -233,6 +234,29 @@ describe('rideTcx', () => {
     expect(tcx).toContain('<Id>2026-11-08T11:00:00.000Z</Id>');
     expect(tcx).toContain('<Lap StartTime="2026-11-08T11:00:00.000Z">');
     expect(tcx).toContain('<TotalTimeSeconds>60</TotalTimeSeconds>');
+  });
+});
+
+describe('planSeed weight', () => {
+  it.each([
+    ['just after midnight', new Date(2026, 10, 8, 0, 1)],
+    ['just before midnight', new Date(2026, 10, 8, 23, 59)],
+  ])(
+    'plans 71.3 kg in the Wellness Entry of the local day, %s, so every run that day writes the same Weight',
+    (_, today) => {
+      expect(planSeed(today).weight).toEqual({
+        date: '2026-11-08',
+        day: new Date(2026, 10, 8),
+        kilograms: 71.3,
+        shown: '71,3 kg',
+      });
+    },
+  );
+
+  it('is shown as the app formats Weight, so the e2e test finds it on the Waga card', () => {
+    const { kilograms, shown } = planSeed(new Date(2026, 10, 8)).weight;
+
+    expect(formatWeight(kilograms)).toBe(shown);
   });
 });
 

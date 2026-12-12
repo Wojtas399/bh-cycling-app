@@ -19,6 +19,7 @@ export type Watts = number;
 export type Bpm = number;
 export type Seconds = number;
 export type Milliseconds = number;
+export type Kilograms = number;
 export type Percent = number;
 export type Meters = number;
 export type MetersPerSecond = number;
@@ -177,6 +178,7 @@ export interface IntervalsWellness {
   hrv?: Milliseconds | null;
   hrvSDNN?: Milliseconds | null;
   restingHR?: Bpm | null;
+  weight?: Kilograms | null;
 }
 
 export interface IntervalsWellnessDay extends IntervalsWellness {

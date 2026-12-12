@@ -139,6 +139,10 @@ _Avoid_: Recovery, Readiness
 One athlete's Wellness record for one day. It may be missing or only partly filled, depending on what reached Intervals.icu that day. A value its source won't let Intervals.icu share looks the same as one never measured.
 _Avoid_: Wellness log, daily check-in
 
+**Weight**:
+The athlete's body weight in kilograms, a measurement in a Wellness Entry, so read-only in BH Cycling like the rest of Wellness. It reaches Intervals.icu from a smart scale, Garmin Connect or the athlete's own entry, and not every day: BH Cycling shows the latest one, with its date, and how it has changed over time. It is health data, so it shows only under Health Data Consent. It is optional: the athlete turns it on in Settings, it starts off, and while it's off BH Cycling doesn't read it at all. Turning it on and giving the consent are separate choices, and withdrawing the consent leaves it on.
+_Avoid_: Mass, body mass, icu_weight (the single value in the athlete's Intervals.icu profile)
+
 **Training Load**:
 The strain of a session as Intervals.icu scores it: planned on a Workout, recorded on an Activity. A Wellness Entry carries the day's load, from which Intervals.icu builds Fitness and Fatigue.
 _Avoid_: TSS, stress score
