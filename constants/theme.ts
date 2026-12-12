@@ -38,6 +38,7 @@ const palette = {
 };
 
 const pageColor = palette.black;
+const statusGlowOpacity = 0.22;
 
 const theme = createTheme({
   colors: {
@@ -77,6 +78,8 @@ const theme = createTheme({
     workoutPlanned: palette.zone1,
     workoutDone: palette.green,
     workoutMissed: palette.red,
+    workoutDoneGlow: `rgba(52, 199, 89, ${statusGlowOpacity})`,
+    workoutDoneGlowFade: 'rgba(52, 199, 89, 0)',
 
     race: palette.raceRed,
 
