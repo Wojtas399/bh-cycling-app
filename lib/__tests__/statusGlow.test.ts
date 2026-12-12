@@ -14,4 +14,8 @@ describe('statusGlow', () => {
       fade: 'rgba(255, 59, 48, 0)',
     });
   });
+
+  it('gives a planned Workout no glow', () => {
+    expect(statusGlow('planned')).toBeNull();
+  });
 });
