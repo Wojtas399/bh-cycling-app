@@ -36,6 +36,7 @@ export default function SheenSurface({
       style={[
         backgroundLayers.length > 0 && {
           experimental_backgroundImage: backgroundLayers.join(', '),
+          experimental_backgroundRepeat: 'no-repeat',
         },
         style,
       ]}
