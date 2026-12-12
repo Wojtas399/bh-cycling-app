@@ -1,4 +1,5 @@
 import { healthDataConsent } from '../healthDataConsent';
+import { HEALTH_DATA_CONSENT_VERSION } from '@/constants/legal';
 
 const CURRENT_VERSION = 3;
 const CURRENT_RECORD = { consentVersion: CURRENT_VERSION };
@@ -89,7 +90,7 @@ describe('healthDataConsent', () => {
     it('asks only for the connection scopes and keeps the consent without a record', () => {
       expect(healthDataConsent(null, null, CURRENT_VERSION).connect).toEqual({
         scopes: CONNECTION_SCOPES,
-        healthData: { action: 'keep' },
+        healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
       });
     });
 
@@ -98,7 +99,7 @@ describe('healthDataConsent', () => {
         healthDataConsent(CURRENT_RECORD, null, CURRENT_VERSION).connect,
       ).toEqual({
         scopes: [...CONNECTION_SCOPES, 'WELLNESS:READ'],
-        healthData: { action: 'keep' },
+        healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
       });
     });
 
@@ -111,7 +112,7 @@ describe('healthDataConsent', () => {
         ).connect,
       ).toEqual({
         scopes: [...CONNECTION_SCOPES, 'WELLNESS:READ'],
-        healthData: { action: 'keep' },
+        healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
       });
     });
 
@@ -119,7 +120,10 @@ describe('healthDataConsent', () => {
       expect(
         healthDataConsent(OLDER_RECORD, SCOPE_WITH_WELLNESS, CURRENT_VERSION)
           .connect,
-      ).toEqual({ scopes: CONNECTION_SCOPES, healthData: { action: 'keep' } });
+      ).toEqual({
+        scopes: CONNECTION_SCOPES,
+        healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
+      });
     });
   });
 
@@ -150,6 +154,28 @@ describe('healthDataConsent', () => {
         scopes: ['ACTIVITY:READ', 'CALENDAR:READ', 'SETTINGS:READ'],
         healthData: { action: 'withdraw' },
       });
+    });
+  });
+
+  describe("at the app's consent version, which names Weight", () => {
+    it('needs consent with a version 2 record, given before the consent named Weight', () => {
+      expect(
+        healthDataConsent(
+          { consentVersion: 2 },
+          SCOPE_WITH_WELLNESS,
+          HEALTH_DATA_CONSENT_VERSION,
+        ).state,
+      ).toBe('needsConsent');
+    });
+
+    it('is given with a version 3 record', () => {
+      expect(
+        healthDataConsent(
+          { consentVersion: 3 },
+          SCOPE_WITH_WELLNESS,
+          HEALTH_DATA_CONSENT_VERSION,
+        ).state,
+      ).toBe('given');
     });
   });
 });

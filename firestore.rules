@@ -12,6 +12,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /users/{userId}/preferences/features {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasAll(['weightEnabled'])
+        && request.resource.data.keys().hasOnly(['weightEnabled'])
+        && request.resource.data.weightEnabled is bool;
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

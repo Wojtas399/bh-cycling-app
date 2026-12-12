@@ -6,6 +6,7 @@ const pl = {
     showPassword: 'Pokaż hasło',
     hidePassword: 'Ukryj hasło',
     stravaActivity: 'Aktywność ze Stravy',
+    retry: 'Spróbuj ponownie',
   },
   renderError: {
     title: 'Coś poszło nie tak',
@@ -116,6 +117,15 @@ const pl = {
     integrations: {
       title: 'Integracje',
     },
+    features: {
+      title: 'Funkcje',
+      weight: {
+        label: 'Waga',
+        description: 'Ostatni pomiar i zmiany wagi z Intervals.icu',
+        needsIntervals: 'Wymaga połączenia z Intervals.icu',
+        saveError: 'Nie udało się zapisać ustawienia Wagi. Spróbuj ponownie.',
+      },
+    },
     about: {
       title: 'O aplikacji',
       version: 'Wersja',
@@ -196,7 +206,7 @@ const pl = {
     },
     loading: 'Wczytywanie Fitness',
     noValueToday: 'Brak danych na dziś.',
-    seeMore: 'Zobacz więcej',
+    seeMore: 'Pokaż więcej',
     cardLabel:
       'Fitness {{fitness}}, Zmęczenie {{fatigue}}, Forma {{form}}. Otwiera ekran Fitness i zmęczenie',
     cardLabelNoValue: 'Brak danych na dziś. Otwiera ekran Fitness i zmęczenie',
@@ -213,6 +223,19 @@ const pl = {
       retry: 'Spróbuj ponownie',
     },
   },
+  weight: {
+    loading: 'Wczytywanie wagi',
+    today: 'Dziś',
+    yesterday: 'Wczoraj',
+    chart: {
+      title: 'Waga',
+      average: 'Średnia z okresu:',
+      averageTag: 'śr.',
+      empty: 'Brak pomiarów wagi w tym okresie.',
+      error: 'Nie udało się wczytać wagi.',
+      off: 'Waga jest wyłączona. Włączysz ją w Ustawieniach, w sekcji Funkcje.',
+    },
+  },
   home: {
     wellness: {
       title: 'Wellness',
@@ -226,6 +249,17 @@ const pl = {
         hrvSdnn: 'HRV (SDNN)',
         restingHr: 'Tętno spocz.',
       },
+    },
+    weight: {
+      title: 'Waga',
+      empty:
+        'Brak pomiarów wagi z ostatniego roku. Pomiary trafiają do Intervals.icu z inteligentnej wagi, Garmin Connect lub z Twojego wpisu.',
+      seeMore: 'Pokaż więcej',
+      recentRange: '6 tyg.',
+      recentAverage: 'śr. {{weight}}',
+      cardLabel: 'Waga {{weight}}, {{date}}. Otwiera ekran Waga',
+      cardLabelEmpty:
+        'Brak pomiarów wagi z ostatniego roku. Otwiera ekran Waga',
     },
     nextRace: {
       eyebrow: 'Następny wyścig',
@@ -557,7 +591,7 @@ const pl = {
     healthDataConsentPrompt: {
       title: 'Zgoda na dane o zdrowiu',
       whatWeRead:
-        'Aby pokazać Twój sen, tętno spoczynkowe i HRV, tętno z Twoich aktywności oraz Fitness, Zmęczenie i Formę, BH Cycling odczyta je z Intervals.icu.',
+        'Aby pokazać Twój sen, tętno spoczynkowe, HRV i wagę, tętno z Twoich aktywności oraz Fitness, Zmęczenie i Formę, BH Cycling odczyta je z Intervals.icu.',
       notStored: 'Nie przechowujemy tych danych na naszych serwerach.',
       withdraw: 'Zgodę możesz w każdej chwili wycofać w Ustawieniach.',
       privacyPolicy: 'Polityka prywatności',
@@ -569,7 +603,7 @@ const pl = {
     healthDataConsentSwitch: {
       label: 'Dane o zdrowiu',
       description:
-        'Sen, tętno spoczynkowe, HRV, tętno w aktywnościach oraz Fitness, Zmęczenie i Forma',
+        'Sen, tętno spoczynkowe, HRV, waga, tętno w aktywnościach oraz Fitness, Zmęczenie i Forma',
       cancel: 'Anuluj',
       agree: 'Mam co najmniej 16 lat i się zgadzam',
       withdrawn: 'Wycofano zgodę na dane o zdrowiu',

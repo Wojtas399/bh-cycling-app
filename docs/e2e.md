@@ -74,6 +74,8 @@ The test user is a verified staging email/password account, connected once from 
 
 The test user has also given the current version of Health Data Consent, from the staging app, so the "Dane o zdrowiu" switch in Ustawienia starts on and Activity Details shows the heart rate of E2E Ride. The seed can't set it, and the withdraw test only taps Anuluj, so the consent stays. A new consent version turns the switch off for the test user too. If the switch is off, turn it on from the test user in the staging app and agree on the Intervals.icu page.
 
+The test user's Weight starts off, as every athlete's does. The Weight test turns "Waga" on under Funkcje in Ustawienia and off again before it ends. A run that fails in between leaves it on until the next Weight test turns it off.
+
 The unverified user is a second staging email/password account whose email is never verified, so it always lands on verify-email. Create it by signing up in the staging app, and never tap the link in the verification email. The verify-email test signs in as it, which sends it a verification email on every run. It needs no Intervals.icu connection.
 
 ## Build and install
@@ -105,7 +107,7 @@ npx e2e run --target android --grep "sign in"
 
 `--debug` adds phase timings and a table of agent steps with their model calls.
 
-The seed brings the test athlete to a known state. It deletes every event and every Activity whose `external_id` starts with `e2e-` from the start of last month to the end of the month after next. Then it creates the Workouts "E2E Sweet Spot" for today and "E2E Endurance" on the 15th of next month, the A Race "E2E Goal Race", a run, for tomorrow, and the Note "E2E Briefing", with one line of text, for today. Last, it uploads "E2E Ride", an 18-minute TCX ride with power from noon today, as an unpaired Activity with the `external_id` `e2e-ride`, so Activity Details has an Activity Profile to draw. Nothing else on the athlete is touched. If the seed fails, the script stops before any test runs, naming the failed call. The seed is a separate step in the npm scripts because e2e 0.23 has no global setup and its `test.setup` isn't available on mobile.
+The seed brings the test athlete to a known state. It deletes every event and every Activity whose `external_id` starts with `e2e-` from the start of last month to the end of the month after next. Then it creates the Workouts "E2E Sweet Spot" for today and "E2E Endurance" on the 15th of next month, the A Race "E2E Goal Race", a run, for tomorrow, and the Note "E2E Briefing", with one line of text, for today. Last, it uploads "E2E Ride", an 18-minute TCX ride with power from noon today, as an unpaired Activity with the `external_id` `e2e-ride`, so Activity Details has an Activity Profile to draw. Then it writes the Weight 71.3 kg to today's Wellness Entry, so Home's Waga card and the Waga screen show a measurement from today. A Wellness Entry has no `external_id`, so the seed sets only that one field on that one day and clears nothing: every day it ran keeps its 71.3 kg. Nothing else on the athlete is touched. If the seed fails, the script stops before any test runs, naming the failed call. The seed is a separate step in the npm scripts because e2e 0.23 has no global setup and its `test.setup` isn't available on mobile.
 
 Every test starts signed out. The fixture clears the app's state, and on iOS the keychain, where the Firebase session lives. Then it opens the app on the sign-in screen.
 
@@ -149,7 +151,7 @@ The JS is bundled into the build, so reuse one only when the app code hasn't cha
 - Import `test` from `../support/fixtures`, not from `@e2e-dev/mobile`, so the test starts signed out. Sign in with `signIn(screen)` from `../support/signIn`.
 - Follow the locator rules in `CODING_STANDARDS.md`. Match visible text with a regex, reach fields by placeholder, and add a `testID` only when text is ambiguous or missing.
 - Reach what iOS's accessibility tree merges or hides through the helpers in `e2e/support/locators.ts`. "iOS accessibility facts" in `docs/agents/e2e-tests.md` lists each fact and its helper.
-- Assert only on the seeded Workouts, Race, Note and ride, by name.
+- Assert only on the seeded Workouts, Race, Note and ride, by name, and on the seeded Weight.
 - Confirm a React Native `Alert` by locator on its button text, with `/i`, because Android may report the button in capitals. Don't use `device.alert('accept')`, which matches only English labels on iOS. A locator reaches the alert on both platforms.
 - On iOS, an accessible element hides the elements inside it. A `testID` inside a button, such as `calendar-today` inside a Calendar day, isn't in the tree, so reach the button instead.
 - Scroll to a row below the fold with `screen.scrollUntilVisible(locator)` before you tap it.

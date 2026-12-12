@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -8,6 +8,7 @@ import Animated, {
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { chartReadoutGesture } from '@/components/chartReadoutGesture';
 import { FITNESS_SERIES_COLORS } from '@/components/fitness/fitnessSeriesColors';
 import { useAppTheme } from '@/constants/theme';
 import { useFitnessLabels } from '@/hooks/fitness/useFitnessLabels';
@@ -108,24 +109,26 @@ function MeasuredFitnessChart({
     }
   }
 
-  const pan = Gesture.Pan()
-    .activeOffsetX([-6, 6])
-    .failOffsetY([-10, 10])
-    .onStart(event => {
+  const pan = chartReadoutGesture({
+    show(x) {
+      'worklet';
       cursorOpacity.set(1);
-      moveCursor(event.x);
-    })
-    .onUpdate(event => {
-      moveCursor(event.x);
-    })
-    .onFinalize(() => {
+      moveCursor(x);
+    },
+    move(x) {
+      'worklet';
+      moveCursor(x);
+    },
+    hide() {
+      'worklet';
       cursorOpacity.set(0);
 
       if (touched.get() !== NOTHING_CROSSED) {
         touched.set(NOTHING_CROSSED);
         scheduleOnRN(onTouchDay, null);
       }
-    });
+    },
+  });
 
   const cursorStyle = useAnimatedStyle(() => ({
     opacity: cursorOpacity.get(),

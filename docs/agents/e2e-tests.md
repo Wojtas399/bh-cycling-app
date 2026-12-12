@@ -16,7 +16,7 @@ How agents run and write the end-to-end suite. `docs/e2e.md` is the full guide: 
 - **Keep the e2e devices free.** One run at a time per device, and no other agent-device session on "BH e2e iPhone" or `BH_e2e_Pixel` during a run, including T3's Device panel. A held device fails the run with `ENGINE_FAILURE: device … is owned by session …`.
 - **Never type the real password into a field that isn't secure,** and never put a secret in an agent step. Screenshots aren't redacted.
 - **An agent step never types a credential or personal value as plain text.** The replay cache in `.e2e/cache` is committed, and a recording keeps what the step typed. Credentials go through `credentials`, or the step uses a locator `fill`. `npm run e2e:check-cache` runs before the seed and fails when a cache file holds the test email, password or Intervals.icu key. It names only the files: delete them and record the step again.
-- **Leave the test athlete's data to the seed.** The seed owns only events and Activities whose `external_id` starts with `e2e-`. Don't create, edit or delete anything else on the test athlete or the test user.
+- **Leave the test athlete's data to the seed.** The seed owns only events and Activities whose `external_id` starts with `e2e-`, and the Weight in today's Wellness Entry. Don't create, edit or delete anything else on the test athlete or the test user. The one exception is the test user's Weight switch, which the Weight test turns on and back off.
 - **Write tests by `CODING_STANDARDS.md`:** locators first, a `testID` only when visible text is ambiguous or missing, `agent.act` only as a fallback, no `agent.assert`.
 
 ## iOS accessibility facts
@@ -28,7 +28,7 @@ These are facts about iOS's accessibility tree and system UI. Each one has a hel
 - **A pushed screen keeps the screen below it in the tree.** Under Workout Details or Note Details, the Home tile or card is still there, and its label starts with the same name. Match a details title whole with `wholeText`.
 - **A readout's rows sit beside its node, not inside it.** Find the Scrub Readout's reading on the screen, not inside the readout's `testID`.
 - **iOS reports a full-screen "Toolbar" over the Calendar header.** A locator tap on "Następny", "Dziś" or the view toggle fails as covered, though nothing covers it. `tapThroughCalendarToolbar` taps the middle of the target's bounds instead.
-- **A row scrolled into view can stop under the tab bar.** `tapClearOfTabBar` swipes it clear, then taps it.
+- **A row scrolled into view can stop under the tab bar.** `tapClearOfTabBar` swipes it clear, waits until the list stops moving, then taps it: on Android a tap during the fling only stops the scroll.
 - **The keyboard covers the "Zaloguj się" button.** A locator then finds only the screen title, and tapping it just closes the keyboard. `tapKeyboardDone` submits with the keyboard's Done key.
 - **iOS may offer to save the password in a system sheet over the app,** in Polish on the local simulator and in English on Expo Simulators. `dismissSavePasswordSheet` taps "Nie teraz" or "Not Now" when it shows.
 - **A React Native `Alert` is the platform's own dialog,** and its buttons are in the tree on both platforms. `device.alert('accept')` matches only English labels like "OK" on iOS, and Android may report a button in capitals. `tapAlertButton` taps the button by its text, in any case.
