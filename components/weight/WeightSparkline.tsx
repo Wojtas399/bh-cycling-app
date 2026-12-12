@@ -3,23 +3,23 @@ import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import Box from '@/components/Box';
 import { useAppTheme } from '@/constants/theme';
-import { sparklinePaths } from '@/lib/sparkline';
-import type { WeightMeasurement } from '@/lib/weight';
+import { type SparklinePoint, sparklinePaths } from '@/lib/sparkline';
 
 const HEIGHT = 48;
 const INSET = 4;
 
 export default function WeightSparkline({
-  inDateOrder,
+  points,
 }: {
-  inDateOrder: WeightMeasurement[];
+  points: SparklinePoint[];
 }) {
   const theme = useAppTheme();
   const [width, setWidth] = useState(0);
-  const paths = sparklinePaths(
-    inDateOrder.map(({ kilograms }) => kilograms),
-    { width, height: HEIGHT, inset: INSET },
-  );
+  const paths = sparklinePaths(points, {
+    width,
+    height: HEIGHT,
+    inset: INSET,
+  });
 
   return (
     <Box

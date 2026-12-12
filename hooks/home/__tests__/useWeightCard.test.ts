@@ -228,9 +228,9 @@ describe('useWeightCard', () => {
       status: 'ready',
       latest: { date: '2026-12-03', kilograms: 72.4 },
       trend: {
-        inDateOrder: [
-          { date: '2026-11-20', kilograms: 73.1 },
-          { date: '2026-12-03', kilograms: 72.4 },
+        points: [
+          { at: 24 / 41, value: 73.1 },
+          { at: 37 / 41, value: 72.4 },
         ],
         average: 72.8,
       },
@@ -292,9 +292,9 @@ describe('useWeightCard', () => {
       status: 'ready',
       latest: { date: '2026-12-07', kilograms: 71.9 },
       trend: {
-        inDateOrder: [
-          { date: '2026-12-03', kilograms: 72.4 },
-          { date: '2026-12-07', kilograms: 71.9 },
+        points: [
+          { at: 37 / 41, value: 72.4 },
+          { at: 1, value: 71.9 },
         ],
         average: 72.2,
       },
@@ -309,9 +309,9 @@ describe('useWeightCard', () => {
       status: 'ready',
       latest: { date: '2026-12-07', kilograms: 71.9 },
       trend: {
-        inDateOrder: [
-          { date: '2026-12-03', kilograms: 72.4 },
-          { date: '2026-12-07', kilograms: 71.9 },
+        points: [
+          { at: 37 / 41, value: 72.4 },
+          { at: 1, value: 71.9 },
         ],
         average: 72.2,
       },

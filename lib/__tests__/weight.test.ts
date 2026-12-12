@@ -255,7 +255,7 @@ describe('recentWeightTrend', () => {
     ).toBeNull();
   });
 
-  it('keeps the last six weeks in date order with their average', () => {
+  it('places the last six weeks by their day in the window, with their average', () => {
     expect(
       recentWeightTrend(
         [
@@ -267,10 +267,10 @@ describe('recentWeightTrend', () => {
         TODAY,
       ),
     ).toEqual({
-      inDateOrder: [
-        { date: '2026-10-27', kilograms: 73 },
-        { date: '2026-11-20', kilograms: 72.5 },
-        { date: '2026-12-07', kilograms: 72 },
+      points: [
+        { at: 0, value: 73 },
+        { at: 24 / 41, value: 72.5 },
+        { at: 1, value: 72 },
       ],
       average: 72.5,
     });

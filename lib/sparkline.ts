@@ -1,3 +1,8 @@
+export interface SparklinePoint {
+  at: number;
+  value: number;
+}
+
 export interface SparklineBox {
   width: number;
   height: number;
@@ -10,23 +15,26 @@ export interface SparklinePaths {
 }
 
 export function sparklinePaths(
-  values: readonly number[],
+  points: readonly SparklinePoint[],
   { width, height, inset }: SparklineBox,
 ): SparklinePaths | null {
-  if (values.length < 2 || width <= 0) return null;
+  if (points.length < 2 || width <= 0) return null;
 
+  const values = points.map(({ value }) => value);
   const min = Math.min(...values);
   const span = Math.max(...values) - min;
   const drawnHeight = height - 2 * inset;
-  const points = values.map((value, index) => ({
-    x: (index / (values.length - 1)) * width,
+  const drawn = points.map(({ at, value }) => ({
+    x: at * width,
     y:
       inset +
       (span === 0 ? drawnHeight / 2 : (1 - (value - min) / span) * drawnHeight),
   }));
-  const line = points
+  const line = drawn
     .map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x},${y}`)
     .join(' ');
+  const firstX = drawn[0].x;
+  const lastX = drawn[drawn.length - 1].x;
 
-  return { line, area: `${line} L${width},${height} L0,${height} Z` };
+  return { line, area: `${line} L${lastX},${height} L${firstX},${height} Z` };
 }

@@ -113,8 +113,8 @@ function RecentTrend({ trend }: { trend: WeightTrend }) {
 
   return (
     <Box marginTop="md">
-      <WeightSparkline inDateOrder={trend.inDateOrder} />
-      <Box flexDirection="row" justifyContent="space-between" marginTop="xs">
+      <WeightSparkline points={trend.points} />
+      <Box flexDirection="row" justifyContent="space-between" marginTop="sm">
         <Text variant="body-xs-regular" color="textTertiary">
           {t('recentRange')}
         </Text>

@@ -4,12 +4,13 @@ import { type IntervalsRead, useIntervalsRead } from '@/hooks/useIntervalsRead';
 import { type Preferences, usePreferences } from '@/hooks/usePreferences';
 import { useStableSelect } from '@/hooks/useStableSelect';
 import { useToday } from '@/hooks/useToday';
-import { DEFAULT_FITNESS_RANGE, type FitnessRange } from '@/lib/fitness';
+import type { FitnessRange } from '@/lib/fitness';
 import type { HealthDataConsentPrompt } from '@/lib/healthDataConsent';
 import type { Kilograms } from '@/lib/intervalsApi';
 import { weightQueryOptions } from '@/lib/intervalsQueries';
 import type { LocalDateString } from '@/lib/localDate';
 import {
+  RECENT_WEIGHT_RANGE,
   type WeightMeasurement,
   weightChangeInRange,
   weightsInRange,
@@ -31,7 +32,7 @@ export type WeightChartState =
 export function useWeightChart() {
   const today = useToday();
   const preferences = usePreferences();
-  const [range, setRange] = useState<FitnessRange>(DEFAULT_FITNESS_RANGE);
+  const [range, setRange] = useState<FitnessRange>(RECENT_WEIGHT_RANGE);
   const read = useIntervalsRead({
     queryOptions: weightQueryOptions,
     args: [today, preferences.weightEnabled],

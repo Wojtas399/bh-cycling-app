@@ -260,21 +260,20 @@ describe('useWeightChart', () => {
     expect(result.current.state).toEqual({ status: 'loading' });
   });
 
-  it('opens on 3 months of the year read once, with only the measured days and the change across them', async () => {
+  it('opens on the 6 weeks the Home card shows, from a year read once', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
 
     const { result } = await renderSettled();
 
-    expect(result.current.range).toBe('3m');
+    expect(result.current.range).toBe('6w');
     expect(result.current.state).toEqual({
       status: 'ready',
       measurements: [
-        { date: FIRST_DAY_OF_3M, kilograms: 74.6 },
         { date: '2026-11-20', kilograms: 73.1 },
         { date: '2026-12-03', kilograms: 72.4 },
       ],
-      change: -2.2,
+      change: -0.7,
     });
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
     expect(mockGetWellnessRange).toHaveBeenCalledWith(
@@ -285,21 +284,22 @@ describe('useWeightChart', () => {
     );
   });
 
-  it('slices the other ranges from the same read', async () => {
+  it('slices the other ranges from the same read, with only the measured days and the change across them', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
 
     const { result } = await renderSettled();
 
-    await act(async () => result.current.setRange('6w'));
+    await act(async () => result.current.setRange('3m'));
 
     expect(result.current.state).toEqual({
       status: 'ready',
       measurements: [
+        { date: FIRST_DAY_OF_3M, kilograms: 74.6 },
         { date: '2026-11-20', kilograms: 73.1 },
         { date: '2026-12-03', kilograms: 72.4 },
       ],
-      change: -0.7,
+      change: -2.2,
     });
 
     await act(async () => result.current.setRange('1y'));
@@ -334,8 +334,6 @@ describe('useWeightChart', () => {
     ]);
 
     const { result } = await renderSettled();
-
-    await act(async () => result.current.setRange('6w'));
 
     expect(result.current.state).toEqual({ status: 'empty' });
 

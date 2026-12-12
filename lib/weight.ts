@@ -7,6 +7,7 @@ import type {
 import { isFiniteNumber } from './isFiniteNumber';
 import { type LocalDateString, daysBetween } from './localDate';
 import { type NoteDateLabels, formatDayMonth } from './noteDates';
+import type { SparklinePoint } from './sparkline';
 import { withPolishDecimalComma } from './withPolishDecimalComma';
 
 export interface WeightMeasurement {
@@ -68,8 +69,10 @@ export function weightChangeInRange(
   return (toShownTenths(last.kilograms) - toShownTenths(first.kilograms)) / 10;
 }
 
+export const RECENT_WEIGHT_RANGE: FitnessRange = '6w';
+
 export interface WeightTrend {
-  inDateOrder: WeightMeasurement[];
+  points: SparklinePoint[];
   average: Kilograms;
 }
 
@@ -77,14 +80,19 @@ export function recentWeightTrend(
   measurements: WeightMeasurement[],
   today: LocalDateString,
 ): WeightTrend | null {
-  const inDateOrder = weightsInRange(measurements, '6w', today);
+  const inDateOrder = weightsInRange(measurements, RECENT_WEIGHT_RANGE, today);
 
   if (inDateOrder.length < 2) return null;
 
+  const { oldest } = fitnessRangeWindow(today, RECENT_WEIGHT_RANGE);
+  const windowDays = daysBetween(oldest, today);
   const total = inDateOrder.reduce((sum, { kilograms }) => sum + kilograms, 0);
 
   return {
-    inDateOrder,
+    points: inDateOrder.map(({ date, kilograms }) => ({
+      at: daysBetween(oldest, date) / windowDays,
+      value: kilograms,
+    })),
     average: toShownTenths(total / inDateOrder.length) / 10,
   };
 }
