@@ -8,10 +8,12 @@ import CalendarBody, {
 import CalendarDaySheet from '@/components/calendar/CalendarDaySheet';
 import CalendarHeader from '@/components/calendar/CalendarHeader';
 import CalendarMonthGrid from '@/components/calendar/CalendarMonthGrid';
+import CalendarRangeArrival from '@/components/calendar/CalendarRangeArrival';
 import CalendarWeekAgenda from '@/components/calendar/CalendarWeekAgenda';
 import { useCalendarLabels } from '@/components/calendar/useCalendarLabels';
 import RaceDetailSheet from '@/components/race/RaceDetailSheet';
 import { useOpenActivityDetails } from '@/hooks/activity/useOpenActivityDetails';
+import { useArrivalDirection } from '@/hooks/calendar/useArrivalDirection';
 import { useCalendarRaceSheet } from '@/hooks/calendar/useCalendarRaceSheet';
 import type { CalendarRangeView } from '@/hooks/calendar/useCalendarRange';
 import { useDaySheet } from '@/hooks/calendar/useDaySheet';
@@ -32,6 +34,7 @@ import type { Note } from '@/lib/notes';
 interface CalendarPlace {
   view: CalendarView;
   startDate?: Date;
+  previousView?: CalendarView;
 }
 
 export default function CalendarScreen() {
@@ -44,17 +47,20 @@ export default function CalendarScreen() {
     setPlace({
       view,
       startDate: otherViewStartDate(place.view, visibleRangeStart, today),
+      previousView: place.view,
     });
   }
 
   return place.view === 'monthly' ? (
     <MonthlyCalendar
       startDate={place.startDate}
+      previousView={place.previousView}
       onViewChange={switchViewKeepingPlace}
     />
   ) : (
     <WeeklyCalendar
       startDate={place.startDate}
+      previousView={place.previousView}
       onViewChange={switchViewKeepingPlace}
     />
   );
@@ -62,17 +68,20 @@ export default function CalendarScreen() {
 
 interface ViewProps {
   startDate?: Date;
+  previousView?: CalendarView;
   onViewChange: (view: CalendarView, visibleRangeStart: Date) => void;
 }
 
-function MonthlyCalendar({ startDate, onViewChange }: ViewProps) {
+function MonthlyCalendar({ startDate, previousView, onViewChange }: ViewProps) {
   const labels = useCalendarLabels();
   const { month, goToPreviousMonth, goToNextMonth, ...range } =
     useMonthlyCalendar(startDate);
+  const direction = useArrivalDirection(month);
 
   return (
     <CalendarLayout
       view="monthly"
+      previousView={previousView}
       fillWithoutScrollOrPadding
       onViewChange={view => onViewChange(view, month)}
       title={labels.month(month)}
@@ -81,25 +90,29 @@ function MonthlyCalendar({ startDate, onViewChange }: ViewProps) {
       onNext={goToNextMonth}
     >
       {({ itemsByDate, notes, onPress }) => (
-        <CalendarMonthGrid
-          month={month}
-          itemsByDate={itemsByDate}
-          notes={notes}
-          onPress={onPress}
-        />
+        <CalendarRangeArrival rangeStart={month} direction={direction} fill>
+          <CalendarMonthGrid
+            month={month}
+            itemsByDate={itemsByDate}
+            notes={notes}
+            onPress={onPress}
+          />
+        </CalendarRangeArrival>
       )}
     </CalendarLayout>
   );
 }
 
-function WeeklyCalendar({ startDate, onViewChange }: ViewProps) {
+function WeeklyCalendar({ startDate, previousView, onViewChange }: ViewProps) {
   const labels = useCalendarLabels();
   const { week, goToPreviousWeek, goToNextWeek, ...range } =
     useWeeklyCalendar(startDate);
+  const direction = useArrivalDirection(week);
 
   return (
     <CalendarLayout
       view="weekly"
+      previousView={previousView}
       onViewChange={view => onViewChange(view, week)}
       title={labels.week(getWeekDays(week))}
       range={range}
@@ -107,12 +120,14 @@ function WeeklyCalendar({ startDate, onViewChange }: ViewProps) {
       onNext={goToNextWeek}
     >
       {({ itemsByDate, notes, onPress }) => (
-        <CalendarWeekAgenda
-          week={week}
-          itemsByDate={itemsByDate}
-          notes={notes}
-          onPress={onPress}
-        />
+        <CalendarRangeArrival rangeStart={week} direction={direction}>
+          <CalendarWeekAgenda
+            week={week}
+            itemsByDate={itemsByDate}
+            notes={notes}
+            onPress={onPress}
+          />
+        </CalendarRangeArrival>
       )}
     </CalendarLayout>
   );
@@ -120,6 +135,7 @@ function WeeklyCalendar({ startDate, onViewChange }: ViewProps) {
 
 interface CalendarLayoutProps {
   view: CalendarView;
+  previousView?: CalendarView;
   fillWithoutScrollOrPadding?: boolean;
   onViewChange: (view: CalendarView) => void;
   title: string;
@@ -137,6 +153,7 @@ interface LoadedViewProps {
 
 function CalendarLayout({
   view,
+  previousView,
   fillWithoutScrollOrPadding,
   onViewChange,
   title,
@@ -195,6 +212,7 @@ function CalendarLayout({
         <Box paddingTop="sm">
           <CalendarHeader
             view={view}
+            previousView={previousView}
             onViewChange={onViewChange}
             title={title}
             onPrevious={onPrevious}

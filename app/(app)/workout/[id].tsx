@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
+import ContentArrival from '@/components/ContentArrival';
 import DetailsLoadError from '@/components/DetailsLoadError';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import ScreenHeader from '@/components/ScreenHeader';
@@ -29,6 +31,7 @@ export default function WorkoutDetailsScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'workoutDetails' });
   const { id } = useLocalSearchParams<{ id: string }>();
   const { availability, query } = useWorkoutDetails(Number(id));
+  const [arrivesAfterSkeleton] = useState(() => query.data === undefined);
   const { refreshing, refresh } = useIntervalsRefresh();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -40,7 +43,11 @@ export default function WorkoutDetailsScreen() {
     if (availability === 'unavailable') return <IntervalsConnectPrompt />;
 
     if (query.data) {
-      return <WorkoutDetailsContent eventId={id} details={query.data} />;
+      return (
+        <ContentArrival afterSkeleton={arrivesAfterSkeleton}>
+          <WorkoutDetailsContent eventId={id} details={query.data} />
+        </ContentArrival>
+      );
     }
 
     if (query.isError) {

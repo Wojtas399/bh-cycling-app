@@ -25,6 +25,7 @@ import {
 } from '@/lib/intervalsQueries';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { asOneCommaSeparatedScope } from '@/lib/intervalsScopes';
+import { INTERVALS_REDIRECT_URI } from '@/lib/oauthRedirect';
 import { toast } from '@/lib/toast';
 import {
   type QueryClient,
@@ -38,7 +39,6 @@ import * as v from 'valibot';
 WebBrowser.maybeCompleteAuthSession();
 
 const AUTHORIZATION_ENDPOINT = 'https://intervals.icu/oauth/authorize';
-const REDIRECT_URI = 'blackhorsecyclingapp://oauth/intervals';
 
 const healthDataConsentGivenSchema = v.object({
   healthDataConsentGiven: v.literal(true),
@@ -79,7 +79,7 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
       const request = new AuthSession.AuthRequest({
         clientId,
         scopes: asOneCommaSeparatedScope(scopes),
-        redirectUri: REDIRECT_URI,
+        redirectUri: INTERVALS_REDIRECT_URI,
         responseType: AuthSession.ResponseType.Code,
         usePKCE: true,
         codeChallengeMethod: AuthSession.CodeChallengeMethod.S256,

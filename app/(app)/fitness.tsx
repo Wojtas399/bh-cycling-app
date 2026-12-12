@@ -4,6 +4,7 @@ import { RefreshControl, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
+import ContentArrival from '@/components/ContentArrival';
 import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
@@ -91,6 +92,7 @@ function FitnessChartBody({
   range: FitnessRange;
   onRetry: () => void;
 }) {
+  const [arrivesAfterSkeleton] = useState(() => state.status !== 'ready');
   const { t } = useTranslation(undefined, { keyPrefix: 'fitness.chart' });
 
   switch (state.status) {
@@ -118,7 +120,11 @@ function FitnessChartBody({
         </Text>
       );
     case 'ready':
-      return <FitnessChartContent days={state.days} range={range} />;
+      return (
+        <ContentArrival afterSkeleton={arrivesAfterSkeleton} fill>
+          <FitnessChartContent days={state.days} range={range} />
+        </ContentArrival>
+      );
   }
 }
 
