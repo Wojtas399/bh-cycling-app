@@ -2,6 +2,7 @@ import { LOAD_TIMEOUT } from '../support/constants';
 import { test } from '../support/fixtures';
 import {
   byComposedLabel,
+  fillOverValueEqualToPlaceholder,
   tapAlertButton,
   tapClearOfTabBar,
   wholeText,
@@ -102,10 +103,10 @@ test('Home → + on the Waga card adds a Weight for today → the card shows it 
   await expect(
     screen.getByText(new RegExp(`^Zastąpi ${added.shown} z `)),
   ).toBeVisible();
-  const storedWeightField = screen.getByPlaceholder(added.inField);
-
-  await storedWeightField.clear();
-  await storedWeightField.fill(changed.typed);
+  await fillOverValueEqualToPlaceholder(
+    screen.getByPlaceholder(added.inField),
+    changed.typed,
+  );
   await save.tap();
   await expect(sheet).toBeHidden(LOAD_TIMEOUT);
   await expect(weightCard(screen, changed.shown, 'Dziś')).toBeVisible(
