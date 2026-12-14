@@ -664,6 +664,46 @@ describe('useWellnessDetails', () => {
     expect(result.current.held).toBeNull();
   });
 
+  it('reads Sleep on 1 year for the held day’s week, from its average, and no value in a week without Sleep, while the other sections read the day', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([
+      { id: '2026-11-23', sleepSecs: 7 * HOUR },
+      { id: '2026-11-25', restingHR: 47 },
+      { id: '2026-11-29', sleepSecs: 8 * HOUR },
+      { id: TODAY, sleepSecs: 5 * HOUR },
+    ]);
+
+    const { result } = await renderSettled();
+
+    await act(async () => result.current.setRange('1y'));
+    await act(async () => result.current.holdDay('2026-11-25'));
+
+    expect(result.current.held?.readings).toMatchObject({
+      sleep: {
+        firstDay: '2026-11-23',
+        lastDay: '2026-11-29',
+        value: 7.5 * HOUR,
+      },
+      restingHr: { firstDay: '2026-11-25', lastDay: '2026-11-25', value: 47 },
+    });
+
+    await act(async () => result.current.holdDay('2026-11-18'));
+
+    expect(result.current.held?.readings.sleep).toEqual({
+      firstDay: '2026-11-16',
+      lastDay: '2026-11-22',
+      value: null,
+    });
+
+    await act(async () => result.current.holdDay(TODAY));
+
+    expect(result.current.held?.readings.sleep).toEqual({
+      firstDay: TODAY,
+      lastDay: TODAY,
+      value: 5 * HOUR,
+    });
+  });
+
   it('opens on 6 weeks again on the next visit, whatever range the last one ended on', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);

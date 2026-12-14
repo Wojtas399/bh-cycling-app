@@ -53,7 +53,7 @@ export function useWellnessDetails() {
     setRange,
     held:
       state.status === 'ready' && heldDay !== null
-        ? wellnessHeld(state.sections, heldDay)
+        ? wellnessHeld(state.sections, heldDay, range, today)
         : null,
     holdDay,
     refetch: read.refetch,

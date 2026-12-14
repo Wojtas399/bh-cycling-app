@@ -219,25 +219,44 @@ export interface WellnessHeld {
 export function wellnessHeld(
   sections: WellnessSection[],
   day: LocalDateString,
+  range: FitnessRange,
+  today: LocalDateString,
 ): WellnessHeld {
+  const sectionOf = (key: WellnessSectionKey) =>
+    sections.find(section => section.key === key);
   const readingOf = (key: WellnessSectionKey): WellnessHeldReading => ({
     firstDay: day,
     lastDay: day,
-    value:
-      sections
-        .find(section => section.key === key)
-        ?.days.find(({ date }) => date === day)?.value ?? null,
+    value: sectionOf(key)?.days.find(({ date }) => date === day)?.value ?? null,
   });
+  const sleep = sectionOf('sleep');
 
   return {
     day,
     readings: {
       readiness: readingOf('readiness'),
-      sleep: readingOf('sleep'),
+      sleep:
+        sleep?.key === 'sleep' && sleep.weeks !== null
+          ? weekReading(sleep.weeks, day, fitnessRangeWindow(today, range))
+          : readingOf('sleep'),
       sleepScore: readingOf('sleepScore'),
       hrv: readingOf('hrv'),
       restingHr: readingOf('restingHr'),
     },
+  };
+}
+
+function weekReading(
+  weeks: WellnessWeek[],
+  day: LocalDateString,
+  window: RangeWindow,
+): WellnessHeldReading {
+  const week = weekAround(day, window);
+
+  return {
+    ...week,
+    value:
+      weeks.find(({ firstDay }) => firstDay === week.firstDay)?.average ?? null,
   };
 }
 
