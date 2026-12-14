@@ -236,6 +236,7 @@ const pl = {
       off: 'Waga jest wyłączona. Włączysz ją w Ustawieniach, w sekcji Funkcje.',
     },
     entry: {
+      saved: 'Zapisano',
       validation: {
         required: 'Podaj wagę.',
         format:

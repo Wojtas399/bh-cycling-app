@@ -104,8 +104,10 @@ export const intervalsKeys = {
     [...intervalsKeys.athlete(athleteId), 'wellness', today] as const,
   fitness: (athleteId: string | undefined, today: LocalDateString) =>
     [...intervalsKeys.athlete(athleteId), 'fitness', today] as const,
+  weights: (athleteId: string | undefined) =>
+    [...intervalsKeys.athlete(athleteId), 'weight'] as const,
   weight: (athleteId: string | undefined, today: LocalDateString) =>
-    [...intervalsKeys.athlete(athleteId), 'weight', today] as const,
+    [...intervalsKeys.weights(athleteId), today] as const,
   calendar: (athleteId: string | undefined) =>
     [...intervalsKeys.athlete(athleteId), 'calendar'] as const,
   month: (athleteId: string | undefined, yearMonth: YearMonth) =>

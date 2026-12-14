@@ -1,0 +1,340 @@
+import { connectIntervals } from '@/test-utils/intervalsConnection';
+
+import { useWeightEntry } from '../useWeightEntry';
+import { useIntervalsAuth } from '@/hooks/useIntervalsAuth';
+import { usePreferences } from '@/hooks/usePreferences';
+import { useToday } from '@/hooks/useToday';
+import {
+  type IntervalsWellnessDay,
+  getWellnessRange,
+  updateWellnessWeight,
+} from '@/lib/intervalsApi';
+import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
+import { toast } from '@/lib/toast';
+import { useBoundFields } from '@/test-utils/form';
+import { renderHookWithClient } from '@/test-utils/queryClient';
+import { settleQueries } from '@/test-utils/settle';
+import { act } from '@testing-library/react-native';
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, opts?: Record<string, unknown>) =>
+      opts ? `${key}:${JSON.stringify(opts)}` : key,
+  }),
+}));
+
+jest.mock('@/hooks/usePreferences', () => ({
+  usePreferences: jest.fn(),
+}));
+
+jest.mock('@/hooks/useToday', () => ({
+  useToday: jest.fn(),
+}));
+
+jest.mock('@/hooks/useIntervalsAuth', () => ({
+  useIntervalsAuth: jest.fn(),
+}));
+
+jest.mock('@/lib/intervalsApi', () => ({
+  ...jest.requireActual('@/lib/intervalsApi'),
+  getWellnessRange: jest.fn(),
+  updateWellnessWeight: jest.fn(),
+}));
+
+jest.mock('@/lib/toast', () => ({
+  toast: { success: jest.fn(), warning: jest.fn(), error: jest.fn() },
+}));
+
+const mockGetWellnessRange = jest.mocked(getWellnessRange);
+const mockUpdateWellnessWeight = jest.mocked(updateWellnessWeight);
+const mockHandleConnect = jest.fn();
+
+const TODAY = '2026-12-14';
+const YESTERDAY = '2026-12-13';
+const TWO_DAYS_AGO = '2026-12-12';
+
+const SCOPE_WITH_WELLNESS_WRITE =
+  'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:WRITE';
+
+const LAST_WEIGH_IN_TWO_DAYS_AGO: IntervalsWellnessDay[] = [
+  { id: '2026-12-05', weight: 73.0 },
+  { id: TWO_DAYS_AGO, weight: 72.4 },
+];
+
+const FIELDS = ['weight'] as const;
+
+async function setup() {
+  const hook = await renderHookWithClient(() => {
+    const entry = useWeightEntry();
+
+    return { ...entry, fields: useBoundFields(entry.form, FIELDS) };
+  });
+
+  await settleQueries();
+
+  return hook;
+}
+
+type Hook = Awaited<ReturnType<typeof setup>>;
+
+async function openSheet(hook: Hook) {
+  await act(async () => hook.result.current.open());
+  await settleQueries();
+}
+
+async function typeWeight(hook: Hook, text: string) {
+  await act(async () => weightField(hook).onChangeText(text));
+  await settleQueries();
+}
+
+async function pickEarlierDay(hook: Hook) {
+  await act(async () => hook.result.current.pickEarlierDay());
+  await settleQueries();
+}
+
+async function pickLaterDay(hook: Hook) {
+  await act(async () => hook.result.current.pickLaterDay());
+  await settleQueries();
+}
+
+async function save(hook: Hook) {
+  await act(async () => {
+    await hook.result.current.save();
+  });
+  await settleQueries();
+}
+
+function weightField(hook: Hook) {
+  return hook.result.current.fields.weight;
+}
+
+describe('useWeightEntry', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    setNeedsReconnect(false);
+    jest.mocked(useToday).mockReturnValue(TODAY);
+    jest.mocked(usePreferences).mockReturnValue({
+      loading: false,
+      weightEnabled: true,
+      setWeightEnabled: jest.fn(),
+    });
+    jest.mocked(useIntervalsAuth).mockReturnValue({
+      handleConnect: mockHandleConnect,
+      handleGrantHealthDataConsent: jest.fn(),
+      handleHealthDataConsentSwitch: jest.fn(),
+      handleDisconnect: jest.fn(),
+      healthDataConsentGiven: true,
+      connecting: false,
+      disconnecting: false,
+    });
+    connectIntervals({ scope: SCOPE_WITH_WELLNESS_WRITE });
+    mockGetWellnessRange.mockResolvedValue(LAST_WEIGH_IN_TWO_DAYS_AGO);
+    mockUpdateWellnessWeight.mockResolvedValue(undefined);
+  });
+
+  it('opens on today, with the field empty and the latest Weight as its placeholder', async () => {
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      day: TODAY,
+      placeholder: '72,4',
+      replaces: null,
+    });
+    expect(weightField(hook).value).toBe('');
+  });
+
+  it("fills the field with today's measurement and warns that a save replaces it", async () => {
+    mockGetWellnessRange.mockResolvedValue([
+      ...LAST_WEIGH_IN_TWO_DAYS_AGO,
+      { id: TODAY, weight: 72.1 },
+    ]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(weightField(hook).value).toBe('72,1');
+    expect(hook.result.current.replaces).toEqual({
+      date: TODAY,
+      kilograms: 72.1,
+    });
+  });
+
+  it("follows the chosen day's measurement while the athlete hasn't typed", async () => {
+    const hook = await setup();
+
+    await openSheet(hook);
+    await pickEarlierDay(hook);
+
+    expect(hook.result.current.day).toBe(YESTERDAY);
+    expect(weightField(hook).value).toBe('');
+    expect(hook.result.current.replaces).toBeNull();
+
+    await pickEarlierDay(hook);
+
+    expect(hook.result.current.day).toBe(TWO_DAYS_AGO);
+    expect(weightField(hook).value).toBe('72,4');
+    expect(hook.result.current.replaces).toEqual({
+      date: TWO_DAYS_AGO,
+      kilograms: 72.4,
+    });
+
+    await pickLaterDay(hook);
+
+    expect(weightField(hook).value).toBe('');
+  });
+
+  it('keeps what the athlete typed when they change the day, warning about the measurement it would replace', async () => {
+    const hook = await setup();
+
+    await openSheet(hook);
+    await typeWeight(hook, '71,9');
+    await pickEarlierDay(hook);
+    await pickEarlierDay(hook);
+
+    expect(weightField(hook).value).toBe('71,9');
+    expect(hook.result.current.replaces).toEqual({
+      date: TWO_DAYS_AGO,
+      kilograms: 72.4,
+    });
+  });
+
+  it('picks no day after today', async () => {
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(hook.result.current.canPickLaterDay).toBe(false);
+
+    await pickLaterDay(hook);
+
+    expect(hook.result.current.day).toBe(TODAY);
+
+    await pickEarlierDay(hook);
+
+    expect(hook.result.current.canPickLaterDay).toBe(true);
+  });
+
+  it("fills in the day's measurement once the year arrives, if the athlete hasn't typed", async () => {
+    let arrive: (rows: IntervalsWellnessDay[]) => void = () => {};
+
+    mockGetWellnessRange.mockReturnValue(
+      new Promise(resolve => {
+        arrive = resolve;
+      }),
+    );
+
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(weightField(hook).value).toBe('');
+    expect(hook.result.current.placeholder).toBeNull();
+
+    await act(async () =>
+      arrive([...LAST_WEIGH_IN_TWO_DAYS_AGO, { id: TODAY, weight: 72.1 }]),
+    );
+    await settleQueries();
+
+    expect(weightField(hook).value).toBe('72,1');
+    expect(hook.result.current.placeholder).toBe('72,1');
+  });
+
+  it('offers no save while the field is empty', async () => {
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(hook.result.current.canSave).toBe(false);
+
+    await typeWeight(hook, '72,0');
+
+    expect(hook.result.current.canSave).toBe(true);
+
+    await typeWeight(hook, '');
+
+    expect(hook.result.current.canSave).toBe(false);
+  });
+
+  it("offers no save of the day's stored Weight, however it is written", async () => {
+    mockGetWellnessRange.mockResolvedValue([{ id: TODAY, weight: 72.1 }]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(hook.result.current.canSave).toBe(false);
+
+    await typeWeight(hook, '72.1');
+
+    expect(hook.result.current.canSave).toBe(false);
+
+    await typeWeight(hook, '72,2');
+
+    expect(hook.result.current.canSave).toBe(true);
+  });
+
+  it('rejects a Weight outside 20–300 kg with a message, sending nothing, and offers no save until it is fixed', async () => {
+    const hook = await setup();
+
+    await openSheet(hook);
+    await typeWeight(hook, '7,2');
+
+    expect(weightField(hook).error).toBe('');
+
+    await save(hook);
+
+    expect(weightField(hook).error).toBe('weight.entry.validation.range');
+    expect(hook.result.current.canSave).toBe(false);
+    expect(mockUpdateWellnessWeight).not.toHaveBeenCalled();
+
+    await typeWeight(hook, '72,4');
+
+    expect(weightField(hook).error).toBe('');
+    expect(hook.result.current.canSave).toBe(true);
+  });
+
+  it("saves only the Weight to the chosen day's Wellness Entry, waiting for Intervals.icu before it closes, refreshes Weight and confirms", async () => {
+    let confirmSave: () => void = () => {};
+
+    mockUpdateWellnessWeight.mockReturnValue(
+      new Promise(resolve => {
+        confirmSave = () => resolve(undefined);
+      }),
+    );
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await pickEarlierDay(hook);
+    await typeWeight(hook, '72,6');
+    await save(hook);
+
+    expect(mockUpdateWellnessWeight).toHaveBeenCalledWith(
+      'token-1',
+      'athlete-1',
+      YESTERDAY,
+      72.6,
+    );
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      busy: true,
+      canSave: false,
+    });
+    expect(weightField(hook).editable).toBe(false);
+
+    await act(async () => confirmSave());
+    await settleQueries();
+
+    expect(hook.result.current.visible).toBe(false);
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(2);
+    expect(toast.success).not.toHaveBeenCalled();
+
+    await act(async () => hook.result.current.onDismissed());
+
+    expect(toast.success).toHaveBeenCalledWith('weight.entry.saved');
+  });
+});

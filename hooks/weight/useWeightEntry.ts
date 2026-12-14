@@ -1,0 +1,156 @@
+import { useRef, useState } from 'react';
+import { useFormState, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+
+import {
+  type WeightEntryInput,
+  type WeightEntryValues,
+  weightEntrySchema,
+} from './weightEntrySchema';
+import { type FormBinding, noServerErrorOnAnyField } from '@/hooks/formBinding';
+import { useAppForm } from '@/hooks/useAppForm';
+import { useIntervalsAvailability } from '@/hooks/useIntervalsAvailability';
+import { useIntervalsRead } from '@/hooks/useIntervalsRead';
+import { usePreferences } from '@/hooks/usePreferences';
+import { useToday } from '@/hooks/useToday';
+import {
+  IntervalsAuthError,
+  type Kilograms,
+  updateWellnessWeight,
+} from '@/lib/intervalsApi';
+import { intervalsKeys, weightQueryOptions } from '@/lib/intervalsQueries';
+import {
+  type LocalDateString,
+  addDays,
+  fromLocalDateString,
+  toLocalDateString,
+} from '@/lib/localDate';
+import { toast } from '@/lib/toast';
+import {
+  changesStoredWeight,
+  measurementOn,
+  weightEntryPlaceholder,
+  weightEntryPrefill,
+} from '@/lib/weight';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+interface WeightWrite {
+  date: LocalDateString;
+  kilograms: Kilograms;
+}
+
+export function useWeightEntry() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const { credentials } = useIntervalsAvailability();
+  const today = useToday();
+  const { weightEnabled } = usePreferences();
+  const read = useIntervalsRead({
+    queryOptions: weightQueryOptions,
+    args: [today, weightEnabled],
+    readsHealthData: true,
+  });
+  const measurements = read.query.data;
+  const [visible, setVisible] = useState(false);
+  const [day, setDay] = useState(today);
+  const afterDismiss = useRef<(() => void) | null>(null);
+
+  const stored = measurementOn(measurements, day);
+  const { control, setFocus, handleSubmit } = useAppForm(weightEntrySchema, {
+    values: { weight: weightEntryPrefill(measurements, day) },
+    resetOptions: { keepDirtyValues: true },
+  });
+
+  const saving = useMutation({
+    mutationFn: async ({ date, kilograms }: WeightWrite) => {
+      if (!credentials) throw new IntervalsAuthError();
+
+      await updateWellnessWeight(
+        credentials.accessToken,
+        credentials.athleteId,
+        date,
+        kilograms,
+      );
+
+      return credentials.athleteId;
+    },
+    onSuccess: athleteId => {
+      void queryClient.invalidateQueries({
+        queryKey: intervalsKeys.weights(athleteId),
+      });
+      closeThen(() => toast.success(t('weight.entry.saved')));
+    },
+  });
+  const busy = saving.isPending;
+
+  const weight = useWatch({ control, name: 'weight' });
+  const { errors } = useFormState({ control, name: 'weight' });
+
+  const form: FormBinding<WeightEntryInput, WeightEntryValues> = {
+    control,
+    setFocus,
+    busy,
+    onFieldChange: () => {},
+    serverError: noServerErrorOnAnyField,
+  };
+
+  const canPickLaterDay = day < today;
+  const canSave =
+    !busy &&
+    !errors.weight &&
+    changesStoredWeight(weight, stored?.kilograms ?? null);
+
+  function open() {
+    afterDismiss.current = null;
+    setDay(today);
+    setVisible(true);
+  }
+
+  function closeThen(action: () => void) {
+    afterDismiss.current = action;
+    setVisible(false);
+  }
+
+  function onDismissed() {
+    const action = afterDismiss.current;
+
+    afterDismiss.current = null;
+    action?.();
+  }
+
+  async function save() {
+    if (busy) return;
+
+    await handleSubmit(({ weight: kilograms }) =>
+      saving.mutate({ date: day, kilograms }),
+    )();
+  }
+
+  function pickEarlierDay() {
+    setDay(dayAfter(day, -1));
+  }
+
+  function pickLaterDay() {
+    if (canPickLaterDay) setDay(dayAfter(day, 1));
+  }
+
+  return {
+    visible,
+    open,
+    onDismissed,
+    form,
+    day,
+    canPickLaterDay,
+    pickEarlierDay,
+    pickLaterDay,
+    placeholder: weightEntryPlaceholder(measurements, today),
+    replaces: stored,
+    canSave,
+    busy,
+    save,
+  };
+}
+
+function dayAfter(day: LocalDateString, days: number): LocalDateString {
+  return toLocalDateString(addDays(fromLocalDateString(day), days));
+}
