@@ -153,3 +153,59 @@ export function formatWeightReadout(
     average: average === null ? null : formatWeight(average),
   };
 }
+
+const ENTERED_WEIGHT = /^\d+([.,]\d)?$/;
+
+export function parseEnteredWeight(text: string): Kilograms | null {
+  const trimmed = text.trim();
+
+  return ENTERED_WEIGHT.test(trimmed)
+    ? Number(trimmed.replace(',', '.'))
+    : null;
+}
+
+export const MIN_ENTERED_WEIGHT: Kilograms = 20;
+
+export const MAX_ENTERED_WEIGHT: Kilograms = 300;
+
+export function isEnterableWeight(kilograms: Kilograms): boolean {
+  return kilograms >= MIN_ENTERED_WEIGHT && kilograms <= MAX_ENTERED_WEIGHT;
+}
+
+export function measurementOn(
+  measurements: WeightMeasurement[] | undefined,
+  day: LocalDateString,
+): WeightMeasurement | null {
+  return measurements?.find(({ date }) => date === day) ?? null;
+}
+
+function formatEnteredWeight(kilograms: Kilograms): string {
+  return withPolishDecimalComma(kilograms, 1);
+}
+
+export function weightEntryPrefill(
+  measurements: WeightMeasurement[] | undefined,
+  day: LocalDateString,
+): string {
+  const measurement = measurementOn(measurements, day);
+
+  return measurement ? formatEnteredWeight(measurement.kilograms) : '';
+}
+
+export function weightEntryPlaceholder(
+  measurements: WeightMeasurement[] | undefined,
+  today: LocalDateString,
+): string | null {
+  const latest = measurements && latestWeight(measurements, today);
+
+  return latest ? formatEnteredWeight(latest.kilograms) : null;
+}
+
+export function changesStoredWeight(
+  text: string,
+  stored: Kilograms | null,
+): boolean {
+  const kilograms = parseEnteredWeight(text);
+
+  return text.trim() !== '' && (kilograms === null || kilograms !== stored);
+}
