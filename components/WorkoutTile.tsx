@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
+import GarminDeviceLine from '@/components/GarminDeviceLine';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
 import WorkoutProfile from '@/components/WorkoutProfile';
@@ -15,6 +16,7 @@ export interface WorkoutTileProps {
   title: string;
   dayLabel?: string;
   status?: WorkoutStatus;
+  garminDevice?: string;
   durationSeconds?: number;
   blocks?: WorkoutBlock[];
   completedWithWithheldActivity?: CalendarWorkout['completedWithWithheldActivity'];
@@ -25,6 +27,7 @@ export default function WorkoutTile({
   title,
   dayLabel,
   status,
+  garminDevice,
   durationSeconds,
   blocks = [],
   completedWithWithheldActivity = null,
@@ -55,6 +58,10 @@ export default function WorkoutTile({
           </Text>
         )}
       </Box>
+
+      {garminDevice !== undefined && (
+        <GarminDeviceLine device={garminDevice} marginTop="xs" />
+      )}
 
       {durationSeconds !== undefined && (
         <Text

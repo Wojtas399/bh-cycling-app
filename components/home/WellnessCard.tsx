@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Box from '@/components/Box';
+import GarminAttributionLine from '@/components/GarminAttributionLine';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
 import type { ShownTodayCardsState } from '@/hooks/home/useTodayCards';
@@ -80,9 +81,9 @@ function Card({
         {t('title')}
       </Text>
       {garminAttribution !== null && (
-        <Text variant="body-xs-regular" color="textSecondary" marginBottom="xs">
+        <GarminAttributionLine marginBottom="xs">
           {garminAttribution}
-        </Text>
+        </GarminAttributionLine>
       )}
       {children}
     </SheenSurface>

@@ -65,7 +65,7 @@ export default function ActivityDetailsScreen() {
           {query.data.isWithheldActivity ? (
             <ActivityUnavailable
               activity={query.data}
-              onShowHelp={source => withheldSheet.open({ id, source })}
+              onShowHelp={withheldSheet.open}
             />
           ) : (
             <ActivityDetailsContent

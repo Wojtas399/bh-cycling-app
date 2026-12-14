@@ -2,8 +2,10 @@ import type { IntervalsActivity } from '../intervalsApi';
 import {
   isSharedActivity,
   isWithheldActivity,
-  sourceLabel,
+  sourceKind,
+  toWithheldActivity,
   withheldActivityHelp,
+  withheldActivityText,
 } from '../withheldActivity';
 import { readIntervalsBody } from '@/test-utils/intervalsJson';
 
@@ -70,7 +72,7 @@ describe('isWithheldActivity', () => {
   });
 });
 
-describe('sourceLabel', () => {
+describe('sourceKind', () => {
   it.each([
     ['STRAVA', 'strava'],
     ['GARMIN_CONNECT', 'garminConnect'],
@@ -78,8 +80,38 @@ describe('sourceLabel', () => {
     ['UPLOAD', 'other'],
     ['', 'other'],
     [undefined, 'other'],
-  ] as const)('labels the Source %p as %p', (source, label) => {
-    expect(sourceLabel(source)).toBe(label);
+  ] as const)('reads the Source %p as the %p kind', (source, kind) => {
+    expect(sourceKind(source)).toBe(kind);
+  });
+});
+
+describe('toWithheldActivity', () => {
+  it('keeps the id, the Source and the local start time of a stub', () => {
+    expect(toWithheldActivity(stub('GARMIN_CONNECT'))).toEqual({
+      isWithheldActivity: true,
+      id: '12847086233',
+      source: 'garminConnect',
+      startTime: '18:53',
+    });
+  });
+});
+
+describe('withheldActivityText', () => {
+  const words = {
+    title: (source: string) => `${source} Activity`,
+    noData: 'no data shared',
+  };
+
+  it('titles a Withheld Activity by its Source, and states its start time and that no data is shared', () => {
+    expect(
+      withheldActivityText(
+        { source: 'garminConnect', startTime: '7:05' },
+        words,
+      ),
+    ).toEqual({
+      title: 'garminConnect Activity',
+      facts: '7:05 · no data shared',
+    });
   });
 });
 

@@ -492,6 +492,7 @@ describe('useActivityDetails', () => {
 
       expect(await loadedDetailsOf(stravaBodyAsVerified)).toEqual({
         isWithheldActivity: true,
+        id: ACTIVITY_ID,
         source: 'strava',
         startTime: '18:00',
       });
@@ -509,6 +510,7 @@ describe('useActivityDetails', () => {
 
       expect(await loadedDetailsOf(garminStub)).toEqual({
         isWithheldActivity: true,
+        id: ACTIVITY_ID,
         source: 'garminConnect',
         startTime: '7:30',
       });
@@ -541,6 +543,7 @@ describe('useActivityDetails', () => {
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
       expect(result.current.query.data).toEqual({
         isWithheldActivity: true,
+        id: ACTIVITY_ID,
         source: 'other',
         startTime: '16:42',
       });
@@ -739,6 +742,7 @@ describe('useActivityDetails', () => {
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
       expect(client.getQueryData(activityKey)).toStrictEqual({
         isWithheldActivity: true,
+        id: ACTIVITY_ID,
         source: 'strava',
         startTime: '18:00',
       });

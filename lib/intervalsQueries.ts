@@ -5,7 +5,6 @@ import {
   type StoredActivityDetails,
   activityDetailsFields,
   toStoredActivity,
-  toWithheldActivityDetails,
 } from './activityDetails';
 import {
   type CalendarRange,
@@ -72,7 +71,7 @@ import {
   toWeightMeasurements,
 } from './weight';
 import { type WellnessRow, toWellnessRows } from './wellness';
-import { isSharedActivity } from './withheldActivity';
+import { isSharedActivity, toWithheldActivity } from './withheldActivity';
 import {
   type StoredWorkoutDetails,
   type WorkoutDetails,
@@ -561,7 +560,7 @@ async function readActivityDetails(
     throw new IntervalsApiError(404, 'The Activity is not listed on its day.');
   }
 
-  if (!isSharedActivity(listed)) return toWithheldActivityDetails(listed);
+  if (!isSharedActivity(listed)) return toWithheldActivity(listed);
 
   return {
     isWithheldActivity: false,

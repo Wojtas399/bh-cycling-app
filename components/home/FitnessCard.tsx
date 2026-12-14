@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
+import GarminAttributionLine from '@/components/GarminAttributionLine';
 import SheenSurface from '@/components/SheenSurface';
 import SkeletonBar from '@/components/SkeletonBar';
 import Text from '@/components/Text';
@@ -79,14 +80,9 @@ export default function FitnessCard({
           </Box>
         )}
         {garminAttribution !== null && (
-          <Text
-            variant="body-xs-regular"
-            color="textSecondary"
-            textAlign="center"
-            marginTop="sm"
-          >
+          <GarminAttributionLine textAlign="center" marginTop="sm">
             {garminAttribution}
-          </Text>
+          </GarminAttributionLine>
         )}
         <Text
           variant="body-xs-medium"

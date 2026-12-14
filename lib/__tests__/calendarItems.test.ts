@@ -353,7 +353,12 @@ describe('toStoredCalendarItems', () => {
             name: 'Siłownia adaptacja 2',
             date: '2026-10-20',
             blocks: [],
-            completedWithWithheldActivity: { source: 'strava' },
+            completedWithWithheldActivity: {
+              isWithheldActivity: true,
+              id: '20664018356',
+              source: 'strava',
+              startTime: '15:05',
+            },
           },
         },
       ]);
@@ -1003,6 +1008,45 @@ describe('toStoredCalendarItems', () => {
       {
         kind: 'activity',
         activity: expect.not.objectContaining({
+          garminDevice: expect.anything(),
+        }),
+      },
+    ]);
+  });
+
+  it('names the Garmin device of the Activity that completed a Workout', async () => {
+    const { items } = await listedItems({
+      events: [
+        intervalsEvent({ id: 7, start_date_local: '2026-10-14T08:00:00' }),
+        intervalsEvent({ id: 8, start_date_local: '2026-10-15T08:00:00' }),
+      ],
+      activities: [
+        intervalsActivity({
+          id: 'garmin',
+          paired_event_id: 7,
+          start_date_local: '2026-10-14T18:00:00',
+          device_name: 'Garmin Edge 540',
+        }),
+        intervalsActivity({
+          id: 'wahoo',
+          paired_event_id: 8,
+          start_date_local: '2026-10-15T18:00:00',
+          device_name: 'Wahoo ELEMNT BOLT',
+        }),
+      ],
+    });
+
+    expect(items).toEqual([
+      {
+        kind: 'workout',
+        workout: expect.objectContaining({
+          id: 7,
+          garminDevice: 'Garmin Edge 540',
+        }),
+      },
+      {
+        kind: 'workout',
+        workout: expect.not.objectContaining({
           garminDevice: expect.anything(),
         }),
       },

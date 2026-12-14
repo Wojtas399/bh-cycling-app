@@ -302,6 +302,7 @@ describe('buildWorkoutDetails', () => {
       expect(
         (await details(ride, withheld('STRAVA'))).withheldActivity,
       ).toEqual({
+        isWithheldActivity: true,
         id: '20664018356',
         startTime: '8:05',
         source: 'strava',
@@ -312,6 +313,7 @@ describe('buildWorkoutDetails', () => {
       expect(
         (await details(ride, withheld('GARMIN_CONNECT'))).withheldActivity,
       ).toEqual({
+        isWithheldActivity: true,
         id: '20664018356',
         startTime: '8:05',
         source: 'garminConnect',

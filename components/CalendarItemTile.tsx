@@ -60,6 +60,7 @@ export default function CalendarItemTile({
       title={workout.name}
       dayLabel={dayLabel}
       status={workout.status}
+      garminDevice={workout.garminDevice}
       durationSeconds={workout.durationSeconds}
       blocks={workout.blocks}
       completedWithWithheldActivity={workout.completedWithWithheldActivity}

@@ -1,6 +1,5 @@
 import {
   type ActivityDetails,
-  type WithheldActivityDetails,
   activityDetailsFields,
   buildActivityDetails,
   pairedEventIdOf,
@@ -8,9 +7,11 @@ import {
   toStoredActivity,
 } from '../activityDetails';
 import type { RouteSummary } from '../route';
+import type { WithheldActivity } from '../withheldActivity';
 
-const WITHHELD: WithheldActivityDetails = {
+const WITHHELD: WithheldActivity = {
   isWithheldActivity: true,
+  id: '17895541',
   source: 'strava',
   startTime: '16:42',
 };

@@ -15,20 +15,16 @@ import {
   toLocalDateString,
   toSortedDatedWorkoutEvents,
 } from './localDate';
-import {
-  type LocalDateTimeString,
-  type LocalTimeString,
-  formatLocalTime,
-} from './localDateTime';
+import type { LocalDateTimeString } from './localDateTime';
 import { pairWorkouts } from './pairing';
 import { plannedDurationSeconds } from './plannedDuration';
 import type { ZoneConfig } from './powerZones';
 import { type Race, compareRaces, toRace } from './races';
 import {
-  type SourceLabel,
+  type WithheldActivity,
   isSharedActivity,
   isWithheldActivity,
-  sourceLabel,
+  toWithheldActivity,
 } from './withheldActivity';
 import { buildWorkoutProfile } from './workoutProfile';
 import {
@@ -136,11 +132,7 @@ export type UnplannedActivity =
       type: string;
       garminDevice?: string;
     })
-  | (UnplannedActivityBase & {
-      isWithheldActivity: true;
-      source: SourceLabel;
-      startTime: LocalTimeString;
-    });
+  | (UnplannedActivityBase & WithheldActivity);
 
 export interface RaceItem {
   kind: 'race';
@@ -311,8 +303,9 @@ function toSortableItem(
             blocks: buildWorkoutProfile(rideSteps(event), zoneConfig),
             completedWithWithheldActivity:
               activity != null && isWithheldActivity(activity)
-                ? { source: sourceLabel(activity.source) }
+                ? toWithheldActivity(activity)
                 : null,
+            ...(activity && garminDeviceField(activity)),
           },
         },
       };
@@ -405,12 +398,7 @@ function toUnplannedActivity(
         type: source.type,
         ...garminDeviceField(source),
       }
-    : {
-        ...activity,
-        isWithheldActivity: true,
-        source: sourceLabel(source.source),
-        startTime: formatLocalTime(source.start_date_local),
-      };
+    : { ...activity, ...toWithheldActivity(source) };
 }
 
 function garminDeviceField(activity: IntervalsActivity): {

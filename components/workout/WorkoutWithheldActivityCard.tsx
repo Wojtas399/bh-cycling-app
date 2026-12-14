@@ -5,11 +5,14 @@ import Box from '@/components/Box';
 import Text from '@/components/Text';
 import WorkoutDetailsCard from '@/components/workout/WorkoutDetailsCard';
 import { useAppTheme } from '@/constants/theme';
-import type { WithheldActivitySummary } from '@/lib/workoutDetails';
+import {
+  type WithheldActivity,
+  withheldActivityText,
+} from '@/lib/withheldActivity';
 import { Ionicons } from '@expo/vector-icons';
 
 export interface WorkoutWithheldActivityCardProps {
-  activity: WithheldActivitySummary;
+  activity: WithheldActivity;
   onShowHelp: () => void;
 }
 
@@ -24,6 +27,10 @@ export default function WorkoutWithheldActivityCard({
     keyPrefix: 'common.withheldActivity',
   });
   const theme = useAppTheme();
+  const { title, facts } = withheldActivityText(activity, {
+    title: source => tWithheld(`title.${source}`),
+    noData: tWithheld('noData'),
+  });
 
   return (
     <WorkoutDetailsCard title={t('title')}>
@@ -38,12 +45,10 @@ export default function WorkoutWithheldActivityCard({
             size={18}
             color={theme.colors.textSecondary}
           />
-          <Text variant="body-l-semibold">
-            {tWithheld(`title.${activity.source}`)}
-          </Text>
+          <Text variant="body-l-semibold">{title}</Text>
         </Box>
         <Text variant="body-s-regular" color="textSecondary" marginTop="xs">
-          {[activity.startTime, tWithheld('noData')].join(' · ')}
+          {facts}
         </Text>
         <Box
           flexDirection="row"

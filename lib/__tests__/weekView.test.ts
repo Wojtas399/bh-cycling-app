@@ -198,6 +198,26 @@ describe('weekView', () => {
       ]);
     });
 
+    it('shows and reads the Garmin device that completed a Workout, after its name', () => {
+      const workout = workoutItem({
+        name: 'Sweet spot 3×12',
+        date: WED,
+        status: 'completed',
+        durationSeconds: 4500,
+        garminDevice: 'Garmin Edge 540',
+      });
+
+      expect(rowsOn(WED, [workout])).toMatchObject([
+        {
+          title: 'Sweet spot 3×12',
+          garminDevice: 'Garmin Edge 540',
+          figures: '4500s',
+          label:
+            'completed workout, Sweet spot 3×12, Garmin Edge 540, 4500 seconds',
+        },
+      ]);
+    });
+
     it('shows and reads the Garmin device an Unplanned Activity was recorded on, after its name', () => {
       const ride = unplannedActivity({
         id: 'a1',

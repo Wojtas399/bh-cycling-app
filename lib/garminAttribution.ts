@@ -1,14 +1,18 @@
 import type { IntervalsActivity, IntervalsField } from './intervalsApi';
-import { isWithheldActivity, sourceLabel } from './withheldActivity';
+import { isWithheldActivity, sourceKind } from './withheldActivity';
 
 const GARMIN_DEVICE_NAME = /garmin/i;
+
+function isGarminDeviceName(
+  deviceName: string | undefined,
+): deviceName is string {
+  return deviceName !== undefined && GARMIN_DEVICE_NAME.test(deviceName);
+}
 
 export function garminDevice(activity: IntervalsActivity): string | null {
   const { device_name } = activity;
 
-  return device_name !== undefined &&
-    GARMIN_DEVICE_NAME.test(device_name) &&
-    !isWithheldActivity(activity)
+  return isGarminDeviceName(device_name) && !isWithheldActivity(activity)
     ? device_name
     : null;
 }
@@ -27,7 +31,6 @@ export type GarminUseActivity = Pick<
 export function usesGarmin(activities: readonly GarminUseActivity[]): boolean {
   return activities.some(
     ({ source, device_name }) =>
-      sourceLabel(source) === 'garminConnect' ||
-      (device_name !== undefined && GARMIN_DEVICE_NAME.test(device_name)),
+      sourceKind(source) === 'garminConnect' || isGarminDeviceName(device_name),
   );
 }

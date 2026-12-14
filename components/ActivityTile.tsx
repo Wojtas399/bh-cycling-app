@@ -6,9 +6,8 @@ import GarminDeviceLine from '@/components/GarminDeviceLine';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
-import { type UnplannedActivity, activityMetrics } from '@/lib/calendarItems';
-import { formatMetric } from '@/lib/formatWorkoutMetric';
-import { GENERIC_SPORT_ICON, sportIcon } from '@/lib/sportIcon';
+import { activityTileContent } from '@/lib/activityTile';
+import type { UnplannedActivity } from '@/lib/calendarItems';
 import { Ionicons } from '@expo/vector-icons';
 
 export interface ActivityTileProps {
@@ -24,21 +23,13 @@ export default function ActivityTile({
 }: ActivityTileProps) {
   const { t } = useTranslation();
   const theme = useAppTheme();
-  const { title, icon, facts } = activity.isWithheldActivity
-    ? {
-        title: t(`common.withheldActivity.title.${activity.source}`),
-        icon: GENERIC_SPORT_ICON,
-        facts: [activity.startTime, t('common.withheldActivity.noData')],
-      }
-    : {
-        title: activity.name,
-        icon: sportIcon(activity.type),
-        facts: activityMetrics(activity).map(({ metric, value }) =>
-          metric === 'load'
-            ? t('activityTile.load', { load: formatMetric(metric, value) })
-            : formatMetric(metric, value),
-        ),
-      };
+  const { title, icon, garminDevice, facts } = activityTileContent(activity, {
+    withheldActivity: {
+      title: source => t(`common.withheldActivity.title.${source}`),
+      noData: t('common.withheldActivity.noData'),
+    },
+    load: load => t('activityTile.load', { load }),
+  });
 
   const card = (
     <SheenSurface padding="base" testID="activity-tile">
@@ -66,13 +57,13 @@ export default function ActivityTile({
         )}
       </Box>
 
-      {!activity.isWithheldActivity && activity.garminDevice !== undefined && (
-        <GarminDeviceLine device={activity.garminDevice} marginTop="xs" />
+      {garminDevice !== undefined && (
+        <GarminDeviceLine device={garminDevice} marginTop="xs" />
       )}
 
-      {facts.length > 0 && (
+      {facts !== undefined && (
         <Text variant="body-s-regular" color="textSecondary" marginTop="xs">
-          {facts.join(' · ')}
+          {facts}
         </Text>
       )}
     </SheenSurface>
