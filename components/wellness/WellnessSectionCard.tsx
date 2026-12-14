@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Box from '@/components/Box';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
-import SleepChart from '@/components/wellness/SleepChart';
+import WellnessChart from '@/components/wellness/WellnessChart';
 import { useWellnessReadoutWords } from '@/hooks/wellness/useWellnessReadoutWords';
 import type { FitnessRange } from '@/lib/fitness';
 import type { LocalDateString } from '@/lib/localDate';
@@ -32,12 +32,7 @@ export default function WellnessSectionCard({
         <Readout text={text} noData={words.noData} />
       </Box>
       {text.latest !== null && (
-        <SleepChart
-          nights={section.days}
-          average={section.average}
-          range={range}
-          today={today}
-        />
+        <WellnessChart section={section} range={range} today={today} />
       )}
     </SheenSurface>
   );

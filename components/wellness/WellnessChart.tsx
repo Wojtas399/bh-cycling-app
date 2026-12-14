@@ -1,18 +1,29 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Line,
+  Path,
+  Rect,
+  Text as SvgText,
+} from 'react-native-svg';
 
 import { useAppTheme } from '@/constants/theme';
 import { useFitnessLabels } from '@/hooks/fitness/useFitnessLabels';
 import type { FitnessRange } from '@/lib/fitness';
-import type { Seconds } from '@/lib/intervalsApi';
 import type { LocalDateString } from '@/lib/localDate';
 import {
   type WellnessBarChartGeometry,
+  type WellnessLineChartGeometry,
   sleepBarChartGeometry,
+  wellnessLineChartGeometry,
 } from '@/lib/wellnessChart';
-import type { WellnessValue } from '@/lib/wellnessDetails';
+import type { WellnessSection } from '@/lib/wellnessDetails';
+
+type WellnessChartGeometry =
+  | ({ marks: 'bars' } & WellnessBarChartGeometry)
+  | ({ marks: 'line' } & WellnessLineChartGeometry);
 
 const CHART_HEIGHT = 160;
 const LABEL_SIZE = 10;
@@ -23,15 +34,14 @@ const AVERAGE_TAG_HEIGHT = 14;
 const AVERAGE_TAG_GAP_TO_PLOT = 2;
 const AVERAGE_TAG_RADIUS = 4;
 const BAR_RADIUS = 1;
+const LINE_WIDTH = 2;
 
-export default function SleepChart({
-  nights,
-  average,
+export default function WellnessChart({
+  section,
   range,
   today,
 }: {
-  nights: WellnessValue[];
-  average: Seconds | null;
+  section: WellnessSection;
   range: FitnessRange;
   today: LocalDateString;
 }) {
@@ -45,9 +55,8 @@ export default function SleepChart({
       onLayout={({ nativeEvent: { layout } }) => setWidth(layout.width)}
     >
       {width !== null && width > 0 && (
-        <MeasuredSleepChart
-          nights={nights}
-          average={average}
+        <MeasuredWellnessChart
+          section={section}
           range={range}
           today={today}
           width={width}
@@ -57,45 +66,60 @@ export default function SleepChart({
   );
 }
 
-function MeasuredSleepChart({
-  nights,
-  average,
+function MeasuredWellnessChart({
+  section,
   range,
   today,
   width,
 }: {
-  nights: WellnessValue[];
-  average: Seconds | null;
+  section: WellnessSection;
   range: FitnessRange;
   today: LocalDateString;
   width: number;
 }) {
   const labels = useFitnessLabels();
-  const geometry = useMemo(
-    () =>
-      sleepBarChartGeometry(
-        nights,
-        average,
-        range,
-        today,
-        { width, height: CHART_HEIGHT },
-        labels,
-      ),
-    [nights, average, range, today, width, labels],
-  );
+  const geometry = useMemo((): WellnessChartGeometry => {
+    const size = { width, height: CHART_HEIGHT };
 
-  return <SleepChartPlot geometry={geometry} width={width} />;
+    return section.key === 'sleep'
+      ? {
+          marks: 'bars',
+          ...sleepBarChartGeometry(
+            section.days,
+            section.average,
+            range,
+            today,
+            size,
+            labels,
+          ),
+        }
+      : {
+          marks: 'line',
+          ...wellnessLineChartGeometry(
+            section.key,
+            section.days,
+            section.average,
+            range,
+            today,
+            size,
+            labels,
+          ),
+        };
+  }, [section, range, today, width, labels]);
+
+  return <WellnessChartPlot geometry={geometry} width={width} />;
 }
 
-function SleepChartPlot({
-  geometry: { plotWidth, bars, averageY, yTicks, xTicks },
+function WellnessChartPlot({
+  geometry,
   width,
 }: {
-  geometry: WellnessBarChartGeometry;
+  geometry: WellnessChartGeometry;
   width: number;
 }) {
   const { colors } = useAppTheme();
   const { t } = useTranslation(undefined, { keyPrefix: 'wellnessDetails' });
+  const { plotWidth, averageY, yTicks, xTicks } = geometry;
   const tagX = plotWidth + AVERAGE_TAG_GAP_TO_PLOT;
   const tagWidth = width - tagX;
 
@@ -112,17 +136,7 @@ function SleepChartPlot({
           strokeWidth={1}
         />
       ))}
-      {bars.map(({ x, y, width: barWidth, height }) => (
-        <Rect
-          key={`${x}`}
-          x={x}
-          y={y}
-          width={barWidth}
-          height={height}
-          rx={BAR_RADIUS}
-          fill={colors.accent}
-        />
-      ))}
+      {geometry.marks === 'bars' && <Bars geometry={geometry} />}
       {averageY !== null && (
         <Line
           x1={0}
@@ -134,6 +148,7 @@ function SleepChartPlot({
           strokeDasharray={AVERAGE_DASH}
         />
       )}
+      {geometry.marks === 'line' && <LineWithDots geometry={geometry} />}
       {yTicks.map(({ y, label }) =>
         label === null ? null : (
           <ChartLabel
@@ -179,6 +194,44 @@ function SleepChartPlot({
         </ChartLabel>
       ))}
     </Svg>
+  );
+}
+
+function Bars({ geometry: { bars } }: { geometry: WellnessBarChartGeometry }) {
+  const { colors } = useAppTheme();
+
+  return bars.map(({ x, y, width, height }) => (
+    <Rect
+      key={`${x}`}
+      x={x}
+      y={y}
+      width={width}
+      height={height}
+      rx={BAR_RADIUS}
+      fill={colors.accent}
+    />
+  ));
+}
+
+function LineWithDots({
+  geometry: { line, dots, dotRadius },
+}: {
+  geometry: WellnessLineChartGeometry;
+}) {
+  const { colors } = useAppTheme();
+
+  return (
+    <>
+      <Path
+        d={line}
+        stroke={colors.accent}
+        strokeWidth={LINE_WIDTH}
+        fill="none"
+      />
+      {dots.map(({ x, y }) => (
+        <Circle key={`${x}`} cx={x} cy={y} r={dotRadius} fill={colors.accent} />
+      ))}
+    </>
   );
 }
 
