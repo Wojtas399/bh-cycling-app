@@ -26,6 +26,7 @@ import {
   toFitnessDays,
   toFitnessValues,
 } from './fitness';
+import { GARMIN_USE_FIELDS, usesGarmin } from './garminAttribution';
 import {
   EVENT_CATEGORY,
   IntervalsApiError,
@@ -107,6 +108,8 @@ export const intervalsKeys = {
     [...intervalsKeys.athlete(athleteId), 'fitness', today] as const,
   weight: (athleteId: string | undefined, today: LocalDateString) =>
     [...intervalsKeys.athlete(athleteId), 'weight', today] as const,
+  usesGarmin: (athleteId: string | undefined, today: LocalDateString) =>
+    [...intervalsKeys.athlete(athleteId), 'usesGarmin', today] as const,
   calendar: (athleteId: string | undefined) =>
     [...intervalsKeys.athlete(athleteId), 'calendar'] as const,
   month: (athleteId: string | undefined, yearMonth: YearMonth) =>
@@ -329,6 +332,27 @@ export function weightQueryOptions(
               ),
             )
         : skipToken,
+    ...CHANGING_DATA_FRESHNESS,
+  });
+}
+
+export function usesGarminQueryOptions(
+  credentials: IntervalsCredentials | null,
+  today: LocalDateString,
+) {
+  return queryOptions({
+    queryKey: intervalsKeys.usesGarmin(credentials?.athleteId, today),
+    queryFn: credentials
+      ? async ({ signal }): Promise<boolean> =>
+          usesGarmin(
+            await getActivities(
+              credentials.accessToken,
+              credentials.athleteId,
+              { ...fitnessRangeWindow(today, '1y'), fields: GARMIN_USE_FIELDS },
+              { signal },
+            ),
+          )
+      : skipToken,
     ...CHANGING_DATA_FRESHNESS,
   });
 }
