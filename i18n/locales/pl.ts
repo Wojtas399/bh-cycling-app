@@ -259,6 +259,21 @@ const pl = {
       hrv: 'HRV',
       restingHr: 'Tętno spoczynkowe',
     },
+    info: {
+      open: 'Informacje: {{section}}',
+      explanations: {
+        readiness:
+          'Gotowość do treningu, którą liczy Twoje urządzenie w skali 0–100. Każde urządzenie liczy ją inaczej, więc wyniki z różnych urządzeń się nie porównują. BH Cycling tylko ją pokazuje.',
+        sleep:
+          'Czas snu w nocy przed danym dniem, według Twojego urządzenia. Intervals.icu nie przechowuje faz snu ani godzin zaśnięcia i pobudki. Na zakresie 1 rok każdy słupek to średnia z tygodnia.',
+        sleepScore:
+          'Ocena nocy w skali 0–100, którą liczy Twoje urządzenie. Każde urządzenie ocenia sen inaczej, więc wyniki z różnych urządzeń się nie porównują.',
+        hrv: 'Zmienność rytmu serca w milisekundach. Wyższa zwykle oznacza lepszą regenerację, ale porównuj ją z własną średnią, nie z innymi. Urządzenia mierzą HRV na dwa sposoby (rMSSD albo SDNN), a wyniki nie są porównywalne. Wykres pokazuje sposób z Twojego ostatniego pomiaru i pomija dni zmierzone drugim.',
+        restingHr:
+          'Najniższe tętno w spoczynku, zwykle mierzone w nocy przez Twoje urządzenie. Wzrost względem średniej może oznaczać zmęczenie, chorobę albo stres.',
+      },
+      hrvKindShown: 'Teraz wykres pokazuje {{kind}}.',
+    },
     spoken: {
       latest: '{{section}} {{value}}, {{date}}',
       average: 'Średnia z okresu {{average}}',
