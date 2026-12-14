@@ -117,7 +117,7 @@ describe('useUpcomingWorkouts', () => {
       name: 'Intervals',
       date: today,
       blocks: [],
-      completedWithStravaActivity: false,
+      completedWithWithheldActivity: false,
     };
 
     const { result, client } = await renderHookWithClient(() =>
@@ -221,7 +221,7 @@ describe('useUpcomingWorkouts', () => {
     );
   });
 
-  it("lists today's Strava Activity, as the list returns it, unpaired after today's Workout", async () => {
+  it("lists today's Withheld Activity, as the list returns it, unpaired after today's Workout", async () => {
     connectIntervals();
     const today = toLocalDateString(new Date());
 
@@ -248,13 +248,17 @@ describe('useUpcomingWorkouts', () => {
             date: today,
             status: 'planned',
             blocks: [],
-            completedWithStravaActivity: false,
+            completedWithWithheldActivity: false,
           },
         },
         {
           kind: 'activity',
           dayLabel: 'today',
-          activity: { id: '20679555658', isStravaActivity: true, date: today },
+          activity: {
+            id: '20679555658',
+            isWithheldActivity: true,
+            date: today,
+          },
         },
       ]),
     );

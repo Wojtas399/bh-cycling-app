@@ -10,7 +10,7 @@ export interface CalendarWorkout {
   status: WorkoutStatus;
   durationSeconds?: number;
   blocks: WorkoutBlock[];
-  completedWithStravaActivity: boolean;
+  completedWithWithheldActivity: boolean;
 }
 
 export type StoredWorkout = Omit<CalendarWorkout, 'status'>;

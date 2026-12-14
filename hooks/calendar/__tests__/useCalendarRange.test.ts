@@ -201,7 +201,7 @@ describe('useCalendarRange', () => {
           date: today,
           status: 'planned',
           blocks: [],
-          completedWithStravaActivity: false,
+          completedWithWithheldActivity: false,
         },
       },
     ]);
@@ -374,7 +374,7 @@ describe('useCalendarRange', () => {
     ]);
   });
 
-  it('lists a Strava Activity, as the list returns it, on its day without pairing it', async () => {
+  it('lists a Withheld Activity, as the list returns it, on its day without pairing it', async () => {
     connectIntervals();
     mockGetCalendarEvents.mockResolvedValue([event({ id: 42 })]);
     mockGetActivities.mockResolvedValue([
@@ -400,12 +400,12 @@ describe('useCalendarRange', () => {
           date: today,
           status: 'planned',
           blocks: [],
-          completedWithStravaActivity: false,
+          completedWithWithheldActivity: false,
         },
       },
       {
         kind: 'activity',
-        activity: { id: '20679555658', isStravaActivity: true, date: today },
+        activity: { id: '20679555658', isWithheldActivity: true, date: today },
       },
     ]);
   });

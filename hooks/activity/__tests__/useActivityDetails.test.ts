@@ -131,7 +131,7 @@ describe('useActivityDetails', () => {
   ) {
     const details = await loadedDetailsOf(body, intervals);
 
-    if (!details || details.isStravaActivity) {
+    if (!details || details.isWithheldActivity) {
       throw new Error('Expected an Activity the screen can show.');
     }
 
@@ -149,7 +149,7 @@ describe('useActivityDetails', () => {
           }),
         ),
       ).toMatchObject({
-        isStravaActivity: false,
+        isWithheldActivity: false,
         title: 'Popołudniowa jazda',
         type: 'GravelRide',
         startLocal: '2026-10-23T16:42:00',
@@ -479,7 +479,7 @@ describe('useActivityDetails', () => {
   });
 
   describe('states', () => {
-    it('makes a Strava Activity unavailable rather than an empty Activity', async () => {
+    it('makes a Withheld Activity unavailable rather than an empty Activity', async () => {
       const stravaBodyAsVerified = readIntervalsBody<IntervalsActivity>(
         {
           id: ACTIVITY_ID,
@@ -491,7 +491,7 @@ describe('useActivityDetails', () => {
       );
 
       expect(await loadedDetailsOf(stravaBodyAsVerified)).toEqual({
-        isStravaActivity: true,
+        isWithheldActivity: true,
       });
     });
 
@@ -499,15 +499,15 @@ describe('useActivityDetails', () => {
       ['no name', { name: null }],
       ['no type', { type: null }],
     ])(
-      'takes an Activity listed with %s for a Strava Activity, as the Calendar does',
+      'takes an Activity listed with %s for a Withheld Activity, as the Calendar does',
       async (_, overrides) => {
         expect(await loadedDetailsOf(activity(overrides))).toEqual({
-          isStravaActivity: true,
+          isWithheldActivity: true,
         });
       },
     );
 
-    it('makes a Strava Activity unavailable even when its intervals cannot be read', async () => {
+    it('makes a Withheld Activity unavailable even when its intervals cannot be read', async () => {
       connectIntervals();
       mockGetActivities.mockResolvedValue([
         readIntervalsBody<IntervalsActivity>({
@@ -520,7 +520,7 @@ describe('useActivityDetails', () => {
       const { result } = await renderDetails();
 
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-      expect(result.current.query.data).toEqual({ isStravaActivity: true });
+      expect(result.current.query.data).toEqual({ isWithheldActivity: true });
     });
 
     it('surfaces an Activity missing from its day as an API error with status 404', async () => {
@@ -634,7 +634,7 @@ describe('useActivityDetails', () => {
 
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
       expect(client.getQueryData(activityKey)).toStrictEqual({
-        isStravaActivity: false,
+        isWithheldActivity: false,
         activity: {
           id: ACTIVITY_ID,
           name: 'Popołudniowa jazda',
@@ -685,7 +685,7 @@ describe('useActivityDetails', () => {
 
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
       expect(client.getQueryData(activityKey)).toStrictEqual({
-        isStravaActivity: false,
+        isWithheldActivity: false,
         activity: {
           id: ACTIVITY_ID,
           name: 'Siłownia',
@@ -697,7 +697,7 @@ describe('useActivityDetails', () => {
       });
     });
 
-    it('stores a Strava Activity as an explicit marker, with nothing of its body', async () => {
+    it('stores a Withheld Activity as an explicit marker, with nothing of its body', async () => {
       connectIntervals();
       serve(
         readIntervalsBody<IntervalsActivity>(
@@ -715,7 +715,7 @@ describe('useActivityDetails', () => {
 
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
       expect(client.getQueryData(activityKey)).toStrictEqual({
-        isStravaActivity: true,
+        isWithheldActivity: true,
       });
     });
   });

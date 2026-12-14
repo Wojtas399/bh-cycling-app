@@ -1,9 +1,9 @@
 import type { IntervalsActivity } from '../intervalsApi';
 import {
   isSharedActivity,
-  isStravaActivity,
+  isWithheldActivity,
   stravaActivityUrl,
-} from '../stravaActivity';
+} from '../withheldActivity';
 
 function activity(overrides: Partial<IntervalsActivity>): IntervalsActivity {
   return {
@@ -17,25 +17,25 @@ function activity(overrides: Partial<IntervalsActivity>): IntervalsActivity {
   };
 }
 
-describe('isStravaActivity', () => {
+describe('isWithheldActivity', () => {
   it('is false for an Activity intervals.icu shares, with a name and a type', () => {
-    expect(isStravaActivity(activity({}))).toBe(false);
+    expect(isWithheldActivity(activity({}))).toBe(false);
     expect(isSharedActivity(activity({}))).toBe(true);
   });
 
   it.each([
     ['no type', { type: undefined }],
     ['no name', { name: undefined }],
-  ])('marks an Activity with %s as a Strava Activity', (_, overrides) => {
-    expect(isStravaActivity(activity(overrides))).toBe(true);
+  ])('marks an Activity with %s as a Withheld Activity', (_, overrides) => {
+    expect(isWithheldActivity(activity(overrides))).toBe(true);
   });
 
-  it('marks an Activity with a null name or type as a Strava Activity', () => {
-    const fromStrava = JSON.parse(
+  it('marks an Activity with a null name or type as a Withheld Activity', () => {
+    const withheld = JSON.parse(
       '{"id":"i42","name":null,"type":null,"start_date_local":"2026-11-20T08:00:00","moving_time":0,"distance":0}',
     );
 
-    expect(isStravaActivity(fromStrava)).toBe(true);
+    expect(isWithheldActivity(withheld)).toBe(true);
   });
 });
 

@@ -2,7 +2,7 @@ import type { IntervalsActivity } from './intervalsApi';
 
 export type SharedActivity = IntervalsActivity & { name: string; type: string };
 
-export function isStravaActivity(activity: IntervalsActivity): boolean {
+export function isWithheldActivity(activity: IntervalsActivity): boolean {
   return !isSharedActivity(activity);
 }
 

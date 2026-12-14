@@ -256,10 +256,10 @@ describe('buildWorkoutDetails', () => {
       expect((await details(ride)).recordedActivity).toBeNull();
     });
 
-    it('is null for a Strava Activity, which has no intervals to fetch', async () => {
-      const strava = { ...pairedActivity, name: undefined, type: undefined };
+    it('is null for a Withheld Activity, which has no intervals to fetch', async () => {
+      const withheld = { ...pairedActivity, name: undefined, type: undefined };
 
-      expect((await details(ride, strava)).recordedActivity).toBeNull();
+      expect((await details(ride, withheld)).recordedActivity).toBeNull();
     });
   });
 

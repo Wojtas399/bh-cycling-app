@@ -59,7 +59,6 @@ import {
 } from './races';
 import { type RideSettings, resolveRideSettings } from './rideSettings';
 import { type Route, toRoute } from './route';
-import { isSharedActivity } from './stravaActivity';
 import {
   type StoredUpcoming,
   type UpcomingItem,
@@ -71,6 +70,7 @@ import {
   toWeightMeasurements,
 } from './weight';
 import { type WellnessRow, toWellnessRows } from './wellness';
+import { isSharedActivity } from './withheldActivity';
 import {
   type StoredWorkoutDetails,
   type WorkoutDetails,
@@ -536,10 +536,10 @@ async function readActivityDetails(
     throw new IntervalsApiError(404, 'The Activity is not listed on its day.');
   }
 
-  if (!isSharedActivity(listed)) return { isStravaActivity: true };
+  if (!isSharedActivity(listed)) return { isWithheldActivity: true };
 
   return {
-    isStravaActivity: false,
+    isWithheldActivity: false,
     activity: toStoredActivity(
       listed,
       fulfilledValue(intervals),

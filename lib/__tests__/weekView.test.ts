@@ -8,7 +8,7 @@ import {
   activityItem,
   raceItem,
   unplannedActivity,
-  unplannedStravaActivity,
+  unplannedWithheldActivity,
   workoutItem,
 } from '@/test-utils/calendarItems';
 import { note } from '@/test-utils/notes';
@@ -195,8 +195,8 @@ describe('weekView', () => {
       ]);
     });
 
-    it('calls a Strava Activity by the Strava title and opens nothing, so the tap reaches its day', () => {
-      const strava = unplannedStravaActivity({
+    it('calls a Withheld Activity by the Strava title and opens nothing, so the tap reaches its day', () => {
+      const strava = unplannedWithheldActivity({
         id: 'a2',
         date: WED,
         durationSeconds: 1800,
@@ -352,7 +352,7 @@ describe('weekView', () => {
       const [row] = rowsOn(WED, [
         raceItem(
           { date: WED, durationSeconds: 7200 },
-          unplannedStravaActivity({ id: 'raced', date: WED }),
+          unplannedWithheldActivity({ id: 'raced', date: WED }),
         ),
       ]);
 

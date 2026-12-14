@@ -18,9 +18,9 @@ import type { LocalTimeString } from './localDateTime';
 import { plannedDurationSeconds } from './plannedDuration';
 import type { RideSettings } from './rideSettings';
 import { type RouteSummary, summariseRoute } from './route';
-import { isStravaActivity, stravaActivityUrl } from './stravaActivity';
 import { stripNoteHtml } from './stripNoteHtml';
 import { entries, fromEntries } from './typed';
+import { isWithheldActivity, stravaActivityUrl } from './withheldActivity';
 import type { WorkoutStep } from './workoutProfile';
 import { type WorkoutStatus, workoutStatus } from './workoutStatus';
 import { type WorkoutDetailsStep, buildWorkoutSteps } from './workoutSteps';
@@ -83,11 +83,11 @@ export interface WorkoutDetails {
   planMetrics: WorkoutPlanMetrics;
   description?: string;
   route: RouteSummary | null;
-  stravaActivity: StravaActivitySummary | null;
+  withheldActivity: WithheldActivitySummary | null;
   recordedActivity: ActivityOnDay | null;
 }
 
-export interface StravaActivitySummary {
+export interface WithheldActivitySummary {
   id: string;
   startTime: LocalTimeString;
   url: string;
@@ -125,8 +125,8 @@ export function buildWorkoutDetails(
     new Set(paired.completedEventIds),
     today,
   );
-  const measured = activity && !isStravaActivity(activity) ? activity : null;
-  const stravaWithoutNumbers = activity && !measured ? activity : null;
+  const measured = activity && !isWithheldActivity(activity) ? activity : null;
+  const withheld = activity && !measured ? activity : null;
 
   return {
     mode: status === 'completed' ? 'completed' : 'planned',
@@ -142,11 +142,11 @@ export function buildWorkoutDetails(
     planMetrics: buildPlanMetrics(event),
     ...descriptionWithoutStepLines(event),
     route: measured ? summariseRoute(measured) : null,
-    stravaActivity: stravaWithoutNumbers
+    withheldActivity: withheld
       ? {
-          id: stravaWithoutNumbers.id,
-          startTime: stravaWithoutNumbers.start_date_local.slice(11, 16),
-          url: stravaActivityUrl(stravaWithoutNumbers.id),
+          id: withheld.id,
+          startTime: withheld.start_date_local.slice(11, 16),
+          url: stravaActivityUrl(withheld.id),
         }
       : null,
     recordedActivity: measured

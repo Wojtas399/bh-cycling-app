@@ -70,15 +70,20 @@ interface ItemFacts extends Figures {
   press: ItemPressTarget | undefined;
 }
 
-function itemFacts(item: CalendarItem, stravaActivityTitle: string): ItemFacts {
+function itemFacts(
+  item: CalendarItem,
+  withheldActivityTitle: string,
+): ItemFacts {
   switch (item.kind) {
     case 'activity': {
       const { activity } = item;
 
       return {
         display: { kind: 'activity' },
-        title: activity.isStravaActivity ? stravaActivityTitle : activity.name,
-        press: activity.isStravaActivity
+        title: activity.isWithheldActivity
+          ? withheldActivityTitle
+          : activity.name,
+        press: activity.isWithheldActivity
           ? undefined
           : { kind: 'activity', activity },
         ...durationAndRoundedLoad(activity.durationSeconds, activity.load),

@@ -55,7 +55,7 @@ export default function CalendarItemTile({
       status={workout.status}
       durationSeconds={workout.durationSeconds}
       blocks={workout.blocks}
-      completedWithStravaActivity={workout.completedWithStravaActivity}
+      completedWithWithheldActivity={workout.completedWithWithheldActivity}
       onPress={() => onWorkoutPress(workout)}
     />
   );

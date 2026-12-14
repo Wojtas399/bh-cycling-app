@@ -20,9 +20,9 @@ import type { CalendarWorkout } from '@/lib/workoutStatus';
 type WorkoutItem = Extract<CalendarItem, { kind: 'workout' }>;
 type ActivityItem = Extract<CalendarItem, { kind: 'activity' }>;
 type UnplannedSharedActivity = Extract<UnplannedActivity, { name: string }>;
-type UnplannedStravaActivity = Extract<
+type UnplannedWithheldActivity = Extract<
   UnplannedActivity,
-  { isStravaActivity: true }
+  { isWithheldActivity: true }
 >;
 
 export function unplannedActivity(
@@ -37,13 +37,13 @@ export function unplannedActivity(
   };
 }
 
-export function unplannedStravaActivity(
-  overrides: Partial<UnplannedStravaActivity> = {},
-): UnplannedStravaActivity {
+export function unplannedWithheldActivity(
+  overrides: Partial<UnplannedWithheldActivity> = {},
+): UnplannedWithheldActivity {
   return {
     id: 'a2',
     date: '2026-11-14',
-    isStravaActivity: true,
+    isWithheldActivity: true,
     ...overrides,
   };
 }
@@ -59,7 +59,7 @@ export function workoutItem(
       date: '2026-11-14',
       status: 'planned',
       blocks: [],
-      completedWithStravaActivity: false,
+      completedWithWithheldActivity: false,
       ...overrides,
     },
   };

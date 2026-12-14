@@ -59,7 +59,7 @@ export default function ActivityDetailsScreen() {
     if (query.data) {
       return (
         <ContentArrival afterSkeleton={arrivesAfterSkeleton}>
-          {query.data.isStravaActivity ? (
+          {query.data.isWithheldActivity ? (
             <ActivityUnavailable />
           ) : (
             <ActivityDetailsContent
@@ -121,7 +121,7 @@ function ActivityDetailsContent({
   onRacePress,
 }: {
   activity: ActivityOnDay;
-  details: Extract<ActivityDetails, { isStravaActivity: false }>;
+  details: Extract<ActivityDetails, { isWithheldActivity: false }>;
   loadedPairedRace: Race | undefined;
   onRacePress: (race: Race) => void;
 }) {
