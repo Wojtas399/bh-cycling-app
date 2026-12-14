@@ -353,7 +353,12 @@ describe('toStoredCalendarItems', () => {
             name: 'Siłownia adaptacja 2',
             date: '2026-10-20',
             blocks: [],
-            completedWithWithheldActivity: { source: 'strava' },
+            completedWithWithheldActivity: {
+              isWithheldActivity: true,
+              id: '20664018356',
+              source: 'strava',
+              startTime: '15:05',
+            },
           },
         },
       ]);

@@ -15,16 +15,15 @@ import { garminDevice } from './garminAttribution';
 import type { IntervalsActivity, IntervalsCalendarEvent } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
-import { type LocalTimeString, formatLocalTime } from './localDateTime';
 import { plannedDurationSeconds } from './plannedDuration';
 import type { RideSettings } from './rideSettings';
 import { type RouteSummary, summariseRoute } from './route';
 import { stripNoteHtml } from './stripNoteHtml';
 import { entries, fromEntries } from './typed';
 import {
-  type SourceKind,
+  type WithheldActivity,
   isWithheldActivity,
-  sourceKind,
+  toWithheldActivity,
 } from './withheldActivity';
 import type { WorkoutStep } from './workoutProfile';
 import { type WorkoutStatus, workoutStatus } from './workoutStatus';
@@ -90,14 +89,8 @@ export interface WorkoutDetails {
   description?: string;
   route: RouteSummary | null;
   garminDevice: string | null;
-  withheldActivity: WithheldActivitySummary | null;
+  withheldActivity: WithheldActivity | null;
   recordedActivity: ActivityOnDay | null;
-}
-
-export interface WithheldActivitySummary {
-  id: string;
-  startTime: LocalTimeString;
-  source: SourceKind;
 }
 
 export type ComparisonMetric = 'duration' | 'load' | 'intensity' | 'work';
@@ -150,13 +143,7 @@ export function buildWorkoutDetails(
     ...descriptionWithoutStepLines(event),
     route: measured ? summariseRoute(measured) : null,
     garminDevice: measured ? garminDevice(measured) : null,
-    withheldActivity: withheld
-      ? {
-          id: withheld.id,
-          startTime: formatLocalTime(withheld.start_date_local),
-          source: sourceKind(withheld.source),
-        }
-      : null,
+    withheldActivity: withheld ? toWithheldActivity(withheld) : null,
     recordedActivity: measured
       ? { id: measured.id, day: measured.start_date_local.slice(0, 10) }
       : null,

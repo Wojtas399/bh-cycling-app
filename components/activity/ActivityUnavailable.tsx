@@ -3,16 +3,15 @@ import { useTranslation } from 'react-i18next';
 import Box from '@/components/Box';
 import Button from '@/components/Button';
 import Text from '@/components/Text';
-import type { WithheldActivityDetails } from '@/lib/activityDetails';
-import type { SourceKind } from '@/lib/withheldActivity';
+import type { WithheldActivity } from '@/lib/withheldActivity';
 import { useRouter } from 'expo-router';
 
 export default function ActivityUnavailable({
   activity,
   onShowHelp,
 }: {
-  activity: WithheldActivityDetails;
-  onShowHelp: (source: SourceKind) => void;
+  activity: WithheldActivity;
+  onShowHelp: (activity: WithheldActivity) => void;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -28,7 +27,7 @@ export default function ActivityUnavailable({
       <Button
         variant="primary"
         placement="content"
-        onPress={() => onShowHelp(activity.source)}
+        onPress={() => onShowHelp(activity)}
       >
         <Text variant="body-l-semibold" color="textInverse">
           {t('common.withheldActivity.showHelp')}

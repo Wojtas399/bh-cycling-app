@@ -3,6 +3,7 @@ import {
   isSharedActivity,
   isWithheldActivity,
   sourceKind,
+  toWithheldActivity,
   withheldActivityHelp,
 } from '../withheldActivity';
 import { readIntervalsBody } from '@/test-utils/intervalsJson';
@@ -80,6 +81,17 @@ describe('sourceKind', () => {
     [undefined, 'other'],
   ] as const)('reads the Source %p as the %p kind', (source, kind) => {
     expect(sourceKind(source)).toBe(kind);
+  });
+});
+
+describe('toWithheldActivity', () => {
+  it('keeps the id, the Source and the local start time of a stub', () => {
+    expect(toWithheldActivity(stub('GARMIN_CONNECT'))).toEqual({
+      isWithheldActivity: true,
+      id: '12847086233',
+      source: 'garminConnect',
+      startTime: '18:53',
+    });
   });
 });
 

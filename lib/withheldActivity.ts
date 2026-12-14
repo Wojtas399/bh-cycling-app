@@ -1,4 +1,5 @@
 import type { IntervalsActivity } from './intervalsApi';
+import { type LocalTimeString, formatLocalTime } from './localDateTime';
 
 export type SharedActivity = IntervalsActivity & { name: string; type: string };
 
@@ -25,9 +26,29 @@ export function sourceKind(source: string | undefined): SourceKind {
   }
 }
 
-export interface WithheldActivityRef {
+export interface WithheldActivity {
+  isWithheldActivity: true;
   id: string;
   source: SourceKind;
+  startTime: LocalTimeString;
+}
+
+export type WithheldActivityRef = Pick<WithheldActivity, 'id' | 'source'>;
+
+export function toWithheldActivity({
+  id,
+  source,
+  start_date_local,
+}: Pick<
+  IntervalsActivity,
+  'id' | 'source' | 'start_date_local'
+>): WithheldActivity {
+  return {
+    isWithheldActivity: true,
+    id,
+    source: sourceKind(source),
+    startTime: formatLocalTime(start_date_local),
+  };
 }
 
 export type WithheldActivityHelp =

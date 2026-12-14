@@ -26,7 +26,7 @@ export default function ActivityRouteMapScreen() {
           data?.isWithheldActivity ? (
             <ActivityUnavailable
               activity={data}
-              onShowHelp={source => withheldSheet.open({ id, source })}
+              onShowHelp={withheldSheet.open}
             />
           ) : (
             <MessageWithBack message={t('routeMissing')} />

@@ -14,22 +14,14 @@ import type {
 } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
-import {
-  type LocalDateTimeString,
-  type LocalTimeString,
-  formatLocalTime,
-} from './localDateTime';
+import type { LocalDateTimeString } from './localDateTime';
 import { type Zone, isZone } from './powerZones';
 import type { RecordedInterval, RecordedProfile } from './profileCard';
 import { resolveFtp } from './rideSettings';
 import { type RouteSummary, summariseRoute } from './route';
 import { zoneTimesFromIcu } from './timeInZone';
 import { pick } from './typed';
-import {
-  type SharedActivity,
-  type SourceKind,
-  sourceKind,
-} from './withheldActivity';
+import type { SharedActivity, WithheldActivity } from './withheldActivity';
 
 export interface ActivityOnDay {
   id: string;
@@ -82,15 +74,9 @@ export type StoredActivity = Pick<IntervalsActivity, StoredActivityField> & {
   icu_intervals?: StoredActivityInterval[];
 };
 
-export interface WithheldActivityDetails {
-  isWithheldActivity: true;
-  source: SourceKind;
-  startTime: LocalTimeString;
-}
-
 export type StoredActivityDetails =
   | { isWithheldActivity: false; activity: StoredActivity }
-  | WithheldActivityDetails;
+  | WithheldActivity;
 
 export type ActivityDetails =
   | {
@@ -105,21 +91,7 @@ export type ActivityDetails =
       pairedEventId: number | null;
       garminDevice: string | null;
     }
-  | WithheldActivityDetails;
-
-export function toWithheldActivityDetails({
-  source,
-  start_date_local,
-}: Pick<
-  IntervalsActivity,
-  'source' | 'start_date_local'
->): WithheldActivityDetails {
-  return {
-    isWithheldActivity: true,
-    source: sourceKind(source),
-    startTime: formatLocalTime(start_date_local),
-  };
-}
+  | WithheldActivity;
 
 export function toStoredActivity(
   listed: SharedActivity,

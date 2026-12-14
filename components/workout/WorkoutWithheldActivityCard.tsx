@@ -5,11 +5,11 @@ import Box from '@/components/Box';
 import Text from '@/components/Text';
 import WorkoutDetailsCard from '@/components/workout/WorkoutDetailsCard';
 import { useAppTheme } from '@/constants/theme';
-import type { WithheldActivitySummary } from '@/lib/workoutDetails';
+import type { WithheldActivity } from '@/lib/withheldActivity';
 import { Ionicons } from '@expo/vector-icons';
 
 export interface WorkoutWithheldActivityCardProps {
-  activity: WithheldActivitySummary;
+  activity: WithheldActivity;
   onShowHelp: () => void;
 }
 
