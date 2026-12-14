@@ -677,6 +677,26 @@ describe('useWeightEntry', () => {
     expect(toast.success).toHaveBeenCalledWith('weight.entry.deleted');
   });
 
+  it('asks nothing on a day without a measurement, nor while a save is on its way', async () => {
+    mockUpdateWellnessWeight.mockReturnValue(new Promise(() => {}));
+    mockGetWellnessRange.mockResolvedValue([{ id: TODAY, weight: 72.1 }]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await pickEarlierDay(hook);
+    await askToDelete(hook);
+
+    expect(mockAlert).not.toHaveBeenCalled();
+
+    await pickLaterDay(hook);
+    await typeWeight(hook, '72,6');
+    await save(hook);
+    await askToDelete(hook);
+
+    expect(mockAlert).not.toHaveBeenCalled();
+  });
+
   it('keeps the sheet open with the measurement and an error when the delete fails', async () => {
     mockUpdateWellnessWeight.mockRejectedValue(new IntervalsApiError(500));
     mockGetWellnessRange.mockResolvedValue([{ id: TODAY, weight: 72.1 }]);
