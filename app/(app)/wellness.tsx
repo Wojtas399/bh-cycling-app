@@ -21,11 +21,13 @@ import {
   useWellnessDetails,
 } from '@/hooks/wellness/useWellnessDetails';
 import type { FitnessRange } from '@/lib/fitness';
+import type { LocalDateString } from '@/lib/localDate';
+import type { WellnessHeld } from '@/lib/wellnessDetails';
 import { useRouter } from 'expo-router';
 
 export default function WellnessDetailsScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'wellnessDetails' });
-  const { state, showsChartArea, range, setRange, refetch } =
+  const { state, showsChartArea, range, setRange, held, holdDay, refetch } =
     useWellnessDetails();
   const { refreshing, refresh } = useIntervalsRefresh();
   const router = useRouter();
@@ -68,6 +70,8 @@ export default function WellnessDetailsScreen() {
             <WellnessDetailsBody
               state={state}
               range={range}
+              held={held}
+              onHoldDay={holdDay}
               onRetry={() => void refetch()}
             />
           </Box>
@@ -83,10 +87,14 @@ export default function WellnessDetailsScreen() {
 function WellnessDetailsBody({
   state,
   range,
+  held,
+  onHoldDay,
   onRetry,
 }: {
   state: WellnessDetailsState;
   range: FitnessRange;
+  held: WellnessHeld | null;
+  onHoldDay: (day: LocalDateString | null) => void;
   onRetry: () => void;
 }) {
   const { t } = useTranslation();
@@ -128,6 +136,8 @@ function WellnessDetailsBody({
               section={section}
               range={range}
               today={today}
+              held={held}
+              onHoldDay={onHoldDay}
             />
           ))}
         </Box>
