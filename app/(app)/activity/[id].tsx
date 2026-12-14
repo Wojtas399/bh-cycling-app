@@ -10,6 +10,7 @@ import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import ScreenHeader from '@/components/ScreenHeader';
 import ActivityDetailsHero from '@/components/activity/ActivityDetailsHero';
 import ActivityUnavailable from '@/components/activity/ActivityUnavailable';
+import WithheldActivitySheet from '@/components/activity/WithheldActivitySheet';
 import RaceDetailSheet from '@/components/race/RaceDetailSheet';
 import RaceHeader from '@/components/race/RaceHeader';
 import RouteBanner from '@/components/route/RouteBanner';
@@ -26,6 +27,7 @@ import { useAthleteSettings } from '@/hooks/useAthleteSettings';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { useRaceSheet } from '@/hooks/useRaceSheet';
+import { useWithheldActivitySheet } from '@/hooks/useWithheldActivitySheet';
 import {
   type ActivityDetails,
   type ActivityOnDay,
@@ -45,6 +47,7 @@ export default function ActivityDetailsScreen() {
   const { refreshing, refresh } = useIntervalsRefresh();
   const pairedRace = usePairedRace(pairedEventIdOf(query.data));
   const raceSheet = useRaceSheet();
+  const withheldSheet = useWithheldActivitySheet();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const header = useGlassHeader('pushed');
@@ -60,7 +63,10 @@ export default function ActivityDetailsScreen() {
       return (
         <ContentArrival afterSkeleton={arrivesAfterSkeleton}>
           {query.data.isWithheldActivity ? (
-            <ActivityUnavailable activity={query.data} />
+            <ActivityUnavailable
+              activity={query.data}
+              onShowHelp={source => withheldSheet.open({ id, source })}
+            />
           ) : (
             <ActivityDetailsContent
               activity={activity}
@@ -110,6 +116,7 @@ export default function ActivityDetailsScreen() {
       </ScrollView>
       <ScreenHeader title={t('title')} onLayout={header.onLayout} />
       <RaceDetailSheet sheet={raceSheet} />
+      <WithheldActivitySheet sheet={withheldSheet} />
     </Box>
   );
 }

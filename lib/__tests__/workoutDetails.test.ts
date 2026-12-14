@@ -298,32 +298,29 @@ describe('buildWorkoutDetails', () => {
       ...(source !== undefined && { source }),
     });
 
-    it('carries the id, start time and Source of a Strava Activity, with its Strava link', async () => {
+    it('carries the id, start time and Source of a Strava Activity, which its sheet builds the Strava link from', async () => {
       expect(
         (await details(ride, withheld('STRAVA'))).withheldActivity,
       ).toEqual({
         id: '20664018356',
         startTime: '8:05',
         source: 'strava',
-        stravaUrl: 'https://www.strava.com/activities/20664018356',
       });
     });
 
-    it('names Garmin Connect as the Source of a Garmin stub and builds no Strava link', async () => {
+    it('names Garmin Connect, never Strava, as the Source of a Garmin stub', async () => {
       expect(
         (await details(ride, withheld('GARMIN_CONNECT'))).withheldActivity,
       ).toEqual({
         id: '20664018356',
         startTime: '8:05',
         source: 'garminConnect',
-        stravaUrl: null,
       });
     });
 
     it('names another service as the Source of a stub with no source', async () => {
       expect((await details(ride, withheld())).withheldActivity).toMatchObject({
         source: 'other',
-        stravaUrl: null,
       });
     });
 

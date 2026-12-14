@@ -217,7 +217,7 @@ describe('weekView', () => {
       ]);
     });
 
-    it('calls a Withheld Activity by its Source, shows and reads its start time and that no data is shared, and opens nothing, so the tap reaches its day', () => {
+    it('calls a Withheld Activity by its Source, shows and reads its start time and that no data is shared, and opens its Withheld Activity sheet', () => {
       const strava = unplannedWithheldActivity({
         id: 'a2',
         date: WED,
@@ -233,7 +233,7 @@ describe('weekView', () => {
           title: 'strava Activity',
           figures: '7:05 · no data shared',
           label: 'Activity, strava Activity, 7:05, no data shared',
-          press: undefined,
+          press: { kind: 'withheldActivity', activity: strava },
         },
       ]);
     });

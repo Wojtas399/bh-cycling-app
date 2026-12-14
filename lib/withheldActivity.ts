@@ -25,9 +25,30 @@ export function sourceLabel(source: string | undefined): SourceLabel {
   }
 }
 
-export function stravaActivityUrl({
+export interface WithheldActivityRef {
+  id: string;
+  source: SourceLabel;
+}
+
+export type WithheldActivityHelp =
+  | { kind: 'viewOnStrava'; url: string }
+  | { kind: 'uploadOriginalFile'; intervalsUrl: string };
+
+const INTERVALS_URL = 'https://intervals.icu';
+
+export function withheldActivityHelp({
   id,
   source,
-}: Pick<IntervalsActivity, 'id' | 'source'>): string | null {
-  return source === 'STRAVA' ? `https://www.strava.com/activities/${id}` : null;
+}: WithheldActivityRef): WithheldActivityHelp[] {
+  const upload: WithheldActivityHelp = {
+    kind: 'uploadOriginalFile',
+    intervalsUrl: INTERVALS_URL,
+  };
+
+  if (source !== 'strava') return [upload];
+
+  return [
+    { kind: 'viewOnStrava', url: `https://www.strava.com/activities/${id}` },
+    upload,
+  ];
 }

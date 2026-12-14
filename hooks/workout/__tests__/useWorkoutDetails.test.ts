@@ -587,7 +587,6 @@ describe('useWorkoutDetails', () => {
             id: '20664018356',
             startTime: '15:05',
             source: 'strava',
-            stravaUrl: 'https://www.strava.com/activities/20664018356',
           },
         }),
       );

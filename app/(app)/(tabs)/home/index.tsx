@@ -7,6 +7,7 @@ import GlassHeader from '@/components/GlassHeader';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import NoteCard from '@/components/NoteCard';
 import Text from '@/components/Text';
+import WithheldActivitySheet from '@/components/activity/WithheldActivitySheet';
 import NextRaceCard from '@/components/home/NextRaceCard';
 import TodayCards from '@/components/home/TodayCards';
 import RaceDetailSheet from '@/components/race/RaceDetailSheet';
@@ -19,6 +20,7 @@ import { useOpenNoteDetails } from '@/hooks/note/useOpenNoteDetails';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { useRaceSheet } from '@/hooks/useRaceSheet';
+import { useWithheldActivitySheet } from '@/hooks/useWithheldActivitySheet';
 import { useOpenWorkoutDetails } from '@/hooks/workout/useOpenWorkoutDetails';
 import { upcomingItemKey } from '@/lib/upcomingWorkouts';
 
@@ -37,6 +39,7 @@ export default function HomeScreen() {
   const openActivity = useOpenActivityDetails();
   const openNote = useOpenNoteDetails();
   const raceSheet = useRaceSheet();
+  const withheldSheet = useWithheldActivitySheet();
 
   function body() {
     if (availability === 'unavailable') return <IntervalsConnectPrompt />;
@@ -82,6 +85,7 @@ export default function HomeScreen() {
                   onActivityPress={activity =>
                     openActivity({ id: activity.id, day: activity.date })
                   }
+                  onWithheldActivityPress={withheldSheet.open}
                   onRacePress={raceSheet.open}
                 />
               )}
@@ -122,6 +126,7 @@ export default function HomeScreen() {
       </GlassHeader>
 
       <RaceDetailSheet sheet={raceSheet} />
+      <WithheldActivitySheet sheet={withheldSheet} />
     </Box>
   );
 }
