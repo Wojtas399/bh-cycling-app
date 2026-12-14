@@ -3,15 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
-import Svg, {
-  Circle,
-  Line,
-  Path,
-  Rect,
-  Text as SvgText,
-} from 'react-native-svg';
+import { Rect } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import ChartPlotWithAverage from '@/components/chart/ChartPlotWithAverage';
+import LineWithDots from '@/components/chart/LineWithDots';
 import { chartReadoutGesture } from '@/components/chartReadoutGesture';
 import { useAppTheme } from '@/constants/theme';
 import { useFitnessLabels } from '@/hooks/fitness/useFitnessLabels';
@@ -23,21 +19,12 @@ import { type RangeDays, rangeDayAt, rangeDayIndex } from '@/lib/rangeChart';
 import {
   type WellnessBarChartGeometry,
   type WellnessChartGeometry,
-  type WellnessLineChartGeometry,
   wellnessChartGeometry,
 } from '@/lib/wellnessChart';
 import type { WellnessSection } from '@/lib/wellnessDetails';
 
 const CHART_HEIGHT = 160;
-const LABEL_SIZE = 10;
-const BASELINE_LIFT_CENTRING_LABEL = 4;
-const Y_LABEL_GAP_TO_PLOT = 6;
-const AVERAGE_DASH = '4 4';
-const AVERAGE_TAG_HEIGHT = 14;
-const AVERAGE_TAG_GAP_TO_PLOT = 2;
-const AVERAGE_TAG_RADIUS = 4;
 const BAR_RADIUS = 1;
-const LINE_WIDTH = 2;
 const CURSOR_WIDTH = 1;
 
 interface HeldDayProps {
@@ -196,83 +183,24 @@ function WellnessChartPlot({
   geometry: WellnessChartGeometry;
   width: number;
 }) {
-  const { colors } = useAppTheme();
   const { t } = useTranslation(undefined, { keyPrefix: 'wellnessDetails' });
-  const { plotWidth, averageY, yTicks, xTicks } = geometry;
-  const tagX = plotWidth + AVERAGE_TAG_GAP_TO_PLOT;
-  const tagWidth = width - tagX;
 
   return (
-    <Svg width={width} height={CHART_HEIGHT}>
-      {yTicks.map(({ y }) => (
-        <Line
-          key={`${y}`}
-          x1={0}
-          x2={plotWidth}
-          y1={y}
-          y2={y}
-          stroke={colors.borderDefault}
-          strokeWidth={1}
-        />
-      ))}
-      {geometry.marks === 'bars' && <Bars geometry={geometry} />}
-      {averageY !== null && (
-        <Line
-          x1={0}
-          x2={plotWidth}
-          y1={averageY}
-          y2={averageY}
-          stroke={colors.textSecondary}
-          strokeWidth={1}
-          strokeDasharray={AVERAGE_DASH}
+    <ChartPlotWithAverage
+      geometry={geometry}
+      width={width}
+      height={CHART_HEIGHT}
+      averageTag={t('averageTag')}
+      underAverage={geometry.marks === 'bars' && <Bars geometry={geometry} />}
+    >
+      {geometry.marks === 'line' && (
+        <LineWithDots
+          line={geometry.line}
+          dots={geometry.dots}
+          dotRadius={geometry.dotRadius}
         />
       )}
-      {geometry.marks === 'line' && <LineWithDots geometry={geometry} />}
-      {yTicks.map(({ y, label }) =>
-        label === null ? null : (
-          <ChartLabel
-            key={`${y}`}
-            x={plotWidth + Y_LABEL_GAP_TO_PLOT}
-            y={y + BASELINE_LIFT_CENTRING_LABEL}
-            anchor="start"
-          >
-            {label}
-          </ChartLabel>
-        ),
-      )}
-      {averageY !== null && (
-        <>
-          <Rect
-            x={tagX}
-            y={averageY - AVERAGE_TAG_HEIGHT / 2}
-            width={tagWidth}
-            height={AVERAGE_TAG_HEIGHT}
-            rx={AVERAGE_TAG_RADIUS}
-            fill={colors.textSecondary}
-          />
-          <SvgText
-            x={tagX + tagWidth / 2}
-            y={averageY + BASELINE_LIFT_CENTRING_LABEL}
-            fill={colors.textInverse}
-            fontSize={LABEL_SIZE}
-            fontWeight="700"
-            textAnchor="middle"
-          >
-            {t('averageTag')}
-          </SvgText>
-        </>
-      )}
-      {xTicks.map(({ x, label }) => (
-        <ChartLabel
-          key={`${x}`}
-          x={x}
-          y={CHART_HEIGHT - BASELINE_LIFT_CENTRING_LABEL}
-          anchor="middle"
-        >
-          {label}
-        </ChartLabel>
-      ))}
-    </Svg>
+    </ChartPlotWithAverage>
   );
 }
 
@@ -290,52 +218,4 @@ function Bars({ geometry: { bars } }: { geometry: WellnessBarChartGeometry }) {
       fill={colors.accent}
     />
   ));
-}
-
-function LineWithDots({
-  geometry: { line, dots, dotRadius },
-}: {
-  geometry: WellnessLineChartGeometry;
-}) {
-  const { colors } = useAppTheme();
-
-  return (
-    <>
-      <Path
-        d={line}
-        stroke={colors.accent}
-        strokeWidth={LINE_WIDTH}
-        fill="none"
-      />
-      {dots.map(({ x, y }) => (
-        <Circle key={`${x}`} cx={x} cy={y} r={dotRadius} fill={colors.accent} />
-      ))}
-    </>
-  );
-}
-
-function ChartLabel({
-  x,
-  y,
-  anchor,
-  children,
-}: {
-  x: number;
-  y: number;
-  anchor: 'start' | 'middle';
-  children: string;
-}) {
-  const { colors } = useAppTheme();
-
-  return (
-    <SvgText
-      x={x}
-      y={y}
-      fill={colors.textTertiary}
-      fontSize={LABEL_SIZE}
-      textAnchor={anchor}
-    >
-      {children}
-    </SvgText>
-  );
 }
