@@ -1,7 +1,7 @@
 import type { CalendarItem, UnplannedActivity } from './calendarItems';
 import type { LocalTimeString } from './localDateTime';
 import type { Race, RacePriority } from './races';
-import type { SourceLabel } from './withheldActivity';
+import type { SourceLabel, WithheldActivityRef } from './withheldActivity';
 import type { WorkoutBlock } from './workoutProfile';
 import type { CalendarWorkout, WorkoutStatus } from './workoutStatus';
 
@@ -13,6 +13,7 @@ export type CompactItemDisplay =
 export type ItemPressTarget =
   | { kind: 'workout'; workout: CalendarWorkout }
   | { kind: 'activity'; activity: UnplannedActivity }
+  | { kind: 'withheldActivity'; activity: WithheldActivityRef }
   | { kind: 'race'; race: Race };
 
 export interface CompactItemRow {
@@ -90,7 +91,7 @@ function itemFacts(
         return {
           display: { kind: 'activity' },
           title: withheldActivityWords.title(activity.source),
-          press: undefined,
+          press: { kind: 'withheldActivity', activity },
           withheldStartTime: activity.startTime,
         };
       }
