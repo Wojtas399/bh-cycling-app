@@ -1,4 +1,4 @@
-import { garminDevice } from '../garminAttribution';
+import { garminDevice, usesGarmin } from '../garminAttribution';
 import type { IntervalsActivity } from '../intervalsApi';
 import { intervalsActivity } from '@/test-utils/calendarItems';
 import { readIntervalsBody } from '@/test-utils/intervalsJson';
@@ -50,5 +50,40 @@ describe('garminDevice', () => {
         }),
       ),
     ).toBeNull();
+  });
+});
+
+describe('usesGarmin', () => {
+  it('says the athlete uses Garmin when an Activity was recorded on a Garmin device', () => {
+    expect(
+      usesGarmin([
+        { id: 'i1', source: 'UPLOAD', device_name: 'Wahoo ELEMNT BOLT' },
+        { id: 'i2', source: 'UPLOAD', device_name: 'Garmin Edge 540' },
+      ]),
+    ).toBe(true);
+  });
+
+  it('says the athlete uses Garmin when Intervals.icu withholds an Activity from Garmin Connect', () => {
+    expect(
+      usesGarmin([
+        { id: 'i1', source: 'STRAVA' },
+        { id: 'i2', source: 'GARMIN_CONNECT' },
+      ]),
+    ).toBe(true);
+  });
+
+  it('says the athlete does not use Garmin when no Activity comes from a Garmin', () => {
+    expect(
+      usesGarmin([
+        { id: 'i1', source: 'STRAVA' },
+        { id: 'i2', source: 'UPLOAD', device_name: 'Wahoo ELEMNT BOLT' },
+        { id: 'i3', source: 'ZWIFT', device_name: 'Zwift' },
+        { id: 'i4', source: 'OAUTH_CLIENT' },
+      ]),
+    ).toBe(false);
+  });
+
+  it('says the athlete does not use Garmin without any Activity', () => {
+    expect(usesGarmin([])).toBe(false);
   });
 });
