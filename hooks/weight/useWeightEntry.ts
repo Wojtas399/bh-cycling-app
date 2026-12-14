@@ -38,6 +38,7 @@ import {
   measurementOn,
   weightEntryPlaceholder,
   weightEntryPrefill,
+  weightReadWindow,
 } from '@/lib/weight';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -136,7 +137,7 @@ export function useWeightEntry() {
     serverError: noServerErrorOnAnyField,
   };
 
-  const canPickEarlierDay = !busy;
+  const canPickEarlierDay = !busy && day > weightReadWindow(today).oldest;
   const canPickLaterDay = !busy && day < today;
   const canSave =
     !needsWriteAccess &&

@@ -28,11 +28,18 @@ export function toWeightMeasurements(
   );
 }
 
+export function weightReadWindow(today: LocalDateString): {
+  oldest: LocalDateString;
+  newest: LocalDateString;
+} {
+  return fitnessRangeWindow(today, '1y');
+}
+
 export function latestWeight(
   measurements: WeightMeasurement[],
   today: LocalDateString,
 ): WeightMeasurement | null {
-  const { oldest, newest } = fitnessRangeWindow(today, '1y');
+  const { oldest, newest } = weightReadWindow(today);
 
   return measurements.reduce<WeightMeasurement | null>(
     (latest, measurement) => {

@@ -75,6 +75,8 @@ const mockHandleConnect = jest.fn();
 const TODAY = '2026-12-14';
 const YESTERDAY = '2026-12-13';
 const TWO_DAYS_AGO = '2026-12-12';
+const OLDEST_DAY_READ = '2025-12-15';
+const DAYS_BACK_TO_THE_OLDEST_DAY_READ = 364;
 
 const SCOPE_WITH_WELLNESS_WRITE =
   'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:WRITE';
@@ -267,6 +269,25 @@ describe('useWeightEntry', () => {
     await pickEarlierDay(hook);
 
     expect(hook.result.current.canPickLaterDay).toBe(true);
+  });
+
+  it('picks no day before the year the Weight read covers', async () => {
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    for (let day = 0; day < DAYS_BACK_TO_THE_OLDEST_DAY_READ; day += 1) {
+      await act(async () => hook.result.current.pickEarlierDay());
+    }
+
+    expect(hook.result.current).toMatchObject({
+      day: OLDEST_DAY_READ,
+      canPickEarlierDay: false,
+    });
+
+    await pickEarlierDay(hook);
+
+    expect(hook.result.current.day).toBe(OLDEST_DAY_READ);
   });
 
   it("fills in the day's measurement once the year arrives, if the athlete hasn't typed", async () => {
