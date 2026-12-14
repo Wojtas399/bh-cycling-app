@@ -51,6 +51,33 @@ export function toWithheldActivity({
   };
 }
 
+export interface WithheldActivityWords {
+  title: (source: SourceKind) => string;
+  noData: string;
+}
+
+export function withheldActivityFacts(
+  { startTime }: Pick<WithheldActivity, 'startTime'>,
+  noData: string,
+): string[] {
+  return [startTime, noData];
+}
+
+export interface WithheldActivityText {
+  title: string;
+  facts: string;
+}
+
+export function withheldActivityText(
+  activity: Pick<WithheldActivity, 'source' | 'startTime'>,
+  { title, noData }: WithheldActivityWords,
+): WithheldActivityText {
+  return {
+    title: title(activity.source),
+    facts: withheldActivityFacts(activity, noData).join(' · '),
+  };
+}
+
 export type WithheldActivityHelp =
   | { kind: 'viewOnStrava'; url: string }
   | { kind: 'uploadOriginalFile'; intervalsUrl: string };

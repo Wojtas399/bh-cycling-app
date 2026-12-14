@@ -1,7 +1,10 @@
 import type { CalendarItem, UnplannedActivity } from './calendarItems';
-import type { LocalTimeString } from './localDateTime';
 import type { Race, RacePriority } from './races';
-import type { SourceKind, WithheldActivityRef } from './withheldActivity';
+import {
+  type WithheldActivityRef,
+  type WithheldActivityWords,
+  withheldActivityFacts,
+} from './withheldActivity';
 import type { WorkoutBlock } from './workoutProfile';
 import type { CalendarWorkout, WorkoutStatus } from './workoutStatus';
 
@@ -30,11 +33,6 @@ export interface FigureWords {
   load: (load: number) => string;
 }
 
-export interface WithheldActivityWords {
-  title: (source: SourceKind) => string;
-  noData: string;
-}
-
 export interface CompactItemRowWords {
   withheldActivity: WithheldActivityWords;
   itemKind: {
@@ -53,7 +51,7 @@ export function compactItemRow(
     item,
     words.withheldActivity,
   );
-  const shown = figures(facts, words.figures.shown, words.withheldActivity);
+  const shown = figures(facts, words.figures.shown);
 
   return {
     display,
@@ -64,7 +62,7 @@ export function compactItemRow(
       kindPhrase(display, words.itemKind),
       title,
       ...(garminDevice === undefined ? [] : [garminDevice]),
-      ...figures(facts, words.figures.spoken, words.withheldActivity),
+      ...figures(facts, words.figures.spoken),
     ].join(', '),
     press,
   };
@@ -73,7 +71,7 @@ export function compactItemRow(
 interface Figures {
   durationSeconds?: number;
   load?: number;
-  withheldStartTime?: LocalTimeString;
+  withheldFacts?: string[];
 }
 
 interface ItemFacts extends Figures {
@@ -96,7 +94,10 @@ function itemFacts(
           display: { kind: 'activity' },
           title: withheldActivityWords.title(activity.source),
           press: { kind: 'withheldActivity', activity },
-          withheldStartTime: activity.startTime,
+          withheldFacts: withheldActivityFacts(
+            activity,
+            withheldActivityWords.noData,
+          ),
         };
       }
 
@@ -155,11 +156,10 @@ function durationAndRoundedLoad(
 }
 
 function figures(
-  { durationSeconds, load, withheldStartTime }: Figures,
+  { durationSeconds, load, withheldFacts }: Figures,
   words: FigureWords,
-  { noData }: WithheldActivityWords,
 ) {
-  if (withheldStartTime !== undefined) return [withheldStartTime, noData];
+  if (withheldFacts !== undefined) return withheldFacts;
 
   return [
     ...(durationSeconds === undefined ? [] : [words.duration(durationSeconds)]),

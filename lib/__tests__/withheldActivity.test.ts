@@ -5,6 +5,7 @@ import {
   sourceKind,
   toWithheldActivity,
   withheldActivityHelp,
+  withheldActivityText,
 } from '../withheldActivity';
 import { readIntervalsBody } from '@/test-utils/intervalsJson';
 
@@ -91,6 +92,25 @@ describe('toWithheldActivity', () => {
       id: '12847086233',
       source: 'garminConnect',
       startTime: '18:53',
+    });
+  });
+});
+
+describe('withheldActivityText', () => {
+  const words = {
+    title: (source: string) => `${source} Activity`,
+    noData: 'no data shared',
+  };
+
+  it('titles a Withheld Activity by its Source, and states its start time and that no data is shared', () => {
+    expect(
+      withheldActivityText(
+        { source: 'garminConnect', startTime: '7:05' },
+        words,
+      ),
+    ).toEqual({
+      title: 'garminConnect Activity',
+      facts: '7:05 · no data shared',
     });
   });
 });
