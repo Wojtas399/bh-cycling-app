@@ -221,7 +221,7 @@ describe('useUpcomingWorkouts', () => {
     );
   });
 
-  it("lists today's Strava Activity, as the list returns it, unpaired after today's Workout", async () => {
+  it("lists today's Withheld Activity, as the list returns it, unpaired after today's Workout", async () => {
     connectIntervals();
     const today = toLocalDateString(new Date());
 

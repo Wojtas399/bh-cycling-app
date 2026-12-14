@@ -479,7 +479,7 @@ describe('useActivityDetails', () => {
   });
 
   describe('states', () => {
-    it('makes a Strava Activity unavailable rather than an empty Activity', async () => {
+    it('makes a Withheld Activity unavailable rather than an empty Activity', async () => {
       const stravaBodyAsVerified = readIntervalsBody<IntervalsActivity>(
         {
           id: ACTIVITY_ID,
@@ -499,7 +499,7 @@ describe('useActivityDetails', () => {
       ['no name', { name: null }],
       ['no type', { type: null }],
     ])(
-      'takes an Activity listed with %s for a Strava Activity, as the Calendar does',
+      'takes an Activity listed with %s for a Withheld Activity, as the Calendar does',
       async (_, overrides) => {
         expect(await loadedDetailsOf(activity(overrides))).toEqual({
           isWithheldActivity: true,
@@ -507,7 +507,7 @@ describe('useActivityDetails', () => {
       },
     );
 
-    it('makes a Strava Activity unavailable even when its intervals cannot be read', async () => {
+    it('makes a Withheld Activity unavailable even when its intervals cannot be read', async () => {
       connectIntervals();
       mockGetActivities.mockResolvedValue([
         readIntervalsBody<IntervalsActivity>({
@@ -697,7 +697,7 @@ describe('useActivityDetails', () => {
       });
     });
 
-    it('stores a Strava Activity as an explicit marker, with nothing of its body', async () => {
+    it('stores a Withheld Activity as an explicit marker, with nothing of its body', async () => {
       connectIntervals();
       serve(
         readIntervalsBody<IntervalsActivity>(

@@ -48,7 +48,7 @@ describe('routeOf', () => {
     expect(routeOf(shown({ route: null }))).toBeNull();
   });
 
-  it('is null for a Strava Activity', () => {
+  it('is null for a Withheld Activity', () => {
     expect(routeOf({ isWithheldActivity: true })).toBeNull();
   });
 
@@ -66,7 +66,7 @@ describe('pairedEventIdOf', () => {
     expect(pairedEventIdOf(shown({ pairedEventId: null }))).toBeNull();
   });
 
-  it('is null for a Strava Activity', () => {
+  it('is null for a Withheld Activity', () => {
     expect(pairedEventIdOf({ isWithheldActivity: true })).toBeNull();
   });
 

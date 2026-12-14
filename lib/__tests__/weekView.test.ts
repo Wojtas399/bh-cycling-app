@@ -195,7 +195,7 @@ describe('weekView', () => {
       ]);
     });
 
-    it('calls a Strava Activity by the Strava title and opens nothing, so the tap reaches its day', () => {
+    it('calls a Withheld Activity by the Strava title and opens nothing, so the tap reaches its day', () => {
       const strava = unplannedWithheldActivity({
         id: 'a2',
         date: WED,
