@@ -56,7 +56,6 @@ function WeightEntryForm({ entry }: { entry: WeightEntry }) {
         label={t('weightLabel')}
         placeholder={entry.placeholder ?? ''}
         keyboardType="decimal-pad"
-        autoFocus
       />
       {entry.replaces ? (
         <Text variant="body-s-regular" color="warning">
