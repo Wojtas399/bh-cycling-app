@@ -9,9 +9,18 @@ export interface WellnessInfoWords {
   hrvKindShown: (kind: string) => string;
 }
 
+const HRV_KIND_NAMES: Record<HrvKind, string> = {
+  rmssd: 'rMSSD',
+  sdnn: 'SDNN',
+};
+
 export function wellnessInfoText(
   subject: WellnessInfoSubject,
   words: WellnessInfoWords,
 ): string {
-  return words.explanations[subject.key];
+  const explanation = words.explanations[subject.key];
+
+  if (subject.key !== 'hrv' || subject.kind === null) return explanation;
+
+  return `${explanation} ${words.hrvKindShown(HRV_KIND_NAMES[subject.kind])}`;
 }
