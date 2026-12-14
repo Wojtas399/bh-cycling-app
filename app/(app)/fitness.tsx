@@ -21,6 +21,7 @@ import {
   useFitnessChart,
 } from '@/hooks/fitness/useFitnessChart';
 import { useFitnessLabels } from '@/hooks/fitness/useFitnessLabels';
+import { useAthleteUsesGarmin } from '@/hooks/useAthleteUsesGarmin';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { useStableSelect } from '@/hooks/useStableSelect';
@@ -34,8 +35,9 @@ import {
 } from '@/lib/fitness';
 
 export default function FitnessChartScreen() {
-  const { t } = useTranslation(undefined, { keyPrefix: 'fitness.chart' });
+  const { t } = useTranslation(undefined, { keyPrefix: 'fitness' });
   const { state, refetch } = useFitnessChart();
+  const { usesGarmin } = useAthleteUsesGarmin();
   const { refreshing, refresh } = useIntervalsRefresh();
   const [range, setRange] = useState<FitnessRange>(DEFAULT_FITNESS_RANGE);
   const theme = useAppTheme();
@@ -76,7 +78,18 @@ export default function FitnessChartScreen() {
           </Box>
         )}
       </ScrollView>
-      <ScreenHeader title={t('title')} onLayout={header.onLayout}>
+      <ScreenHeader title={t('chart.title')} onLayout={header.onLayout}>
+        {usesGarmin && state.status === 'ready' && (
+          <Text
+            variant="body-xs-regular"
+            color="textSecondary"
+            textAlign="center"
+            paddingHorizontal="lg"
+            paddingBottom="sm"
+          >
+            {t('garminAttribution')}
+          </Text>
+        )}
         <IntervalsReconnectBanner />
       </ScreenHeader>
     </Box>

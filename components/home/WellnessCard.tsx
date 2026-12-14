@@ -5,6 +5,7 @@ import Box from '@/components/Box';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
 import type { ShownTodayCardsState } from '@/hooks/home/useTodayCards';
+import { useAthleteUsesGarmin } from '@/hooks/useAthleteUsesGarmin';
 
 const SKELETON_ROW_BAR_WIDTHS = [
   { key: 'first', label: 72, value: 48 },
@@ -18,6 +19,7 @@ export default function WellnessCard({
   state: ShownTodayCardsState;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'home.wellness' });
+  const { usesGarmin } = useAthleteUsesGarmin();
 
   if (state.status === 'loading') {
     return (
@@ -43,7 +45,7 @@ export default function WellnessCard({
   }
 
   return (
-    <Card>
+    <Card garminAttribution={usesGarmin ? t('garminAttribution') : null}>
       {state.wellness.map(({ key, value }, index) => (
         <LabelValueRow key={key} index={index}>
           <Text variant="body-s-regular" color="textSecondary">
@@ -58,9 +60,11 @@ export default function WellnessCard({
 
 function Card({
   loadingLabel,
+  garminAttribution = null,
   children,
 }: {
   loadingLabel?: string;
+  garminAttribution?: string | null;
   children: ReactNode;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'home.wellness' });
@@ -75,6 +79,11 @@ function Card({
       <Text variant="h3" marginBottom="xs">
         {t('title')}
       </Text>
+      {garminAttribution !== null && (
+        <Text variant="body-xs-regular" color="textSecondary" marginBottom="xs">
+          {garminAttribution}
+        </Text>
+      )}
       {children}
     </SheenSurface>
   );

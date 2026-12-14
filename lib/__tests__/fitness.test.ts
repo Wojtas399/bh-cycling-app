@@ -379,28 +379,61 @@ describe('formatFitnessCard', () => {
     values: ({ fitness, fatigue, form }: Record<string, string>) =>
       `Fitness ${fitness}, Zmęczenie ${fatigue}, Forma ${form}`,
     noValue: 'Brak danych na dziś',
+    garminAttribution: 'Częściowo na podstawie danych z urządzeń Garmin',
+    opens: 'Otwiera ekran Fitness i zmęczenie',
   };
+  const NO_GARMIN = { usesGarmin: false };
+  const GARMIN = { usesGarmin: true };
 
-  it("shows today's values, Form with its sign, and says them", () => {
+  it("shows today's values, Form with its sign, and says them before the screen they open", () => {
     expect(
-      formatFitnessCard({ fitness: 48, fatigue: 43, form: 5 }, LABELS),
+      formatFitnessCard(
+        { fitness: 48, fatigue: 43, form: 5 },
+        LABELS,
+        NO_GARMIN,
+      ),
     ).toEqual({
       values: { fitness: '48', fatigue: '43', form: '+5' },
-      label: 'Fitness 48, Zmęczenie 43, Forma +5',
+      label:
+        'Fitness 48, Zmęczenie 43, Forma +5. Otwiera ekran Fitness i zmęczenie',
+      garminAttribution: null,
     });
   });
 
   it('signs a tired Form with a minus', () => {
     expect(
-      formatFitnessCard({ fitness: 31, fatigue: 43, form: -12 }, LABELS).values
-        ?.form,
+      formatFitnessCard(
+        { fitness: 31, fatigue: 43, form: -12 },
+        LABELS,
+        NO_GARMIN,
+      ).values?.form,
     ).toBe('-12');
   });
 
   it('shows no values on a day without them, and says so', () => {
-    expect(formatFitnessCard(null, LABELS)).toEqual({
+    expect(formatFitnessCard(null, LABELS, NO_GARMIN)).toEqual({
       values: null,
-      label: 'Brak danych na dziś',
+      label: 'Brak danych na dziś. Otwiera ekran Fitness i zmęczenie',
+      garminAttribution: null,
+    });
+  });
+
+  it('credits Garmin under the values, and says so, when the athlete uses Garmin', () => {
+    expect(
+      formatFitnessCard({ fitness: 48, fatigue: 43, form: 5 }, LABELS, GARMIN),
+    ).toEqual({
+      values: { fitness: '48', fatigue: '43', form: '+5' },
+      label:
+        'Fitness 48, Zmęczenie 43, Forma +5. Częściowo na podstawie danych z urządzeń Garmin. Otwiera ekran Fitness i zmęczenie',
+      garminAttribution: 'Częściowo na podstawie danych z urządzeń Garmin',
+    });
+  });
+
+  it('credits no Garmin on a day without values', () => {
+    expect(formatFitnessCard(null, LABELS, GARMIN)).toEqual({
+      values: null,
+      label: 'Brak danych na dziś. Otwiera ekran Fitness i zmęczenie',
+      garminAttribution: null,
     });
   });
 });

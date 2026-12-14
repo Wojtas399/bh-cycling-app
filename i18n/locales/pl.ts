@@ -225,9 +225,10 @@ const pl = {
     loading: 'Wczytywanie Fitness',
     noValueToday: 'Brak danych na dziś.',
     seeMore: 'Pokaż więcej',
-    cardLabel:
-      'Fitness {{fitness}}, Zmęczenie {{fatigue}}, Forma {{form}}. Otwiera ekran Fitness i zmęczenie',
-    cardLabelNoValue: 'Brak danych na dziś. Otwiera ekran Fitness i zmęczenie',
+    cardLabel: 'Fitness {{fitness}}, Zmęczenie {{fatigue}}, Forma {{form}}',
+    cardLabelNoValue: 'Brak danych na dziś',
+    cardOpens: 'Otwiera ekran Fitness i zmęczenie',
+    garminAttribution: 'Częściowo na podstawie danych z urządzeń Garmin',
     chart: {
       title: 'Fitness i zmęczenie',
       today: 'Dziś',
@@ -259,6 +260,7 @@ const pl = {
       title: 'Wellness',
       loading: 'Wczytywanie Wellness',
       empty: 'Brak danych na dziś.',
+      garminAttribution: 'Może zawierać dane z urządzeń Garmin',
       rows: {
         readiness: 'Gotowość',
         sleep: 'Sen',
