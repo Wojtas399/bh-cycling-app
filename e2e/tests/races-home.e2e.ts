@@ -40,7 +40,10 @@ test('Home → next-race card and Dziś i jutro open E2E Goal Race', async ({
   await sheet.getByLabel(/^Zamknij$/).tap();
   await expect(sheet).toBeHidden();
 
-  const tile = byComposedLabel(screen, new RegExp(`^Wyścig A: ${name}, Bieg$`));
+  const tile = byComposedLabel(
+    screen,
+    new RegExp(`^Wyścig docelowy: ${name}, Bieg$`),
+  );
 
   await screen.scrollUntilVisible(tile);
   await tapClearOfTabBar(screen, tile);
