@@ -40,15 +40,15 @@ export function withheldActivityHelp({
   id,
   source,
 }: WithheldActivityRef): WithheldActivityHelp[] {
+  const upload: WithheldActivityHelp = {
+    kind: 'uploadOriginalFile',
+    intervalsUrl: INTERVALS_URL,
+  };
+
+  if (source !== 'strava') return [upload];
+
   return [
-    ...(source === 'strava'
-      ? [
-          {
-            kind: 'viewOnStrava' as const,
-            url: `https://www.strava.com/activities/${id}`,
-          },
-        ]
-      : []),
-    { kind: 'uploadOriginalFile', intervalsUrl: INTERVALS_URL },
+    { kind: 'viewOnStrava', url: `https://www.strava.com/activities/${id}` },
+    upload,
   ];
 }
