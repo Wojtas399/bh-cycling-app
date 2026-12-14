@@ -178,6 +178,7 @@ const QUERY_KINDS_WITH_HEALTH_DATA: ReadonlySet<unknown> = new Set([
   'wellness',
   'fitness',
   'weight',
+  'wellnessDetails',
   'activity',
   'workout',
 ]);
