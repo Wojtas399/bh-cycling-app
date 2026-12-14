@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
 import type { ShownTodayCardsState } from '@/hooks/home/useTodayCards';
+import { useRouter } from 'expo-router';
+
+const SEE_MORE_HIT_SLOP = { top: 8, bottom: 12, left: 24, right: 24 };
 
 const SKELETON_ROW_BAR_WIDTHS = [
   { key: 'first', label: 72, value: 48 },
@@ -38,6 +42,7 @@ export default function WellnessCard({
         <Text variant="body-s-regular" color="textSecondary">
           {t('empty')}
         </Text>
+        <SeeMore />
       </Card>
     );
   }
@@ -52,7 +57,30 @@ export default function WellnessCard({
           <Text variant="body-s-medium">{value}</Text>
         </LabelValueRow>
       ))}
+      <SeeMore />
     </Card>
+  );
+}
+
+function SeeMore() {
+  const { t } = useTranslation(undefined, { keyPrefix: 'home.wellness' });
+  const router = useRouter();
+
+  return (
+    <Pressable
+      onPress={() => router.push('/wellness')}
+      accessibilityRole="button"
+      accessibilityLabel={t('seeMoreLabel')}
+      hitSlop={SEE_MORE_HIT_SLOP}
+      style={({ pressed }) => ({
+        alignSelf: 'center',
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Text variant="body-xs-medium" color="textMuted" marginTop="base">
+        {t('seeMore')}
+      </Text>
+    </Pressable>
   );
 }
 
