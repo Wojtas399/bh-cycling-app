@@ -1,12 +1,19 @@
-import { connectIntervals } from '@/test-utils/intervalsConnection';
+import {
+  connectIntervals,
+  disconnectIntervals,
+  intervalsConnectionLoading,
+} from '@/test-utils/intervalsConnection';
 
 import { useWellnessDetails } from '../useWellnessDetails';
+import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
-import { getWellnessRange } from '@/lib/intervalsApi';
+import { handleIntervalsAuthError } from '@/lib/handleIntervalsAuthError';
+import { IntervalsApiError, getWellnessRange } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { preferences } from '@/test-utils/preferences';
 import { renderHookWithClient } from '@/test-utils/queryClient';
+import { settleQueries } from '@/test-utils/settle';
 import { act, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/hooks/usePreferences', () => ({
@@ -40,10 +47,36 @@ const A_YEAR_OF_NIGHTS = [
   { id: '2026-12-06', sleepSecs: EIGHT_HOURS },
 ];
 
-function turnWellnessOn() {
+const SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR = 'ACTIVITY:READ,CALENDAR:READ';
+
+const NEEDS_REAUTHORIZATION = {
+  status: 'needsScope',
+  prompt: 'needsReauthorization',
+};
+
+function mockWellnessPreference(loading: boolean, wellnessEnabled: boolean) {
   jest
     .mocked(usePreferences)
-    .mockReturnValue(preferences({ loading: false, wellnessEnabled: true }));
+    .mockReturnValue(preferences({ loading, wellnessEnabled }));
+}
+
+function turnWellnessOn() {
+  mockWellnessPreference(false, true);
+}
+
+function turnWellnessOff() {
+  mockWellnessPreference(false, false);
+}
+
+function preferencesLoading() {
+  mockWellnessPreference(true, false);
+}
+
+async function refetchAndSettle(hook: {
+  result: { current: { refetch: () => Promise<void> } };
+}) {
+  await act(() => hook.result.current.refetch());
+  await settleQueries();
 }
 
 async function renderSettled() {
@@ -62,6 +95,207 @@ describe('useWellnessDetails', () => {
     setNeedsReconnect(false);
     mockUseToday.mockReturnValue(TODAY);
     turnWellnessOn();
+  });
+
+  it('asks to connect, and asks for nothing, when not connected', async () => {
+    disconnectIntervals();
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+    expect(result.current.state).toEqual({ status: 'notConnected' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('asks to connect, and asks for nothing, once the token is known to be bad', async () => {
+    connectIntervals();
+    setNeedsReconnect(true);
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+    expect(result.current.state).toEqual({ status: 'notConnected' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('is loading and asks for nothing while the connection itself resolves', async () => {
+    intervalsConnectionLoading();
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+    expect(result.current.state).toEqual({ status: 'loading' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('is loading, and asks for nothing, while the Wellness switch loads', async () => {
+    connectIntervals();
+    preferencesLoading();
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+    expect(result.current.state).toEqual({ status: 'loading' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('says Wellness is off, and asks for nothing, with Wellness off', async () => {
+    connectIntervals();
+    turnWellnessOff();
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+    expect(result.current.state).toEqual({ status: 'off' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('says Wellness is off when it is turned off while the screen is open, even with a year read earlier', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);
+
+    const { result, rerender } = await renderSettled();
+
+    turnWellnessOff();
+    await rerender({});
+
+    expect(result.current.state).toEqual({ status: 'off' });
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
+  });
+
+  it('says Wellness is off, and shows no consent prompt, without a consent record while Wellness is off', async () => {
+    connectIntervals({ healthDataConsent: null });
+    turnWellnessOff();
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+    expect(result.current.state).toEqual({ status: 'off' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('reads Wellness once the athlete turns it on, without a restart', async () => {
+    connectIntervals();
+    turnWellnessOff();
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);
+
+    const { result, rerender } = await renderHookWithClient(() =>
+      useWellnessDetails(),
+    );
+
+    turnWellnessOn();
+    await rerender({});
+
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ status: 'ready' }),
+    );
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the Health Data Consent, and asks for nothing, without a consent record', async () => {
+    connectIntervals({ healthDataConsent: null });
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+    expect(result.current.state).toEqual({
+      status: 'needsScope',
+      prompt: 'needsConsent',
+    });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('is loading and asks for nothing while the consent record resolves', async () => {
+    connectIntervals({ healthDataConsent: 'loading' });
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+    expect(result.current.state).toEqual({ status: 'loading' });
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('asks only to authorize again, and asks for nothing, when a consent is recorded but the stored scope lacks Wellness', async () => {
+    connectIntervals({ scope: SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR });
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+    expect(result.current.state).toEqual(NEEDS_REAUTHORIZATION);
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  it('asks only to authorize again when the read is refused for its scope, without retrying it or the global reconnect', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(403));
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual(NEEDS_REAUTHORIZATION);
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
+    expect(handleIntervalsAuthError).not.toHaveBeenCalled();
+  });
+
+  it('fails with a retry when the read fails for any other reason', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual({ status: 'error' });
+  });
+
+  it('refetch retries a failed read', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
+
+    const hook = await renderSettled();
+
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);
+    await refetchAndSettle(hook);
+
+    expect(hook.result.current.state).toMatchObject({ status: 'ready' });
+  });
+
+  it('keeps the sections when a refetch fails', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);
+
+    const hook = await renderSettled();
+    const loaded = hook.result.current.state;
+
+    mockGetWellnessRange.mockRejectedValue(new Error('Network request failed'));
+    await refetchAndSettle(hook);
+
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(2);
+    expect(loaded.status).toBe('ready');
+    expect(hook.result.current.state).toEqual(loaded);
+  });
+
+  it('is loading while the year is on its way', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockReturnValue(new Promise(() => {}));
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+    expect(result.current.state).toEqual({ status: 'loading' });
+  });
+
+  it('reads the year again on pull to refresh', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);
+
+    const { result } = await renderHookWithClient(() => ({
+      details: useWellnessDetails(),
+      refresh: useIntervalsRefresh().refresh,
+    }));
+
+    await waitFor(() =>
+      expect(result.current.details.state.status).toBe('ready'),
+    );
+
+    mockGetWellnessRange.mockResolvedValue([
+      ...A_YEAR_OF_NIGHTS,
+      { id: TODAY, sleepSecs: SEVEN_AND_A_HALF_HOURS },
+    ]);
+    await act(() => result.current.refresh());
+
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(2);
+    expect(result.current.details.state).toMatchObject({
+      status: 'ready',
+      sections: [{ latest: { date: TODAY, value: SEVEN_AND_A_HALF_HOURS } }],
+    });
   });
 
   it('opens on 6 weeks of Sleep, with its latest night and average, from a year read once with only the fields the screen needs', async () => {
@@ -207,4 +441,63 @@ describe('useWellnessDetails', () => {
 
     expect(result.current.state).toEqual({ status: 'empty' });
   });
+
+  it('leaves out the range selector and pull to refresh while asking to connect', async () => {
+    disconnectIntervals();
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+    expect(result.current.showsChartArea).toBe(false);
+  });
+
+  it('leaves out the range selector and pull to refresh with Wellness off', async () => {
+    connectIntervals();
+    turnWellnessOff();
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+    expect(result.current.showsChartArea).toBe(false);
+  });
+
+  it.each([
+    [
+      'loading',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockReturnValue(new Promise(() => {}));
+      },
+    ],
+    ['needsScope', () => connectIntervals({ healthDataConsent: null })],
+    [
+      'error',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
+      },
+    ],
+    [
+      'empty',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockResolvedValue([]);
+      },
+    ],
+    [
+      'ready',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);
+      },
+    ],
+  ])(
+    'shows the range selector and pull to refresh when the screen is %s',
+    async (status, arrange) => {
+      arrange();
+
+      const { result } = await renderHookWithClient(() => useWellnessDetails());
+
+      await waitFor(() => expect(result.current.state.status).toBe(status));
+      expect(result.current.showsChartArea).toBe(true);
+    },
+  );
 });

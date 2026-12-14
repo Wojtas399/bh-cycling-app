@@ -42,8 +42,11 @@ export function useWellnessDetails() {
     today,
   );
 
+  const state = toDetailsState(preferences, read, sections);
+
   return {
-    state: toDetailsState(preferences, read, sections),
+    state,
+    showsChartArea: state.status !== 'notConnected' && state.status !== 'off',
     range,
     setRange,
     refetch: read.refetch,
