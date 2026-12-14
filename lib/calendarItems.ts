@@ -292,7 +292,7 @@ function toSortableItem(
             date: toDate(startDateLocal),
             durationSeconds: plannedDurationSeconds(event),
             blocks: buildWorkoutProfile(rideSteps(event), zoneConfig),
-            completedWithStravaActivity:
+            completedWithWithheldActivity:
               activity != null && isWithheldActivity(activity),
           },
         },

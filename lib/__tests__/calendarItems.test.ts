@@ -224,7 +224,7 @@ describe('toStoredCalendarItems', () => {
           name: 'Threshold',
           date: '2026-10-14',
           blocks: [],
-          completedWithStravaActivity: false,
+          completedWithWithheldActivity: false,
         },
       },
     ]);
@@ -350,7 +350,7 @@ describe('toStoredCalendarItems', () => {
             name: 'Siłownia adaptacja 2',
             date: '2026-10-20',
             blocks: [],
-            completedWithStravaActivity: true,
+            completedWithWithheldActivity: true,
           },
         },
       ]);
@@ -402,7 +402,7 @@ describe('toStoredCalendarItems', () => {
             name: 'Sample workout',
             date: '2026-10-14',
             blocks: [],
-            completedWithStravaActivity: false,
+            completedWithWithheldActivity: false,
           },
         },
       ]);
@@ -433,7 +433,7 @@ describe('toStoredCalendarItems', () => {
       ]);
       expect(items.map(calendarItemDate)).toEqual(['2026-10-15', '2026-10-15']);
       expect(items[0]).toMatchObject({
-        workout: { completedWithStravaActivity: false },
+        workout: { completedWithWithheldActivity: false },
       });
       expect(completedEventIds).toEqual([7]);
     });
@@ -460,7 +460,7 @@ describe('toStoredCalendarItems', () => {
       expect(items.map(calendarItemKey)).toEqual(['workout-7']);
       expect(items.map(calendarItemDate)).toEqual(['2026-10-14']);
       expect(items[0]).toMatchObject({
-        workout: { completedWithStravaActivity: true },
+        workout: { completedWithWithheldActivity: true },
       });
     });
 
@@ -488,7 +488,7 @@ describe('toStoredCalendarItems', () => {
           kind: 'workout',
           workout: expect.objectContaining({
             date: '2026-10-14',
-            completedWithStravaActivity: false,
+            completedWithWithheldActivity: false,
           }),
         },
       ]);
@@ -514,7 +514,7 @@ describe('toStoredCalendarItems', () => {
             name: 'Sample workout',
             date: '2026-10-20',
             blocks: [],
-            completedWithStravaActivity: false,
+            completedWithWithheldActivity: false,
           },
         },
         {
@@ -880,7 +880,7 @@ describe('toStoredCalendarItems', () => {
           name: 'Sample workout',
           date: '2026-10-14',
           blocks: [],
-          completedWithStravaActivity: false,
+          completedWithWithheldActivity: false,
         },
       },
       {
@@ -1191,7 +1191,7 @@ describe('calendarItemKey', () => {
           name: 'Ride',
           date: '2026-10-14',
           blocks: [],
-          completedWithStravaActivity: false,
+          completedWithWithheldActivity: false,
         },
       }),
       calendarItemKey({

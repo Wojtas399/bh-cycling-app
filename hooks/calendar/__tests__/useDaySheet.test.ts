@@ -22,7 +22,7 @@ function workout(id: number, date: string): CalendarItem {
       date,
       status: 'planned',
       blocks: [],
-      completedWithStravaActivity: false,
+      completedWithWithheldActivity: false,
     },
   };
 }

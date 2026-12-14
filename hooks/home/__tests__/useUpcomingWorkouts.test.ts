@@ -117,7 +117,7 @@ describe('useUpcomingWorkouts', () => {
       name: 'Intervals',
       date: today,
       blocks: [],
-      completedWithStravaActivity: false,
+      completedWithWithheldActivity: false,
     };
 
     const { result, client } = await renderHookWithClient(() =>
@@ -248,7 +248,7 @@ describe('useUpcomingWorkouts', () => {
             date: today,
             status: 'planned',
             blocks: [],
-            completedWithStravaActivity: false,
+            completedWithWithheldActivity: false,
           },
         },
         {

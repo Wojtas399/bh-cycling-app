@@ -201,7 +201,7 @@ describe('useCalendarRange', () => {
           date: today,
           status: 'planned',
           blocks: [],
-          completedWithStravaActivity: false,
+          completedWithWithheldActivity: false,
         },
       },
     ]);
@@ -400,7 +400,7 @@ describe('useCalendarRange', () => {
           date: today,
           status: 'planned',
           blocks: [],
-          completedWithStravaActivity: false,
+          completedWithWithheldActivity: false,
         },
       },
       {

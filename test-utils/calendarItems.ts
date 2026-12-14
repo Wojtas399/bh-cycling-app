@@ -59,7 +59,7 @@ export function workoutItem(
       date: '2026-11-14',
       status: 'planned',
       blocks: [],
-      completedWithStravaActivity: false,
+      completedWithWithheldActivity: false,
       ...overrides,
     },
   };

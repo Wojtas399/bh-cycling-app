@@ -17,7 +17,7 @@ export interface WorkoutTileProps {
   status?: WorkoutStatus;
   durationSeconds?: number;
   blocks?: WorkoutBlock[];
-  completedWithStravaActivity?: boolean;
+  completedWithWithheldActivity?: boolean;
   onPress?: () => void;
 }
 
@@ -27,7 +27,7 @@ export default function WorkoutTile({
   status,
   durationSeconds,
   blocks = [],
-  completedWithStravaActivity = false,
+  completedWithWithheldActivity = false,
   onPress,
 }: WorkoutTileProps) {
   const { t } = useTranslation();
@@ -67,7 +67,7 @@ export default function WorkoutTile({
         </Text>
       )}
 
-      {completedWithStravaActivity && (
+      {completedWithWithheldActivity && (
         <Text variant="body-s-regular" color="textSecondary" marginTop="xs">
           {t('common.stravaActivity')}
         </Text>
