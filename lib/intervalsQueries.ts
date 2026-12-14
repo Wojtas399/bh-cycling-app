@@ -72,6 +72,11 @@ import {
 } from './weight';
 import { type WellnessRow, toWellnessRows } from './wellness';
 import {
+  WELLNESS_DETAILS_FIELDS,
+  type WellnessDay,
+  toWellnessDays,
+} from './wellnessDetails';
+import {
   type StoredWorkoutDetails,
   type WorkoutDetails,
   buildWorkoutDetails,
@@ -115,6 +120,8 @@ export const intervalsKeys = {
     [...intervalsKeys.athlete(athleteId), 'fitness', today] as const,
   weight: (athleteId: string | undefined, today: LocalDateString) =>
     [...intervalsKeys.athlete(athleteId), 'weight', today] as const,
+  wellnessDetails: (athleteId: string | undefined, today: LocalDateString) =>
+    [...intervalsKeys.athlete(athleteId), 'wellnessDetails', today] as const,
   calendar: (athleteId: string | undefined) =>
     [...intervalsKeys.athlete(athleteId), 'calendar'] as const,
   month: (athleteId: string | undefined, yearMonth: YearMonth) =>
@@ -355,6 +362,32 @@ export function weightQueryOptions(
                 credentials.accessToken,
                 credentials.athleteId,
                 { ...fitnessRangeWindow(today, '1y'), fields: WEIGHT_FIELDS },
+                { signal },
+              ),
+            )
+        : skipToken,
+    ...CHANGING_DATA_FRESHNESS,
+  });
+}
+
+export function wellnessDetailsQueryOptions(
+  credentials: IntervalsCredentials | null,
+  today: LocalDateString,
+  wellnessEnabled: boolean,
+) {
+  return queryOptions({
+    queryKey: intervalsKeys.wellnessDetails(credentials?.athleteId, today),
+    queryFn:
+      credentials && wellnessEnabled
+        ? async ({ signal }): Promise<WellnessDay[]> =>
+            toWellnessDays(
+              await getWellnessRange(
+                credentials.accessToken,
+                credentials.athleteId,
+                {
+                  ...fitnessRangeWindow(today, '1y'),
+                  fields: WELLNESS_DETAILS_FIELDS,
+                },
                 { signal },
               ),
             )
