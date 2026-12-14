@@ -1,5 +1,6 @@
 import {
   type WellnessReadoutWords,
+  type WellnessSection,
   formatWellnessSection,
 } from '../wellnessDetails';
 
@@ -28,7 +29,13 @@ const WORDS: WellnessReadoutWords = {
     hours: hours => `${hours} godz.`,
     minutes: minutes => `${minutes} min`,
   },
-  sectionTitles: { sleep: 'Sen' },
+  sectionTitles: {
+    readiness: 'Gotowość',
+    sleep: 'Sen',
+    sleepScore: 'Ocena snu',
+    hrv: 'HRV',
+    restingHr: 'Tętno spoczynkowe',
+  },
   noData: 'Brak danych w tym okresie',
   spokenLatest: ({ section, value, date }) => `${section} ${value}, ${date}`,
   spokenAverage: average => `Średnia z okresu ${average}`,
@@ -77,6 +84,68 @@ describe('formatWellnessSection', () => {
       accessibilityLabel: 'Sen 7 godz. 5 min, Dziś',
     });
   });
+
+  it.each<[string, WellnessSection, string, string, string]>([
+    [
+      'Readiness as a whole score',
+      {
+        key: 'readiness',
+        days: [],
+        latest: { date: '2026-12-03', value: 80.4 },
+        average: 75.5,
+      },
+      '80',
+      '76',
+      'Gotowość 80, 3 gru. Średnia z okresu 76',
+    ],
+    [
+      'Sleep Score as a whole score',
+      {
+        key: 'sleepScore',
+        days: [],
+        latest: { date: '2026-12-03', value: 90.6 },
+        average: 84.2,
+      },
+      '91',
+      '84',
+      'Ocena snu 91, 3 gru. Średnia z okresu 84',
+    ],
+    [
+      'HRV in whole milliseconds, without naming its kind',
+      {
+        key: 'hrv',
+        kind: 'sdnn',
+        days: [],
+        latest: { date: '2026-12-03', value: 60.2 },
+        average: 55.5,
+      },
+      '60 ms',
+      '56 ms',
+      'HRV 60 ms, 3 gru. Średnia z okresu 56 ms',
+    ],
+    [
+      'resting heart rate in whole beats per minute',
+      {
+        key: 'restingHr',
+        days: [],
+        latest: { date: '2026-12-03', value: 47 },
+        average: 47.6,
+      },
+      '47 bpm',
+      '48 bpm',
+      'Tętno spoczynkowe 47 bpm, 3 gru. Średnia z okresu 48 bpm',
+    ],
+  ])(
+    'shows %s, for its latest value and its average',
+    (_name, section, value, average, accessibilityLabel) => {
+      expect(formatWellnessSection(section, TODAY, WORDS)).toEqual({
+        title: WORDS.sectionTitles[section.key],
+        latest: { date: '3 gru', value },
+        average,
+        accessibilityLabel,
+      });
+    },
+  );
 
   it('says a section has no data in range', () => {
     expect(

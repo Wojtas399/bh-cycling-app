@@ -4,9 +4,12 @@ import {
   formatDuration,
   formatSpokenDuration,
 } from './formatDuration';
+import { formatHeartRate } from './formatWorkoutMetric';
 import type {
+  Bpm,
   IntervalsField,
   IntervalsWellnessDay,
+  Milliseconds,
   Seconds,
 } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
@@ -20,29 +23,53 @@ export const WELLNESS_DETAILS_OPENING_RANGE: FitnessRange = '6w';
 
 export interface WellnessDay {
   date: LocalDateString;
+  readiness: number | null;
   sleepSeconds: Seconds | null;
+  sleepScore: number | null;
+  hrvRmssd: Milliseconds | null;
+  hrvSdnn: Milliseconds | null;
+  restingHeartRate: Bpm | null;
 }
 
 export function toWellnessDays(rows: IntervalsWellnessDay[]): WellnessDay[] {
-  return rows.map(({ id, sleepSecs }) => ({
-    date: id,
-    sleepSeconds: isFiniteNumber(sleepSecs) ? sleepSecs : null,
+  return rows.map(row => ({
+    date: row.id,
+    readiness: finiteOrNull(row.readiness),
+    sleepSeconds: finiteOrNull(row.sleepSecs),
+    sleepScore: finiteOrNull(row.sleepScore),
+    hrvRmssd: finiteOrNull(row.hrv),
+    hrvSdnn: finiteOrNull(row.hrvSDNN),
+    restingHeartRate: finiteOrNull(row.restingHR),
   }));
 }
 
-export type WellnessSectionKey = 'sleep';
+function finiteOrNull(value: number | null | undefined): number | null {
+  return isFiniteNumber(value) ? value : null;
+}
+
+export type WellnessSectionKey =
+  | 'readiness'
+  | 'sleep'
+  | 'sleepScore'
+  | 'hrv'
+  | 'restingHr';
+
+export type HrvKind = 'rmssd' | 'sdnn';
 
 export interface WellnessValue {
   date: LocalDateString;
   value: number;
 }
 
-export interface WellnessSection {
-  key: WellnessSectionKey;
+interface WellnessSeries {
   days: WellnessValue[];
   latest: WellnessValue | null;
   average: number | null;
 }
+
+export type WellnessSection =
+  | ({ key: Exclude<WellnessSectionKey, 'hrv'> } & WellnessSeries)
+  | ({ key: 'hrv'; kind: HrvKind | null } & WellnessSeries);
 
 export function wellnessSections(
   year: WellnessDay[],
@@ -54,22 +81,44 @@ export function wellnessSections(
     .filter(({ date }) => date >= oldest && date <= newest)
     .sort((a, b) => a.date.localeCompare(b.date));
 
+  const hrvKind = latestHrvKind(year);
+  const valuesOf = (pick: (day: WellnessDay) => number | null) =>
+    inDateOrder.flatMap(day => {
+      const value = pick(day);
+
+      return value === null ? [] : [{ date: day.date, value }];
+    });
+
   return [
-    section(
-      'sleep',
-      inDateOrder.flatMap(({ date, sleepSeconds }) =>
-        sleepSeconds === null ? [] : [{ date, value: sleepSeconds }],
+    { key: 'readiness', ...series(valuesOf(day => day.readiness)) },
+    { key: 'sleep', ...series(valuesOf(day => day.sleepSeconds)) },
+    { key: 'sleepScore', ...series(valuesOf(day => day.sleepScore)) },
+    {
+      key: 'hrv',
+      kind: hrvKind,
+      ...series(
+        valuesOf(day => (hrvKind === 'sdnn' ? day.hrvSdnn : day.hrvRmssd)),
       ),
-    ),
+    },
+    { key: 'restingHr', ...series(valuesOf(day => day.restingHeartRate)) },
   ];
 }
 
-function section(
-  key: WellnessSectionKey,
-  days: WellnessValue[],
-): WellnessSection {
+function latestHrvKind(year: WellnessDay[]): HrvKind | null {
+  const latest = year
+    .filter(day => day.hrvRmssd !== null || day.hrvSdnn !== null)
+    .reduce<WellnessDay | null>(
+      (later, day) => (later === null || day.date > later.date ? day : later),
+      null,
+    );
+
+  if (latest === null) return null;
+
+  return latest.hrvRmssd === null ? 'sdnn' : 'rmssd';
+}
+
+function series(days: WellnessValue[]): WellnessSeries {
   return {
-    key,
     days,
     latest: days[days.length - 1] ?? null,
     average: averageOfTwoOrMore(days),
@@ -118,22 +167,46 @@ export function formatWellnessSection(
     };
   }
 
-  const spoken = (seconds: number) =>
-    formatSpokenDuration(seconds, words.spokenDuration);
+  const format = (value: number) => formatSectionValue(key, value, words);
   const date = formatWeightDate(latest.date, today, words.dates);
   const spokenLatest = words.spokenLatest({
     section: title,
-    value: spoken(latest.value),
+    value: format(latest.value).spoken,
     date,
   });
 
   return {
     title,
-    latest: { date, value: formatDuration(latest.value) },
-    average: average === null ? null : formatDuration(average),
+    latest: { date, value: format(latest.value).shown },
+    average: average === null ? null : format(average).shown,
     accessibilityLabel:
       average === null
         ? spokenLatest
-        : `${spokenLatest}. ${words.spokenAverage(spoken(average))}`,
+        : `${spokenLatest}. ${words.spokenAverage(format(average).spoken)}`,
   };
+}
+
+function formatSectionValue(
+  key: WellnessSectionKey,
+  value: number,
+  words: WellnessReadoutWords,
+): { shown: string; spoken: string } {
+  switch (key) {
+    case 'sleep':
+      return {
+        shown: formatDuration(value),
+        spoken: formatSpokenDuration(value, words.spokenDuration),
+      };
+    case 'readiness':
+    case 'sleepScore':
+      return shownAsSpoken(`${Math.round(value)}`);
+    case 'hrv':
+      return shownAsSpoken(`${Math.round(value)} ms`);
+    case 'restingHr':
+      return shownAsSpoken(formatHeartRate(value));
+  }
+}
+
+function shownAsSpoken(text: string): { shown: string; spoken: string } {
+  return { shown: text, spoken: text };
 }

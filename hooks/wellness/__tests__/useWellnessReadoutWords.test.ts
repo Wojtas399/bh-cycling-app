@@ -15,8 +15,16 @@ function mockT(key: string, options?: Record<string, unknown>) {
       return `${String(options?.hours)} godz.`;
     case 'wellnessDetails.spoken.minutes':
       return `${String(options?.minutes)} min`;
+    case 'wellnessDetails.sections.readiness':
+      return 'Gotowość';
     case 'wellnessDetails.sections.sleep':
       return 'Sen';
+    case 'wellnessDetails.sections.sleepScore':
+      return 'Ocena snu';
+    case 'wellnessDetails.sections.hrv':
+      return 'HRV';
+    case 'wellnessDetails.sections.restingHr':
+      return 'Tętno spoczynkowe';
     case 'wellnessDetails.noData':
       return 'Brak danych w tym okresie';
     case 'wellnessDetails.spoken.latest':
@@ -48,7 +56,13 @@ describe('useWellnessReadoutWords', () => {
   it('names each section, its missing data, and speaks its latest value and average', async () => {
     const { result } = await renderHook(() => useWellnessReadoutWords());
 
-    expect(result.current.sectionTitles).toEqual({ sleep: 'Sen' });
+    expect(result.current.sectionTitles).toEqual({
+      readiness: 'Gotowość',
+      sleep: 'Sen',
+      sleepScore: 'Ocena snu',
+      hrv: 'HRV',
+      restingHr: 'Tętno spoczynkowe',
+    });
     expect(result.current.noData).toBe('Brak danych w tym okresie');
     expect(
       result.current.spokenLatest({
