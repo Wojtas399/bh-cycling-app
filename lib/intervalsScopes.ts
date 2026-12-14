@@ -4,13 +4,13 @@ export const CONNECTION_SCOPES = [
   'SETTINGS:READ',
 ] as const;
 
-export const HEALTH_DATA_SCOPE = 'WELLNESS:READ';
+export const WELLNESS_READ_SCOPE = 'WELLNESS:READ';
 
 export const WELLNESS_WRITE_SCOPE = 'WELLNESS:WRITE';
 
 export type IntervalsScope =
   | (typeof CONNECTION_SCOPES)[number]
-  | typeof HEALTH_DATA_SCOPE
+  | typeof WELLNESS_READ_SCOPE
   | typeof WELLNESS_WRITE_SCOPE;
 
 export function asOneCommaSeparatedScope(

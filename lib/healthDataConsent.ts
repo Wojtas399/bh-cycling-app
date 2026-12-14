@@ -1,7 +1,8 @@
 import {
   CONNECTION_SCOPES,
-  HEALTH_DATA_SCOPE,
   type IntervalsScope,
+  WELLNESS_READ_SCOPE,
+  WELLNESS_WRITE_SCOPE,
   lacksScope,
 } from './intervalsScopes';
 
@@ -36,7 +37,7 @@ export interface HealthDataConsent {
 
 const SCOPES_WITH_HEALTH_DATA: IntervalsScope[] = [
   ...CONNECTION_SCOPES,
-  HEALTH_DATA_SCOPE,
+  WELLNESS_WRITE_SCOPE,
 ];
 
 export function healthDataConsent(
@@ -76,7 +77,7 @@ function consentState(
 ): HealthDataConsentState {
   if (!hasCurrentRecord) return 'needsConsent';
 
-  return lacksScope(grantedScope, HEALTH_DATA_SCOPE)
+  return lacksScope(grantedScope, WELLNESS_READ_SCOPE)
     ? 'needsReauthorization'
     : 'given';
 }

@@ -6,6 +6,8 @@ const CURRENT_RECORD = { consentVersion: CURRENT_VERSION };
 const OLDER_RECORD = { consentVersion: 2 };
 const SCOPE_WITH_WELLNESS =
   'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:READ';
+const SCOPE_WITH_WELLNESS_WRITE_ONLY =
+  'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:WRITE';
 const SCOPE_WITHOUT_WELLNESS = 'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ';
 
 describe('healthDataConsent', () => {
@@ -14,6 +16,16 @@ describe('healthDataConsent', () => {
       expect(
         healthDataConsent(CURRENT_RECORD, SCOPE_WITH_WELLNESS, CURRENT_VERSION)
           .state,
+      ).toBe('given');
+    });
+
+    it('is given with a current record and only Wellness write access granted, as when the athlete ticks UPDATE on Intervals.icu', () => {
+      expect(
+        healthDataConsent(
+          CURRENT_RECORD,
+          SCOPE_WITH_WELLNESS_WRITE_ONLY,
+          CURRENT_VERSION,
+        ).state,
       ).toBe('given');
     });
 
@@ -94,16 +106,16 @@ describe('healthDataConsent', () => {
       });
     });
 
-    it('asks for Wellness access too and keeps the consent with a current record, so a reconnect after a 401 keeps Wellness', () => {
+    it('asks for Wellness write access too and keeps the consent with a current record, so a reconnect after a 401 keeps Wellness and entering Weight', () => {
       expect(
         healthDataConsent(CURRENT_RECORD, null, CURRENT_VERSION).connect,
       ).toEqual({
-        scopes: [...CONNECTION_SCOPES, 'WELLNESS:READ'],
+        scopes: [...CONNECTION_SCOPES, 'WELLNESS:WRITE'],
         healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
       });
     });
 
-    it('asks for Wellness access again with a current record whose access was taken away on Intervals.icu', () => {
+    it('asks for Wellness write access again with a current record whose access was taken away on Intervals.icu', () => {
       expect(
         healthDataConsent(
           CURRENT_RECORD,
@@ -111,7 +123,7 @@ describe('healthDataConsent', () => {
           CURRENT_VERSION,
         ).connect,
       ).toEqual({
-        scopes: [...CONNECTION_SCOPES, 'WELLNESS:READ'],
+        scopes: [...CONNECTION_SCOPES, 'WELLNESS:WRITE'],
         healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
       });
     });
@@ -128,13 +140,13 @@ describe('healthDataConsent', () => {
   });
 
   describe('grant', () => {
-    it('grants the consent to the current version with the age statement, asking for Wellness access too', () => {
+    it('grants the consent to the current version with the age statement, asking for Wellness write access too, so entering Weight needs no second trip to Intervals.icu', () => {
       expect(healthDataConsent(null, null, CURRENT_VERSION).grant).toEqual({
         scopes: [
           'ACTIVITY:READ',
           'CALENDAR:READ',
           'SETTINGS:READ',
-          'WELLNESS:READ',
+          'WELLNESS:WRITE',
         ],
         healthData: {
           action: 'grant',
@@ -146,7 +158,7 @@ describe('healthDataConsent', () => {
   });
 
   describe('withdraw', () => {
-    it('withdraws the consent, asking only for the connection scopes so Intervals.icu takes the Wellness access away too', () => {
+    it('withdraws the consent, asking only for the connection scopes so Intervals.icu takes both Wellness read and write access away too', () => {
       expect(
         healthDataConsent(CURRENT_RECORD, SCOPE_WITH_WELLNESS, CURRENT_VERSION)
           .withdraw,
