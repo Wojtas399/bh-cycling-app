@@ -32,6 +32,7 @@ export default function WellnessInfoSheet({
       visible={sheet.visible}
       onClose={sheet.close}
       title={subject ? t(`sections.${subject.key}`) : undefined}
+      testID="wellness-info-sheet"
     >
       {subject && (
         <Text variant="body-l-regular" color="textSecondary" paddingBottom="sm">
