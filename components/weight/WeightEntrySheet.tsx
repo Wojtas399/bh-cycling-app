@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 const DAY_BUTTON_SIZE = 40;
 const DAY_ICON_SIZE = 20;
+const DELETE_ICON_SIZE = 20;
 
 export default function WeightEntrySheet({ entry }: { entry: WeightEntry }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.entry' });
@@ -80,7 +81,7 @@ function WeightEntryForm({ entry }: { entry: WeightEntry }) {
         disabled={!entry.canSave}
         onPress={() => void entry.save()}
       >
-        {entry.busy ? (
+        {entry.saving ? (
           <ActivityIndicator color={theme.colors.textInverse} />
         ) : (
           <Text variant="body-l-semibold" color="textInverse">
@@ -88,6 +89,27 @@ function WeightEntryForm({ entry }: { entry: WeightEntry }) {
           </Text>
         )}
       </Button>
+      {entry.canDelete ? (
+        <Button
+          variant="secondary"
+          placement="content"
+          disabled={entry.busy}
+          onPress={entry.confirmDelete}
+        >
+          {entry.deleting ? (
+            <ActivityIndicator color={theme.colors.textPrimary} />
+          ) : (
+            <>
+              <Ionicons
+                name="trash-outline"
+                size={DELETE_ICON_SIZE}
+                color={theme.colors.danger}
+              />
+              <Text variant="body-l-semibold">{t('delete')}</Text>
+            </>
+          )}
+        </Button>
+      ) : null}
     </Box>
   );
 }
