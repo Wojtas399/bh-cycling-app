@@ -118,12 +118,22 @@ try {
     weight: weight.kilograms,
   });
 
+  const wellnessDays = plan.wellness.days;
+
+  for (const { date, values } of wellnessDays) {
+    await call('PUT', `/athlete/${athleteId}/wellness/${date}`, values);
+  }
+
   const created = [...Object.values(plan.events), ride]
     .map(item => `"${item.name}" on ${item.date}`)
     .join(', ');
+  const latestWellness = wellnessDays[wellnessDays.length - 1];
+  const latestWellnessValues = Object.entries(latestWellness.values)
+    .map(([field, value]) => `${field} ${value}`)
+    .join(', ');
 
   process.stdout.write(
-    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, and wrote the Weight ${weight.shown} on ${weight.date}.\n`,
+    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, wrote the Weight ${weight.shown} on ${weight.date}, and wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}.\n`,
   );
 } catch (error) {
   console.error(

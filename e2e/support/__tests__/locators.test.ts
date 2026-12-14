@@ -1,4 +1,4 @@
-import { weekRowLabel, wholeText } from '../locators';
+import { firstSentence, weekRowLabel, wholeText } from '../locators';
 
 jest.mock('e2e', () => ({}));
 
@@ -34,5 +34,20 @@ describe('wholeText', () => {
   it('matches the text whole, so the screen under a pushed screen, whose label only starts with it, is left out', () => {
     expect('E2E Sweet Spot').toMatch(wholeText('E2E Sweet Spot'));
     expect('E2E Sweet Spot, 1 godz.').not.toMatch(wholeText('E2E Sweet Spot'));
+  });
+});
+
+describe('firstSentence', () => {
+  it('matches a composed label that opens with the text as a whole sentence, alone or with more after it', () => {
+    expect('HRV 58 ms, Wczoraj').toMatch(firstSentence('HRV 58 ms, Wczoraj'));
+    expect('HRV 58 ms, Wczoraj. Średnia z okresu 55 ms').toMatch(
+      firstSentence('HRV 58 ms, Wczoraj'),
+    );
+  });
+
+  it('leaves out a label whose first sentence only starts with the text', () => {
+    expect('Sen 7 godz. 30 min, Wczoraj. Średnia z okresu 7 godz.').not.toMatch(
+      firstSentence('Sen 7 godz.'),
+    );
   });
 });
