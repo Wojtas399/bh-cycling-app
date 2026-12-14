@@ -1,4 +1,5 @@
 import { rideSteps } from './cyclingWorkout';
+import { garminDevice } from './garminAttribution';
 import type {
   IntervalsActivity,
   IntervalsCalendarEvent,
@@ -60,6 +61,7 @@ export const TILE_ACTIVITY_FIELDS = [
   'moving_time',
   'distance',
   'icu_training_load',
+  'device_name',
 ] as const satisfies readonly ActivityField[];
 
 export type TileActivityField = (typeof TILE_ACTIVITY_FIELDS)[number];
@@ -132,6 +134,7 @@ export type UnplannedActivity =
       isWithheldActivity?: false;
       name: string;
       type: string;
+      garminDevice?: string;
     })
   | (UnplannedActivityBase & {
       isWithheldActivity: true;
@@ -396,13 +399,26 @@ function toUnplannedActivity(
   };
 
   return isSharedActivity(source)
-    ? { ...activity, name: source.name, type: source.type }
+    ? {
+        ...activity,
+        name: source.name,
+        type: source.type,
+        ...garminDeviceField(source),
+      }
     : {
         ...activity,
         isWithheldActivity: true,
         source: sourceLabel(source.source),
         startTime: formatLocalTime(source.start_date_local),
       };
+}
+
+function garminDeviceField(activity: IntervalsActivity): {
+  garminDevice?: string;
+} {
+  const device = garminDevice(activity);
+
+  return device === null ? {} : { garminDevice: device };
 }
 
 function positiveOrUndefined(value: number | undefined): number | undefined {

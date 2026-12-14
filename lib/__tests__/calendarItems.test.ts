@@ -984,6 +984,31 @@ describe('toStoredCalendarItems', () => {
     },
   );
 
+  it('names the Garmin device an Unplanned Activity was recorded on', async () => {
+    const { items } = await listedItems({
+      activities: [
+        intervalsActivity({ id: 'garmin', device_name: 'Garmin Edge 540' }),
+        intervalsActivity({ id: 'wahoo', device_name: 'Wahoo ELEMNT BOLT' }),
+      ],
+    });
+
+    expect(items).toEqual([
+      {
+        kind: 'activity',
+        activity: expect.objectContaining({
+          id: 'garmin',
+          garminDevice: 'Garmin Edge 540',
+        }),
+      },
+      {
+        kind: 'activity',
+        activity: expect.not.objectContaining({
+          garminDevice: expect.anything(),
+        }),
+      },
+    ]);
+  });
+
   it('drops an Activity metric that is missing or zero', async () => {
     const { items } = await listedItems({
       activities: [

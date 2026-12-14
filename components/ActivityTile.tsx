@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
+import GarminDeviceLine from '@/components/GarminDeviceLine';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
@@ -64,6 +65,10 @@ export default function ActivityTile({
           </Text>
         )}
       </Box>
+
+      {!activity.isWithheldActivity && activity.garminDevice !== undefined && (
+        <GarminDeviceLine device={activity.garminDevice} marginTop="xs" />
+      )}
 
       {facts.length > 0 && (
         <Text variant="body-s-regular" color="textSecondary" marginTop="xs">
