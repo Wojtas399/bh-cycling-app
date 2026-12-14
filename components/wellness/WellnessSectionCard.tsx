@@ -53,19 +53,19 @@ export default function WellnessSectionCard({
           accessibilityLabel={text.accessibilityLabel}
         >
           <Text variant="h3">{text.title}</Text>
-          <Readout text={text} noData={words.noData} />
+          {text.latest !== null && (
+            <Readout latest={text.latest} average={text.average} />
+          )}
         </Box>
         <InfoButton title={text.title} onPress={() => onShowInfo(section)} />
       </Box>
-      {text.latest !== null && (
-        <WellnessChart
-          section={section}
-          range={range}
-          today={today}
-          heldDay={held?.day ?? null}
-          onHoldDay={onHoldDay}
-        />
-      )}
+      <WellnessChart
+        section={section}
+        range={range}
+        today={today}
+        heldDay={held?.day ?? null}
+        onHoldDay={onHoldDay}
+      />
     </SheenSurface>
   );
 }
@@ -101,21 +101,13 @@ function InfoButton({
 }
 
 function Readout({
-  text: { latest, average },
-  noData,
+  latest,
+  average,
 }: {
-  text: WellnessSectionText;
-  noData: string;
+  latest: NonNullable<WellnessSectionText['latest']>;
+  average: string | null;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'wellnessDetails' });
-
-  if (latest === null) {
-    return (
-      <Text variant="body-s-regular" color="textSecondary">
-        {noData}
-      </Text>
-    );
-  }
 
   return (
     <Box gap="xs">

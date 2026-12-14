@@ -6,6 +6,8 @@ import { useSharedValue } from 'react-native-reanimated';
 import { Rect } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import Box from '@/components/Box';
+import Text from '@/components/Text';
 import ChartPlotWithAverage from '@/components/chart/ChartPlotWithAverage';
 import LineWithDots from '@/components/chart/LineWithDots';
 import { chartReadoutGesture } from '@/components/chartReadoutGesture';
@@ -52,17 +54,34 @@ export default function WellnessChart({
       importantForAccessibility="no-hide-descendants"
       onLayout={({ nativeEvent: { layout } }) => setWidth(layout.width)}
     >
-      {width !== null && width > 0 && (
-        <MeasuredWellnessChart
-          section={section}
-          range={range}
-          today={today}
-          width={width}
-          heldDay={heldDay}
-          onHoldDay={onHoldDay}
-        />
+      {section.latest === null ? (
+        <NoDataInChartsPlace />
+      ) : (
+        width !== null &&
+        width > 0 && (
+          <MeasuredWellnessChart
+            section={section}
+            range={range}
+            today={today}
+            width={width}
+            heldDay={heldDay}
+            onHoldDay={onHoldDay}
+          />
+        )
       )}
     </View>
+  );
+}
+
+function NoDataInChartsPlace() {
+  const { t } = useTranslation(undefined, { keyPrefix: 'wellnessDetails' });
+
+  return (
+    <Box flex={1} justifyContent="center" alignItems="center">
+      <Text variant="body-s-regular" color="textSecondary">
+        {t('noData')}
+      </Text>
+    </Box>
   );
 }
 
