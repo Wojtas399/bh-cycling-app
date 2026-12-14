@@ -13,6 +13,7 @@ import { IntervalsApiError, getWellnessRange } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { settleQueries } from '@/test-utils/settle';
+import { onlineManager } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/hooks/usePreferences', () => ({
@@ -93,6 +94,10 @@ describe('useWeightChart', () => {
     setNeedsReconnect(false);
     mockUseToday.mockReturnValue(TODAY);
     turnWeightOn();
+  });
+
+  afterEach(() => {
+    onlineManager.setOnline(true);
   });
 
   it('asks to connect, and asks for nothing, when not connected', async () => {
@@ -470,6 +475,18 @@ describe('useWeightChart', () => {
       expect(result.current.canEnterWeight).toBe(true);
     },
   );
+
+  it('offers to enter a Weight while the year waits for the network', async () => {
+    connectIntervals();
+    onlineManager.setOnline(false);
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    await settleQueries();
+    expect(result.current.state).toEqual({ status: 'loading' });
+    expect(result.current.canEnterWeight).toBe(true);
+  });
 
   it.each([
     ['not connected', () => disconnectIntervals()],
