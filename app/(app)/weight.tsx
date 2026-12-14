@@ -7,6 +7,10 @@ import Box from '@/components/Box';
 import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
+import LandscapeView, {
+  ExpandToLandscapeButton,
+  useLandscapeView,
+} from '@/components/LandscapeView';
 import MessageWithAction from '@/components/MessageWithAction';
 import ScreenHeader from '@/components/ScreenHeader';
 import Text from '@/components/Text';
@@ -25,6 +29,7 @@ import {
 import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
 import type { FitnessRange } from '@/lib/fitness';
 import type { Kilograms } from '@/lib/intervalsApi';
+import { offersLandscapeView } from '@/lib/landscapeView';
 import {
   type WeightMeasurement,
   formatWeightReadout,
@@ -34,6 +39,7 @@ import {
 export default function WeightChartScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
   const { state, showsChartArea, range, setRange, refetch } = useWeightChart();
+  const landscapeView = useLandscapeView();
   const { refreshing, refresh } = useIntervalsRefresh();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -64,7 +70,14 @@ export default function WeightChartScreen() {
         {state.status === 'off' && <Message>{t('off')}</Message>}
         {showsChartArea && (
           <Box flex={1} gap="base">
-            <FitnessRangeSelector range={range} onRangeChange={setRange} />
+            <Box flexDirection="row" alignItems="center" gap="base">
+              <Box flex={1}>
+                <FitnessRangeSelector range={range} onRangeChange={setRange} />
+              </Box>
+              {offersLandscapeView(state) && (
+                <ExpandToLandscapeButton onPress={landscapeView.open} />
+              )}
+            </Box>
             <WeightChartBody
               state={state}
               range={range}
@@ -76,7 +89,39 @@ export default function WeightChartScreen() {
       <ScreenHeader title={t('title')} onLayout={header.onLayout}>
         <IntervalsReconnectBanner />
       </ScreenHeader>
+      <LandscapeView
+        isOpen={landscapeView.isOpen}
+        onClose={landscapeView.close}
+        title={t('title')}
+        controls={
+          <FitnessRangeSelector range={range} onRangeChange={setRange} />
+        }
+      >
+        <WeightLandscapeBody
+          state={state}
+          range={range}
+          onRetry={() => void refetch()}
+        />
+      </LandscapeView>
     </Box>
+  );
+}
+
+function WeightLandscapeBody({
+  state,
+  range,
+  onRetry,
+}: {
+  state: WeightChartState;
+  range: FitnessRange;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
+
+  return state.status === 'notConnected' || state.status === 'off' ? (
+    <Message>{t('error')}</Message>
+  ) : (
+    <WeightChartBody state={state} range={range} onRetry={onRetry} />
   );
 }
 
