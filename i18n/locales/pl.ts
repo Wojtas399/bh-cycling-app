@@ -235,6 +235,14 @@ const pl = {
       error: 'Nie udało się wczytać wagi.',
       off: 'Waga jest wyłączona. Włączysz ją w Ustawieniach, w sekcji Funkcje.',
     },
+    entry: {
+      validation: {
+        required: 'Podaj wagę.',
+        format:
+          'Podaj wagę w kg, z najwyżej jedną cyfrą po przecinku, np. 72,4.',
+        range: 'Podaj wagę od {{minEnteredWeight}} do {{maxEnteredWeight}} kg.',
+      },
+    },
   },
   home: {
     wellness: {
