@@ -524,6 +524,38 @@ describe('useWeightEntry', () => {
     expect(weightField(hook).error).toBe('');
   });
 
+  it('offers to delete only on a day that has a measurement', async () => {
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(hook.result.current.canDelete).toBe(false);
+
+    await pickEarlierDay(hook);
+    await pickEarlierDay(hook);
+
+    expect(hook.result.current.canDelete).toBe(true);
+
+    await typeWeight(hook, '71,9');
+
+    expect(hook.result.current.canDelete).toBe(true);
+
+    await pickLaterDay(hook);
+
+    expect(hook.result.current.canDelete).toBe(false);
+  });
+
+  it('offers no delete while Intervals.icu grants only reading Wellness', async () => {
+    connectIntervals({ scope: SCOPE_WITH_WELLNESS_READ_ONLY });
+    mockGetWellnessRange.mockResolvedValue([{ id: TODAY, weight: 72.1 }]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(hook.result.current.canDelete).toBe(false);
+  });
+
   it('changes no day while a save is on its way', async () => {
     mockUpdateWellnessWeight.mockReturnValue(new Promise(() => {}));
 

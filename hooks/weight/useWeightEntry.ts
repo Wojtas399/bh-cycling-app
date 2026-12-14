@@ -133,6 +133,7 @@ export function useWeightEntry() {
     !busy &&
     !errors.weight &&
     changesStoredWeight(weight, stored?.kilograms ?? null);
+  const canDelete = !needsWriteAccess && stored !== null;
 
   function open() {
     afterDismiss.current = null;
@@ -193,6 +194,7 @@ export function useWeightEntry() {
     placeholder: weightEntryPlaceholder(measurements, today),
     replaces: stored,
     canSave,
+    canDelete,
     busy,
     save,
     formError:
