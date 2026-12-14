@@ -59,7 +59,7 @@ describe('monthView', () => {
       isToday: false,
       races: [],
       markers: [],
-      hasARace: false,
+      ringPriority: null,
       hiddenNoteCount: 0,
       label: 'day 2026-10-07',
       press: {
@@ -104,19 +104,43 @@ describe('monthView', () => {
     expect(cell).toMatchObject({
       races: [bRace, cRace],
       markers: [workout, ride],
-      hasARace: false,
     });
   });
 
-  it('rings the day when any of its Races is an A Race', () => {
+  it.each([
+    { meaning: 'a goal Race', priorities: ['C', 'A', 'B'], ring: 'A' },
+    { meaning: 'an important Race', priorities: ['C', 'B', 'C'], ring: 'B' },
+    { meaning: 'only minor Races', priorities: ['C'], ring: 'C' },
+  ] as const)(
+    'rings a day holding $meaning in the colour of its highest Race Priority',
+    ({ priorities, ring }) => {
+      const data: CalendarData = {
+        itemsByDate: {
+          '2026-10-14': priorities.map((priority, id) =>
+            raceItem({ id, priority, date: '2026-10-14' }),
+          ),
+        },
+        notes: [],
+      };
+
+      expect(
+        inMonthCellOn(
+          monthView(OCTOBER, data, A_DAY_OUTSIDE_OCTOBER, WORDS),
+          '2026-10-14',
+        ),
+      ).toMatchObject({ ringPriority: ring });
+    },
+  );
+
+  it('leaves a day without Races unringed, whatever else it holds', () => {
     const data: CalendarData = {
       itemsByDate: {
         '2026-10-14': [
-          raceItem({ id: 1, priority: 'C', date: '2026-10-14' }),
-          raceItem({ id: 2, priority: 'A', date: '2026-10-14' }),
+          workoutItem({ id: 1, date: '2026-10-14' }),
+          activityItem(unplannedActivity({ date: '2026-10-14' })),
         ],
       },
-      notes: [],
+      notes: [note({ start: '2026-10-14', end: '2026-10-15' })],
     };
 
     expect(
@@ -124,7 +148,7 @@ describe('monthView', () => {
         monthView(OCTOBER, data, A_DAY_OUTSIDE_OCTOBER, WORDS),
         '2026-10-14',
       ),
-    ).toMatchObject({ hasARace: true });
+    ).toMatchObject({ ringPriority: null });
   });
 
   describe('the day label', () => {
