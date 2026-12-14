@@ -3,10 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
+import GarminAttributionLine from '@/components/GarminAttributionLine';
 import SheenSurface from '@/components/SheenSurface';
 import SkeletonBar from '@/components/SkeletonBar';
 import Text from '@/components/Text';
 import type { ShownTodayCardsState } from '@/hooks/home/useTodayCards';
+import { useAthleteUsesGarmin } from '@/hooks/useAthleteUsesGarmin';
 import { formatFitnessCard } from '@/lib/fitness';
 import { useRouter } from 'expo-router';
 
@@ -19,6 +21,7 @@ export default function FitnessCard({
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'fitness' });
   const router = useRouter();
+  const { usesGarmin } = useAthleteUsesGarmin();
 
   if (state.status === 'loading') {
     return (
@@ -35,10 +38,16 @@ export default function FitnessCard({
     );
   }
 
-  const { values, label } = formatFitnessCard(state.fitness, {
-    values: shown => t('cardLabel', shown),
-    noValue: t('cardLabelNoValue'),
-  });
+  const { values, label, garminAttribution } = formatFitnessCard(
+    state.fitness,
+    {
+      values: shown => t('cardLabel', shown),
+      noValue: t('cardLabelNoValue'),
+      garminAttribution: t('garminAttribution'),
+      opens: t('cardOpens'),
+    },
+    { usesGarmin },
+  );
 
   return (
     <Pressable
@@ -69,6 +78,11 @@ export default function FitnessCard({
               </Column>
             ))}
           </Box>
+        )}
+        {garminAttribution !== null && (
+          <GarminAttributionLine textAlign="center" marginTop="sm">
+            {garminAttribution}
+          </GarminAttributionLine>
         )}
         <Text
           variant="body-xs-medium"

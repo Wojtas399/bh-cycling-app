@@ -108,7 +108,7 @@ try {
   );
   await call(
     'POST',
-    `${activitiesPath}?${new URLSearchParams({ name: ride.name, external_id: ride.external_id })}`,
+    `${activitiesPath}?${new URLSearchParams({ name: ride.name, device_name: ride.deviceName, external_id: ride.external_id })}`,
     unpairedRideUpload,
   );
 

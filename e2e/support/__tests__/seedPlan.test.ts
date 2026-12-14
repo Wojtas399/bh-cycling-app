@@ -276,6 +276,10 @@ describe('planSeed ride', () => {
     expect(ride.date <= deleteWindow.newest).toBe(true);
   });
 
+  it('records E2E Ride on a Garmin device, so it carries the Garmin Attribution', () => {
+    expect(ride.deviceName).toBe('Garmin Edge 540');
+  });
+
   it('starts the ride at local noon, so it stays on today in any nearby time zone', () => {
     expect(trackpoints(ride.tcx)[0].time).toBe(
       new Date(2026, 10, 8, 12, 0, 0).toISOString(),

@@ -5,7 +5,25 @@ const pl = {
     close: 'Zamknij',
     showPassword: 'Pokaż hasło',
     hidePassword: 'Ukryj hasło',
-    stravaActivity: 'Aktywność ze Stravy',
+    withheldActivity: {
+      title: {
+        strava: 'Aktywność ze Stravy',
+        garminConnect: 'Aktywność z Garmin Connect',
+        other: 'Aktywność z innego serwisu',
+      },
+      noData: 'Intervals.icu nie udostępnia danych',
+      showHelp: 'Jak odzyskać dane',
+      sheet: {
+        why: 'Serwis, z którego pochodzi ta aktywność, nie pozwala Intervals.icu udostępniać jej danych innym aplikacjom, także BH Cycling.',
+        openOnStrava: 'Zobacz na Stravie',
+        stepsTitle: 'Jak odzyskać dane',
+        downloadStep:
+          'Pobierz oryginalny plik aktywności z tego serwisu (w Garmin Connect: ⚙ → Eksportuj oryginał).',
+        uploadStep:
+          'Wgraj go w Intervals.icu. BH Cycling pokaże wtedy pełne dane aktywności.',
+        openIntervals: 'Otwórz Intervals.icu',
+      },
+    },
     retry: 'Spróbuj ponownie',
   },
   renderError: {
@@ -207,9 +225,10 @@ const pl = {
     loading: 'Wczytywanie Fitness',
     noValueToday: 'Brak danych na dziś.',
     seeMore: 'Pokaż więcej',
-    cardLabel:
-      'Fitness {{fitness}}, Zmęczenie {{fatigue}}, Forma {{form}}. Otwiera ekran Fitness i zmęczenie',
-    cardLabelNoValue: 'Brak danych na dziś. Otwiera ekran Fitness i zmęczenie',
+    cardLabel: 'Fitness {{fitness}}, Zmęczenie {{fatigue}}, Forma {{form}}',
+    cardLabelNoValue: 'Brak danych na dziś',
+    cardOpens: 'Otwiera ekran Fitness i zmęczenie',
+    garminAttribution: 'Częściowo na podstawie danych z urządzeń Garmin',
     chart: {
       title: 'Fitness i zmęczenie',
       today: 'Dziś',
@@ -241,6 +260,7 @@ const pl = {
       title: 'Wellness',
       loading: 'Wczytywanie Wellness',
       empty: 'Brak danych na dziś.',
+      garminAttribution: 'Może zawierać dane z urządzeń Garmin',
       rows: {
         readiness: 'Gotowość',
         sleep: 'Sen',
@@ -504,12 +524,8 @@ const pl = {
         variabilityIndex: 'VI',
       },
     },
-    stravaActivity: {
+    withheldActivity: {
       title: 'Wykonanie',
-      startTime: 'Rozpoczęta o {{time}}',
-      noData:
-        'Intervals.icu nie udostępnia danych aktywności ze Stravy, więc nie ma tu czasu, mocy ani tętna.',
-      openOnStrava: 'Zobacz na Stravie',
     },
     plan: {
       title: 'Plan',
@@ -553,10 +569,6 @@ const pl = {
     notFound: {
       title: 'Aktywność nie istnieje',
       body: 'Ta aktywność mogła zostać usunięta z Intervals.icu.',
-    },
-    unavailable: {
-      title: 'Aktywność niedostępna',
-      body: 'To aktywność ze Stravy. Intervals.icu nie udostępnia jej szczegółów innym aplikacjom.',
     },
     error: 'Nie udało się wczytać aktywności.',
     retry: 'Spróbuj ponownie',

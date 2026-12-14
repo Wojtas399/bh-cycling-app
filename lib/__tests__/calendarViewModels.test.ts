@@ -11,7 +11,7 @@ import {
   activityItem,
   raceItem,
   unplannedActivity,
-  unplannedStravaActivity,
+  unplannedWithheldActivity,
   workoutItem,
 } from '@/test-utils/calendarItems';
 import { note } from '@/test-utils/notes';
@@ -158,7 +158,7 @@ describe('monthView', () => {
         itemsByDate: {
           '2026-10-05': [
             activityItem(unplannedActivity({ id: 'a1', date: '2026-10-05' })),
-            activityItem(unplannedStravaActivity({ date: '2026-10-05' })),
+            activityItem(unplannedWithheldActivity({ date: '2026-10-05' })),
           ],
         },
         notes: [],

@@ -26,6 +26,7 @@ export interface SeedRace extends SeedEventBase {
 export interface SeedRide {
   external_id: string;
   name: string;
+  deviceName: string;
   date: LocalDateString;
   day: Date;
   tcx: string;
@@ -130,6 +131,7 @@ export function planSeed(today: Date): SeedPlan {
     ride: {
       external_id: `${SEED_PREFIX}ride`,
       name: 'E2E Ride',
+      deviceName: 'Garmin Edge 540',
       date: toLocalDate(sweetSpotDay),
       day: sweetSpotDay,
       tcx: rideTcx(rideStartAtLocalNoon, RIDE_EFFORTS_THROUGH_SEVERAL_ZONES),

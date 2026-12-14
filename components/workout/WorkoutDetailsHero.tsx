@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import Box from '@/components/Box';
+import GarminDeviceLine from '@/components/GarminDeviceLine';
 import Text from '@/components/Text';
 import { useCalendarLabels } from '@/components/calendar/useCalendarLabels';
 import WorkoutStatusPill from '@/components/workout/WorkoutStatusPill';
@@ -14,12 +15,14 @@ import type { WorkoutStatus } from '@/lib/workoutStatus';
 export interface WorkoutDetailsHeroProps {
   status: WorkoutStatus;
   title: string;
+  garminDevice: string | null;
   date: LocalDateString;
 }
 
 export default function WorkoutDetailsHero({
   status,
   title,
+  garminDevice,
   date,
 }: WorkoutDetailsHeroProps) {
   const { t } = useTranslation(undefined, { keyPrefix: 'workoutDetails' });
@@ -31,6 +34,7 @@ export default function WorkoutDetailsHero({
       <Box gap="sm" paddingHorizontal="md">
         <WorkoutStatusPill status={status} />
         <Text variant="h2">{title}</Text>
+        {garminDevice !== null && <GarminDeviceLine device={garminDevice} />}
         <Text variant="body-s-regular" color="textSecondary">
           {`${labels.day({
             date,

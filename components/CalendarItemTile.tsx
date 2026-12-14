@@ -3,6 +3,7 @@ import WorkoutTile from '@/components/WorkoutTile';
 import RaceTile from '@/components/race/RaceTile';
 import type { CalendarItem, UnplannedActivity } from '@/lib/calendarItems';
 import type { Race } from '@/lib/races';
+import type { WithheldActivityRef } from '@/lib/withheldActivity';
 import type { CalendarWorkout } from '@/lib/workoutStatus';
 
 export interface CalendarItemTileProps {
@@ -10,6 +11,7 @@ export interface CalendarItemTileProps {
   dayLabel?: string;
   onWorkoutPress: (workout: CalendarWorkout) => void;
   onActivityPress: (activity: UnplannedActivity) => void;
+  onWithheldActivityPress: (activity: WithheldActivityRef) => void;
   onRacePress: (race: Race) => void;
 }
 
@@ -18,6 +20,7 @@ export default function CalendarItemTile({
   dayLabel,
   onWorkoutPress,
   onActivityPress,
+  onWithheldActivityPress,
   onRacePress,
 }: CalendarItemTileProps) {
   if (item.kind === 'race') {
@@ -41,7 +44,11 @@ export default function CalendarItemTile({
       <ActivityTile
         activity={activity}
         dayLabel={dayLabel}
-        onPress={() => onActivityPress(activity)}
+        onPress={
+          activity.isWithheldActivity
+            ? () => onWithheldActivityPress(activity)
+            : () => onActivityPress(activity)
+        }
       />
     );
   }
@@ -53,9 +60,10 @@ export default function CalendarItemTile({
       title={workout.name}
       dayLabel={dayLabel}
       status={workout.status}
+      garminDevice={workout.garminDevice}
       durationSeconds={workout.durationSeconds}
       blocks={workout.blocks}
-      completedWithStravaActivity={workout.completedWithStravaActivity}
+      completedWithWithheldActivity={workout.completedWithWithheldActivity}
       onPress={() => onWorkoutPress(workout)}
     />
   );

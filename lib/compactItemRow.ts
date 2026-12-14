@@ -1,5 +1,10 @@
 import type { CalendarItem, UnplannedActivity } from './calendarItems';
 import type { Race, RacePriority } from './races';
+import {
+  type WithheldActivityRef,
+  type WithheldActivityWords,
+  withheldActivityFacts,
+} from './withheldActivity';
 import type { WorkoutBlock } from './workoutProfile';
 import type { CalendarWorkout, WorkoutStatus } from './workoutStatus';
 
@@ -11,11 +16,13 @@ export type CompactItemDisplay =
 export type ItemPressTarget =
   | { kind: 'workout'; workout: CalendarWorkout }
   | { kind: 'activity'; activity: UnplannedActivity }
+  | { kind: 'withheldActivity'; activity: WithheldActivityRef }
   | { kind: 'race'; race: Race };
 
 export interface CompactItemRow {
   display: CompactItemDisplay;
   title: string;
+  garminDevice?: string;
   figures?: string;
   label: string;
   press: ItemPressTarget | undefined;
@@ -27,7 +34,7 @@ export interface FigureWords {
 }
 
 export interface CompactItemRowWords {
-  stravaActivity: string;
+  withheldActivity: WithheldActivityWords;
   itemKind: {
     workout: (status: WorkoutStatus) => string;
     activity: string;
@@ -40,19 +47,21 @@ export function compactItemRow(
   item: CalendarItem,
   words: CompactItemRowWords,
 ): CompactItemRow {
-  const { display, title, press, ...facts } = itemFacts(
+  const { display, title, garminDevice, press, ...facts } = itemFacts(
     item,
-    words.stravaActivity,
+    words.withheldActivity,
   );
   const shown = figures(facts, words.figures.shown);
 
   return {
     display,
     title,
+    ...(garminDevice !== undefined && { garminDevice }),
     ...(shown.length > 0 && { figures: shown.join(' · ') }),
     label: [
       kindPhrase(display, words.itemKind),
       title,
+      ...(garminDevice === undefined ? [] : [garminDevice]),
       ...figures(facts, words.figures.spoken),
     ].join(', '),
     press,
@@ -62,25 +71,41 @@ export function compactItemRow(
 interface Figures {
   durationSeconds?: number;
   load?: number;
+  withheldFacts?: string[];
 }
 
 interface ItemFacts extends Figures {
   display: CompactItemDisplay;
   title: string;
+  garminDevice?: string;
   press: ItemPressTarget | undefined;
 }
 
-function itemFacts(item: CalendarItem, stravaActivityTitle: string): ItemFacts {
+function itemFacts(
+  item: CalendarItem,
+  withheldActivityWords: WithheldActivityWords,
+): ItemFacts {
   switch (item.kind) {
     case 'activity': {
       const { activity } = item;
 
+      if (activity.isWithheldActivity) {
+        return {
+          display: { kind: 'activity' },
+          title: withheldActivityWords.title(activity.source),
+          press: { kind: 'withheldActivity', activity },
+          withheldFacts: withheldActivityFacts(
+            activity,
+            withheldActivityWords.noData,
+          ),
+        };
+      }
+
       return {
         display: { kind: 'activity' },
-        title: activity.isStravaActivity ? stravaActivityTitle : activity.name,
-        press: activity.isStravaActivity
-          ? undefined
-          : { kind: 'activity', activity },
+        title: activity.name,
+        garminDevice: activity.garminDevice,
+        press: { kind: 'activity', activity },
         ...durationAndRoundedLoad(activity.durationSeconds, activity.load),
       };
     }
@@ -112,6 +137,7 @@ function itemFacts(item: CalendarItem, stravaActivityTitle: string): ItemFacts {
           blocks: workout.blocks,
         },
         title: workout.name,
+        garminDevice: workout.garminDevice,
         press: { kind: 'workout', workout },
         ...durationAndRoundedLoad(workout.durationSeconds),
       };
@@ -129,7 +155,12 @@ function durationAndRoundedLoad(
   };
 }
 
-function figures({ durationSeconds, load }: Figures, words: FigureWords) {
+function figures(
+  { durationSeconds, load, withheldFacts }: Figures,
+  words: FigureWords,
+) {
+  if (withheldFacts !== undefined) return withheldFacts;
+
   return [
     ...(durationSeconds === undefined ? [] : [words.duration(durationSeconds)]),
     ...(load === undefined ? [] : [words.load(load)]),

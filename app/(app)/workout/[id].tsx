@@ -8,6 +8,7 @@ import ContentArrival from '@/components/ContentArrival';
 import DetailsLoadError from '@/components/DetailsLoadError';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import ScreenHeader from '@/components/ScreenHeader';
+import WithheldActivitySheet from '@/components/activity/WithheldActivitySheet';
 import RouteBanner from '@/components/route/RouteBanner';
 import DetailedProfileCard from '@/components/workout/DetailedProfileCard';
 import WorkoutActivityCard from '@/components/workout/WorkoutActivityCard';
@@ -18,12 +19,14 @@ import WorkoutDetailsHero from '@/components/workout/WorkoutDetailsHero';
 import WorkoutDetailsSkeleton from '@/components/workout/WorkoutDetailsSkeleton';
 import WorkoutDetailsSteps from '@/components/workout/WorkoutDetailsSteps';
 import WorkoutPlanCard from '@/components/workout/WorkoutPlanCard';
-import WorkoutStravaCard from '@/components/workout/WorkoutStravaCard';
+import WorkoutWithheldActivityCard from '@/components/workout/WorkoutWithheldActivityCard';
 import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
+import { useWithheldActivitySheet } from '@/hooks/useWithheldActivitySheet';
 import { useProfileCard } from '@/hooks/workout/useProfileCard';
 import { useWorkoutDetails } from '@/hooks/workout/useWorkoutDetails';
+import type { WithheldActivityRef } from '@/lib/withheldActivity';
 import type { WorkoutDetails } from '@/lib/workoutDetails';
 import { useLocalSearchParams } from 'expo-router';
 
@@ -36,6 +39,7 @@ export default function WorkoutDetailsScreen() {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const header = useGlassHeader('pushed');
+  const withheldSheet = useWithheldActivitySheet();
 
   function bodyPreferringDataOverError() {
     if (availability === 'loading') return <WorkoutDetailsSkeleton />;
@@ -45,7 +49,11 @@ export default function WorkoutDetailsScreen() {
     if (query.data) {
       return (
         <ContentArrival afterSkeleton={arrivesAfterSkeleton}>
-          <WorkoutDetailsContent eventId={id} details={query.data} />
+          <WorkoutDetailsContent
+            eventId={id}
+            details={query.data}
+            onShowWithheldActivityHelp={withheldSheet.open}
+          />
         </ContentArrival>
       );
     }
@@ -86,6 +94,7 @@ export default function WorkoutDetailsScreen() {
         {bodyPreferringDataOverError()}
       </ScrollView>
       <ScreenHeader title={t('title')} onLayout={header.onLayout} />
+      <WithheldActivitySheet sheet={withheldSheet} />
     </Box>
   );
 }
@@ -93,11 +102,14 @@ export default function WorkoutDetailsScreen() {
 function WorkoutDetailsContent({
   eventId,
   details,
+  onShowWithheldActivityHelp,
 }: {
   eventId: string;
   details: WorkoutDetails;
+  onShowWithheldActivityHelp: (activity: WithheldActivityRef) => void;
 }) {
   const profile = useProfileCard(details);
+  const { withheldActivity } = details;
   const noActivityNumbersToCompare = details.comparison === null;
   const description = details.description !== undefined && (
     <WorkoutDescriptionCard description={details.description} asNoteMarkdown />
@@ -115,6 +127,7 @@ function WorkoutDetailsContent({
       <WorkoutDetailsHero
         status={details.status}
         title={details.title}
+        garminDevice={details.garminDevice}
         date={details.date}
       />
 
@@ -129,8 +142,11 @@ function WorkoutDetailsContent({
         </WorkoutDetailsCard>
       )}
 
-      {details.stravaActivity && (
-        <WorkoutStravaCard activity={details.stravaActivity} />
+      {withheldActivity && (
+        <WorkoutWithheldActivityCard
+          activity={withheldActivity}
+          onShowHelp={() => onShowWithheldActivityHelp(withheldActivity)}
+        />
       )}
 
       {noActivityNumbersToCompare && (

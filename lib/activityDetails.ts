@@ -5,6 +5,7 @@ import {
   summariseActivity,
   withHeartRateFields,
 } from './activitySummary';
+import { garminDevice } from './garminAttribution';
 import type {
   IntervalsActivity,
   IntervalsActivityInterval,
@@ -18,9 +19,9 @@ import { type Zone, isZone } from './powerZones';
 import type { RecordedInterval, RecordedProfile } from './profileCard';
 import { resolveFtp } from './rideSettings';
 import { type RouteSummary, summariseRoute } from './route';
-import type { SharedActivity } from './stravaActivity';
 import { zoneTimesFromIcu } from './timeInZone';
 import { pick } from './typed';
+import type { SharedActivity, WithheldActivity } from './withheldActivity';
 
 export interface ActivityOnDay {
   id: string;
@@ -32,6 +33,8 @@ const STORED_ACTIVITY_FIELDS = [
   'name',
   'type',
   'start_date_local',
+  'source',
+  'device_name',
   'description',
   ...ACTIVITY_METRIC_FIELD_NAMES,
   'stream_types',
@@ -72,12 +75,12 @@ export type StoredActivity = Pick<IntervalsActivity, StoredActivityField> & {
 };
 
 export type StoredActivityDetails =
-  | { isStravaActivity: false; activity: StoredActivity }
-  | { isStravaActivity: true };
+  | { isWithheldActivity: false; activity: StoredActivity }
+  | WithheldActivity;
 
 export type ActivityDetails =
   | {
-      isStravaActivity: false;
+      isWithheldActivity: false;
       title: string | null;
       type: string;
       startLocal: LocalDateTimeString;
@@ -86,8 +89,9 @@ export type ActivityDetails =
       description?: string;
       route: RouteSummary | null;
       pairedEventId: number | null;
+      garminDevice: string | null;
     }
-  | { isStravaActivity: true };
+  | WithheldActivity;
 
 export function toStoredActivity(
   listed: SharedActivity,
@@ -108,12 +112,12 @@ export function toStoredActivity(
 export function buildActivityDetails(
   stored: StoredActivityDetails,
 ): ActivityDetails {
-  if (stored.isStravaActivity) return { isStravaActivity: true };
+  if (stored.isWithheldActivity) return stored;
 
   const { activity } = stored;
 
   return {
-    isStravaActivity: false,
+    isWithheldActivity: false,
     title: activity.name?.trim() || null,
     type: activity.type,
     startLocal: activity.start_date_local,
@@ -122,6 +126,7 @@ export function buildActivityDetails(
     ...descriptionOf(activity),
     route: summariseRoute(activity),
     pairedEventId: activity.paired_event_id ?? null,
+    garminDevice: garminDevice(activity),
   };
 }
 
@@ -130,13 +135,13 @@ export function routeOf(
 ): RouteSummary | null | undefined {
   if (details === undefined) return undefined;
 
-  return details.isStravaActivity ? null : details.route;
+  return details.isWithheldActivity ? null : details.route;
 }
 
 export function pairedEventIdOf(
   details: ActivityDetails | undefined,
 ): number | null {
-  if (details === undefined || details.isStravaActivity) return null;
+  if (details === undefined || details.isWithheldActivity) return null;
 
   return details.pairedEventId;
 }

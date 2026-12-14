@@ -11,16 +11,20 @@ import {
   findWorkout,
 } from './calendarItems';
 import { isCyclingWorkout, rideSteps } from './cyclingWorkout';
+import { garminDevice } from './garminAttribution';
 import type { IntervalsActivity, IntervalsCalendarEvent } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
-import type { LocalTimeString } from './localDateTime';
 import { plannedDurationSeconds } from './plannedDuration';
 import type { RideSettings } from './rideSettings';
 import { type RouteSummary, summariseRoute } from './route';
-import { isStravaActivity, stravaActivityUrl } from './stravaActivity';
 import { stripNoteHtml } from './stripNoteHtml';
 import { entries, fromEntries } from './typed';
+import {
+  type WithheldActivity,
+  isWithheldActivity,
+  toWithheldActivity,
+} from './withheldActivity';
 import type { WorkoutStep } from './workoutProfile';
 import { type WorkoutStatus, workoutStatus } from './workoutStatus';
 import { type WorkoutDetailsStep, buildWorkoutSteps } from './workoutSteps';
@@ -42,6 +46,7 @@ const WORKOUT_DETAILS_ACTIVITY_FIELDS = [
   'compliance',
   'stream_types',
   'trainer',
+  'device_name',
 ] as const satisfies readonly ActivityField[];
 
 type WorkoutDetailsActivityField =
@@ -83,14 +88,9 @@ export interface WorkoutDetails {
   planMetrics: WorkoutPlanMetrics;
   description?: string;
   route: RouteSummary | null;
-  stravaActivity: StravaActivitySummary | null;
+  garminDevice: string | null;
+  withheldActivity: WithheldActivity | null;
   recordedActivity: ActivityOnDay | null;
-}
-
-export interface StravaActivitySummary {
-  id: string;
-  startTime: LocalTimeString;
-  url: string;
 }
 
 export type ComparisonMetric = 'duration' | 'load' | 'intensity' | 'work';
@@ -125,8 +125,8 @@ export function buildWorkoutDetails(
     new Set(paired.completedEventIds),
     today,
   );
-  const measured = activity && !isStravaActivity(activity) ? activity : null;
-  const stravaWithoutNumbers = activity && !measured ? activity : null;
+  const measured = activity && !isWithheldActivity(activity) ? activity : null;
+  const withheld = activity && !measured ? activity : null;
 
   return {
     mode: status === 'completed' ? 'completed' : 'planned',
@@ -142,13 +142,8 @@ export function buildWorkoutDetails(
     planMetrics: buildPlanMetrics(event),
     ...descriptionWithoutStepLines(event),
     route: measured ? summariseRoute(measured) : null,
-    stravaActivity: stravaWithoutNumbers
-      ? {
-          id: stravaWithoutNumbers.id,
-          startTime: stravaWithoutNumbers.start_date_local.slice(11, 16),
-          url: stravaActivityUrl(stravaWithoutNumbers.id),
-        }
-      : null,
+    garminDevice: measured ? garminDevice(measured) : null,
+    withheldActivity: withheld ? toWithheldActivity(withheld) : null,
     recordedActivity: measured
       ? { id: measured.id, day: measured.start_date_local.slice(0, 10) }
       : null,

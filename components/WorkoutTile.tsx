@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
+import GarminDeviceLine from '@/components/GarminDeviceLine';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
 import WorkoutProfile from '@/components/WorkoutProfile';
@@ -9,15 +10,16 @@ import WorkoutStatusDot from '@/components/WorkoutStatusDot';
 import { formatDuration } from '@/lib/formatDuration';
 import { statusGlow } from '@/lib/statusGlow';
 import type { WorkoutBlock } from '@/lib/workoutProfile';
-import type { WorkoutStatus } from '@/lib/workoutStatus';
+import type { CalendarWorkout, WorkoutStatus } from '@/lib/workoutStatus';
 
 export interface WorkoutTileProps {
   title: string;
   dayLabel?: string;
   status?: WorkoutStatus;
+  garminDevice?: string;
   durationSeconds?: number;
   blocks?: WorkoutBlock[];
-  completedWithStravaActivity?: boolean;
+  completedWithWithheldActivity?: CalendarWorkout['completedWithWithheldActivity'];
   onPress?: () => void;
 }
 
@@ -25,9 +27,10 @@ export default function WorkoutTile({
   title,
   dayLabel,
   status,
+  garminDevice,
   durationSeconds,
   blocks = [],
-  completedWithStravaActivity = false,
+  completedWithWithheldActivity = null,
   onPress,
 }: WorkoutTileProps) {
   const { t } = useTranslation();
@@ -56,6 +59,10 @@ export default function WorkoutTile({
         )}
       </Box>
 
+      {garminDevice !== undefined && (
+        <GarminDeviceLine device={garminDevice} marginTop="xs" />
+      )}
+
       {durationSeconds !== undefined && (
         <Text
           variant="body-s-regular"
@@ -67,9 +74,11 @@ export default function WorkoutTile({
         </Text>
       )}
 
-      {completedWithStravaActivity && (
+      {completedWithWithheldActivity && (
         <Text variant="body-s-regular" color="textSecondary" marginTop="xs">
-          {t('common.stravaActivity')}
+          {t(
+            `common.withheldActivity.title.${completedWithWithheldActivity.source}`,
+          )}
         </Text>
       )}
 

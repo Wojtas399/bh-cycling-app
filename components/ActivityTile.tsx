@@ -2,12 +2,12 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
+import GarminDeviceLine from '@/components/GarminDeviceLine';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
-import { type UnplannedActivity, activityMetrics } from '@/lib/calendarItems';
-import { formatMetric } from '@/lib/formatWorkoutMetric';
-import { GENERIC_SPORT_ICON, sportIcon } from '@/lib/sportIcon';
+import { activityTileContent } from '@/lib/activityTile';
+import type { UnplannedActivity } from '@/lib/calendarItems';
 import { Ionicons } from '@expo/vector-icons';
 
 export interface ActivityTileProps {
@@ -23,14 +23,13 @@ export default function ActivityTile({
 }: ActivityTileProps) {
   const { t } = useTranslation();
   const theme = useAppTheme();
-  const { title, icon } = activity.isStravaActivity
-    ? { title: t('common.stravaActivity'), icon: GENERIC_SPORT_ICON }
-    : { title: activity.name, icon: sportIcon(activity.type) };
-  const metrics = activityMetrics(activity).map(({ metric, value }) =>
-    metric === 'load'
-      ? t('activityTile.load', { load: formatMetric(metric, value) })
-      : formatMetric(metric, value),
-  );
+  const { title, icon, garminDevice, facts } = activityTileContent(activity, {
+    withheldActivity: {
+      title: source => t(`common.withheldActivity.title.${source}`),
+      noData: t('common.withheldActivity.noData'),
+    },
+    load: load => t('activityTile.load', { load }),
+  });
 
   const card = (
     <SheenSurface padding="base" testID="activity-tile">
@@ -58,17 +57,19 @@ export default function ActivityTile({
         )}
       </Box>
 
-      {metrics.length > 0 && (
+      {garminDevice !== undefined && (
+        <GarminDeviceLine device={garminDevice} marginTop="xs" />
+      )}
+
+      {facts !== undefined && (
         <Text variant="body-s-regular" color="textSecondary" marginTop="xs">
-          {metrics.join(' · ')}
+          {facts}
         </Text>
       )}
     </SheenSurface>
   );
 
-  const opensDetails = onPress && !activity.isStravaActivity;
-
-  if (!opensDetails) return card;
+  if (!onPress) return card;
 
   return (
     <Pressable
