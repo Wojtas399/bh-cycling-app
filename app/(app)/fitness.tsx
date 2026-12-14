@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
 import ContentArrival from '@/components/ContentArrival';
+import GarminAttributionLine from '@/components/GarminAttributionLine';
 import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
@@ -80,15 +81,13 @@ export default function FitnessChartScreen() {
       </ScrollView>
       <ScreenHeader title={t('chart.title')} onLayout={header.onLayout}>
         {usesGarmin && state.status === 'ready' && (
-          <Text
-            variant="body-xs-regular"
-            color="textSecondary"
+          <GarminAttributionLine
             textAlign="center"
             paddingHorizontal="lg"
             paddingBottom="sm"
           >
             {t('garminAttribution')}
-          </Text>
+          </GarminAttributionLine>
         )}
         <IntervalsReconnectBanner />
       </ScreenHeader>

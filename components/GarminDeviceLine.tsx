@@ -1,10 +1,10 @@
 import type { ComponentProps } from 'react';
 
-import Text from '@/components/Text';
+import GarminAttributionLine from '@/components/GarminAttributionLine';
 
 type GarminDeviceLineProps = Omit<
-  ComponentProps<typeof Text>,
-  'children' | 'variant' | 'color'
+  ComponentProps<typeof GarminAttributionLine>,
+  'children'
 > & { device: string };
 
 export default function GarminDeviceLine({
@@ -12,13 +12,8 @@ export default function GarminDeviceLine({
   ...layout
 }: GarminDeviceLineProps) {
   return (
-    <Text
-      variant="body-xs-regular"
-      color="textSecondary"
-      numberOfLines={1}
-      {...layout}
-    >
+    <GarminAttributionLine numberOfLines={1} {...layout}>
       {device}
-    </Text>
+    </GarminAttributionLine>
   );
 }
