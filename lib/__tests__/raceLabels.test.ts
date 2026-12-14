@@ -24,14 +24,14 @@ function item(overrides: Partial<Race>): RaceItem {
 
 describe('raceTileLabel', () => {
   const PARTS = {
-    priority: 'Wyścig A',
+    priorityName: 'Wyścig docelowy',
     sport: 'Jazda rowerem',
     completed: 'ukończony',
   };
 
-  it('reads an unpaired Race as its priority, name, sport and start time', () => {
+  it("reads an unpaired Race as its priority's meaning name, name, sport and start time", () => {
     expect(raceTileLabel(item({ startTime: '09:05' }), PARTS)).toBe(
-      'Wyścig A: Gravel Race, Jazda rowerem, 9:05',
+      'Wyścig docelowy: Gravel Race, Jazda rowerem, 9:05',
     );
   });
 
@@ -39,10 +39,10 @@ describe('raceTileLabel', () => {
     expect(
       raceTileLabel(item({}), {
         ...PARTS,
-        priority: 'Wyścig C',
+        priorityName: 'Wyścig pomniejszy',
         sport: 'Bieg',
       }),
-    ).toBe('Wyścig C: Gravel Race, Bieg');
+    ).toBe('Wyścig pomniejszy: Gravel Race, Bieg');
   });
 
   it("reads a paired Race as completed, with the Activity's recorded figures instead of the start time and plan", () => {
@@ -63,7 +63,7 @@ describe('raceTileLabel', () => {
     };
 
     expect(raceTileLabel(paired, PARTS)).toBe(
-      'Wyścig A: Gravel Race, Jazda rowerem, ukończony, 1h 55m, 51,2 km',
+      'Wyścig docelowy: Gravel Race, Jazda rowerem, ukończony, 1h 55m, 51,2 km',
     );
   });
 
@@ -80,7 +80,7 @@ describe('raceTileLabel', () => {
     };
 
     expect(raceTileLabel(paired, PARTS)).toBe(
-      'Wyścig A: Gravel Race, Jazda rowerem, ukończony, 1h',
+      'Wyścig docelowy: Gravel Race, Jazda rowerem, ukończony, 1h',
     );
   });
 });

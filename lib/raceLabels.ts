@@ -5,20 +5,20 @@ import { type NoteDateLabels, formatLongDate } from './noteDates';
 import type { Race } from './races';
 
 export interface RaceTileLabelParts {
-  priority: string;
+  priorityName: string;
   sport: string;
   completed: string;
 }
 
 export function raceTileLabel(
   { race, activity }: RaceItem,
-  { priority, sport, completed }: RaceTileLabelParts,
+  { priorityName, sport, completed }: RaceTileLabelParts,
 ): string {
   const details = activity
     ? [sport, completed, ...formattedDurationAndDistance(activity)]
     : [sport, ...formattedStartTime(race)];
 
-  return `${priority}: ${race.name}, ${details.join(', ')}`;
+  return `${priorityName}: ${race.name}, ${details.join(', ')}`;
 }
 
 export function raceTileMeta(race: Race, sport: string): string {

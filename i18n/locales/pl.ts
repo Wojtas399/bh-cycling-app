@@ -312,6 +312,11 @@ const pl = {
   },
   race: {
     priority: 'Wyścig {{priority}}',
+    priorityName: {
+      goal: 'Wyścig docelowy',
+      important: 'Wyścig ważny',
+      minor: 'Wyścig pomniejszy',
+    },
     completed: 'ukończony',
     sport: 'Sport',
     date: 'Termin',
