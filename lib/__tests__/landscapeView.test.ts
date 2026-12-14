@@ -1,5 +1,6 @@
 import type { FitnessChartState } from '../../hooks/fitness/useFitnessChart';
-import { offersLandscapeView } from '../landscapeView';
+import type { WeightChartState } from '../../hooks/weight/useWeightChart';
+import { keepsChartAccess, offersLandscapeView } from '../landscapeView';
 
 describe('offersLandscapeView', () => {
   it('offers Landscape View for a chart that has loaded data to draw', () => {
@@ -43,5 +44,37 @@ describe('offersLandscapeView', () => {
 
       expect(offersLandscapeView(waiting)).toBe(false);
     });
+  });
+});
+
+describe('keepsChartAccess', () => {
+  it.each(['notConnected', 'off'] as const)(
+    'reports the access lapsed once the chart status turns %s',
+    status => {
+      expect(keepsChartAccess({ status })).toBe(false);
+    },
+  );
+
+  it.each(['loading', 'needsScope', 'error', 'empty', 'ready'] as const)(
+    'keeps the access while the chart status is %s',
+    status => {
+      expect(keepsChartAccess({ status })).toBe(true);
+    },
+  );
+
+  it('reports the access lapsed once the athlete turns Weight off', () => {
+    const turnedOff: WeightChartState = { status: 'off' };
+
+    expect(keepsChartAccess(turnedOff)).toBe(false);
+  });
+
+  it('keeps the access while the Weight chart shows measurements', () => {
+    const shown: WeightChartState = {
+      status: 'ready',
+      measurements: [{ date: '2026-12-14', kilograms: 72.4 }],
+      average: 72.4,
+    };
+
+    expect(keepsChartAccess(shown)).toBe(true);
   });
 });
