@@ -13,6 +13,7 @@ import Text from '@/components/Text';
 import FitnessRangeSelector from '@/components/fitness/FitnessRangeSelector';
 import WeightChart from '@/components/weight/WeightChart';
 import WeightChartSkeleton from '@/components/weight/WeightChartSkeleton';
+import WeightEntrySheet from '@/components/weight/WeightEntrySheet';
 import WeightReadout from '@/components/weight/WeightReadout';
 import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
@@ -23,6 +24,7 @@ import {
   useWeightChart,
 } from '@/hooks/weight/useWeightChart';
 import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
+import { useWeightEntry } from '@/hooks/weight/useWeightEntry';
 import type { FitnessRange } from '@/lib/fitness';
 import type { Kilograms } from '@/lib/intervalsApi';
 import {
@@ -33,7 +35,12 @@ import {
 
 export default function WeightChartScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
-  const { state, showsChartArea, range, setRange, refetch } = useWeightChart();
+  const { t: tEntry } = useTranslation(undefined, {
+    keyPrefix: 'weight.entry',
+  });
+  const { state, showsChartArea, canEnterWeight, range, setRange, refetch } =
+    useWeightChart();
+  const entry = useWeightEntry();
   const { refreshing, refresh } = useIntervalsRefresh();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -73,9 +80,18 @@ export default function WeightChartScreen() {
           </Box>
         )}
       </ScrollView>
-      <ScreenHeader title={t('title')} onLayout={header.onLayout}>
+      <ScreenHeader
+        title={t('title')}
+        action={
+          canEnterWeight
+            ? { icon: 'add', label: tEntry('add'), onPress: entry.open }
+            : null
+        }
+        onLayout={header.onLayout}
+      >
         <IntervalsReconnectBanner />
       </ScreenHeader>
+      <WeightEntrySheet entry={entry} />
     </Box>
   );
 }

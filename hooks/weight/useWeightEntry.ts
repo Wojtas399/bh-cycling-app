@@ -56,6 +56,8 @@ interface WeightWrite {
   kilograms: Kilograms;
 }
 
+export type WeightEntry = ReturnType<typeof useWeightEntry>;
+
 export function useWeightEntry() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
