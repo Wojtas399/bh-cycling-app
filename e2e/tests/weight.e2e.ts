@@ -89,7 +89,7 @@ test('Home → + on the Waga card adds a Weight for today → the card shows it 
     LOAD_TIMEOUT,
   );
   await expect(seededCard).toBeVisible(LOAD_TIMEOUT);
-  await tapClearOfTabBar(screen, addWeight);
+  await addWeight.tap();
 
   await screen.getByPlaceholder(weight.inField).fill(added.typed);
   await save.tap();
