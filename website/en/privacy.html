@@ -20,7 +20,7 @@
       </header>
 
       <h1>Privacy policy</h1>
-      <p class="meta">Version of 12 December 2026</p>
+      <p class="meta">Version of 14 December 2026</p>
 
       <p>
         This policy explains what data the BH Cycling mobile app processes, why,
@@ -89,7 +89,10 @@
                 Intervals.icu connection: access token, athlete id and name in
                 Intervals.icu, granted permissions
               </td>
-              <td data-label="Purpose">Reading your data from Intervals.icu</td>
+              <td data-label="Purpose">
+                Reading your data from Intervals.icu and saving there the weight
+                you enter
+              </td>
               <td data-label="Legal basis">
                 Performance of a contract (GDPR Art. 6(1)(b))
               </td>
@@ -110,7 +113,10 @@
                 Health data from Intervals.icu: sleep, resting heart rate, HRV,
                 weight, heart rate in activities, and Fitness, Fatigue and Form
               </td>
-              <td data-label="Purpose">Showing it in the app</td>
+              <td data-label="Purpose">
+                Showing it in the app, and saving the weight you enter to
+                Intervals.icu
+              </td>
               <td data-label="Legal basis">
                 Your explicit consent (GDPR Art. 9(2)(a) and Art. 6(1)(a))
               </td>
@@ -164,13 +170,16 @@
 
       <h2 id="s3"><span class="num">3</span>Data from Intervals.icu</h2>
       <p>
-        The app connects to your Intervals.icu account only when you choose to,
-        and only with read permissions. It writes nothing to Intervals.icu. Your
-        phone fetches data directly from Intervals.icu when you need it, and
-        keeps it in the app's memory only while you use the app. We do not keep
-        your workouts, activities or health data on our servers. We keep only
-        the access token, so you don't have to connect again every time you open
-        the app.
+        The app connects to your Intervals.icu account only when you choose to.
+        It asks for read permissions and, with your consent to health data
+        (section 5), for permission to write Wellness too. The only thing it
+        writes to Intervals.icu is the weight you enter, change or delete in the
+        app, and it leaves the rest of that day's data untouched. Your phone
+        fetches data directly from Intervals.icu when you need it, and keeps it
+        in the app's memory only while you use the app. It also sends the weight
+        you enter straight to Intervals.icu. We do not keep your workouts,
+        activities or health data on our servers. We keep only the access token,
+        so you don't have to connect again every time you open the app.
       </p>
       <p>
         Intervals.icu is a separate controller of the data you keep there. See
@@ -231,14 +240,16 @@
       <p>
         Sleep, resting heart rate, HRV, weight, heart rate in activities, and
         Fitness, Fatigue and Form are health data. The app shows them only after
-        you give consent in BH Cycling and state that you are at least 16.
-        Consent is voluntary. Without it you still see your workouts and
-        activities, just without this data.
+        you give consent in BH Cycling and state that you are at least 16. With
+        this consent the app can also save the weight you enter to
+        Intervals.icu. Consent is voluntary. Without it you still see your
+        workouts and activities, just without this data.
       </p>
       <p>
         You can withdraw consent at any time in the app's Settings. Withdrawing
         is as easy as giving it, and it does not affect the lawfulness of
-        processing before the withdrawal.
+        processing before the withdrawal. Withdrawing also takes away the app's
+        permission to write weight. Weight saved earlier stays on Intervals.icu.
       </p>
       <p>
         Connecting Garmin Connect also requires this consent. Withdrawing it
@@ -348,7 +359,7 @@
         </li>
         <li>
           Consent to health data is voluntary. Without it you only miss the
-          health data.
+          health data and entering weight.
         </li>
         <li>Connecting Garmin Connect is voluntary.</li>
         <li>
@@ -385,7 +396,7 @@
         You can delete your account in the app, in Settings. Deleting the
         account revokes the token on Intervals.icu, ends the Garmin Connect
         connection and immediately removes all the account's data from our
-        servers.
+        servers. The weight you entered in the app stays on Intervals.icu.
       </p>
 
       <h2 id="s13"><span class="num">13</span>How we protect data</h2>
@@ -407,8 +418,10 @@
           sees the token.
         </li>
         <li>
-          The Intervals.icu token only allows reading. Disconnecting
-          Intervals.icu or deleting the account revokes it on Intervals.icu.
+          The Intervals.icu token allows reading, and writing Wellness at most,
+          if you allow that on the Intervals.icu page. The app uses it to write
+          only the weight you enter. Disconnecting Intervals.icu or deleting the
+          account revokes it on Intervals.icu.
         </li>
         <li>
           Before an error report leaves the device, we strip tokens, sign-in

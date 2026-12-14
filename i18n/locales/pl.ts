@@ -592,6 +592,8 @@ const pl = {
       title: 'Zgoda na dane o zdrowiu',
       whatWeRead:
         'Aby pokazać Twój sen, tętno spoczynkowe, HRV i wagę, tętno z Twoich aktywności oraz Fitness, Zmęczenie i Formę, BH Cycling odczyta je z Intervals.icu.',
+      whatWeSave:
+        'Wagę, którą wpiszesz w aplikacji, BH Cycling zapisze w Intervals.icu.',
       notStored: 'Nie przechowujemy tych danych na naszych serwerach.',
       withdraw: 'Zgodę możesz w każdej chwili wycofać w Ustawieniach.',
       privacyPolicy: 'Polityka prywatności',
