@@ -37,6 +37,20 @@ import {
 } from '@/lib/weight';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+const FOLLOW_THE_DAY_KEEPING_WHAT_WAS_TYPED = {
+  keepDirtyValues: true,
+  keepErrors: true,
+  keepIsSubmitted: true,
+  keepSubmitCount: true,
+} as const;
+
+const START_AFRESH = {
+  keepDirtyValues: false,
+  keepErrors: false,
+  keepIsSubmitted: false,
+  keepSubmitCount: false,
+} as const;
+
 interface WeightWrite {
   date: LocalDateString;
   kilograms: Kilograms;
@@ -61,10 +75,13 @@ export function useWeightEntry() {
   const afterDismiss = useRef<(() => void) | null>(null);
 
   const stored = measurementOn(measurements, day);
-  const { control, setFocus, handleSubmit } = useAppForm(weightEntrySchema, {
-    values: { weight: weightEntryPrefill(measurements, day) },
-    resetOptions: { keepDirtyValues: true },
-  });
+  const { control, setFocus, handleSubmit, reset } = useAppForm(
+    weightEntrySchema,
+    {
+      values: { weight: weightEntryPrefill(measurements, day) },
+      resetOptions: FOLLOW_THE_DAY_KEEPING_WHAT_WAS_TYPED,
+    },
+  );
 
   const saving = useMutation({
     mutationFn: async ({ date, kilograms }: WeightWrite) => {
@@ -83,7 +100,13 @@ export function useWeightEntry() {
       void queryClient.invalidateQueries({
         queryKey: intervalsKeys.weights(athleteId),
       });
-      closeThen(() => toast.success(t('weight.entry.saved')));
+      const confirm = () => toast.success(t('weight.entry.saved'));
+
+      if (visible) {
+        closeThen(confirm);
+      } else {
+        confirm();
+      }
     },
   });
   const busy = saving.isPending;
@@ -109,8 +132,14 @@ export function useWeightEntry() {
 
   function open() {
     afterDismiss.current = null;
+    saving.reset();
+    reset({ weight: weightEntryPrefill(measurements, today) }, START_AFRESH);
     setDay(today);
     setVisible(true);
+  }
+
+  function close() {
+    setVisible(false);
   }
 
   function closeThen(action: () => void) {
@@ -149,6 +178,7 @@ export function useWeightEntry() {
   return {
     visible,
     open,
+    close,
     onDismissed,
     form,
     day,

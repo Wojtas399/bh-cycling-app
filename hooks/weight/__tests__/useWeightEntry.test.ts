@@ -435,4 +435,92 @@ describe('useWeightEntry', () => {
       expect(weightField(hook).value).toBe('72,6');
     },
   );
+
+  it('still saves when the Weight read failed, with nothing to prefill or suggest', async () => {
+    mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
+
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(hook.result.current).toMatchObject({
+      placeholder: null,
+      replaces: null,
+      needsWriteAccess: false,
+    });
+
+    await typeWeight(hook, '72,6');
+    await save(hook);
+
+    expect(mockUpdateWellnessWeight).toHaveBeenCalledWith(
+      'token-1',
+      'athlete-1',
+      TODAY,
+      72.6,
+    );
+  });
+
+  it('starts afresh each time it opens, on today and without what was typed or a past error', async () => {
+    mockUpdateWellnessWeight.mockRejectedValue(new IntervalsApiError(500));
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await pickEarlierDay(hook);
+    await typeWeight(hook, '72,6');
+    await save(hook);
+    await act(async () => hook.result.current.close());
+
+    expect(hook.result.current.visible).toBe(false);
+
+    await openSheet(hook);
+
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      day: TODAY,
+      formError: '',
+      canSave: false,
+    });
+    expect(weightField(hook).value).toBe('');
+  });
+
+  it('still confirms a save that lands after the athlete closed the sheet', async () => {
+    let confirmSave: () => void = () => {};
+
+    mockUpdateWellnessWeight.mockReturnValue(
+      new Promise(resolve => {
+        confirmSave = () => resolve(undefined);
+      }),
+    );
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await typeWeight(hook, '72,6');
+    await save(hook);
+    await act(async () => hook.result.current.close());
+    await act(async () => hook.result.current.onDismissed());
+    await act(async () => confirmSave());
+    await settleQueries();
+
+    expect(toast.success).toHaveBeenCalledWith('weight.entry.saved');
+  });
+
+  it('keeps the message for a rejected Weight when the athlete changes to a day with a measurement', async () => {
+    const hook = await setup();
+
+    await openSheet(hook);
+    await typeWeight(hook, '7,2');
+    await save(hook);
+    await pickEarlierDay(hook);
+    await pickEarlierDay(hook);
+
+    expect(weightField(hook).value).toBe('7,2');
+    expect(weightField(hook).error).toBe('weight.entry.validation.range');
+    expect(hook.result.current.canSave).toBe(false);
+
+    await typeWeight(hook, '72,4');
+
+    expect(weightField(hook).error).toBe('');
+  });
 });
