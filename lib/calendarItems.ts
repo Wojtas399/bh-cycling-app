@@ -305,6 +305,7 @@ function toSortableItem(
               activity != null && isWithheldActivity(activity)
                 ? toWithheldActivity(activity)
                 : null,
+            ...(activity && garminDeviceField(activity)),
           },
         },
       };

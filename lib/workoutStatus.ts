@@ -12,6 +12,7 @@ export interface CalendarWorkout {
   durationSeconds?: number;
   blocks: WorkoutBlock[];
   completedWithWithheldActivity: WithheldActivity | null;
+  garminDevice?: string;
 }
 
 export type StoredWorkout = Omit<CalendarWorkout, 'status'>;

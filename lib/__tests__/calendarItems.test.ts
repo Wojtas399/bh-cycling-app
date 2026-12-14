@@ -1014,6 +1014,45 @@ describe('toStoredCalendarItems', () => {
     ]);
   });
 
+  it('names the Garmin device of the Activity that completed a Workout', async () => {
+    const { items } = await listedItems({
+      events: [
+        intervalsEvent({ id: 7, start_date_local: '2026-10-14T08:00:00' }),
+        intervalsEvent({ id: 8, start_date_local: '2026-10-15T08:00:00' }),
+      ],
+      activities: [
+        intervalsActivity({
+          id: 'garmin',
+          paired_event_id: 7,
+          start_date_local: '2026-10-14T18:00:00',
+          device_name: 'Garmin Edge 540',
+        }),
+        intervalsActivity({
+          id: 'wahoo',
+          paired_event_id: 8,
+          start_date_local: '2026-10-15T18:00:00',
+          device_name: 'Wahoo ELEMNT BOLT',
+        }),
+      ],
+    });
+
+    expect(items).toEqual([
+      {
+        kind: 'workout',
+        workout: expect.objectContaining({
+          id: 7,
+          garminDevice: 'Garmin Edge 540',
+        }),
+      },
+      {
+        kind: 'workout',
+        workout: expect.not.objectContaining({
+          garminDevice: expect.anything(),
+        }),
+      },
+    ]);
+  });
+
   it('drops an Activity metric that is missing or zero', async () => {
     const { items } = await listedItems({
       activities: [

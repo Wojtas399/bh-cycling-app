@@ -136,6 +136,7 @@ function itemFacts(
           blocks: workout.blocks,
         },
         title: workout.name,
+        garminDevice: workout.garminDevice,
         press: { kind: 'workout', workout },
         ...durationAndRoundedLoad(workout.durationSeconds),
       };
