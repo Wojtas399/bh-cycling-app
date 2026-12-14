@@ -105,7 +105,9 @@ export default function BottomSheet({
             </TouchableOpacity>
           </Box>
 
-          <ScrollView nestedScrollEnabled>{children}</ScrollView>
+          <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
 
           {SHEET_HOSTS_ITS_OWN_TOASTS && visible ? <SheetToastHost /> : null}
 
