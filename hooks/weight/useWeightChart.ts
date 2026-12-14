@@ -50,10 +50,29 @@ export function useWeightChart() {
   return {
     state,
     showsChartArea: state.status !== 'notConnected' && state.status !== 'off',
+    canEnterWeight: offersWeightEntry(state, read.query.isFetching),
     range,
     setRange,
     refetch: read.refetch,
   };
+}
+
+function offersWeightEntry(
+  { status }: WeightChartState,
+  readingWeight: boolean,
+): boolean {
+  switch (status) {
+    case 'ready':
+    case 'empty':
+    case 'error':
+      return true;
+    case 'loading':
+      return readingWeight;
+    case 'notConnected':
+    case 'off':
+    case 'needsScope':
+      return false;
+  }
 }
 
 function measurementsInRange(
