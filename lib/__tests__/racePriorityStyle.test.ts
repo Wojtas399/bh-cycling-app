@@ -1,4 +1,5 @@
 import {
+  racePriorityColor,
   racePriorityMeaning,
   racePriorityNameKey,
   racePriorityStyle,
@@ -113,6 +114,25 @@ function stringsIn(value: unknown): string[] {
 
   return [];
 }
+
+describe('racePriorityColor', () => {
+  it.each([
+    { priority: 'A', podium: 'gold', color: 'raceGold' },
+    { priority: 'B', podium: 'silver', color: 'raceSilver' },
+    { priority: 'C', podium: 'bronze', color: 'raceBronze' },
+  ] as const)(
+    'colours a Race of priority $priority in $podium whatever the contrast setting',
+    ({ priority, color }) => {
+      expect(racePriorityColor(priority)).toBe(color);
+      expect(racePriorityColor(priority)).toBe(
+        racePriorityStyle(priority, { increaseContrast: true }).color,
+      );
+      expect(racePriorityColor(priority)).toBe(
+        racePriorityStyle(priority, { increaseContrast: false }).color,
+      );
+    },
+  );
+});
 
 describe('racePriorityNameKey', () => {
   it.each([

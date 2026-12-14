@@ -36,6 +36,10 @@ const PODIUM_PLACES: Record<RacePriority, PodiumPlace> = {
   },
 };
 
+export function racePriorityColor(priority: RacePriority): ColorName {
+  return PODIUM_PLACES[priority].color;
+}
+
 export function racePriorityMeaning(
   priority: RacePriority,
 ): RacePriorityMeaning {
