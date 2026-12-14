@@ -13,7 +13,13 @@ import type {
   Seconds,
 } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
-import type { LocalDateString } from './localDate';
+import {
+  type LocalDateString,
+  addDays,
+  fromLocalDateString,
+  startOfWeek,
+  toLocalDateString,
+} from './localDate';
 import { type WeightDateLabels, formatWeightDate } from './weight';
 
 export const WELLNESS_DETAILS_FIELDS: readonly IntervalsField<IntervalsWellnessDay>[] =
@@ -67,8 +73,15 @@ interface WellnessSeries {
   average: number | null;
 }
 
+export interface WellnessWeek {
+  firstDay: LocalDateString;
+  lastDay: LocalDateString;
+  average: number;
+}
+
 export type WellnessSection =
-  | ({ key: Exclude<WellnessSectionKey, 'hrv'> } & WellnessSeries)
+  | ({ key: Exclude<WellnessSectionKey, 'hrv' | 'sleep'> } & WellnessSeries)
+  | ({ key: 'sleep'; weeks: WellnessWeek[] | null } & WellnessSeries)
   | ({ key: 'hrv'; kind: HrvKind | null } & WellnessSeries);
 
 export function wellnessSections(
@@ -82,6 +95,7 @@ export function wellnessSections(
     .sort((a, b) => a.date.localeCompare(b.date));
 
   const hrvKind = latestHrvKind(year);
+  const window = { oldest, newest };
   const valuesOf = (pick: (day: WellnessDay) => number | null) =>
     inDateOrder.flatMap(day => {
       const value = pick(day);
@@ -91,7 +105,10 @@ export function wellnessSections(
 
   return [
     { key: 'readiness', ...series(valuesOf(day => day.readiness)) },
-    { key: 'sleep', ...series(valuesOf(day => day.sleepSeconds)) },
+    sleepSection(
+      valuesOf(day => day.sleepSeconds),
+      range === '1y' ? window : null,
+    ),
     { key: 'sleepScore', ...series(valuesOf(day => day.sleepScore)) },
     {
       key: 'hrv',
@@ -102,6 +119,59 @@ export function wellnessSections(
     },
     { key: 'restingHr', ...series(valuesOf(day => day.restingHeartRate)) },
   ];
+}
+
+interface RangeWindow {
+  oldest: LocalDateString;
+  newest: LocalDateString;
+}
+
+function sleepSection(
+  nights: WellnessValue[],
+  weeklyIn: RangeWindow | null,
+): WellnessSection {
+  return {
+    key: 'sleep',
+    weeks: weeklyIn && weeklyAverages(nights, weeklyIn),
+    ...series(nights),
+  };
+}
+
+function weeklyAverages(
+  nights: WellnessValue[],
+  window: RangeWindow,
+): WellnessWeek[] {
+  const weeks = new Map<
+    LocalDateString,
+    { lastDay: LocalDateString; values: number[] }
+  >();
+
+  for (const { date, value } of nights) {
+    const { firstDay, lastDay } = weekAround(date, window);
+    const week = weeks.get(firstDay) ?? { lastDay, values: [] };
+
+    weeks.set(firstDay, { lastDay, values: [...week.values, value] });
+  }
+
+  return [...weeks].map(([firstDay, { lastDay, values }]) => ({
+    firstDay,
+    lastDay,
+    average: mean(values),
+  }));
+}
+
+function weekAround(
+  day: LocalDateString,
+  { oldest, newest }: RangeWindow,
+): { firstDay: LocalDateString; lastDay: LocalDateString } {
+  const monday = startOfWeek(fromLocalDateString(day));
+  const firstDay = toLocalDateString(monday);
+  const lastDay = toLocalDateString(addDays(monday, 6));
+
+  return {
+    firstDay: firstDay < oldest ? oldest : firstDay,
+    lastDay: lastDay > newest ? newest : lastDay,
+  };
 }
 
 function latestHrvKind(year: WellnessDay[]): HrvKind | null {
@@ -128,7 +198,11 @@ function series(days: WellnessValue[]): WellnessSeries {
 function averageOfTwoOrMore(days: WellnessValue[]): number | null {
   if (days.length < 2) return null;
 
-  return days.reduce((sum, { value }) => sum + value, 0) / days.length;
+  return mean(days.map(({ value }) => value));
+}
+
+function mean(values: number[]): number {
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
 export interface WellnessReadoutWords {

@@ -47,6 +47,7 @@ describe('formatWellnessSection', () => {
       formatWellnessSection(
         {
           key: 'sleep',
+          weeks: null,
           days: [
             { date: '2026-12-02', value: 27_000 },
             { date: '2026-12-03', value: 28_800 },
@@ -70,6 +71,7 @@ describe('formatWellnessSection', () => {
       formatWellnessSection(
         {
           key: 'sleep',
+          weeks: null,
           days: [{ date: TODAY, value: 25_500 }],
           latest: { date: TODAY, value: 25_500 },
           average: null,
@@ -150,7 +152,7 @@ describe('formatWellnessSection', () => {
   it('says a section has no data in range', () => {
     expect(
       formatWellnessSection(
-        { key: 'sleep', days: [], latest: null, average: null },
+        { key: 'sleep', weeks: null, days: [], latest: null, average: null },
         TODAY,
         WORDS,
       ),
