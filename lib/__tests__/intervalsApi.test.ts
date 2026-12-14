@@ -362,13 +362,13 @@ describe('intervalsApi', () => {
       );
     });
 
-    it('clears the Weight with null', async () => {
+    it('clears the Weight with -1, since Intervals.icu ignores null', async () => {
       mockFetchOnce(jsonResponse({ id: '2026-12-12' }));
 
       await updateWellnessWeight('token-1', 'athlete-1', '2026-12-12', null);
 
       expect(jest.mocked(global.fetch).mock.calls[0][1]).toMatchObject({
-        body: JSON.stringify({ weight: null }),
+        body: JSON.stringify({ weight: -1 }),
       });
     });
 

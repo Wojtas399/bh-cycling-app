@@ -115,7 +115,7 @@ try {
   const { weight, weightEntry } = plan;
   const wellnessPath = `/athlete/${athleteId}/wellness`;
 
-  await call('PUT', `${wellnessPath}/${weightEntry.date}`, { weight: null });
+  await call('PUT', `${wellnessPath}/${weightEntry.date}`, { weight: -1 });
   await call('PUT', `${wellnessPath}/${weight.date}`, {
     weight: weight.kilograms,
   });

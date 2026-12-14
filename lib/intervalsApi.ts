@@ -380,11 +380,15 @@ export function getWellnessRange(
   );
 }
 
+const INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH = -1;
+
 export function updateWellnessWeight(
   token: string,
   athleteId: string,
   date: LocalDateString,
   weight: Kilograms | null,
 ): Promise<void> {
-  return put(intervalsWellnessPath(athleteId, date), token, { weight });
+  return put(intervalsWellnessPath(athleteId, date), token, {
+    weight: weight ?? INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
+  });
 }
