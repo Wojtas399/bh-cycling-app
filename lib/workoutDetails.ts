@@ -24,7 +24,6 @@ import {
   type SourceLabel,
   isWithheldActivity,
   sourceLabel,
-  stravaActivityUrl,
 } from './withheldActivity';
 import type { WorkoutStep } from './workoutProfile';
 import { type WorkoutStatus, workoutStatus } from './workoutStatus';
@@ -96,7 +95,6 @@ export interface WithheldActivitySummary {
   id: string;
   startTime: LocalTimeString;
   source: SourceLabel;
-  stravaUrl: string | null;
 }
 
 export type ComparisonMetric = 'duration' | 'load' | 'intensity' | 'work';
@@ -153,7 +151,6 @@ export function buildWorkoutDetails(
           id: withheld.id,
           startTime: formatLocalTime(withheld.start_date_local),
           source: sourceLabel(withheld.source),
-          stravaUrl: stravaActivityUrl(withheld),
         }
       : null,
     recordedActivity: measured

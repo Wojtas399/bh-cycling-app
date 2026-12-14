@@ -3,7 +3,7 @@ import {
   isSharedActivity,
   isWithheldActivity,
   sourceLabel,
-  stravaActivityUrl,
+  withheldActivityHelp,
 } from '../withheldActivity';
 import { readIntervalsBody } from '@/test-utils/intervalsJson';
 
@@ -83,17 +83,20 @@ describe('sourceLabel', () => {
   });
 });
 
-describe('stravaActivityUrl', () => {
-  it('links the Strava page of a Strava Activity by its intervals.icu id', () => {
-    expect(stravaActivityUrl({ id: '12345', source: 'STRAVA' })).toBe(
-      'https://www.strava.com/activities/12345',
-    );
+describe('withheldActivityHelp', () => {
+  it('offers a Strava Activity its Strava page first, by its intervals.icu id, then the upload to Intervals.icu', () => {
+    expect(withheldActivityHelp({ id: '12345', source: 'strava' })).toEqual([
+      { kind: 'viewOnStrava', url: 'https://www.strava.com/activities/12345' },
+      { kind: 'uploadOriginalFile', intervalsUrl: 'https://intervals.icu' },
+    ]);
   });
 
-  it.each([['GARMIN_CONNECT'], ['ZWIFT'], [undefined]])(
-    'builds no Strava link for the Source %p',
+  it.each([['garminConnect'], ['other']] as const)(
+    'offers a %p Activity only the upload to Intervals.icu, with no Strava link',
     source => {
-      expect(stravaActivityUrl({ id: '12345', source })).toBeNull();
+      expect(withheldActivityHelp({ id: '12345', source })).toEqual([
+        { kind: 'uploadOriginalFile', intervalsUrl: 'https://intervals.icu' },
+      ]);
     },
   );
 });
