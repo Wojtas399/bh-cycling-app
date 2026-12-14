@@ -611,6 +611,22 @@ describe('useIntervalsAuth', () => {
 
   describe('handleHealthDataConsentSwitch', () => {
     describe('turned on', () => {
+      it('names saving the Weight the athlete enters to Intervals.icu in the consent dialog, after what BH Cycling reads', async () => {
+        const { result } = await renderAuth();
+
+        await act(() => {
+          result.current.handleHealthDataConsentSwitch(true);
+        });
+
+        expect(mockAlert).toHaveBeenCalledWith(
+          'intervals.healthDataConsentPrompt.title',
+          expect.stringMatching(
+            /healthDataConsentPrompt\.whatWeRead\n\n.*healthDataConsentPrompt\.whatWeSave/,
+          ),
+          expect.any(Array),
+        );
+      });
+
       it('asks for the consent with the age statement first, and grants it with Wellness write access once the athlete agrees', async () => {
         const mockExchange = jest.fn().mockResolvedValue({ data: {} });
 
