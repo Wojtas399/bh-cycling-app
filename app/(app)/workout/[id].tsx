@@ -127,6 +127,7 @@ function WorkoutDetailsContent({
       <WorkoutDetailsHero
         status={details.status}
         title={details.title}
+        garminDevice={details.garminDevice}
         date={details.date}
       />
 

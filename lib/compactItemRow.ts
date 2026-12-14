@@ -19,6 +19,7 @@ export type ItemPressTarget =
 export interface CompactItemRow {
   display: CompactItemDisplay;
   title: string;
+  garminDevice?: string;
   figures?: string;
   label: string;
   press: ItemPressTarget | undefined;
@@ -48,7 +49,7 @@ export function compactItemRow(
   item: CalendarItem,
   words: CompactItemRowWords,
 ): CompactItemRow {
-  const { display, title, press, ...facts } = itemFacts(
+  const { display, title, garminDevice, press, ...facts } = itemFacts(
     item,
     words.withheldActivity,
   );
@@ -57,10 +58,12 @@ export function compactItemRow(
   return {
     display,
     title,
+    ...(garminDevice !== undefined && { garminDevice }),
     ...(shown.length > 0 && { figures: shown.join(' · ') }),
     label: [
       kindPhrase(display, words.itemKind),
       title,
+      ...(garminDevice === undefined ? [] : [garminDevice]),
       ...figures(facts, words.figures.spoken, words.withheldActivity),
     ].join(', '),
     press,
@@ -76,6 +79,7 @@ interface Figures {
 interface ItemFacts extends Figures {
   display: CompactItemDisplay;
   title: string;
+  garminDevice?: string;
   press: ItemPressTarget | undefined;
 }
 
@@ -99,6 +103,7 @@ function itemFacts(
       return {
         display: { kind: 'activity' },
         title: activity.name,
+        garminDevice: activity.garminDevice,
         press: { kind: 'activity', activity },
         ...durationAndRoundedLoad(activity.durationSeconds, activity.load),
       };

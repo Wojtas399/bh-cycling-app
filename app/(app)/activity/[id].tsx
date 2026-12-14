@@ -158,6 +158,7 @@ function ActivityDetailsContent({
 
       <ActivityDetailsHero
         title={details.title}
+        garminDevice={details.garminDevice}
         sportType={details.type}
         startLocal={details.startLocal}
       />

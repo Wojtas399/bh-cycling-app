@@ -11,6 +11,7 @@ import {
   findWorkout,
 } from './calendarItems';
 import { isCyclingWorkout, rideSteps } from './cyclingWorkout';
+import { garminDevice } from './garminAttribution';
 import type { IntervalsActivity, IntervalsCalendarEvent } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
@@ -46,6 +47,7 @@ const WORKOUT_DETAILS_ACTIVITY_FIELDS = [
   'compliance',
   'stream_types',
   'trainer',
+  'device_name',
 ] as const satisfies readonly ActivityField[];
 
 type WorkoutDetailsActivityField =
@@ -87,6 +89,7 @@ export interface WorkoutDetails {
   planMetrics: WorkoutPlanMetrics;
   description?: string;
   route: RouteSummary | null;
+  garminDevice: string | null;
   withheldActivity: WithheldActivitySummary | null;
   recordedActivity: ActivityOnDay | null;
 }
@@ -146,6 +149,7 @@ export function buildWorkoutDetails(
     planMetrics: buildPlanMetrics(event),
     ...descriptionWithoutStepLines(event),
     route: measured ? summariseRoute(measured) : null,
+    garminDevice: measured ? garminDevice(measured) : null,
     withheldActivity: withheld
       ? {
           id: withheld.id,

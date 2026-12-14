@@ -36,6 +36,10 @@ _Avoid_: Provider, platform, device
 An athlete's optional link between BH Cycling and their own Garmin account, separate from Intervals.icu. Through it Garmin sends BH Cycling the athlete's activities and wellness from the day they connect onward, never earlier. Intervals.icu stays the first place BH Cycling looks; data from the Garmin Connection only fills in what Intervals.icu withholds, such as a Withheld Activity whose Source is Garmin Connect. Without it, BH Cycling shows what Intervals.icu shares and nothing more. Only an athlete with Health Data Consent can have one; withdrawing the consent ends it, and ending it removes everything it brought.
 _Avoid_: Garmin sync, Garmin integration, Garmin Connect (that's the Source, not our link)
 
+**Garmin Attribution**:
+The credit BH Cycling gives Garmin for data recorded on a Garmin device, as the Intervals.icu API terms require. It is text only, never a logo, in two forms. An Activity whose device name contains "Garmin", in any case, shows that name as given, such as "Garmin Edge 540", in a muted line under its title on its tile, its compact row, Workout Details and Activity Details. Fitness, Fatigue and Form, and Wellness, which may rest partly on Garmin data, carry a line saying so while the athlete has a Garmin Activity in the last year. It follows the device, not the Source: a ride recorded on a Garmin and uploaded by the athlete as a file carries it too. A Withheld Activity never shows a device line, as its title already names its Source.
+_Avoid_: Garmin branding, Garmin badge, device label
+
 **Workout Details**:
 The screen for one Workout, pushed over the tabs from any Workout tile. A completed Workout also shows what its paired Activity recorded, including that Activity's Route when it has one. A planned or missed Workout has no Activity, so it has no Route.
 _Avoid_: Workout sheet, workout page
