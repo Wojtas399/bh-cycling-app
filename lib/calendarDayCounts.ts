@@ -16,12 +16,13 @@ type NonRaceItem = Exclude<CalendarItem, RaceItem>;
 export interface DayMarkers {
   races: RaceItem[];
   markers: NonRaceItem[];
-  hasARace: boolean;
+  ringPriority: RacePriority | null;
 }
 
 export interface DayCountLabels {
-  race: (priority: RacePriority) => string;
-  races: (count: number, joinedPriorities: string) => string;
+  racePriority: (priority: RacePriority) => string;
+  race: (priorityName: string) => string;
+  races: (count: number, joinedPriorityNames: string) => string;
   workouts: (count: number) => string;
   activities: (count: number) => string;
   notes: (count: number) => string;
@@ -43,13 +44,18 @@ export function dayCounts(
   };
 }
 
+const PRIORITIES_FROM_HIGHEST: RacePriority[] = ['A', 'B', 'C'];
+
 export function dayMarkers(items: CalendarItem[]): DayMarkers {
   const races = items.filter(isRaceItem);
 
   return {
     races,
     markers: items.filter(item => !isRaceItem(item)),
-    hasARace: races.some(item => item.race.priority === 'A'),
+    ringPriority:
+      PRIORITIES_FROM_HIGHEST.find(priority =>
+        races.some(item => item.race.priority === priority),
+      ) ?? null,
   };
 }
 
@@ -73,9 +79,11 @@ export function formatDayLabel(
 }
 
 function racesLabel(races: RacePriority[], labels: DayCountLabels): string[] {
-  if (races.length === 0) return [];
+  const priorityNames = races.map(priority => labels.racePriority(priority));
 
-  if (races.length === 1) return [labels.race(races[0])];
+  if (priorityNames.length === 0) return [];
 
-  return [labels.races(races.length, races.join(', '))];
+  if (priorityNames.length === 1) return [labels.race(priorityNames[0])];
+
+  return [labels.races(priorityNames.length, priorityNames.join(', '))];
 }
