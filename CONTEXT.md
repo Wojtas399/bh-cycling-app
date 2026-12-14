@@ -136,7 +136,7 @@ A Note's text, a Workout's description on Workout Details, or a Race's descripti
 _Avoid_: Note HTML, Rich Text
 
 **Wellness**:
-The athlete's day-by-day recovery and health data held on Intervals.icu, such as sleep or resting heart rate. Read-only in BH Cycling. It is a set of measurements, not a verdict on how ready the athlete is.
+The athlete's day-by-day recovery and health data held on Intervals.icu, such as sleep or resting heart rate. Read-only in BH Cycling. It is a set of measurements, not a verdict on how ready the athlete is. BH Cycling shows it day by day and how it has changed over time. It is optional and starts on: the athlete can turn it off in Settings, and while it's off BH Cycling doesn't read it at all. Turning it off leaves Weight, Fitness, Fatigue and Form alone, since Weight has its own switch and those three don't have one.
 _Avoid_: Recovery, Readiness
 
 **Wellness Entry**:
@@ -152,8 +152,16 @@ The strain of a session as Intervals.icu scores it: planned on a Workout, record
 _Avoid_: TSS, stress score
 
 **HRV**:
-Heart rate variability from a Wellness Entry, in milliseconds. BH Cycling shows rMSSD, or SDNN when that's all the device reports, as on Apple Watch, and never both.
+Heart rate variability from a Wellness Entry, in milliseconds. BH Cycling shows rMSSD, or SDNN when that's all the device reports, as on Apple Watch, and never both. Over time it follows the kind the athlete's latest HRV day reports and leaves out days of the other kind, so one line never mixes the two.
 _Avoid_: Variability (alone)
+
+**Sleep**:
+How long the athlete slept the night before a Wellness Entry's day, as their device reports it. Read-only in BH Cycling, with no sleep stages or bed and wake times, since Intervals.icu doesn't hold them.
+_Avoid_: Sleep time, rest
+
+**Sleep Score**:
+A 0–100 rating of a night's Sleep from a Wellness Entry, calculated by the athlete's device, never by BH Cycling. Each device scores differently, so scores from different devices don't compare.
+_Avoid_: Sleep quality (the athlete's own 1–4 rating on Intervals.icu)
 
 **Fitness**:
 The athlete's long-term training load: a rolling average of recent daily load, weighted over weeks, as calculated by Intervals.icu. BH Cycling shows it and never calculates it.
