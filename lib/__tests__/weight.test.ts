@@ -380,6 +380,12 @@ describe('changesStoredWeight', () => {
     expect(changesStoredWeight('72', 72)).toBe(false);
   });
 
+  it('is false for a more precise stored Weight, written as the field shows it', () => {
+    expect(changesStoredWeight('72,5', 72.45)).toBe(false);
+    expect(changesStoredWeight('72.5', 72.45)).toBe(false);
+    expect(changesStoredWeight('72,4', 72.45)).toBe(true);
+  });
+
   it('is true for another Weight, or any Weight on a day without one', () => {
     expect(changesStoredWeight('72,5', 72.4)).toBe(true);
     expect(changesStoredWeight('72,4', null)).toBe(true);

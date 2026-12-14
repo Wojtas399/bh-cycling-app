@@ -328,6 +328,17 @@ describe('useWeightEntry', () => {
     expect(hook.result.current.canSave).toBe(true);
   });
 
+  it('offers no save of a more precise stored Weight left as the field shows it', async () => {
+    mockGetWellnessRange.mockResolvedValue([{ id: TODAY, weight: 72.45 }]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(weightField(hook).value).toBe('72,5');
+    expect(hook.result.current.canSave).toBe(false);
+  });
+
   it('rejects a Weight outside 20–300 kg with a message, sending nothing, and offers no save until it is fixed', async () => {
     const hook = await setup();
 

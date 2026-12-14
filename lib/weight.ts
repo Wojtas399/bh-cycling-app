@@ -179,8 +179,10 @@ export function measurementOn(
   return measurements?.find(({ date }) => date === day) ?? null;
 }
 
+const ENTERED_DECIMALS = 1;
+
 function formatEnteredWeight(kilograms: Kilograms): string {
-  return withPolishDecimalComma(kilograms, 1);
+  return withPolishDecimalComma(kilograms, ENTERED_DECIMALS);
 }
 
 export function weightEntryPrefill(
@@ -207,5 +209,14 @@ export function changesStoredWeight(
 ): boolean {
   const kilograms = parseEnteredWeight(text);
 
-  return text.trim() !== '' && (kilograms === null || kilograms !== stored);
+  return (
+    text.trim() !== '' &&
+    (kilograms === null ||
+      stored === null ||
+      kilograms !== asTheFieldShows(stored))
+  );
+}
+
+function asTheFieldShows(kilograms: Kilograms): Kilograms {
+  return Number(kilograms.toFixed(ENTERED_DECIMALS));
 }
