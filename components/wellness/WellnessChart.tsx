@@ -19,20 +19,14 @@ import { NOTHING_CROSSED, crossesToJs } from '@/lib/crossesToJs';
 import type { FitnessRange } from '@/lib/fitness';
 import { fitnessDayIndexAt } from '@/lib/fitnessChart';
 import type { LocalDateString } from '@/lib/localDate';
+import { type RangeDays, rangeDayAt, rangeDayIndex } from '@/lib/rangeChart';
 import {
   type WellnessBarChartGeometry,
+  type WellnessChartGeometry,
   type WellnessLineChartGeometry,
-  sleepBarChartGeometry,
-  sleepWeekBarChartGeometry,
-  wellnessDayAt,
-  wellnessDayIndex,
-  wellnessLineChartGeometry,
+  wellnessChartGeometry,
 } from '@/lib/wellnessChart';
 import type { WellnessSection } from '@/lib/wellnessDetails';
-
-type WellnessChartGeometry =
-  | ({ marks: 'bars' } & WellnessBarChartGeometry)
-  | ({ marks: 'line' } & WellnessLineChartGeometry);
 
 const CHART_HEIGHT = 160;
 const LABEL_SIZE = 10;
@@ -99,51 +93,21 @@ function MeasuredWellnessChart({
   width: number;
 } & HeldDayProps) {
   const labels = useFitnessLabels();
-  const geometry = useMemo((): WellnessChartGeometry => {
-    const size = { width, height: CHART_HEIGHT };
-
-    if (section.key !== 'sleep') {
-      return {
-        marks: 'line',
-        ...wellnessLineChartGeometry(
-          section.key,
-          section.days,
-          section.average,
-          range,
-          today,
-          size,
-          labels,
-        ),
-      };
-    }
-
-    return {
-      marks: 'bars',
-      ...(section.weeks === null
-        ? sleepBarChartGeometry(
-            section.days,
-            section.average,
-            range,
-            today,
-            size,
-            labels,
-          )
-        : sleepWeekBarChartGeometry(
-            section.weeks,
-            section.average,
-            range,
-            today,
-            size,
-            labels,
-          )),
-    };
-  }, [section, range, today, width, labels]);
+  const geometry = useMemo(
+    () =>
+      wellnessChartGeometry(section, {
+        range,
+        today,
+        size: { width, height: CHART_HEIGHT },
+        labels,
+      }),
+    [section, range, today, width, labels],
+  );
 
   return (
     <HoldableChart
       geometry={geometry}
-      range={range}
-      today={today}
+      days={{ range, today }}
       heldDay={heldDay}
       onHoldDay={onHoldDay}
     >
@@ -154,28 +118,25 @@ function MeasuredWellnessChart({
 
 function HoldableChart({
   geometry: { slotWidth, dayCount, cursorXs, plotHeight },
-  range,
-  today,
+  days,
   heldDay,
   onHoldDay,
   children,
 }: {
   geometry: WellnessChartGeometry;
-  range: FitnessRange;
-  today: LocalDateString;
+  days: RangeDays;
   children: ReactNode;
 } & HeldDayProps) {
   const { colors } = useAppTheme();
   const touched = useSharedValue(NOTHING_CROSSED);
-  const heldIndex =
-    heldDay === null ? null : wellnessDayIndex(heldDay, range, today);
+  const heldIndex = heldDay === null ? null : rangeDayIndex(heldDay, days);
   const cursorX =
     heldIndex !== null && heldIndex >= 0 && heldIndex < dayCount
       ? cursorXs[heldIndex]
       : null;
 
   function holdDayAt(index: number) {
-    onHoldDay(wellnessDayAt(index, range, today));
+    onHoldDay(rangeDayAt(index, days));
   }
 
   function hold(x: number) {

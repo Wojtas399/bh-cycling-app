@@ -1,14 +1,19 @@
+import type { FitnessRange } from '../fitness';
 import { fitnessDayIndexAt } from '../fitnessChart';
 import type { Seconds } from '../intervalsApi';
+import { type RangeChartView, rangeDayAt, rangeDayIndex } from '../rangeChart';
 import {
   type WellnessLineSectionKey,
   sleepBarChartGeometry,
   sleepWeekBarChartGeometry,
-  wellnessDayAt,
-  wellnessDayIndex,
+  wellnessChartGeometry,
   wellnessLineChartGeometry,
 } from '../wellnessChart';
-import type { WellnessValue, WellnessWeek } from '../wellnessDetails';
+import type {
+  WellnessSection,
+  WellnessValue,
+  WellnessWeek,
+} from '../wellnessDetails';
 
 const TODAY = '2026-12-07';
 
@@ -44,14 +49,16 @@ const EIGHT_THEN_SEVEN_HOURS: WellnessValue[] = [
   { date: '2026-12-03', value: 7 * HOUR },
 ];
 
+function viewOf(range: FitnessRange, size = SIZE): RangeChartView {
+  return { range, today: TODAY, size, labels: { monthsShort: MONTHS_SHORT } };
+}
+
 function geometryOf(
   nights: WellnessValue[],
   average: Seconds | null = null,
   range: '6w' | '1y' = '6w',
 ) {
-  return sleepBarChartGeometry(nights, average, range, TODAY, SIZE, {
-    monthsShort: MONTHS_SHORT,
-  });
+  return sleepBarChartGeometry(nights, average, viewOf(range));
 }
 
 function tickLabels(nights: WellnessValue[], average: Seconds | null = null) {
@@ -140,9 +147,7 @@ function lineGeometryOf(
   average: number | null = null,
   range: '6w' | '1y' = '6w',
 ) {
-  return wellnessLineChartGeometry(key, days, average, range, TODAY, SIZE, {
-    monthsShort: MONTHS_SHORT,
-  });
+  return wellnessLineChartGeometry(key, days, average, viewOf(range));
 }
 
 describe('wellnessLineChartGeometry', () => {
@@ -252,10 +257,7 @@ function weekGeometryOf(weeks: WellnessWeek[], average: Seconds | null = null) {
   return sleepWeekBarChartGeometry(
     weeks,
     average,
-    '1y',
-    TODAY,
-    TWO_DAYS_A_POINT_OVER_A_YEAR,
-    { monthsShort: MONTHS_SHORT },
+    viewOf('1y', TWO_DAYS_A_POINT_OVER_A_YEAR),
   );
 }
 
@@ -274,10 +276,7 @@ describe('sleepWeekBarChartGeometry', () => {
       'hrv',
       [],
       null,
-      '1y',
-      TODAY,
-      TWO_DAYS_A_POINT_OVER_A_YEAR,
-      { monthsShort: MONTHS_SHORT },
+      viewOf('1y', TWO_DAYS_A_POINT_OVER_A_YEAR),
     );
 
     expect(weeks.slotWidth).toBe(line.slotWidth);
@@ -295,7 +294,7 @@ describe('the held day’s cursor', () => {
   it('stands on the held day’s dot', () => {
     const geometry = lineGeometryOf('hrv', HRV_WITH_A_GAP);
 
-    expect(geometry.cursorXs[wellnessDayIndex('2026-12-02', '6w', TODAY)]).toBe(
+    expect(geometry.cursorXs[rangeDayIndex('2026-12-02', viewOf('6w'))]).toBe(
       geometry.dots[2].x,
     );
   });
@@ -304,7 +303,7 @@ describe('the held day’s cursor', () => {
     const geometry = geometryOf(EIGHT_THEN_SEVEN_HOURS);
     const [, bar] = geometry.bars;
 
-    expect(geometry.cursorXs[wellnessDayIndex('2026-12-03', '6w', TODAY)]).toBe(
+    expect(geometry.cursorXs[rangeDayIndex('2026-12-03', viewOf('6w'))]).toBe(
       bar.x + bar.width / 2,
     );
   });
@@ -312,7 +311,7 @@ describe('the held day’s cursor', () => {
   it('stands on the held day’s week on 1 year, a week without Sleep included', () => {
     const geometry = weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY);
     const cursorOn = (day: string) =>
-      geometry.cursorXs[wellnessDayIndex(day, '1y', TODAY)];
+      geometry.cursorXs[rangeDayIndex(day, viewOf('1y'))];
     const [firstWeek, , today] = geometry.bars;
 
     expect(cursorOn('2026-11-16')).toBe(firstWeek.x + firstWeek.width / 2);
@@ -326,10 +325,9 @@ describe('a touch on a chart', () => {
   it('holds the day under it, and the end day past either end of the plot', () => {
     const geometry = lineGeometryOf('hrv', HRV_WITH_A_GAP);
     const dayAt = (x: number) =>
-      wellnessDayAt(
+      rangeDayAt(
         fitnessDayIndexAt(x, geometry.slotWidth, geometry.dayCount),
-        '6w',
-        TODAY,
+        viewOf('6w'),
       );
 
     expect(dayAt(-4)).toBe('2026-10-27');
@@ -342,11 +340,61 @@ describe('a touch on a chart', () => {
     const geometry = weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY);
 
     expect(
-      wellnessDayAt(
+      rangeDayAt(
         fitnessDayIndexAt(707, geometry.slotWidth, geometry.dayCount),
-        '1y',
-        TODAY,
+        viewOf('1y'),
       ),
     ).toBe('2026-11-26');
+  });
+});
+
+function sectionOf(
+  section: { key: 'sleep'; weeks: WellnessWeek[] | null } | { key: 'hrv' },
+  days: WellnessValue[],
+): WellnessSection {
+  const common = { days, latest: days[days.length - 1] ?? null, average: null };
+
+  return section.key === 'sleep'
+    ? { ...section, ...common }
+    : { ...section, kind: 'rmssd', ...common };
+}
+
+describe('wellnessChartGeometry', () => {
+  it('draws Sleep as one bar per night while the range has no weeks', () => {
+    const geometry = wellnessChartGeometry(
+      sectionOf({ key: 'sleep', weeks: null }, EIGHT_THEN_SEVEN_HOURS),
+      viewOf('6w'),
+    );
+
+    expect(geometry.marks).toBe('bars');
+    expect(geometry.marks === 'bars' && geometry.bars).toEqual([
+      { x: 242, y: 6, width: 6, height: 200 },
+      { x: 372, y: 31, width: 6, height: 175 },
+    ]);
+  });
+
+  it('draws Sleep as one bar per week when the range has weeks', () => {
+    const geometry = wellnessChartGeometry(
+      sectionOf({ key: 'sleep', weeks: TWO_WEEKS_WITH_A_GAP_THEN_TODAY }, []),
+      viewOf('1y', TWO_DAYS_A_POINT_OVER_A_YEAR),
+    );
+
+    expect(geometry.marks === 'bars' && geometry.bars).toEqual([
+      { x: 688.8, y: 6, width: 8.4, height: 200 },
+      { x: 716.8, y: 56, width: 8.4, height: 150 },
+      { x: 728.4, y: 31, width: 1.2, height: 175 },
+    ]);
+  });
+
+  it('draws every other section as a line', () => {
+    const geometry = wellnessChartGeometry(
+      sectionOf({ key: 'hrv' }, HRV_WITH_A_GAP),
+      viewOf('6w'),
+    );
+
+    expect(geometry.marks).toBe('line');
+    expect(geometry.marks === 'line' && geometry.line).toBe(
+      'M335 156L345 56M365 106L375 156',
+    );
   });
 });
