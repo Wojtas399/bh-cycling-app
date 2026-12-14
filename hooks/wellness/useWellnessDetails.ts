@@ -12,6 +12,7 @@ import {
   WELLNESS_DETAILS_OPENING_RANGE,
   type WellnessDay,
   type WellnessSection,
+  wellnessHeld,
   wellnessSections,
 } from '@/lib/wellnessDetails';
 
@@ -30,6 +31,7 @@ export function useWellnessDetails() {
   const [range, setRange] = useState<FitnessRange>(
     WELLNESS_DETAILS_OPENING_RANGE,
   );
+  const [heldDay, holdDay] = useState<LocalDateString | null>(null);
   const read = useIntervalsRead({
     queryOptions: wellnessDetailsQueryOptions,
     args: [today, preferences.wellnessEnabled],
@@ -48,7 +50,15 @@ export function useWellnessDetails() {
     state,
     showsChartArea: state.status !== 'notConnected' && state.status !== 'off',
     range,
-    setRange,
+    setRange(next: FitnessRange) {
+      setRange(next);
+      holdDay(null);
+    },
+    held:
+      state.status === 'ready' && heldDay !== null
+        ? wellnessHeld(state.sections, heldDay, range, today)
+        : null,
+    holdDay,
     refetch: read.refetch,
   };
 }

@@ -47,6 +47,7 @@ describe('formatWellnessSection', () => {
       formatWellnessSection(
         {
           key: 'sleep',
+          weeks: null,
           days: [
             { date: '2026-12-02', value: 27_000 },
             { date: '2026-12-03', value: 28_800 },
@@ -70,6 +71,7 @@ describe('formatWellnessSection', () => {
       formatWellnessSection(
         {
           key: 'sleep',
+          weeks: null,
           days: [{ date: TODAY, value: 25_500 }],
           latest: { date: TODAY, value: 25_500 },
           average: null,
@@ -147,10 +149,96 @@ describe('formatWellnessSection', () => {
     },
   );
 
+  const HRV_IN_RANGE: WellnessSection = {
+    key: 'hrv',
+    kind: 'rmssd',
+    days: [
+      { date: '2026-12-02', value: 55.4 },
+      { date: '2026-12-03', value: 60.2 },
+    ],
+    latest: { date: '2026-12-03', value: 60.2 },
+    average: 57.8,
+  };
+
+  it('shows the held day’s value and date in place of the latest, and keeps the range average', () => {
+    expect(
+      formatWellnessSection(HRV_IN_RANGE, TODAY, WORDS, {
+        firstDay: '2026-12-02',
+        lastDay: '2026-12-02',
+        value: 55.4,
+      }),
+    ).toMatchObject({
+      latest: { date: '2 gru', value: '55 ms' },
+      average: '58 ms',
+    });
+  });
+
+  it('shows — for a held day without a value', () => {
+    expect(
+      formatWellnessSection(HRV_IN_RANGE, TODAY, WORDS, {
+        firstDay: '2026-12-01',
+        lastDay: '2026-12-01',
+        value: null,
+      }).latest,
+    ).toEqual({ date: '1 gru', value: '—' });
+  });
+
+  it('keeps speaking the latest value while a day is held, since only a look at the chart holds one', () => {
+    expect(
+      formatWellnessSection(HRV_IN_RANGE, TODAY, WORDS, {
+        firstDay: '2026-12-02',
+        lastDay: '2026-12-02',
+        value: 55.4,
+      }).accessibilityLabel,
+    ).toBe('HRV 60 ms, 3 gru. Średnia z okresu 58 ms');
+  });
+
+  it.each([
+    ['within a month', '2026-11-23', '2026-11-29', '23 – 29 lis'],
+    ['across two months', '2026-11-30', '2026-12-06', '30 lis – 6 gru'],
+    ['in an earlier year', '2025-12-08', '2025-12-14', '8 – 14 gru 2025'],
+    ['across two years', '2025-12-29', '2026-01-04', '29 gru 2025 – 4 sty'],
+    ['cut to today', TODAY, TODAY, 'Dziś'],
+  ])(
+    'names a held Sleep week %s by its first and last day',
+    (_name, firstDay, lastDay, date) => {
+      expect(
+        formatWellnessSection(
+          {
+            key: 'sleep',
+            weeks: [{ firstDay, lastDay, average: 27_000 }],
+            days: [{ date: firstDay, value: 27_000 }],
+            latest: { date: firstDay, value: 27_000 },
+            average: null,
+          },
+          TODAY,
+          WORDS,
+          { firstDay, lastDay, value: 27_000 },
+        ).latest,
+      ).toEqual({ date, value: '7h 30m' });
+    },
+  );
+
+  it('keeps saying a section has no data in range while a day is held', () => {
+    expect(
+      formatWellnessSection(
+        { key: 'readiness', days: [], latest: null, average: null },
+        TODAY,
+        WORDS,
+        { firstDay: '2026-12-02', lastDay: '2026-12-02', value: null },
+      ),
+    ).toEqual({
+      title: 'Gotowość',
+      latest: null,
+      average: null,
+      accessibilityLabel: 'Gotowość. Brak danych w tym okresie',
+    });
+  });
+
   it('says a section has no data in range', () => {
     expect(
       formatWellnessSection(
-        { key: 'sleep', days: [], latest: null, average: null },
+        { key: 'sleep', weeks: null, days: [], latest: null, average: null },
         TODAY,
         WORDS,
       ),

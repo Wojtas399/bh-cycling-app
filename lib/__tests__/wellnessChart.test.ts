@@ -1,10 +1,14 @@
+import { fitnessDayIndexAt } from '../fitnessChart';
 import type { Seconds } from '../intervalsApi';
 import {
   type WellnessLineSectionKey,
   sleepBarChartGeometry,
+  sleepWeekBarChartGeometry,
+  wellnessDayAt,
+  wellnessDayIndex,
   wellnessLineChartGeometry,
 } from '../wellnessChart';
-import type { WellnessValue } from '../wellnessDetails';
+import type { WellnessValue, WellnessWeek } from '../wellnessDetails';
 
 const TODAY = '2026-12-07';
 
@@ -230,5 +234,119 @@ describe('wellnessLineChartGeometry', () => {
     expect(lineGeometryOf('hrv', HRV_WITH_A_GAP).line).toBe(
       'M335 156L345 56M365 106L375 156',
     );
+  });
+});
+
+const TWO_DAYS_A_POINT_OVER_A_YEAR = {
+  width: Y_LABEL_GUTTER_PT + 730,
+  height: SIZE.height,
+};
+
+const TWO_WEEKS_WITH_A_GAP_THEN_TODAY: WellnessWeek[] = [
+  { firstDay: '2026-11-16', lastDay: '2026-11-22', average: 8 * HOUR },
+  { firstDay: '2026-11-30', lastDay: '2026-12-06', average: 6 * HOUR },
+  { firstDay: TODAY, lastDay: TODAY, average: 7 * HOUR },
+];
+
+function weekGeometryOf(weeks: WellnessWeek[], average: Seconds | null = null) {
+  return sleepWeekBarChartGeometry(
+    weeks,
+    average,
+    '1y',
+    TODAY,
+    TWO_DAYS_A_POINT_OVER_A_YEAR,
+    { monthsShort: MONTHS_SHORT },
+  );
+}
+
+describe('sleepWeekBarChartGeometry', () => {
+  it('stands one bar across each week’s days, from zero up to its average, with none for a week without Sleep', () => {
+    expect(weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY).bars).toEqual([
+      { x: 688.8, y: 6, width: 8.4, height: 200 },
+      { x: 716.8, y: 56, width: 8.4, height: 150 },
+      { x: 728.4, y: 31, width: 1.2, height: 175 },
+    ]);
+  });
+
+  it('keeps every day of the year in its own slot, so the weeks line up with the other charts', () => {
+    const weeks = weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY);
+    const line = wellnessLineChartGeometry(
+      'hrv',
+      [],
+      null,
+      '1y',
+      TODAY,
+      TWO_DAYS_A_POINT_OVER_A_YEAR,
+      { monthsShort: MONTHS_SHORT },
+    );
+
+    expect(weeks.slotWidth).toBe(line.slotWidth);
+    expect(weeks.xTicks).toEqual(line.xTicks);
+  });
+
+  it('puts the average on the scale of the weeks', () => {
+    expect(
+      weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY, 7 * HOUR).averageY,
+    ).toBe(31);
+  });
+});
+
+describe('the held day’s cursor', () => {
+  it('stands on the held day’s dot', () => {
+    const geometry = lineGeometryOf('hrv', HRV_WITH_A_GAP);
+
+    expect(geometry.cursorXs[wellnessDayIndex('2026-12-02', '6w', TODAY)]).toBe(
+      geometry.dots[2].x,
+    );
+  });
+
+  it('stands on the held night’s bar', () => {
+    const geometry = geometryOf(EIGHT_THEN_SEVEN_HOURS);
+    const [, bar] = geometry.bars;
+
+    expect(geometry.cursorXs[wellnessDayIndex('2026-12-03', '6w', TODAY)]).toBe(
+      bar.x + bar.width / 2,
+    );
+  });
+
+  it('stands on the held day’s week on 1 year, a week without Sleep included', () => {
+    const geometry = weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY);
+    const cursorOn = (day: string) =>
+      geometry.cursorXs[wellnessDayIndex(day, '1y', TODAY)];
+    const [firstWeek, , today] = geometry.bars;
+
+    expect(cursorOn('2026-11-16')).toBe(firstWeek.x + firstWeek.width / 2);
+    expect(cursorOn('2026-11-22')).toBe(firstWeek.x + firstWeek.width / 2);
+    expect(cursorOn('2026-11-25')).toBe(707);
+    expect(cursorOn(TODAY)).toBe(today.x + today.width / 2);
+  });
+});
+
+describe('a touch on a chart', () => {
+  it('holds the day under it, and the end day past either end of the plot', () => {
+    const geometry = lineGeometryOf('hrv', HRV_WITH_A_GAP);
+    const dayAt = (x: number) =>
+      wellnessDayAt(
+        fitnessDayIndexAt(x, geometry.slotWidth, geometry.dayCount),
+        '6w',
+        TODAY,
+      );
+
+    expect(dayAt(-4)).toBe('2026-10-27');
+    expect(dayAt(0)).toBe('2026-10-27');
+    expect(dayAt(365)).toBe('2026-12-02');
+    expect(dayAt(PLOT_WIDTH_PT + 10)).toBe(TODAY);
+  });
+
+  it('holds a day, not a week, on the Sleep weeks of 1 year', () => {
+    const geometry = weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY);
+
+    expect(
+      wellnessDayAt(
+        fitnessDayIndexAt(707, geometry.slotWidth, geometry.dayCount),
+        '1y',
+        TODAY,
+      ),
+    ).toBe('2026-11-26');
   });
 });

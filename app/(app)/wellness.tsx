@@ -23,12 +23,14 @@ import {
 } from '@/hooks/wellness/useWellnessDetails';
 import { useWellnessInfoSheet } from '@/hooks/wellness/useWellnessInfoSheet';
 import type { FitnessRange } from '@/lib/fitness';
+import type { LocalDateString } from '@/lib/localDate';
+import type { WellnessHeld } from '@/lib/wellnessDetails';
 import type { WellnessInfoSubject } from '@/lib/wellnessInfo';
 import { useRouter } from 'expo-router';
 
 export default function WellnessDetailsScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'wellnessDetails' });
-  const { state, showsChartArea, range, setRange, refetch } =
+  const { state, showsChartArea, range, setRange, held, holdDay, refetch } =
     useWellnessDetails();
   const { refreshing, refresh } = useIntervalsRefresh();
   const infoSheet = useWellnessInfoSheet();
@@ -72,6 +74,8 @@ export default function WellnessDetailsScreen() {
             <WellnessDetailsBody
               state={state}
               range={range}
+              held={held}
+              onHoldDay={holdDay}
               onRetry={() => void refetch()}
               onShowInfo={infoSheet.open}
             />
@@ -89,11 +93,15 @@ export default function WellnessDetailsScreen() {
 function WellnessDetailsBody({
   state,
   range,
+  held,
+  onHoldDay,
   onRetry,
   onShowInfo,
 }: {
   state: WellnessDetailsState;
   range: FitnessRange;
+  held: WellnessHeld | null;
+  onHoldDay: (day: LocalDateString | null) => void;
   onRetry: () => void;
   onShowInfo: (subject: WellnessInfoSubject) => void;
 }) {
@@ -136,6 +144,8 @@ function WellnessDetailsBody({
               section={section}
               range={range}
               today={today}
+              held={held}
+              onHoldDay={onHoldDay}
               onShowInfo={onShowInfo}
             />
           ))}
