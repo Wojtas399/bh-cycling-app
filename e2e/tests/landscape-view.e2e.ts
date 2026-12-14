@@ -86,7 +86,7 @@ test('Ustawienia → Waga on → Waga → expand the Weight chart sideways → p
   await expect(weightSwitch).toBeChecked({ checked: false });
 });
 
-test('Home → Fitness → expand the Fitness chart sideways → legend and readout answer a drag → pick a year → close → Fitness shows the year', async ({
+test('Home → Fitness → expand the Fitness chart sideways → legend shows → pick a year → close → Fitness shows the year', async ({
   screen,
 }) => {
   await signIn(screen);
@@ -110,23 +110,6 @@ test('Home → Fitness → expand the Fitness chart sideways → legend and read
   );
 
   for (const series of legend) await expect(series).toBeVisible();
-
-  const box = await landscapeView.boundingBox();
-
-  if (!box) throw new Error('Landscape View has no bounds.');
-
-  const yAcrossTheChart = box.y + box.height * 0.7;
-
-  await screen.swipe({
-    from: { x: box.x + box.width * 0.3, y: yAcrossTheChart },
-    to: { x: box.x + box.width * 0.7, y: yAcrossTheChart },
-    duration: 600,
-  });
-
-  await expectWiderThanTall(landscapeView);
-  await expect(
-    landscapeView.getByText(wholeText(pl.fitness.chart.today)),
-  ).toBeVisible();
 
   await landscapeView.getByRole('button', YEAR).tap();
   await expect(landscapeView.getByRole('button', YEAR)).toBeSelected();

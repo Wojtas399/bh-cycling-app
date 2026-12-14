@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, type ModalProps, TouchableOpacity } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -10,27 +10,11 @@ import {
 import Box from '@/components/Box';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
-import { lockSideways, lockUpright } from '@/lib/screenOrientation';
+import type { LandscapeViewToggle } from '@/hooks/useLandscapeView';
 import { Ionicons } from '@expo/vector-icons';
 
 const ROTATES_AS_FAR_AS_THE_APP_LOCK_ALLOWS: ModalProps['supportedOrientations'] =
   ['portrait', 'landscape'];
-
-export function useLandscapeView() {
-  const [isOpen, setOpen] = useState(false);
-
-  return {
-    isOpen,
-    open() {
-      lockSideways();
-      setOpen(true);
-    },
-    close() {
-      lockUpright();
-      setOpen(false);
-    },
-  };
-}
 
 export function ExpandToLandscapeButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
@@ -45,15 +29,13 @@ export function ExpandToLandscapeButton({ onPress }: { onPress: () => void }) {
 }
 
 export default function LandscapeView({
-  isOpen,
-  onClose,
+  landscapeView: { isOpen, close },
   title,
   controls,
   children,
 }: {
-  isOpen: boolean;
-  onClose: () => void;
-  title?: string;
+  landscapeView: LandscapeViewToggle;
+  title: string;
   controls?: ReactNode;
   children: ReactNode;
 }) {
@@ -62,17 +44,13 @@ export default function LandscapeView({
       visible={isOpen}
       animationType="fade"
       supportedOrientations={ROTATES_AS_FAR_AS_THE_APP_LOCK_ALLOWS}
-      onRequestClose={onClose}
+      onRequestClose={close}
       statusBarTranslucent
       navigationBarTranslucent
     >
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
-          <LandscapeViewFrame
-            title={title}
-            controls={controls}
-            onClose={onClose}
-          >
+          <LandscapeViewFrame title={title} controls={controls} onClose={close}>
             {children}
           </LandscapeViewFrame>
         </SafeAreaProvider>
@@ -87,7 +65,7 @@ function LandscapeViewFrame({
   onClose,
   children,
 }: {
-  title?: string;
+  title: string;
   controls?: ReactNode;
   onClose: () => void;
   children: ReactNode;
@@ -110,11 +88,9 @@ function LandscapeViewFrame({
       }}
     >
       <Box flexDirection="row" alignItems="center" gap="base">
-        {title !== undefined && (
-          <Text variant="h3" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {title}
-          </Text>
-        )}
+        <Text variant="h3" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {title}
+        </Text>
         <Box flex={1}>{controls}</Box>
         <ChartIconButton
           icon="close"

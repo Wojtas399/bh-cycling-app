@@ -45,6 +45,10 @@ const TIME_LABEL_DURATION_SHARES = [0, 0.25, 0.5, 0.75, 1];
 
 const POINTER_WIDTH = 1;
 
+export function flexFillingHeight(fillsHeight: boolean): number | undefined {
+  return fillsHeight ? 1 : undefined;
+}
+
 export interface ProfileWithTimeAxisProps {
   strips: PlotStrip[];
   scale: ProfileScale;
@@ -69,7 +73,7 @@ export default function ProfileWithTimeAxis({
   testID,
 }: ProfileWithTimeAxisProps) {
   const { colors } = useAppTheme();
-  const flexFillingHeight = fillsHeight ? 1 : undefined;
+  const flex = flexFillingHeight(fillsHeight);
   const plotWidth = plotWidthOf(width);
 
   const pointerX = useSharedValue(Y_LABEL_GUTTER_PX);
@@ -109,18 +113,15 @@ export default function ProfileWithTimeAxis({
 
   return (
     <Box
-      flex={flexFillingHeight}
+      flex={flex}
       accessible
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel}
       testID={testID}
     >
-      <View
-        style={{ flex: flexFillingHeight }}
-        importantForAccessibility="no-hide-descendants"
-      >
+      <View style={{ flex }} importantForAccessibility="no-hide-descendants">
         <GestureDetector gesture={pan}>
-          <View style={{ flex: flexFillingHeight }}>
+          <View style={{ flex }}>
             <Strips
               strips={strips}
               scale={scale}
@@ -175,14 +176,14 @@ function Strips({
   fillsHeight: boolean;
 }) {
   const captionsTellStripsApart = strips.length > 1;
-  const flexFillingHeight = fillsHeight ? 1 : undefined;
+  const flex = flexFillingHeight(fillsHeight);
   const fixedHeight =
     strips.length > 1 ? STACKED_STRIP_PLOT_HEIGHT : LONE_STRIP_PLOT_HEIGHT;
 
   return (
-    <Box flex={flexFillingHeight} gap="md">
+    <Box flex={flex} gap="md">
       {strips.map(({ segments, caption }) => (
-        <Box key={caption} flex={flexFillingHeight} gap="xs">
+        <Box key={caption} flex={flex} gap="xs">
           {captionsTellStripsApart && (
             <Text
               variant="body-xs-medium"
