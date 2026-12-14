@@ -11,6 +11,7 @@ import ScreenHeader from '@/components/ScreenHeader';
 import Text from '@/components/Text';
 import FitnessRangeSelector from '@/components/fitness/FitnessRangeSelector';
 import WellnessDetailsSkeleton from '@/components/wellness/WellnessDetailsSkeleton';
+import WellnessInfoSheet from '@/components/wellness/WellnessInfoSheet';
 import WellnessSectionCard from '@/components/wellness/WellnessSectionCard';
 import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
@@ -20,9 +21,11 @@ import {
   type WellnessDetailsState,
   useWellnessDetails,
 } from '@/hooks/wellness/useWellnessDetails';
+import { useWellnessInfoSheet } from '@/hooks/wellness/useWellnessInfoSheet';
 import type { FitnessRange } from '@/lib/fitness';
 import type { LocalDateString } from '@/lib/localDate';
 import type { WellnessHeld } from '@/lib/wellnessDetails';
+import type { WellnessInfoSubject } from '@/lib/wellnessInfo';
 import { useRouter } from 'expo-router';
 
 export default function WellnessDetailsScreen() {
@@ -30,6 +33,7 @@ export default function WellnessDetailsScreen() {
   const { state, showsChartArea, range, setRange, held, holdDay, refetch } =
     useWellnessDetails();
   const { refreshing, refresh } = useIntervalsRefresh();
+  const infoSheet = useWellnessInfoSheet();
   const router = useRouter();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -73,6 +77,7 @@ export default function WellnessDetailsScreen() {
               held={held}
               onHoldDay={holdDay}
               onRetry={() => void refetch()}
+              onShowInfo={infoSheet.open}
             />
           </Box>
         )}
@@ -80,6 +85,7 @@ export default function WellnessDetailsScreen() {
       <ScreenHeader title={t('title')} onLayout={header.onLayout}>
         <IntervalsReconnectBanner />
       </ScreenHeader>
+      <WellnessInfoSheet sheet={infoSheet} />
     </Box>
   );
 }
@@ -90,12 +96,14 @@ function WellnessDetailsBody({
   held,
   onHoldDay,
   onRetry,
+  onShowInfo,
 }: {
   state: WellnessDetailsState;
   range: FitnessRange;
   held: WellnessHeld | null;
   onHoldDay: (day: LocalDateString | null) => void;
   onRetry: () => void;
+  onShowInfo: (subject: WellnessInfoSubject) => void;
 }) {
   const { t } = useTranslation();
   const today = useToday();
@@ -138,6 +146,7 @@ function WellnessDetailsBody({
               today={today}
               held={held}
               onHoldDay={onHoldDay}
+              onShowInfo={onShowInfo}
             />
           ))}
         </Box>
