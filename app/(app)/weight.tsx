@@ -41,6 +41,7 @@ export default function WeightChartScreen() {
   const { state, showsChartArea, canEnterWeight, range, setRange, refetch } =
     useWeightChart();
   const entry = useWeightEntry();
+  const onEnterWeight = canEnterWeight ? entry.open : null;
   const { refreshing, refresh } = useIntervalsRefresh();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -76,6 +77,7 @@ export default function WeightChartScreen() {
               state={state}
               range={range}
               onRetry={() => void refetch()}
+              onEnterWeight={onEnterWeight}
             />
           </Box>
         )}
@@ -83,9 +85,11 @@ export default function WeightChartScreen() {
       <ScreenHeader
         title={t('title')}
         action={
-          canEnterWeight
-            ? { icon: 'add', label: tEntry('add'), onPress: entry.open }
-            : null
+          onEnterWeight && {
+            icon: 'add',
+            label: tEntry('add'),
+            onPress: onEnterWeight,
+          }
         }
         onLayout={header.onLayout}
       >
@@ -100,10 +104,12 @@ function WeightChartBody({
   state,
   range,
   onRetry,
+  onEnterWeight,
 }: {
   state: WeightChartState;
   range: FitnessRange;
   onRetry: () => void;
+  onEnterWeight: (() => void) | null;
 }) {
   const { t } = useTranslation();
 
@@ -124,7 +130,15 @@ function WeightChartBody({
         />
       );
     case 'empty':
-      return <Message>{t('weight.chart.empty')}</Message>;
+      return onEnterWeight ? (
+        <MessageWithAction
+          message={t('weight.chart.empty')}
+          actionLabel={t('weight.entry.addMeasurement')}
+          onAction={onEnterWeight}
+        />
+      ) : (
+        <Message>{t('weight.chart.empty')}</Message>
+      );
     case 'ready':
       return (
         <WeightChartContent

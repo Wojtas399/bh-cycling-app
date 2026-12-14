@@ -10,6 +10,7 @@ import Text from '@/components/Text';
 import NextRaceCard from '@/components/home/NextRaceCard';
 import TodayCards from '@/components/home/TodayCards';
 import RaceDetailSheet from '@/components/race/RaceDetailSheet';
+import WeightEntrySheet from '@/components/weight/WeightEntrySheet';
 import { useAppTheme } from '@/constants/theme';
 import { useOpenActivityDetails } from '@/hooks/activity/useOpenActivityDetails';
 import { useNextRace } from '@/hooks/home/useNextRace';
@@ -19,6 +20,7 @@ import { useOpenNoteDetails } from '@/hooks/note/useOpenNoteDetails';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { useRaceSheet } from '@/hooks/useRaceSheet';
+import { useWeightEntry } from '@/hooks/weight/useWeightEntry';
 import { useOpenWorkoutDetails } from '@/hooks/workout/useOpenWorkoutDetails';
 import { upcomingItemKey } from '@/lib/upcomingWorkouts';
 
@@ -37,6 +39,7 @@ export default function HomeScreen() {
   const openActivity = useOpenActivityDetails();
   const openNote = useOpenNoteDetails();
   const raceSheet = useRaceSheet();
+  const weightEntry = useWeightEntry();
 
   function body() {
     if (availability === 'unavailable') return <IntervalsConnectPrompt />;
@@ -49,7 +52,7 @@ export default function HomeScreen() {
       <Box gap="xl">
         {nextRace && <NextRaceCard next={nextRace} onPress={raceSheet.open} />}
 
-        <TodayCards view={todayCards} />
+        <TodayCards view={todayCards} onEnterWeight={weightEntry.open} />
 
         <Box>
           <Text variant="h2">{t('title')}</Text>
@@ -122,6 +125,7 @@ export default function HomeScreen() {
       </GlassHeader>
 
       <RaceDetailSheet sheet={raceSheet} />
+      <WeightEntrySheet entry={weightEntry} />
     </Box>
   );
 }

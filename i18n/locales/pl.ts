@@ -121,7 +121,8 @@ const pl = {
       title: 'Funkcje',
       weight: {
         label: 'Waga',
-        description: 'Ostatni pomiar i zmiany wagi z Intervals.icu',
+        description:
+          'Ostatni pomiar i zmiany wagi z Intervals.icu. Możesz też dodać własny pomiar.',
         needsIntervals: 'Wymaga połączenia z Intervals.icu',
         saveError: 'Nie udało się zapisać ustawienia Wagi. Spróbuj ponownie.',
       },
@@ -237,6 +238,7 @@ const pl = {
     },
     entry: {
       add: 'Dodaj pomiar wagi',
+      addMeasurement: 'Dodaj pomiar',
       title: 'Pomiar wagi',
       weightLabel: 'Waga (kg)',
       dayLabel: 'Dzień',
@@ -275,8 +277,7 @@ const pl = {
     },
     weight: {
       title: 'Waga',
-      empty:
-        'Brak pomiarów wagi z ostatniego roku. Pomiary trafiają do Intervals.icu z inteligentnej wagi, Garmin Connect lub z Twojego wpisu.',
+      empty: 'Brak pomiarów wagi z ostatniego roku.',
       seeMore: 'Pokaż więcej',
       recentRange: '6 tyg.',
       recentAverage: 'śr. {{weight}}',
