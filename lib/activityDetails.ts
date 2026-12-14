@@ -27,8 +27,8 @@ import { zoneTimesFromIcu } from './timeInZone';
 import { pick } from './typed';
 import {
   type SharedActivity,
-  type SourceLabel,
-  sourceLabel,
+  type SourceKind,
+  sourceKind,
 } from './withheldActivity';
 
 export interface ActivityOnDay {
@@ -84,7 +84,7 @@ export type StoredActivity = Pick<IntervalsActivity, StoredActivityField> & {
 
 export interface WithheldActivityDetails {
   isWithheldActivity: true;
-  source: SourceLabel;
+  source: SourceKind;
   startTime: LocalTimeString;
 }
 
@@ -116,7 +116,7 @@ export function toWithheldActivityDetails({
 >): WithheldActivityDetails {
   return {
     isWithheldActivity: true,
-    source: sourceLabel(source),
+    source: sourceKind(source),
     startTime: formatLocalTime(start_date_local),
   };
 }

@@ -1,7 +1,7 @@
 import type { CalendarItem, UnplannedActivity } from './calendarItems';
 import type { LocalTimeString } from './localDateTime';
 import type { Race, RacePriority } from './races';
-import type { SourceLabel, WithheldActivityRef } from './withheldActivity';
+import type { SourceKind, WithheldActivityRef } from './withheldActivity';
 import type { WorkoutBlock } from './workoutProfile';
 import type { CalendarWorkout, WorkoutStatus } from './workoutStatus';
 
@@ -31,7 +31,7 @@ export interface FigureWords {
 }
 
 export interface WithheldActivityWords {
-  title: (source: SourceLabel) => string;
+  title: (source: SourceKind) => string;
   noData: string;
 }
 

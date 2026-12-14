@@ -4,7 +4,7 @@ import Box from '@/components/Box';
 import Button from '@/components/Button';
 import Text from '@/components/Text';
 import type { WithheldActivityDetails } from '@/lib/activityDetails';
-import type { SourceLabel } from '@/lib/withheldActivity';
+import type { SourceKind } from '@/lib/withheldActivity';
 import { useRouter } from 'expo-router';
 
 export default function ActivityUnavailable({
@@ -12,7 +12,7 @@ export default function ActivityUnavailable({
   onShowHelp,
 }: {
   activity: WithheldActivityDetails;
-  onShowHelp: (source: SourceLabel) => void;
+  onShowHelp: (source: SourceKind) => void;
 }) {
   const { t } = useTranslation();
   const router = useRouter();

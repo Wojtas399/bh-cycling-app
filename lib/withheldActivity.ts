@@ -2,7 +2,7 @@ import type { IntervalsActivity } from './intervalsApi';
 
 export type SharedActivity = IntervalsActivity & { name: string; type: string };
 
-export type SourceLabel = 'strava' | 'garminConnect' | 'other';
+export type SourceKind = 'strava' | 'garminConnect' | 'other';
 
 export function isWithheldActivity(activity: IntervalsActivity): boolean {
   return !isSharedActivity(activity);
@@ -14,7 +14,7 @@ export function isSharedActivity(
   return activity.name != null && activity.type != null;
 }
 
-export function sourceLabel(source: string | undefined): SourceLabel {
+export function sourceKind(source: string | undefined): SourceKind {
   switch (source) {
     case 'STRAVA':
       return 'strava';
@@ -27,7 +27,7 @@ export function sourceLabel(source: string | undefined): SourceLabel {
 
 export interface WithheldActivityRef {
   id: string;
-  source: SourceLabel;
+  source: SourceKind;
 }
 
 export type WithheldActivityHelp =

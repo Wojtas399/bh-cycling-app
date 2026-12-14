@@ -25,10 +25,10 @@ import { plannedDurationSeconds } from './plannedDuration';
 import type { ZoneConfig } from './powerZones';
 import { type Race, compareRaces, toRace } from './races';
 import {
-  type SourceLabel,
+  type SourceKind,
   isSharedActivity,
   isWithheldActivity,
-  sourceLabel,
+  sourceKind,
 } from './withheldActivity';
 import { buildWorkoutProfile } from './workoutProfile';
 import {
@@ -138,7 +138,7 @@ export type UnplannedActivity =
     })
   | (UnplannedActivityBase & {
       isWithheldActivity: true;
-      source: SourceLabel;
+      source: SourceKind;
       startTime: LocalTimeString;
     });
 
@@ -311,7 +311,7 @@ function toSortableItem(
             blocks: buildWorkoutProfile(rideSteps(event), zoneConfig),
             completedWithWithheldActivity:
               activity != null && isWithheldActivity(activity)
-                ? { source: sourceLabel(activity.source) }
+                ? { source: sourceKind(activity.source) }
                 : null,
           },
         },
@@ -408,7 +408,7 @@ function toUnplannedActivity(
     : {
         ...activity,
         isWithheldActivity: true,
-        source: sourceLabel(source.source),
+        source: sourceKind(source.source),
         startTime: formatLocalTime(source.start_date_local),
       };
 }

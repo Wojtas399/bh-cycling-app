@@ -22,9 +22,9 @@ import { type RouteSummary, summariseRoute } from './route';
 import { stripNoteHtml } from './stripNoteHtml';
 import { entries, fromEntries } from './typed';
 import {
-  type SourceLabel,
+  type SourceKind,
   isWithheldActivity,
-  sourceLabel,
+  sourceKind,
 } from './withheldActivity';
 import type { WorkoutStep } from './workoutProfile';
 import { type WorkoutStatus, workoutStatus } from './workoutStatus';
@@ -97,7 +97,7 @@ export interface WorkoutDetails {
 export interface WithheldActivitySummary {
   id: string;
   startTime: LocalTimeString;
-  source: SourceLabel;
+  source: SourceKind;
 }
 
 export type ComparisonMetric = 'duration' | 'load' | 'intensity' | 'work';
@@ -154,7 +154,7 @@ export function buildWorkoutDetails(
       ? {
           id: withheld.id,
           startTime: formatLocalTime(withheld.start_date_local),
-          source: sourceLabel(withheld.source),
+          source: sourceKind(withheld.source),
         }
       : null,
     recordedActivity: measured

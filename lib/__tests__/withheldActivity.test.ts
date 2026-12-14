@@ -2,7 +2,7 @@ import type { IntervalsActivity } from '../intervalsApi';
 import {
   isSharedActivity,
   isWithheldActivity,
-  sourceLabel,
+  sourceKind,
   withheldActivityHelp,
 } from '../withheldActivity';
 import { readIntervalsBody } from '@/test-utils/intervalsJson';
@@ -70,7 +70,7 @@ describe('isWithheldActivity', () => {
   });
 });
 
-describe('sourceLabel', () => {
+describe('sourceKind', () => {
   it.each([
     ['STRAVA', 'strava'],
     ['GARMIN_CONNECT', 'garminConnect'],
@@ -78,8 +78,8 @@ describe('sourceLabel', () => {
     ['UPLOAD', 'other'],
     ['', 'other'],
     [undefined, 'other'],
-  ] as const)('labels the Source %p as %p', (source, label) => {
-    expect(sourceLabel(source)).toBe(label);
+  ] as const)('reads the Source %p as the %p kind', (source, kind) => {
+    expect(sourceKind(source)).toBe(kind);
   });
 });
 
