@@ -1,0 +1,74 @@
+import { racePriorityStyle } from '../racePriorityStyle';
+import theme from '@/constants/theme';
+import pl from '@/i18n/locales/pl';
+
+const { colors } = theme;
+
+describe('racePriorityStyle', () => {
+  it.each([
+    {
+      priority: 'A',
+      meaning: 'goal',
+      podium: 'gold',
+      color: 'raceGold',
+      borderColor: 'raceGoldBorder',
+      nameKey: 'race.priorityName.goal',
+    },
+    {
+      priority: 'B',
+      meaning: 'important',
+      podium: 'silver',
+      color: 'raceSilver',
+      borderColor: 'raceSilverBorder',
+      nameKey: 'race.priorityName.important',
+    },
+    {
+      priority: 'C',
+      meaning: 'minor',
+      podium: 'bronze',
+      color: 'raceBronze',
+      borderColor: 'raceBronzeBorder',
+      nameKey: 'race.priorityName.minor',
+    },
+  ] as const)(
+    'draws the $meaning Race ($priority) in $podium with a dimmed $podium border',
+    ({ priority, color, borderColor, nameKey }) => {
+      expect(racePriorityStyle(priority, { increaseContrast: false })).toEqual({
+        color,
+        borderColor,
+        nameKey,
+      });
+    },
+  );
+
+  it.each(['A', 'B', 'C'] as const)(
+    'draws the border of a Race of priority %s in its full podium colour when the athlete asks for higher contrast',
+    priority => {
+      const { color, borderColor } = racePriorityStyle(priority, {
+        increaseContrast: true,
+      });
+
+      expect(borderColor).toBe(color);
+    },
+  );
+
+  it('uses gold, silver and bronze as the podium colours', () => {
+    expect(colors.raceGold).toBe('#FFC53D');
+    expect(colors.raceSilver).toBe('#C7CDD6');
+    expect(colors.raceBronze).toBe('#C98A4B');
+  });
+
+  it('dims each podium border to 35% of its colour', () => {
+    expect(colors.raceGoldBorder).toBe('rgba(255, 197, 61, 0.35)');
+    expect(colors.raceSilverBorder).toBe('rgba(199, 205, 214, 0.35)');
+    expect(colors.raceBronzeBorder).toBe('rgba(201, 138, 75, 0.35)');
+  });
+
+  it('names each priority by its meaning, never by its letter', () => {
+    expect(pl.race.priorityName).toEqual({
+      goal: 'Wyścig docelowy',
+      important: 'Wyścig ważny',
+      minor: 'Wyścig pomniejszy',
+    });
+  });
+});
