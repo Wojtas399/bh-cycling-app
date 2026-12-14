@@ -38,6 +38,23 @@ export interface SeedWeight {
   shown: string;
 }
 
+export interface SeedWellnessValues {
+  readiness: number;
+  sleepSecs: number;
+  sleepScore: number;
+  hrv: number;
+  restingHR: number;
+}
+
+export interface SeedWellnessDay {
+  date: LocalDateString;
+  values: SeedWellnessValues;
+}
+
+export interface SeedWellness {
+  days: SeedWellnessDay[];
+}
+
 export interface RideEffort {
   seconds: number;
   watts: number;
@@ -53,6 +70,7 @@ export interface SeedPlan {
   };
   ride: SeedRide;
   weight: SeedWeight;
+  wellness: SeedWellness;
   deleteWindow: { oldest: LocalDateString; newest: LocalDateString };
   isSeedOwned: (item: { external_id?: string | null }) => boolean;
 }
@@ -80,6 +98,14 @@ const RIDE_EFFORTS_THROUGH_SEVERAL_ZONES: RideEffort[] = [
   { seconds: 3 * 60, watts: 240, heartRate: 146 },
   { seconds: 2 * 60, watts: 320, heartRate: 165 },
   { seconds: 5 * 60, watts: 130, heartRate: 124 },
+];
+
+const WELLNESS_NIGHTS_OLDEST_FIRST: SeedWellnessValues[] = [
+  { readiness: 62, sleepSecs: 24_000, sleepScore: 70, hrv: 52, restingHR: 51 },
+  { readiness: 68, sleepSecs: 26_100, sleepScore: 78, hrv: 55, restingHR: 49 },
+  { readiness: 55, sleepSecs: 21_900, sleepScore: 61, hrv: 47, restingHR: 54 },
+  { readiness: 71, sleepSecs: 29_400, sleepScore: 88, hrv: 61, restingHR: 47 },
+  { readiness: 74, sleepSecs: 27_000, sleepScore: 82, hrv: 58, restingHR: 48 },
 ];
 
 export function planSeed(today: Date): SeedPlan {
@@ -139,6 +165,18 @@ export function planSeed(today: Date): SeedPlan {
       day: sweetSpotDay,
       kilograms: 71.3,
       shown: '71,3 kg',
+    },
+    wellness: {
+      days: WELLNESS_NIGHTS_OLDEST_FIRST.map((values, index) => ({
+        date: toLocalDate(
+          new Date(
+            year,
+            month,
+            today.getDate() - WELLNESS_NIGHTS_OLDEST_FIRST.length + index,
+          ),
+        ),
+        values,
+      })),
     },
     deleteWindow: {
       oldest: toLocalDate(new Date(year, month - 1, 1)),

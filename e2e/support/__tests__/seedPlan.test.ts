@@ -292,3 +292,25 @@ describe('planSeed ride', () => {
     expect(points.every(point => point.watts > 0)).toBe(true);
   });
 });
+
+describe('planSeed wellness', () => {
+  it.each([
+    [
+      'mid-month',
+      new Date(2026, 10, 8, 14, 30),
+      ['2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'],
+    ],
+    [
+      'on the 2nd of January',
+      new Date(2027, 0, 2, 0, 1),
+      ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'],
+    ],
+  ])(
+    '%s, plans five nights of Wellness on the days before today, oldest first',
+    (_, today, dates) => {
+      expect(planSeed(today).wellness.days.map(({ date }) => date)).toEqual(
+        dates,
+      );
+    },
+  );
+});
