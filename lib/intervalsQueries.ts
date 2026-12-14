@@ -5,6 +5,7 @@ import {
   type StoredActivityDetails,
   activityDetailsFields,
   toStoredActivity,
+  toWithheldActivityDetails,
 } from './activityDetails';
 import {
   type CalendarRange,
@@ -536,7 +537,7 @@ async function readActivityDetails(
     throw new IntervalsApiError(404, 'The Activity is not listed on its day.');
   }
 
-  if (!isSharedActivity(listed)) return { isWithheldActivity: true };
+  if (!isSharedActivity(listed)) return toWithheldActivityDetails(listed);
 
   return {
     isWithheldActivity: false,

@@ -558,10 +558,6 @@ const pl = {
       title: 'Aktywność nie istnieje',
       body: 'Ta aktywność mogła zostać usunięta z Intervals.icu.',
     },
-    unavailable: {
-      title: 'Aktywność niedostępna',
-      body: 'To aktywność ze Stravy. Intervals.icu nie udostępnia jej szczegółów innym aplikacjom.',
-    },
     error: 'Nie udało się wczytać aktywności.',
     retry: 'Spróbuj ponownie',
     loading: 'Wczytywanie aktywności',

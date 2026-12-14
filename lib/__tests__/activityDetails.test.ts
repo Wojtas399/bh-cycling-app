@@ -1,5 +1,6 @@
 import {
   type ActivityDetails,
+  type WithheldActivityDetails,
   activityDetailsFields,
   buildActivityDetails,
   pairedEventIdOf,
@@ -7,6 +8,12 @@ import {
   toStoredActivity,
 } from '../activityDetails';
 import type { RouteSummary } from '../route';
+
+const WITHHELD: WithheldActivityDetails = {
+  isWithheldActivity: true,
+  source: 'strava',
+  startTime: '16:42',
+};
 
 const ROUTE: RouteSummary = {
   activityId: 'i196064284',
@@ -49,7 +56,7 @@ describe('routeOf', () => {
   });
 
   it('is null for a Withheld Activity', () => {
-    expect(routeOf({ isWithheldActivity: true })).toBeNull();
+    expect(routeOf(WITHHELD)).toBeNull();
   });
 
   it('is undefined while the details are still loading', () => {
@@ -67,7 +74,7 @@ describe('pairedEventIdOf', () => {
   });
 
   it('is null for a Withheld Activity', () => {
-    expect(pairedEventIdOf({ isWithheldActivity: true })).toBeNull();
+    expect(pairedEventIdOf(WITHHELD)).toBeNull();
   });
 
   it('is null while the details are still loading', () => {
@@ -93,6 +100,7 @@ describe('activityDetailsFields', () => {
       'name',
       'type',
       'start_date_local',
+      'source',
       'description',
       'moving_time',
       'distance',
