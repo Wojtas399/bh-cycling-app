@@ -15,6 +15,7 @@ import {
 import { daySheetNoteDates } from '@/lib/noteDates';
 import type { Note } from '@/lib/notes';
 import type { Race } from '@/lib/races';
+import type { WithheldActivityRef } from '@/lib/withheldActivity';
 import type { CalendarWorkout } from '@/lib/workoutStatus';
 
 export interface CalendarDaySheetProps {
@@ -27,6 +28,7 @@ export interface CalendarDaySheetProps {
   onDismissed: () => void;
   onWorkoutPress: (workout: CalendarWorkout) => void;
   onActivityPress: (activity: UnplannedActivity) => void;
+  onWithheldActivityPress: (activity: WithheldActivityRef) => void;
   onRacePress: (race: Race) => void;
   onNotePress: (note: Note) => void;
 }
@@ -41,6 +43,7 @@ export default function CalendarDaySheet({
   onDismissed,
   onWorkoutPress,
   onActivityPress,
+  onWithheldActivityPress,
   onRacePress,
   onNotePress,
 }: CalendarDaySheetProps) {
@@ -69,6 +72,7 @@ export default function CalendarDaySheet({
               item={item}
               onWorkoutPress={onWorkoutPress}
               onActivityPress={onActivityPress}
+              onWithheldActivityPress={onWithheldActivityPress}
               onRacePress={onRacePress}
             />
           ))}

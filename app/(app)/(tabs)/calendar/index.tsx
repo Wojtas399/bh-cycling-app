@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 
 import Box from '@/components/Box';
 import GlassHeader from '@/components/GlassHeader';
+import WithheldActivitySheet from '@/components/activity/WithheldActivitySheet';
 import CalendarBody, {
   type CalendarBodyState,
 } from '@/components/calendar/CalendarBody';
@@ -26,6 +27,7 @@ import { useOpenNoteDetails } from '@/hooks/note/useOpenNoteDetails';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { useToday } from '@/hooks/useToday';
+import { useWithheldActivitySheet } from '@/hooks/useWithheldActivitySheet';
 import { useOpenWorkoutDetails } from '@/hooks/workout/useOpenWorkoutDetails';
 import { getWeekDays } from '@/lib/calendarGrid';
 import type { CalendarItemsByDate } from '@/lib/calendarItems';
@@ -169,6 +171,7 @@ function CalendarLayout({
   const { refreshing, refresh } = useIntervalsRefresh();
   const sheet = useDaySheet(query.data);
   const raceSheet = useCalendarRaceSheet(sheet.closeThen);
+  const withheldSheet = useWithheldActivitySheet();
   const openWorkout = useOpenWorkoutDetails();
   const openActivity = useOpenActivityDetails();
   const openNote = useOpenNoteDetails();
@@ -182,6 +185,8 @@ function CalendarLayout({
           id: target.activity.id,
           day: target.activity.date,
         });
+      case 'withheldActivity':
+        return withheldSheet.open(target.activity);
       case 'race':
         return raceSheet.open(target.race);
       case 'note':
@@ -244,11 +249,15 @@ function CalendarLayout({
             openActivity({ id: activity.id, day: activity.date }),
           )
         }
+        onWithheldActivityPress={activity =>
+          sheet.closeThen(() => withheldSheet.open(activity))
+        }
         onRacePress={raceSheet.openFromDaySheet}
         onNotePress={note => sheet.closeThen(() => openNote(note.id))}
       />
 
       <RaceDetailSheet sheet={raceSheet} />
+      <WithheldActivitySheet sheet={withheldSheet} />
     </Box>
   );
 }

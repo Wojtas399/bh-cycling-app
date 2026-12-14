@@ -73,9 +73,7 @@ export default function ActivityTile({
     </SheenSurface>
   );
 
-  const opensDetails = onPress && !activity.isWithheldActivity;
-
-  if (!opensDetails) return card;
+  if (!onPress) return card;
 
   return (
     <Pressable

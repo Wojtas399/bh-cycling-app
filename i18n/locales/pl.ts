@@ -12,6 +12,17 @@ const pl = {
         other: 'Aktywność z innego serwisu',
       },
       noData: 'Intervals.icu nie udostępnia danych',
+      showHelp: 'Jak odzyskać dane',
+      sheet: {
+        why: 'Serwis, z którego pochodzi ta aktywność, nie pozwala Intervals.icu udostępniać jej danych innym aplikacjom, także BH Cycling.',
+        openOnStrava: 'Zobacz na Stravie',
+        stepsTitle: 'Jak odzyskać dane',
+        downloadStep:
+          'Pobierz oryginalny plik aktywności z tego serwisu (w Garmin Connect: ⚙ → Eksportuj oryginał).',
+        uploadStep:
+          'Wgraj go w Intervals.icu. BH Cycling pokaże wtedy pełne dane aktywności.',
+        openIntervals: 'Otwórz Intervals.icu',
+      },
     },
     retry: 'Spróbuj ponownie',
   },
@@ -513,7 +524,6 @@ const pl = {
     },
     withheldActivity: {
       title: 'Wykonanie',
-      openOnStrava: 'Zobacz na Stravie',
     },
     plan: {
       title: 'Plan',

@@ -25,13 +25,6 @@ export function sourceLabel(source: string | undefined): SourceLabel {
   }
 }
 
-export function stravaActivityUrl({
-  id,
-  source,
-}: Pick<IntervalsActivity, 'id' | 'source'>): string | null {
-  return source === 'STRAVA' ? `https://www.strava.com/activities/${id}` : null;
-}
-
 export interface WithheldActivityRef {
   id: string;
   source: SourceLabel;
