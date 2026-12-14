@@ -3,10 +3,9 @@ import type { RacePriority } from '@/lib/races';
 
 type ColorName = keyof AppTheme['colors'];
 
-export type RacePriorityNameKey =
-  | 'race.priorityName.goal'
-  | 'race.priorityName.important'
-  | 'race.priorityName.minor';
+export type RacePriorityMeaning = 'goal' | 'important' | 'minor';
+
+export type RacePriorityNameKey = `race.priorityName.${RacePriorityMeaning}`;
 
 export interface RacePriorityStyle {
   color: ColorName;
@@ -17,36 +16,42 @@ export interface RacePriorityStyle {
 interface Podium {
   color: ColorName;
   dimmedBorderColor: ColorName;
-  nameKey: RacePriorityNameKey;
+  meaning: RacePriorityMeaning;
 }
 
 const PODIUMS: Record<RacePriority, Podium> = {
   A: {
     color: 'raceGold',
     dimmedBorderColor: 'raceGoldBorder',
-    nameKey: 'race.priorityName.goal',
+    meaning: 'goal',
   },
   B: {
     color: 'raceSilver',
     dimmedBorderColor: 'raceSilverBorder',
-    nameKey: 'race.priorityName.important',
+    meaning: 'important',
   },
   C: {
     color: 'raceBronze',
     dimmedBorderColor: 'raceBronzeBorder',
-    nameKey: 'race.priorityName.minor',
+    meaning: 'minor',
   },
 };
+
+export function racePriorityMeaning(
+  priority: RacePriority,
+): RacePriorityMeaning {
+  return PODIUMS[priority].meaning;
+}
 
 export function racePriorityStyle(
   priority: RacePriority,
   { increaseContrast }: { increaseContrast: boolean },
 ): RacePriorityStyle {
-  const { color, dimmedBorderColor, nameKey } = PODIUMS[priority];
+  const { color, dimmedBorderColor, meaning } = PODIUMS[priority];
 
   return {
     color,
     borderColor: increaseContrast ? color : dimmedBorderColor,
-    nameKey,
+    nameKey: `race.priorityName.${meaning}`,
   };
 }

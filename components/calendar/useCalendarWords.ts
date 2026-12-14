@@ -7,6 +7,7 @@ import {
 } from '@/components/calendar/useCalendarLabels';
 import type { MonthWords, WeekWords } from '@/lib/calendarViewModels';
 import { formatDuration, formatSpokenDuration } from '@/lib/formatDuration';
+import { racePriorityMeaning } from '@/lib/racePriorityStyle';
 
 export interface CalendarWords extends CalendarLabels, MonthWords, WeekWords {}
 
@@ -25,8 +26,11 @@ export function useCalendarWords(): CalendarWords {
     () => ({
       ...labels,
       dayCounts: {
-        race: priority => dayCount('race', { priority }),
-        races: (count, priorities) => dayCount('races', { count, priorities }),
+        racePriority: priority =>
+          dayCount(`racePriority.${racePriorityMeaning(priority)}`),
+        race: priorityName => dayCount('race', { priorityName }),
+        races: (count, priorityNames) =>
+          dayCount('races', { count, priorityNames }),
         workouts: count => dayCount('workouts', { count }),
         activities: count => dayCount('activities', { count }),
         notes: count => dayCount('notes', { count }),

@@ -8,9 +8,9 @@ import CalendarDayTile, {
   TILE_GAP,
 } from '@/components/calendar/CalendarDayTile';
 import { useCalendarWords } from '@/components/calendar/useCalendarWords';
-import RaceRankIcon from '@/components/race/RaceRankIcon';
-import { RACE_RANKS } from '@/components/race/raceRanks';
+import RaceMedal from '@/components/race/RaceMedal';
 import { useAppTheme } from '@/constants/theme';
+import { useRacePriorityStyle } from '@/hooks/useRacePriorityStyle';
 import { useToday } from '@/hooks/useToday';
 import { type CalendarItemsByDate, calendarItemKey } from '@/lib/calendarItems';
 import {
@@ -24,11 +24,13 @@ import {
 import { noteBarInsets } from '@/lib/noteBarInsets';
 import { noteFill, noteLabelColor } from '@/lib/noteColors';
 import type { Note } from '@/lib/notes';
+import type { RacePriority } from '@/lib/races';
 
 const DAY_NUMBER_SIZE = 24;
 const TILE_PADDING_AND_BARS_GAP = 'xs';
 const MARKER_SIZE = 6;
-const A_RACE_RING_WIDTH = 2;
+const RACE_RING_WIDTH = 2;
+const RACE_MEDAL_SIZE = 13;
 const BAR_HEIGHT = 14;
 const BAR_GAP = 2;
 const BAR_ROUNDED_END_INSET_FROM_CELL_EDGE = 3;
@@ -199,7 +201,7 @@ interface GridCellProps {
 }
 
 function GridCell({ cell, rowNoteBarsHeight, onPress }: GridCellProps) {
-  const { isToday, races, markers, hasARace, hiddenNoteCount } = cell;
+  const { isToday, races, markers, ringPriority, hiddenNoteCount } = cell;
 
   return (
     <TouchableOpacity
@@ -232,7 +234,7 @@ function GridCell({ cell, rowNoteBarsHeight, onPress }: GridCellProps) {
             </Text>
           </Box>
 
-          {races.length > 0 && <RankIconsBesideDayNumber races={races} />}
+          {races.length > 0 && <MedalsBesideDayNumber races={races} />}
         </Box>
 
         {rowNoteBarsHeight > 0 && (
@@ -276,13 +278,15 @@ function GridCell({ cell, rowNoteBarsHeight, onPress }: GridCellProps) {
           </Box>
         )}
 
-        {hasARace && <ARaceRingOverTileEdge />}
+        {ringPriority !== null && (
+          <RaceRingOverTileEdge priority={ringPriority} />
+        )}
       </CalendarDayTile>
     </TouchableOpacity>
   );
 }
 
-function RankIconsBesideDayNumber({ races }: { races: InMonthCell['races'] }) {
+function MedalsBesideDayNumber({ races }: { races: InMonthCell['races'] }) {
   return (
     <Box
       flex={1}
@@ -292,17 +296,19 @@ function RankIconsBesideDayNumber({ races }: { races: InMonthCell['races'] }) {
       overflow="hidden"
     >
       {races.map(item => (
-        <RaceRankIcon
+        <RaceMedal
           key={calendarItemKey(item)}
           priority={item.race.priority}
-          size={RACE_RANKS[item.race.priority].gridIconSize}
+          size={RACE_MEDAL_SIZE}
         />
       ))}
     </Box>
   );
 }
 
-function ARaceRingOverTileEdge() {
+function RaceRingOverTileEdge({ priority }: { priority: RacePriority }) {
+  const { borderColor } = useRacePriorityStyle(priority);
+
   return (
     <Box
       position="absolute"
@@ -311,10 +317,10 @@ function ARaceRingOverTileEdge() {
       bottom={0}
       left={0}
       borderRadius="sm"
-      borderWidth={A_RACE_RING_WIDTH}
-      borderColor="race"
+      borderWidth={RACE_RING_WIDTH}
+      borderColor={borderColor}
       {...DECORATION_LEAVING_TAP_AND_LABEL_TO_TILE}
-      testID="calendar-a-race-ring"
+      testID="calendar-race-ring"
     />
   );
 }
