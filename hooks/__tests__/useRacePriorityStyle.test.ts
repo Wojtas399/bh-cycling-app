@@ -33,7 +33,6 @@ describe('useRacePriorityStyle', () => {
       expect(result.current).toEqual({
         color: 'raceGold',
         borderColor: 'raceGoldBorder',
-        nameKey: 'race.priorityName.goal',
       }),
     );
   });
@@ -47,7 +46,6 @@ describe('useRacePriorityStyle', () => {
       expect(result.current).toEqual({
         color: 'raceGold',
         borderColor: 'raceGold',
-        nameKey: 'race.priorityName.goal',
       }),
     );
   });

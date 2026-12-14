@@ -10,6 +10,7 @@ import { useAppTheme } from '@/constants/theme';
 import { useRacePriorityStyle } from '@/hooks/useRacePriorityStyle';
 import type { RaceItem } from '@/lib/calendarItems';
 import { raceItemMeta, raceTileLabel } from '@/lib/raceLabels';
+import { racePriorityNameKey } from '@/lib/racePriorityStyle';
 import { sportIcon, sportLabel } from '@/lib/sportIcon';
 import { statusGlow } from '@/lib/statusGlow';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,8 +25,8 @@ export default function RaceTile({ item, dayLabel, onPress }: RaceTileProps) {
   const { t } = useTranslation();
   const theme = useAppTheme();
   const { race } = item;
-  const { borderColor, nameKey } = useRacePriorityStyle(race.priority);
-  const priorityName = t(nameKey);
+  const { borderColor } = useRacePriorityStyle(race.priority);
+  const priorityName = t(racePriorityNameKey(race.priority));
   const sport = t(sportLabel(race.sport));
   const completed = item.activity !== undefined;
   const label = raceTileLabel(item, {

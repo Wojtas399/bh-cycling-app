@@ -1,4 +1,5 @@
 import {
+  racePriorityColor,
   racePriorityMeaning,
   racePriorityNameKey,
   racePriorityStyle,
@@ -18,7 +19,6 @@ describe('racePriorityStyle', () => {
       podium: 'gold',
       color: 'raceGold',
       borderColor: 'raceGoldBorder',
-      nameKey: 'race.priorityName.goal',
     },
     {
       priority: 'B',
@@ -26,7 +26,6 @@ describe('racePriorityStyle', () => {
       podium: 'silver',
       color: 'raceSilver',
       borderColor: 'raceSilverBorder',
-      nameKey: 'race.priorityName.important',
     },
     {
       priority: 'C',
@@ -34,15 +33,13 @@ describe('racePriorityStyle', () => {
       podium: 'bronze',
       color: 'raceBronze',
       borderColor: 'raceBronzeBorder',
-      nameKey: 'race.priorityName.minor',
     },
   ] as const)(
     'draws the $meaning Race ($priority) in $podium with a dimmed $podium border',
-    ({ priority, color, borderColor, nameKey }) => {
+    ({ priority, color, borderColor }) => {
       expect(racePriorityStyle(priority, { increaseContrast: false })).toEqual({
         color,
         borderColor,
-        nameKey,
       });
     },
   );
@@ -117,6 +114,25 @@ function stringsIn(value: unknown): string[] {
 
   return [];
 }
+
+describe('racePriorityColor', () => {
+  it.each([
+    { priority: 'A', podium: 'gold', color: 'raceGold' },
+    { priority: 'B', podium: 'silver', color: 'raceSilver' },
+    { priority: 'C', podium: 'bronze', color: 'raceBronze' },
+  ] as const)(
+    'colours a Race of priority $priority in $podium whatever the contrast setting',
+    ({ priority, color }) => {
+      expect(racePriorityColor(priority)).toBe(color);
+      expect(racePriorityColor(priority)).toBe(
+        racePriorityStyle(priority, { increaseContrast: true }).color,
+      );
+      expect(racePriorityColor(priority)).toBe(
+        racePriorityStyle(priority, { increaseContrast: false }).color,
+      );
+    },
+  );
+});
 
 describe('racePriorityNameKey', () => {
   it.each([

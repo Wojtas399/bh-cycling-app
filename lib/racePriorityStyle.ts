@@ -10,16 +10,15 @@ export type RacePriorityNameKey = `race.priorityName.${RacePriorityMeaning}`;
 export interface RacePriorityStyle {
   color: ColorName;
   borderColor: ColorName;
-  nameKey: RacePriorityNameKey;
 }
 
-interface Podium {
+interface PodiumPlace {
   color: ColorName;
   dimmedBorderColor: ColorName;
   meaning: RacePriorityMeaning;
 }
 
-const PODIUMS: Record<RacePriority, Podium> = {
+const PODIUM_PLACES: Record<RacePriority, PodiumPlace> = {
   A: {
     color: 'raceGold',
     dimmedBorderColor: 'raceGoldBorder',
@@ -37,10 +36,14 @@ const PODIUMS: Record<RacePriority, Podium> = {
   },
 };
 
+export function racePriorityColor(priority: RacePriority): ColorName {
+  return PODIUM_PLACES[priority].color;
+}
+
 export function racePriorityMeaning(
   priority: RacePriority,
 ): RacePriorityMeaning {
-  return PODIUMS[priority].meaning;
+  return PODIUM_PLACES[priority].meaning;
 }
 
 export function racePriorityNameKey(
@@ -53,11 +56,10 @@ export function racePriorityStyle(
   priority: RacePriority,
   { increaseContrast }: { increaseContrast: boolean },
 ): RacePriorityStyle {
-  const { color, dimmedBorderColor } = PODIUMS[priority];
+  const { color, dimmedBorderColor } = PODIUM_PLACES[priority];
 
   return {
     color,
     borderColor: increaseContrast ? color : dimmedBorderColor,
-    nameKey: racePriorityNameKey(priority),
   };
 }
