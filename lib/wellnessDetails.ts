@@ -1,4 +1,9 @@
 import { type FitnessRange, fitnessRangeWindow } from './fitness';
+import {
+  type SpokenDurationWords,
+  formatDuration,
+  formatSpokenDuration,
+} from './formatDuration';
 import type {
   IntervalsField,
   IntervalsWellnessDay,
@@ -6,6 +11,7 @@ import type {
 } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
+import { type WeightDateLabels, formatWeightDate } from './weight';
 
 export const WELLNESS_DETAILS_FIELDS: readonly IntervalsField<IntervalsWellnessDay>[] =
   ['id', 'readiness', 'sleepSecs', 'sleepScore', 'hrv', 'hrvSDNN', 'restingHR'];
@@ -74,4 +80,37 @@ function averageOfTwoOrMore(days: WellnessValue[]): number | null {
   if (days.length < 2) return null;
 
   return days.reduce((sum, { value }) => sum + value, 0) / days.length;
+}
+
+export interface WellnessReadoutWords {
+  dates: WeightDateLabels;
+  spokenDuration: SpokenDurationWords;
+}
+
+export interface WellnessReadoutText {
+  date: string;
+  value: string;
+  average: string | null;
+  spoken: { value: string; average: string | null };
+}
+
+export function formatWellnessReadout(
+  { latest, average }: WellnessSection,
+  today: LocalDateString,
+  words: WellnessReadoutWords,
+): WellnessReadoutText | null {
+  if (latest === null) return null;
+
+  const spoken = (seconds: number) =>
+    formatSpokenDuration(seconds, words.spokenDuration);
+
+  return {
+    date: formatWeightDate(latest.date, today, words.dates),
+    value: formatDuration(latest.value),
+    average: average === null ? null : formatDuration(average),
+    spoken: {
+      value: spoken(latest.value),
+      average: average === null ? null : spoken(average),
+    },
+  };
 }
