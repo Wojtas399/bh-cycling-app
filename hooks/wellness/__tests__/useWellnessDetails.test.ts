@@ -430,6 +430,114 @@ describe('useWellnessDetails', () => {
     });
   });
 
+  it.each([
+    [
+      'rMSSD only',
+      [
+        { id: '2026-12-01', hrv: 50 },
+        { id: '2026-12-02', hrv: 60 },
+      ],
+      'rmssd',
+      [
+        { date: '2026-12-01', value: 50 },
+        { date: '2026-12-02', value: 60 },
+      ],
+    ],
+    [
+      'SDNN only',
+      [
+        { id: '2026-12-01', hrvSDNN: 40 },
+        { id: '2026-12-02', hrvSDNN: 45 },
+      ],
+      'sdnn',
+      [
+        { date: '2026-12-01', value: 40 },
+        { date: '2026-12-02', value: 45 },
+      ],
+    ],
+    [
+      'a switch from an rMSSD device to an SDNN one',
+      [
+        { id: '2026-11-29', hrv: 50 },
+        { id: '2026-11-30', hrv: 55 },
+        { id: '2026-12-01', hrvSDNN: 40 },
+        { id: '2026-12-02', hrvSDNN: 45 },
+      ],
+      'sdnn',
+      [
+        { date: '2026-12-01', value: 40 },
+        { date: '2026-12-02', value: 45 },
+      ],
+    ],
+    [
+      'a switch from an SDNN device to an rMSSD one',
+      [
+        { id: '2026-11-29', hrvSDNN: 40 },
+        { id: '2026-11-30', hrvSDNN: 45 },
+        { id: '2026-12-01', hrv: 50 },
+        { id: '2026-12-02', hrv: 55 },
+      ],
+      'rmssd',
+      [
+        { date: '2026-12-01', value: 50 },
+        { date: '2026-12-02', value: 55 },
+      ],
+    ],
+    [
+      'both kinds on the latest HRV day',
+      [
+        { id: '2026-11-30', hrvSDNN: 40 },
+        { id: '2026-12-01', hrv: 50, hrvSDNN: 42 },
+        { id: '2026-12-02', restingHR: 47 },
+      ],
+      'rmssd',
+      [{ date: '2026-12-01', value: 50 }],
+    ],
+    [
+      'both kinds on an earlier day and SDNN only on the latest',
+      [
+        { id: '2026-11-30', hrv: 50, hrvSDNN: 42 },
+        { id: '2026-12-01', hrvSDNN: 40 },
+      ],
+      'sdnn',
+      [
+        { date: '2026-11-30', value: 42 },
+        { date: '2026-12-01', value: 40 },
+      ],
+    ],
+  ])(
+    'follows the HRV kind of the latest HRV day, and leaves out days of the other kind, with %s',
+    async (_name, rows, kind, days) => {
+      connectIntervals();
+      mockGetWellnessRange.mockResolvedValue(rows);
+
+      const { result } = await renderSettled();
+
+      expect(sectionOf(result.current.state, 'hrv')).toMatchObject({
+        kind,
+        days,
+      });
+    },
+  );
+
+  it('takes the HRV kind from the latest HRV day of the year read, even when the range has none', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([
+      { id: '2026-09-15', hrvSDNN: 40 },
+      { id: '2026-12-02', restingHR: 47 },
+    ]);
+
+    const { result } = await renderSettled();
+
+    expect(sectionOf(result.current.state, 'hrv')).toEqual({
+      key: 'hrv',
+      kind: 'sdnn',
+      days: [],
+      latest: null,
+      average: null,
+    });
+  });
+
   it('slices the other ranges from the same read, with only the nights that have Sleep and their average', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);

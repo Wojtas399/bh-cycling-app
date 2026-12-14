@@ -80,6 +80,7 @@ export function wellnessSections(
     .filter(({ date }) => date >= oldest && date <= newest)
     .sort((a, b) => a.date.localeCompare(b.date));
 
+  const hrvKind = latestHrvKind(year);
   const valuesOf = (pick: (day: WellnessDay) => number | null) =>
     inDateOrder.flatMap(day => {
       const value = pick(day);
@@ -91,9 +92,28 @@ export function wellnessSections(
     { key: 'readiness', ...series(valuesOf(day => day.readiness)) },
     { key: 'sleep', ...series(valuesOf(day => day.sleepSeconds)) },
     { key: 'sleepScore', ...series(valuesOf(day => day.sleepScore)) },
-    { key: 'hrv', kind: 'rmssd', ...series(valuesOf(day => day.hrvRmssd)) },
+    {
+      key: 'hrv',
+      kind: hrvKind,
+      ...series(
+        valuesOf(day => (hrvKind === 'sdnn' ? day.hrvSdnn : day.hrvRmssd)),
+      ),
+    },
     { key: 'restingHr', ...series(valuesOf(day => day.restingHeartRate)) },
   ];
+}
+
+function latestHrvKind(year: WellnessDay[]): HrvKind | null {
+  const latest = year
+    .filter(day => day.hrvRmssd !== null || day.hrvSdnn !== null)
+    .reduce<WellnessDay | null>(
+      (later, day) => (later === null || day.date > later.date ? day : later),
+      null,
+    );
+
+  if (latest === null) return null;
+
+  return latest.hrvRmssd === null ? 'sdnn' : 'rmssd';
 }
 
 function series(days: WellnessValue[]): WellnessSeries {
