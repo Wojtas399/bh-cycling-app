@@ -72,6 +72,21 @@ describe('racePriorityStyle', () => {
     expect(colors.raceBronze).toBe('#C98A4B');
   });
 
+  it('colours a Race only in its podium colour, never in red', () => {
+    const raceTokens = Object.keys(colors)
+      .filter(token => token.startsWith('race'))
+      .sort();
+
+    expect(raceTokens).toEqual([
+      'raceBronze',
+      'raceBronzeBorder',
+      'raceGold',
+      'raceGoldBorder',
+      'raceSilver',
+      'raceSilverBorder',
+    ]);
+  });
+
   it('dims each podium border to 35% of its colour', () => {
     expect(colors.raceGoldBorder).toBe('rgba(255, 197, 61, 0.35)');
     expect(colors.raceSilverBorder).toBe('rgba(199, 205, 214, 0.35)');

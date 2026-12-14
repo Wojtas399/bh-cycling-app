@@ -20,7 +20,6 @@ const palette = {
   greenDim: '#1A6B2E',
   red: '#FF3B30',
   redDim: '#7A1A14',
-  raceRed: '#FF453A',
   gold: '#FFC53D',
   silver: '#C7CDD6',
   bronze: '#C98A4B',
@@ -94,7 +93,6 @@ const theme = createTheme({
     workoutMissedGlow: withAlpha(palette.red, statusGlowOpacity),
     workoutMissedGlowFade: withAlpha(palette.red, 0),
 
-    race: palette.raceRed,
     raceGold: palette.gold,
     raceGoldBorder: withAlpha(palette.gold, racePriorityBorderOpacity),
     raceSilver: palette.silver,
