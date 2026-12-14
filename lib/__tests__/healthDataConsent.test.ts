@@ -1,9 +1,9 @@
 import { healthDataConsent } from '../healthDataConsent';
 import { HEALTH_DATA_CONSENT_VERSION } from '@/constants/legal';
 
-const CURRENT_VERSION = 3;
+const CURRENT_VERSION = 4;
 const CURRENT_RECORD = { consentVersion: CURRENT_VERSION };
-const OLDER_RECORD = { consentVersion: 2 };
+const OLDER_RECORD = { consentVersion: 3 };
 const SCOPE_WITH_WELLNESS =
   'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:READ';
 const SCOPE_WITH_WELLNESS_WRITE_ONLY =
@@ -211,21 +211,21 @@ describe('healthDataConsent', () => {
     });
   });
 
-  describe("at the app's consent version, which names Weight", () => {
-    it('needs consent with a version 2 record, given before the consent named Weight', () => {
+  describe("at the app's consent version, which names saving the Weight the athlete enters", () => {
+    it('needs consent with a version 3 record, given before the consent named saving Weight', () => {
       expect(
         healthDataConsent(
-          { consentVersion: 2 },
+          { consentVersion: 3 },
           SCOPE_WITH_WELLNESS,
           HEALTH_DATA_CONSENT_VERSION,
         ).state,
       ).toBe('needsConsent');
     });
 
-    it('is given with a version 3 record', () => {
+    it('is given with a version 4 record', () => {
       expect(
         healthDataConsent(
-          { consentVersion: 3 },
+          { consentVersion: 4 },
           SCOPE_WITH_WELLNESS,
           HEALTH_DATA_CONSENT_VERSION,
         ).state,
