@@ -38,10 +38,9 @@ export default function WeightChartScreen() {
   const { t: tEntry } = useTranslation(undefined, {
     keyPrefix: 'weight.entry',
   });
-  const { state, showsChartArea, canEnterWeight, range, setRange, refetch } =
-    useWeightChart();
   const entry = useWeightEntry();
-  const onEnterWeight = canEnterWeight ? entry.open : null;
+  const { state, showsChartArea, onEnterWeight, range, setRange, refetch } =
+    useWeightChart(entry.open);
   const { refreshing, refresh } = useIntervalsRefresh();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();

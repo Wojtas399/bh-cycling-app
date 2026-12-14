@@ -317,6 +317,7 @@ describe('useWeightCard', () => {
       },
     });
   });
+
   it.each([
     [
       'ready',

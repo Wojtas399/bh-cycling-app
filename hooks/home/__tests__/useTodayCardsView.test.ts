@@ -17,6 +17,8 @@ jest.mock('@/hooks/home/useWeightCard', () => ({
   useWeightCard: jest.fn(),
 }));
 
+const enterWeight = jest.fn();
+
 const FITNESS_AND_WELLNESS_READY = {
   status: 'ready',
   fitness: { fitness: 43, fatigue: 50, form: -7 },
@@ -62,7 +64,7 @@ async function renderView(
     .mocked(useWeightCard)
     .mockReturnValue({ state: weight, canEnterWeight: weightCardOffersEntry });
 
-  const { result } = await renderHook(() => useTodayCardsView());
+  const { result } = await renderHook(() => useTodayCardsView(enterWeight));
 
   return result.current.view;
 }
@@ -75,7 +77,7 @@ describe('useTodayCardsView', () => {
         fitnessAndWellness: null,
         weight: null,
         consentPrompt: 'needsConsent',
-        canEnterWeight: false,
+        onEnterWeight: null,
       });
     },
   );
@@ -90,7 +92,7 @@ describe('useTodayCardsView', () => {
       fitnessAndWellness: null,
       weight: null,
       consentPrompt: 'needsReauthorization',
-      canEnterWeight: false,
+      onEnterWeight: null,
     });
   });
 
@@ -107,7 +109,7 @@ describe('useTodayCardsView', () => {
         fitnessAndWellness,
         weight: null,
         consentPrompt: 'needsReauthorization',
-        canEnterWeight: false,
+        onEnterWeight: null,
       });
     },
   );
@@ -123,7 +125,7 @@ describe('useTodayCardsView', () => {
         fitnessAndWellness: FITNESS_AND_WELLNESS_READY,
         weight,
         consentPrompt: null,
-        canEnterWeight: false,
+        onEnterWeight: null,
       });
     },
   );
@@ -133,7 +135,7 @@ describe('useTodayCardsView', () => {
       fitnessAndWellness: null,
       weight: WEIGHT_READY,
       consentPrompt: null,
-      canEnterWeight: false,
+      onEnterWeight: null,
     });
   });
 
@@ -144,7 +146,7 @@ describe('useTodayCardsView', () => {
       fitnessAndWellness: { status: 'loading' },
       weight: null,
       consentPrompt: null,
-      canEnterWeight: false,
+      onEnterWeight: null,
     });
   });
 
@@ -154,7 +156,7 @@ describe('useTodayCardsView', () => {
         fitnessAndWellness: null,
         weight: null,
         consentPrompt: null,
-        canEnterWeight: false,
+        onEnterWeight: null,
       },
     );
   });
@@ -163,12 +165,12 @@ describe('useTodayCardsView', () => {
     ['ready', WEIGHT_READY],
     ['empty', WEIGHT_STATES.empty],
   ] as const)(
-    'lets the %s Weight card offer entry when the Weight card allows it',
+    'lets the %s Weight card open the Weight entry when the Weight card allows it',
     async (_, weight) => {
       const view = await renderView(TODAY_STATES.ready, weight, true);
 
       expect(view.weight).toEqual(weight);
-      expect(view.canEnterWeight).toBe(true);
+      expect(view.onEnterWeight).toBe(enterWeight);
     },
   );
 
@@ -180,6 +182,6 @@ describe('useTodayCardsView', () => {
     );
 
     expect(view.weight).toBeNull();
-    expect(view.canEnterWeight).toBe(false);
+    expect(view.onEnterWeight).toBeNull();
   });
 });
