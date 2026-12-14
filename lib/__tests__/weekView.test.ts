@@ -198,6 +198,25 @@ describe('weekView', () => {
       ]);
     });
 
+    it('shows and reads the Garmin device an Unplanned Activity was recorded on, after its name', () => {
+      const ride = unplannedActivity({
+        id: 'a1',
+        name: 'Dojazd do pracy',
+        date: WED,
+        durationSeconds: 3600,
+        garminDevice: 'Garmin Edge 540',
+      });
+
+      expect(rowsOn(WED, [activityItem(ride)])).toMatchObject([
+        {
+          title: 'Dojazd do pracy',
+          garminDevice: 'Garmin Edge 540',
+          figures: '3600s',
+          label: 'Activity, Dojazd do pracy, Garmin Edge 540, 3600 seconds',
+        },
+      ]);
+    });
+
     it('calls a Withheld Activity by its Source, shows and reads its start time and that no data is shared, and opens nothing, so the tap reaches its day', () => {
       const strava = unplannedWithheldActivity({
         id: 'a2',
