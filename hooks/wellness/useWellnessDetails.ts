@@ -25,6 +25,11 @@ export type WellnessDetailsState =
   | { status: 'empty' }
   | { status: 'ready'; sections: WellnessSection[] };
 
+export type WellnessChartAreaState = Exclude<
+  WellnessDetailsState,
+  { status: 'notConnected' | 'off' }
+>;
+
 export function useWellnessDetails() {
   const today = useToday();
   const preferences = usePreferences();
@@ -48,7 +53,8 @@ export function useWellnessDetails() {
 
   return {
     state,
-    showsChartArea: state.status !== 'notConnected' && state.status !== 'off',
+    chartArea:
+      state.status === 'notConnected' || state.status === 'off' ? null : state,
     range,
     setRange(next: FitnessRange) {
       setRange(next);

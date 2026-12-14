@@ -18,7 +18,7 @@ import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { useToday } from '@/hooks/useToday';
 import {
-  type WellnessDetailsState,
+  type WellnessChartAreaState,
   useWellnessDetails,
 } from '@/hooks/wellness/useWellnessDetails';
 import { useWellnessInfoSheet } from '@/hooks/wellness/useWellnessInfoSheet';
@@ -30,7 +30,7 @@ import { useRouter } from 'expo-router';
 
 export default function WellnessDetailsScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'wellnessDetails' });
-  const { state, showsChartArea, range, setRange, held, holdDay, refetch } =
+  const { state, chartArea, range, setRange, held, holdDay, refetch } =
     useWellnessDetails();
   const { refreshing, refresh } = useIntervalsRefresh();
   const infoSheet = useWellnessInfoSheet();
@@ -50,7 +50,7 @@ export default function WellnessDetailsScreen() {
           paddingBottom: insets.bottom + theme.spacing.xl,
         }}
         refreshControl={
-          showsChartArea ? (
+          chartArea ? (
             <RefreshControl
               refreshing={refreshing}
               onRefresh={refresh}
@@ -68,11 +68,11 @@ export default function WellnessDetailsScreen() {
             onAction={() => router.push('/(app)/(tabs)/settings')}
           />
         )}
-        {showsChartArea && (
+        {chartArea && (
           <Box flex={1} gap="base">
             <FitnessRangeSelector range={range} onRangeChange={setRange} />
             <WellnessDetailsBody
-              state={state}
+              state={chartArea}
               range={range}
               held={held}
               onHoldDay={holdDay}
@@ -98,7 +98,7 @@ function WellnessDetailsBody({
   onRetry,
   onShowInfo,
 }: {
-  state: WellnessDetailsState;
+  state: WellnessChartAreaState;
   range: FitnessRange;
   held: WellnessHeld | null;
   onHoldDay: (day: LocalDateString | null) => void;
@@ -109,9 +109,6 @@ function WellnessDetailsBody({
   const today = useToday();
 
   switch (state.status) {
-    case 'notConnected':
-    case 'off':
-      return null;
     case 'loading':
       return <WellnessDetailsSkeleton />;
     case 'needsScope':
