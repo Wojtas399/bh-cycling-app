@@ -215,6 +215,7 @@ const pl = {
     cardLabelNoValue: 'Brak danych na dziś. Otwiera ekran Fitness i zmęczenie',
     chart: {
       title: 'Fitness i zmęczenie',
+      landscapeTitle: 'Fitness',
       today: 'Dziś',
       ranges: {
         '6w': '6 tygodni',
