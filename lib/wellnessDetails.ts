@@ -20,6 +20,7 @@ import {
   startOfWeek,
   toLocalDateString,
 } from './localDate';
+import { formatDayMonth } from './noteDates';
 import { type WeightDateLabels, formatWeightDate } from './weight';
 
 export const WELLNESS_DETAILS_FIELDS: readonly IntervalsField<IntervalsWellnessDay>[] =
@@ -280,10 +281,13 @@ export interface WellnessSectionText {
   accessibilityLabel: string;
 }
 
+const HELD_DAY_WITHOUT_VALUE = '—';
+
 export function formatWellnessSection(
   { key, latest, average }: WellnessSection,
   today: LocalDateString,
   words: WellnessReadoutWords,
+  held: WellnessHeldReading | null = null,
 ): WellnessSectionText {
   const title = words.sectionTitles[key];
 
@@ -297,22 +301,50 @@ export function formatWellnessSection(
   }
 
   const format = (value: number) => formatSectionValue(key, value, words);
-  const date = formatWeightDate(latest.date, today, words.dates);
+  const latestDate = formatWeightDate(latest.date, today, words.dates);
   const spokenLatest = words.spokenLatest({
     section: title,
     value: format(latest.value).spoken,
-    date,
+    date: latestDate,
   });
 
   return {
     title,
-    latest: { date, value: format(latest.value).shown },
+    latest:
+      held === null
+        ? { date: latestDate, value: format(latest.value).shown }
+        : {
+            date: formatHeldDays(held, today, words.dates),
+            value:
+              held.value === null
+                ? HELD_DAY_WITHOUT_VALUE
+                : format(held.value).shown,
+          },
     average: average === null ? null : format(average).shown,
     accessibilityLabel:
       average === null
         ? spokenLatest
         : `${spokenLatest}. ${words.spokenAverage(format(average).spoken)}`,
   };
+}
+
+function formatHeldDays(
+  { firstDay, lastDay }: WellnessHeldReading,
+  today: LocalDateString,
+  dates: WeightDateLabels,
+): string {
+  if (firstDay === lastDay) return formatWeightDate(firstDay, today, dates);
+
+  const first = fromLocalDateString(firstDay);
+  const last = fromLocalDateString(lastDay);
+  const start =
+    first.getFullYear() !== last.getFullYear()
+      ? formatDayMonth(firstDay, today, dates.monthsShort)
+      : first.getMonth() === last.getMonth()
+        ? `${first.getDate()}`
+        : `${first.getDate()} ${dates.monthsShort[first.getMonth()]}`;
+
+  return `${start} – ${formatDayMonth(lastDay, today, dates.monthsShort)}`;
 }
 
 function formatSectionValue(
