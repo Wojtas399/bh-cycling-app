@@ -11,13 +11,13 @@ import { expect } from 'e2e';
 import type { Screen } from 'e2e';
 
 const { name } = planSeed(new Date()).events.race;
-const A_RACE_EYEBROW_DRAWN_IN_CAPITALS = /^Wyścig A$/i;
+const GOAL_RACE_PRIORITY_NAME = /^Wyścig docelowy$/;
 
 async function expectGoalRaceSheetOpen(screen: Screen): Promise<void> {
   const sheet = screen.getByTestId('race-detail-sheet');
 
   await expect(sheet.getByText(wholeText(name))).toBeVisible();
-  await expect(sheet.getByText(A_RACE_EYEBROW_DRAWN_IN_CAPITALS)).toBeVisible();
+  await expect(sheet.getByText(GOAL_RACE_PRIORITY_NAME)).toBeVisible();
   await expect(sheet.getByText(/^Bieg$/)).toBeVisible();
 }
 

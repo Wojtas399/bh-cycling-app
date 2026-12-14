@@ -43,15 +43,21 @@ export function racePriorityMeaning(
   return PODIUMS[priority].meaning;
 }
 
+export function racePriorityNameKey(
+  priority: RacePriority,
+): RacePriorityNameKey {
+  return `race.priorityName.${racePriorityMeaning(priority)}`;
+}
+
 export function racePriorityStyle(
   priority: RacePriority,
   { increaseContrast }: { increaseContrast: boolean },
 ): RacePriorityStyle {
-  const { color, dimmedBorderColor, meaning } = PODIUMS[priority];
+  const { color, dimmedBorderColor } = PODIUMS[priority];
 
   return {
     color,
     borderColor: increaseContrast ? color : dimmedBorderColor,
-    nameKey: `race.priorityName.${meaning}`,
+    nameKey: racePriorityNameKey(priority),
   };
 }

@@ -389,8 +389,8 @@ const pl = {
         missed: 'Trening pominięty',
       },
       activity: 'Aktywność',
-      race: 'Wyścig {{priority}}',
-      racePaired: 'Wyścig {{priority}} wykonany',
+      race: '{{priorityName}}',
+      racePaired: '{{priorityName}} wykonany',
       hours: '{{hours}} godz.',
       minutes: '{{minutes}} min',
       loadSpoken: 'obciążenie {{load}}',
@@ -552,7 +552,7 @@ const pl = {
   },
   activityDetails: {
     title: 'Aktywność',
-    raceHeader: '{{priority}}: {{name}}. Otwiera szczegóły wyścigu',
+    raceHeader: '{{priorityName}}: {{name}}. Otwiera szczegóły wyścigu',
     summary: 'Podsumowanie',
     profileLabel:
       'Profil aktywności: {{duration}}, {{segments}}, maks. {{peak}}% FTP. {{power}}',

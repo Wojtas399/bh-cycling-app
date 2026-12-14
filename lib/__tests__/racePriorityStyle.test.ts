@@ -1,8 +1,14 @@
-import { racePriorityMeaning, racePriorityStyle } from '../racePriorityStyle';
+import {
+  racePriorityMeaning,
+  racePriorityNameKey,
+  racePriorityStyle,
+} from '../racePriorityStyle';
 import theme from '@/constants/theme';
+import i18n from '@/i18n';
 import pl from '@/i18n/locales/pl';
 
 const { colors } = theme;
+const t = i18n.getFixedT('pl');
 
 describe('racePriorityStyle', () => {
   it.each([
@@ -78,5 +84,33 @@ describe('racePriorityStyle', () => {
       important: 'Wyścig ważny',
       minor: 'Wyścig pomniejszy',
     });
+  });
+});
+
+describe('racePriorityNameKey', () => {
+  it.each([
+    { priority: 'A', nameKey: 'race.priorityName.goal' },
+    { priority: 'B', nameKey: 'race.priorityName.important' },
+    { priority: 'C', nameKey: 'race.priorityName.minor' },
+  ] as const)(
+    'names a Race of priority $priority by $nameKey wherever no colour is drawn',
+    ({ priority, nameKey }) => {
+      expect(racePriorityNameKey(priority)).toBe(nameKey);
+    },
+  );
+
+  it('reads a Race in the week agenda and in the Race header by its meaning name, never by its letter', () => {
+    const priorityName = t(racePriorityNameKey('B'));
+
+    expect(t('calendar.week.race', { priorityName })).toBe('Wyścig ważny');
+    expect(t('calendar.week.racePaired', { priorityName })).toBe(
+      'Wyścig ważny wykonany',
+    );
+    expect(
+      t('activityDetails.raceHeader', {
+        priorityName,
+        name: 'Mazovia Maraton',
+      }),
+    ).toBe('Wyścig ważny: Mazovia Maraton. Otwiera szczegóły wyścigu');
   });
 });
