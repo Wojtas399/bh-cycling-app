@@ -6,7 +6,9 @@ import Box from '@/components/Box';
 import LandscapeView, {
   ExpandToLandscapeButton,
 } from '@/components/LandscapeView';
-import ProfileWithTimeAxis from '@/components/workout/ProfileWithTimeAxis';
+import ProfileWithTimeAxis, {
+  flexFillingHeight,
+} from '@/components/workout/ProfileWithTimeAxis';
 import ScrubReadout from '@/components/workout/ScrubReadout';
 import TimeInZoneRows from '@/components/workout/TimeInZoneRows';
 import { useLandscapeView } from '@/hooks/useLandscapeView';
@@ -56,12 +58,12 @@ function ScrubbableProfile({
   const [width, setWidth] = useState(0);
   const [pointerSeconds, setPointerSeconds] = useState<number | null>(null);
   const { strips, accessibilityLabel } = profilePlot(card, t);
-  const flexFillingHeight = fillsHeight ? 1 : undefined;
+  const flex = flexFillingHeight(fillsHeight);
 
   return (
-    <Box flex={flexFillingHeight} gap="base">
+    <Box flex={flex} gap="base">
       <View
-        style={{ flex: flexFillingHeight }}
+        style={{ flex }}
         onLayout={({ nativeEvent: { layout } }) => setWidth(layout.width)}
       >
         {width > 0 && (
