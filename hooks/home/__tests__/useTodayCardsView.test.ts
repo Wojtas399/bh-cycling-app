@@ -52,9 +52,15 @@ const WEIGHT_STATES = {
   ready: WEIGHT_READY,
 } satisfies Record<string, WeightCardState>;
 
-async function renderView(today: TodayCardsState, weight: WeightCardState) {
+async function renderView(
+  today: TodayCardsState,
+  weight: WeightCardState,
+  weightCardOffersEntry = false,
+) {
   jest.mocked(useTodayCards).mockReturnValue({ state: today });
-  jest.mocked(useWeightCard).mockReturnValue({ state: weight });
+  jest
+    .mocked(useWeightCard)
+    .mockReturnValue({ state: weight, canEnterWeight: weightCardOffersEntry });
 
   const { result } = await renderHook(() => useTodayCardsView());
 
@@ -69,6 +75,7 @@ describe('useTodayCardsView', () => {
         fitnessAndWellness: null,
         weight: null,
         consentPrompt: 'needsConsent',
+        canEnterWeight: false,
       });
     },
   );
@@ -83,6 +90,7 @@ describe('useTodayCardsView', () => {
       fitnessAndWellness: null,
       weight: null,
       consentPrompt: 'needsReauthorization',
+      canEnterWeight: false,
     });
   });
 
@@ -99,6 +107,7 @@ describe('useTodayCardsView', () => {
         fitnessAndWellness,
         weight: null,
         consentPrompt: 'needsReauthorization',
+        canEnterWeight: false,
       });
     },
   );
@@ -114,6 +123,7 @@ describe('useTodayCardsView', () => {
         fitnessAndWellness: FITNESS_AND_WELLNESS_READY,
         weight,
         consentPrompt: null,
+        canEnterWeight: false,
       });
     },
   );
@@ -123,6 +133,7 @@ describe('useTodayCardsView', () => {
       fitnessAndWellness: null,
       weight: WEIGHT_READY,
       consentPrompt: null,
+      canEnterWeight: false,
     });
   });
 
@@ -133,6 +144,7 @@ describe('useTodayCardsView', () => {
       fitnessAndWellness: { status: 'loading' },
       weight: null,
       consentPrompt: null,
+      canEnterWeight: false,
     });
   });
 
@@ -142,7 +154,32 @@ describe('useTodayCardsView', () => {
         fitnessAndWellness: null,
         weight: null,
         consentPrompt: null,
+        canEnterWeight: false,
       },
     );
+  });
+
+  it.each([
+    ['ready', WEIGHT_READY],
+    ['empty', WEIGHT_STATES.empty],
+  ] as const)(
+    'lets the %s Weight card offer entry when the Weight card allows it',
+    async (_, weight) => {
+      const view = await renderView(TODAY_STATES.ready, weight, true);
+
+      expect(view.weight).toEqual(weight);
+      expect(view.canEnterWeight).toBe(true);
+    },
+  );
+
+  it('offers no Weight entry when the Fitness and Wellness consent prompt takes the Weight card’s place', async () => {
+    const view = await renderView(
+      TODAY_STATES.needsConsent,
+      WEIGHT_READY,
+      true,
+    );
+
+    expect(view.weight).toBeNull();
+    expect(view.canEnterWeight).toBe(false);
   });
 });
