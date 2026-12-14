@@ -100,8 +100,17 @@ export const intervalsKeys = {
     [...intervalsKeys.athlete(athleteId), 'upcoming', today] as const,
   nextRace: (athleteId: string | undefined, today: LocalDateString) =>
     [...intervalsKeys.athlete(athleteId), 'nextRace', today] as const,
-  wellness: (athleteId: string | undefined, today: LocalDateString) =>
-    [...intervalsKeys.athlete(athleteId), 'wellness', today] as const,
+  wellness: (
+    athleteId: string | undefined,
+    today: LocalDateString,
+    withWellness: boolean | null,
+  ) =>
+    [
+      ...intervalsKeys.athlete(athleteId),
+      'wellness',
+      today,
+      { withWellness },
+    ] as const,
   fitness: (athleteId: string | undefined, today: LocalDateString) =>
     [...intervalsKeys.athlete(athleteId), 'fitness', today] as const,
   weight: (athleteId: string | undefined, today: LocalDateString) =>
@@ -265,26 +274,48 @@ export interface TodayEntry {
 export function todayQueryOptions(
   credentials: IntervalsCredentials | null,
   today: LocalDateString,
+  withWellness: boolean | null,
 ) {
   return queryOptions({
-    queryKey: intervalsKeys.wellness(credentials?.athleteId, today),
-    queryFn: credentials
-      ? async ({ signal }): Promise<TodayEntry> => {
-          const entry = await getWellness(
-            credentials.accessToken,
-            credentials.athleteId,
-            today,
-            { signal },
-          );
-
-          return {
-            fitness: toFitnessValues(entry),
-            wellness: toWellnessRows(entry),
-          };
-        }
-      : skipToken,
+    queryKey: intervalsKeys.wellness(
+      credentials?.athleteId,
+      today,
+      withWellness,
+    ),
+    queryFn:
+      credentials && withWellness !== null
+        ? ({ signal }): Promise<TodayEntry> =>
+            withWellness
+              ? readTodayEntry(credentials, today, signal)
+              : readTodayFitness(credentials, today, signal)
+        : skipToken,
     ...CHANGING_DATA_FRESHNESS,
   });
+}
+
+async function readTodayEntry(
+  { accessToken, athleteId }: IntervalsCredentials,
+  today: LocalDateString,
+  signal: AbortSignal,
+): Promise<TodayEntry> {
+  const entry = await getWellness(accessToken, athleteId, today, { signal });
+
+  return { fitness: toFitnessValues(entry), wellness: toWellnessRows(entry) };
+}
+
+async function readTodayFitness(
+  { accessToken, athleteId }: IntervalsCredentials,
+  today: LocalDateString,
+  signal: AbortSignal,
+): Promise<TodayEntry> {
+  const [entry] = await getWellnessRange(
+    accessToken,
+    athleteId,
+    { oldest: today, newest: today, fields: FITNESS_FIELDS },
+    { signal },
+  );
+
+  return { fitness: entry ? toFitnessValues(entry) : null, wellness: [] };
 }
 
 export function fitnessQueryOptions(

@@ -52,8 +52,14 @@ const WEIGHT_STATES = {
   ready: WEIGHT_READY,
 } satisfies Record<string, WeightCardState>;
 
-async function renderView(today: TodayCardsState, weight: WeightCardState) {
-  jest.mocked(useTodayCards).mockReturnValue({ state: today });
+async function renderView(
+  today: TodayCardsState,
+  weight: WeightCardState,
+  { showsWellnessCard = true } = {},
+) {
+  jest
+    .mocked(useTodayCards)
+    .mockReturnValue({ state: today, showsWellnessCard });
   jest.mocked(useWeightCard).mockReturnValue({ state: weight });
 
   const { result } = await renderHook(() => useTodayCardsView());
@@ -66,7 +72,8 @@ describe('useTodayCardsView', () => {
     'shows only the consent prompt from the Fitness and Wellness read, whatever Weight is (%s)',
     async (_, weight) => {
       expect(await renderView(TODAY_STATES.needsConsent, weight)).toEqual({
-        fitnessAndWellness: null,
+        fitness: null,
+        wellness: null,
         weight: null,
         consentPrompt: 'needsConsent',
       });
@@ -80,7 +87,8 @@ describe('useTodayCardsView', () => {
         WEIGHT_STATES.needsConsent,
       ),
     ).toEqual({
-      fitnessAndWellness: null,
+      fitness: null,
+      wellness: null,
       weight: null,
       consentPrompt: 'needsReauthorization',
     });
@@ -96,7 +104,8 @@ describe('useTodayCardsView', () => {
       expect(
         await renderView(today, WEIGHT_STATES.needsReauthorization),
       ).toEqual({
-        fitnessAndWellness,
+        fitness: fitnessAndWellness,
+        wellness: fitnessAndWellness,
         weight: null,
         consentPrompt: 'needsReauthorization',
       });
@@ -111,7 +120,8 @@ describe('useTodayCardsView', () => {
     'shows Fitness, Wellness and the %s Weight card with no consent prompt',
     async (_, weight) => {
       expect(await renderView(TODAY_STATES.ready, weight)).toEqual({
-        fitnessAndWellness: FITNESS_AND_WELLNESS_READY,
+        fitness: FITNESS_AND_WELLNESS_READY,
+        wellness: FITNESS_AND_WELLNESS_READY,
         weight,
         consentPrompt: null,
       });
@@ -120,7 +130,8 @@ describe('useTodayCardsView', () => {
 
   it('shows the Weight card alone when Fitness and Wellness are hidden', async () => {
     expect(await renderView(TODAY_STATES.hidden, WEIGHT_READY)).toEqual({
-      fitnessAndWellness: null,
+      fitness: null,
+      wellness: null,
       weight: WEIGHT_READY,
       consentPrompt: null,
     });
@@ -130,16 +141,48 @@ describe('useTodayCardsView', () => {
     expect(
       await renderView(TODAY_STATES.loading, WEIGHT_STATES.hidden),
     ).toEqual({
-      fitnessAndWellness: { status: 'loading' },
+      fitness: { status: 'loading' },
+      wellness: { status: 'loading' },
       weight: null,
       consentPrompt: null,
+    });
+  });
+
+  it.each([
+    ['loading', TODAY_STATES.loading],
+    ['ready', FITNESS_AND_WELLNESS_READY],
+  ] as const)(
+    'drops the Wellness card but keeps the %s Fitness card when Wellness is off',
+    async (_, today) => {
+      expect(
+        await renderView(today, WEIGHT_READY, { showsWellnessCard: false }),
+      ).toEqual({
+        fitness: today,
+        wellness: null,
+        weight: WEIGHT_READY,
+        consentPrompt: null,
+      });
+    },
+  );
+
+  it('still asks for the Health Data Consent from the Fitness read when Wellness is off', async () => {
+    expect(
+      await renderView(TODAY_STATES.needsConsent, WEIGHT_STATES.hidden, {
+        showsWellnessCard: false,
+      }),
+    ).toEqual({
+      fitness: null,
+      wellness: null,
+      weight: null,
+      consentPrompt: 'needsConsent',
     });
   });
 
   it('shows nothing when both are hidden', async () => {
     expect(await renderView(TODAY_STATES.hidden, WEIGHT_STATES.hidden)).toEqual(
       {
-        fitnessAndWellness: null,
+        fitness: null,
+        wellness: null,
         weight: null,
         consentPrompt: null,
       },
