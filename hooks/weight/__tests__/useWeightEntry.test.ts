@@ -194,6 +194,7 @@ describe('useWeightEntry', () => {
     expect(hook.result.current).toMatchObject({
       visible: true,
       day: TODAY,
+      dayLabel: 'weight.today',
       placeholder: '72,4',
       replaces: null,
     });
@@ -211,10 +212,9 @@ describe('useWeightEntry', () => {
     await openSheet(hook);
 
     expect(weightField(hook).value).toBe('72,1');
-    expect(hook.result.current.replaces).toEqual({
-      date: TODAY,
-      kilograms: 72.1,
-    });
+    expect(hook.result.current.replaces).toBe(
+      'weight.entry.replaces:{"weight":"72,1 kg","date":"14 gru"}',
+    );
   });
 
   it("follows the chosen day's measurement while the athlete hasn't typed", async () => {
@@ -223,18 +223,23 @@ describe('useWeightEntry', () => {
     await openSheet(hook);
     await pickEarlierDay(hook);
 
-    expect(hook.result.current.day).toBe(YESTERDAY);
+    expect(hook.result.current).toMatchObject({
+      day: YESTERDAY,
+      dayLabel: 'weight.yesterday',
+      replaces: null,
+    });
     expect(weightField(hook).value).toBe('');
-    expect(hook.result.current.replaces).toBeNull();
 
     await pickEarlierDay(hook);
 
-    expect(hook.result.current.day).toBe(TWO_DAYS_AGO);
-    expect(weightField(hook).value).toBe('72,4');
-    expect(hook.result.current.replaces).toEqual({
-      date: TWO_DAYS_AGO,
-      kilograms: 72.4,
+    expect(hook.result.current).toMatchObject({
+      day: TWO_DAYS_AGO,
+      dayLabel: '12 gru',
     });
+    expect(weightField(hook).value).toBe('72,4');
+    expect(hook.result.current.replaces).toBe(
+      'weight.entry.replaces:{"weight":"72,4 kg","date":"12 gru"}',
+    );
 
     await pickLaterDay(hook);
 
@@ -250,10 +255,9 @@ describe('useWeightEntry', () => {
     await pickEarlierDay(hook);
 
     expect(weightField(hook).value).toBe('71,9');
-    expect(hook.result.current.replaces).toEqual({
-      date: TWO_DAYS_AGO,
-      kilograms: 72.4,
-    });
+    expect(hook.result.current.replaces).toBe(
+      'weight.entry.replaces:{"weight":"72,4 kg","date":"12 gru"}',
+    );
   });
 
   it('picks no day after today', async () => {
