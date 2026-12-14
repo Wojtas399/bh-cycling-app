@@ -311,7 +311,6 @@ const pl = {
     loading: 'Wczytywanie notatki',
   },
   race: {
-    priority: 'Wyścig {{priority}}',
     priorityName: {
       goal: 'Wyścig docelowy',
       important: 'Wyścig ważny',

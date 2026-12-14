@@ -100,7 +100,23 @@ describe('racePriorityStyle', () => {
       minor: 'Wyścig pomniejszy',
     });
   });
+
+  it('shows the athlete no Race Priority letter in any string', () => {
+    const showsALetter = /\{\{priority\}\}|wyścig [ABC]\b/i;
+
+    expect(stringsIn(pl).filter(text => showsALetter.test(text))).toEqual([]);
+  });
 });
+
+function stringsIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+
+  if (typeof value === 'object' && value !== null) {
+    return Object.values(value).flatMap(stringsIn);
+  }
+
+  return [];
+}
 
 describe('racePriorityNameKey', () => {
   it.each([
