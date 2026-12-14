@@ -14,13 +14,18 @@ import { isCyclingWorkout, rideSteps } from './cyclingWorkout';
 import type { IntervalsActivity, IntervalsCalendarEvent } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
-import type { LocalTimeString } from './localDateTime';
+import { type LocalTimeString, formatLocalTime } from './localDateTime';
 import { plannedDurationSeconds } from './plannedDuration';
 import type { RideSettings } from './rideSettings';
 import { type RouteSummary, summariseRoute } from './route';
 import { stripNoteHtml } from './stripNoteHtml';
 import { entries, fromEntries } from './typed';
-import { isWithheldActivity, stravaActivityUrl } from './withheldActivity';
+import {
+  type SourceLabel,
+  isWithheldActivity,
+  sourceLabel,
+  stravaActivityUrl,
+} from './withheldActivity';
 import type { WorkoutStep } from './workoutProfile';
 import { type WorkoutStatus, workoutStatus } from './workoutStatus';
 import { type WorkoutDetailsStep, buildWorkoutSteps } from './workoutSteps';
@@ -90,7 +95,8 @@ export interface WorkoutDetails {
 export interface WithheldActivitySummary {
   id: string;
   startTime: LocalTimeString;
-  url: string;
+  source: SourceLabel;
+  stravaUrl: string | null;
 }
 
 export type ComparisonMetric = 'duration' | 'load' | 'intensity' | 'work';
@@ -145,8 +151,9 @@ export function buildWorkoutDetails(
     withheldActivity: withheld
       ? {
           id: withheld.id,
-          startTime: withheld.start_date_local.slice(11, 16),
-          url: stravaActivityUrl(withheld.id),
+          startTime: formatLocalTime(withheld.start_date_local),
+          source: sourceLabel(withheld.source),
+          stravaUrl: stravaActivityUrl(withheld),
         }
       : null,
     recordedActivity: measured

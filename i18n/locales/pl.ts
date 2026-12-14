@@ -5,7 +5,14 @@ const pl = {
     close: 'Zamknij',
     showPassword: 'Pokaż hasło',
     hidePassword: 'Ukryj hasło',
-    stravaActivity: 'Aktywność ze Stravy',
+    withheldActivity: {
+      title: {
+        strava: 'Aktywność ze Stravy',
+        garminConnect: 'Aktywność z Garmin Connect',
+        other: 'Aktywność z innego serwisu',
+      },
+      noData: 'Intervals.icu nie udostępnia danych',
+    },
     retry: 'Spróbuj ponownie',
   },
   renderError: {
@@ -504,11 +511,8 @@ const pl = {
         variabilityIndex: 'VI',
       },
     },
-    stravaActivity: {
+    withheldActivity: {
       title: 'Wykonanie',
-      startTime: 'Rozpoczęta o {{time}}',
-      noData:
-        'Intervals.icu nie udostępnia danych aktywności ze Stravy, więc nie ma tu czasu, mocy ani tętna.',
       openOnStrava: 'Zobacz na Stravie',
     },
     plan: {

@@ -23,14 +23,21 @@ export default function ActivityTile({
 }: ActivityTileProps) {
   const { t } = useTranslation();
   const theme = useAppTheme();
-  const { title, icon } = activity.isWithheldActivity
-    ? { title: t('common.stravaActivity'), icon: GENERIC_SPORT_ICON }
-    : { title: activity.name, icon: sportIcon(activity.type) };
-  const metrics = activityMetrics(activity).map(({ metric, value }) =>
-    metric === 'load'
-      ? t('activityTile.load', { load: formatMetric(metric, value) })
-      : formatMetric(metric, value),
-  );
+  const { title, icon, facts } = activity.isWithheldActivity
+    ? {
+        title: t(`common.withheldActivity.title.${activity.source}`),
+        icon: GENERIC_SPORT_ICON,
+        facts: [activity.startTime, t('common.withheldActivity.noData')],
+      }
+    : {
+        title: activity.name,
+        icon: sportIcon(activity.type),
+        facts: activityMetrics(activity).map(({ metric, value }) =>
+          metric === 'load'
+            ? t('activityTile.load', { load: formatMetric(metric, value) })
+            : formatMetric(metric, value),
+        ),
+      };
 
   const card = (
     <SheenSurface padding="base" testID="activity-tile">
@@ -58,9 +65,9 @@ export default function ActivityTile({
         )}
       </Box>
 
-      {metrics.length > 0 && (
+      {facts.length > 0 && (
         <Text variant="body-s-regular" color="textSecondary" marginTop="xs">
-          {metrics.join(' · ')}
+          {facts.join(' · ')}
         </Text>
       )}
     </SheenSurface>

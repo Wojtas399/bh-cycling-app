@@ -58,7 +58,10 @@ const WEEK_WORDS: WeekWords = {
     shown: count => `+${count} more`,
     spoken: count => `${count} more notes`,
   },
-  stravaActivity: 'Strava Activity',
+  withheldActivity: {
+    title: source => `${source} Activity`,
+    noData: 'no data shared',
+  },
   itemKind: {
     workout: status => `${status} workout`,
     activity: 'Activity',
@@ -195,11 +198,12 @@ describe('weekView', () => {
       ]);
     });
 
-    it('calls a Withheld Activity by the Strava title and opens nothing, so the tap reaches its day', () => {
+    it('calls a Withheld Activity by its Source, shows and reads its start time and that no data is shared, and opens nothing, so the tap reaches its day', () => {
       const strava = unplannedWithheldActivity({
         id: 'a2',
         date: WED,
-        durationSeconds: 1800,
+        source: 'strava',
+        startTime: '7:05',
       });
 
       expect(rowsOn(WED, [activityItem(strava)])).toEqual([
@@ -207,10 +211,24 @@ describe('weekView', () => {
           kind: 'item',
           key: 'activity-a2',
           display: { kind: 'activity' },
-          title: 'Strava Activity',
-          figures: '1800s',
-          label: 'Activity, Strava Activity, 1800 seconds',
+          title: 'strava Activity',
+          figures: '7:05 · no data shared',
+          label: 'Activity, strava Activity, 7:05, no data shared',
           press: undefined,
+        },
+      ]);
+    });
+
+    it('calls a Garmin Connect Withheld Activity by Garmin Connect, never Strava', () => {
+      const garmin = unplannedWithheldActivity({
+        date: WED,
+        source: 'garminConnect',
+      });
+
+      expect(rowsOn(WED, [activityItem(garmin)])).toMatchObject([
+        {
+          title: 'garminConnect Activity',
+          label: 'Activity, garminConnect Activity, 18:00, no data shared',
         },
       ]);
     });

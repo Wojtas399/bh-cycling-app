@@ -9,7 +9,7 @@ import WorkoutStatusDot from '@/components/WorkoutStatusDot';
 import { formatDuration } from '@/lib/formatDuration';
 import { statusGlow } from '@/lib/statusGlow';
 import type { WorkoutBlock } from '@/lib/workoutProfile';
-import type { WorkoutStatus } from '@/lib/workoutStatus';
+import type { CalendarWorkout, WorkoutStatus } from '@/lib/workoutStatus';
 
 export interface WorkoutTileProps {
   title: string;
@@ -17,7 +17,7 @@ export interface WorkoutTileProps {
   status?: WorkoutStatus;
   durationSeconds?: number;
   blocks?: WorkoutBlock[];
-  completedWithWithheldActivity?: boolean;
+  completedWithWithheldActivity?: CalendarWorkout['completedWithWithheldActivity'];
   onPress?: () => void;
 }
 
@@ -27,7 +27,7 @@ export default function WorkoutTile({
   status,
   durationSeconds,
   blocks = [],
-  completedWithWithheldActivity = false,
+  completedWithWithheldActivity = null,
   onPress,
 }: WorkoutTileProps) {
   const { t } = useTranslation();
@@ -69,7 +69,9 @@ export default function WorkoutTile({
 
       {completedWithWithheldActivity && (
         <Text variant="body-s-regular" color="textSecondary" marginTop="xs">
-          {t('common.stravaActivity')}
+          {t(
+            `common.withheldActivity.title.${completedWithWithheldActivity.source}`,
+          )}
         </Text>
       )}
 

@@ -44,6 +44,8 @@ export function unplannedWithheldActivity(
     id: 'a2',
     date: '2026-11-14',
     isWithheldActivity: true,
+    source: 'strava',
+    startTime: '18:00',
     ...overrides,
   };
 }
@@ -59,7 +61,7 @@ export function workoutItem(
       date: '2026-11-14',
       status: 'planned',
       blocks: [],
-      completedWithWithheldActivity: false,
+      completedWithWithheldActivity: null,
       ...overrides,
     },
   };

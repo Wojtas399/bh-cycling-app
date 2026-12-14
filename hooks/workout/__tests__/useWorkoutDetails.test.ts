@@ -560,7 +560,7 @@ describe('useWorkoutDetails', () => {
   });
 
   describe('Withheld Activity', () => {
-    it('carries the id, local start time and Strava page of the Withheld Activity the event names', async () => {
+    it('carries the id, local start time, Source and Strava page of the Strava Activity the event names', async () => {
       connectIntervals();
       const planned = event({ start_date_local: '2026-10-16T00:00:00' });
 
@@ -574,6 +574,7 @@ describe('useWorkoutDetails', () => {
           start_date_local: '2026-10-16T15:05:00',
           moving_time: 0,
           distance: 0,
+          source: 'STRAVA',
         },
       ]);
 
@@ -585,7 +586,8 @@ describe('useWorkoutDetails', () => {
           withheldActivity: {
             id: '20664018356',
             startTime: '15:05',
-            url: 'https://www.strava.com/activities/20664018356',
+            source: 'strava',
+            stravaUrl: 'https://www.strava.com/activities/20664018356',
           },
         }),
       );
@@ -641,7 +643,7 @@ describe('useWorkoutDetails', () => {
       );
     });
 
-    it('requests the name and type that tell a Withheld Activity apart', async () => {
+    it('requests the name and type that tell a Withheld Activity apart, and its source', async () => {
       connectIntervals();
       mockGetCalendarEvent.mockResolvedValue(event());
 
@@ -651,7 +653,9 @@ describe('useWorkoutDetails', () => {
 
       const fields = mockGetActivities.mock.calls[0][2]?.fields;
 
-      expect(fields).toEqual(expect.arrayContaining(['name', 'type']));
+      expect(fields).toEqual(
+        expect.arrayContaining(['name', 'type', 'source']),
+      );
     });
   });
 
