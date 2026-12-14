@@ -267,7 +267,7 @@ const pl = {
       tomorrow: 'Jutro',
       days: 'dni',
       accessibilityLabel:
-        'Najbliższy wyścig: {{priority}}, {{name}}, {{when}}. Otwiera szczegóły wyścigu',
+        'Najbliższy wyścig: {{priorityName}}, {{name}}, {{when}}. Otwiera szczegóły wyścigu',
       when: {
         today: 'dziś',
         tomorrow: 'jutro',

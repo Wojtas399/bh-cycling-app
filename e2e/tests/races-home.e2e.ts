@@ -28,7 +28,7 @@ test('Home → next-race card and Dziś i jutro open E2E Goal Race', async ({
 
   const card = byComposedLabel(
     screen,
-    new RegExp(`^Najbliższy wyścig: Wyścig A, ${name}, jutro\\.`),
+    new RegExp(`^Najbliższy wyścig: Wyścig docelowy, ${name}, jutro\\.`),
   );
 
   await expect(card).toBeVisible(LOAD_TIMEOUT);
