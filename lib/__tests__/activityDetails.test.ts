@@ -43,6 +43,7 @@ function shown({
     metrics: [],
     route,
     pairedEventId,
+    garminDevice: null,
   };
 }
 
@@ -101,6 +102,7 @@ describe('activityDetailsFields', () => {
       'type',
       'start_date_local',
       'source',
+      'device_name',
       'description',
       'moving_time',
       'distance',
@@ -209,5 +211,35 @@ describe('buildActivityDetails', () => {
         endSeconds: 1800,
       },
     });
+  });
+
+  describe('garminDevice', () => {
+    function builtWithDevice(device_name: string | undefined) {
+      return buildActivityDetails({
+        isWithheldActivity: false,
+        activity: {
+          id: 'i42',
+          name: 'Popołudniowa jazda',
+          type: 'Ride',
+          start_date_local: '2026-10-23T16:42:00',
+          moving_time: 600,
+          distance: 5000,
+          ...(device_name !== undefined && { device_name }),
+        },
+      });
+    }
+
+    it('names the Garmin device the Activity was recorded on', () => {
+      expect(builtWithDevice('Garmin Edge 540')).toMatchObject({
+        garminDevice: 'Garmin Edge 540',
+      });
+    });
+
+    it.each([['Wahoo ELEMNT BOLT'], [undefined]])(
+      'is null for the device %p',
+      device => {
+        expect(builtWithDevice(device)).toMatchObject({ garminDevice: null });
+      },
+    );
   });
 });

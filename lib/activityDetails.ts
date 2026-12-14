@@ -5,6 +5,7 @@ import {
   summariseActivity,
   withHeartRateFields,
 } from './activitySummary';
+import { garminDevice } from './garminAttribution';
 import type {
   IntervalsActivity,
   IntervalsActivityInterval,
@@ -41,6 +42,7 @@ const STORED_ACTIVITY_FIELDS = [
   'type',
   'start_date_local',
   'source',
+  'device_name',
   'description',
   ...ACTIVITY_METRIC_FIELD_NAMES,
   'stream_types',
@@ -101,6 +103,7 @@ export type ActivityDetails =
       description?: string;
       route: RouteSummary | null;
       pairedEventId: number | null;
+      garminDevice: string | null;
     }
   | WithheldActivityDetails;
 
@@ -151,6 +154,7 @@ export function buildActivityDetails(
     ...descriptionOf(activity),
     route: summariseRoute(activity),
     pairedEventId: activity.paired_event_id ?? null,
+    garminDevice: garminDevice(activity),
   };
 }
 

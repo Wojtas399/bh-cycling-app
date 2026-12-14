@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import Box from '@/components/Box';
+import GarminDeviceLine from '@/components/GarminDeviceLine';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
 import { useNoteDateLabels } from '@/hooks/useNoteDateLabels';
@@ -11,12 +12,14 @@ import { Ionicons } from '@expo/vector-icons';
 
 export interface ActivityDetailsHeroProps {
   title: string | null;
+  garminDevice: string | null;
   sportType: string;
   startLocal: LocalDateTimeString;
 }
 
 export default function ActivityDetailsHero({
   title,
+  garminDevice,
   sportType,
   startLocal,
 }: ActivityDetailsHeroProps) {
@@ -50,6 +53,7 @@ export default function ActivityDetailsHero({
         </Text>
       </Box>
       <Text variant="h2">{title ?? sport}</Text>
+      {garminDevice !== null && <GarminDeviceLine device={garminDevice} />}
       <Text
         variant="body-s-regular"
         color="textSecondary"
