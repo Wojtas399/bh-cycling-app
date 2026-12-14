@@ -25,7 +25,7 @@ export function raceTileLabel(
   return `${priorityName}: ${race.name}, ${details.join(', ')}`;
 }
 
-export function raceTileMeta(race: Race, sport: string): string {
+export function raceMeta(race: Race, sport: string): string {
   return mutedLineOrSport(
     [...formattedStartTime(race), ...formattedDurationAndDistance(race)],
     sport,
@@ -36,7 +36,7 @@ export function raceItemMeta(
   { race, activity }: RaceItem,
   sport: string,
 ): string {
-  if (!activity) return raceTileMeta(race, sport);
+  if (!activity) return raceMeta(race, sport);
 
   return mutedLineOrSport(formattedDurationAndDistance(activity), sport);
 }
@@ -54,7 +54,7 @@ export function nextRaceMeta(
   return [
     priorityName,
     formatShortDate(race.date, dateLabels),
-    raceTileMeta(race, sport),
+    raceMeta(race, sport),
   ].join(' · ');
 }
 

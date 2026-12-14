@@ -3,8 +3,8 @@ import {
   formatRaceDate,
   nextRaceMeta,
   raceItemMeta,
+  raceMeta,
   raceTileLabel,
-  raceTileMeta,
 } from '../raceLabels';
 import type { Race } from '../races';
 
@@ -104,10 +104,10 @@ describe('raceTileLabel', () => {
   });
 });
 
-describe('raceTileMeta', () => {
+describe('raceMeta', () => {
   it('lists the start time, planned duration and distance', () => {
     expect(
-      raceTileMeta(
+      raceMeta(
         race({
           startTime: '14:00',
           durationSeconds: 7200,
@@ -119,13 +119,11 @@ describe('raceTileMeta', () => {
   });
 
   it('lists only the figures that are set', () => {
-    expect(raceTileMeta(race({ distanceMeters: 42195 }), 'Bieg')).toBe(
-      '42,2 km',
-    );
+    expect(raceMeta(race({ distanceMeters: 42195 }), 'Bieg')).toBe('42,2 km');
   });
 
   it('shows the sport when none is set', () => {
-    expect(raceTileMeta(race({}), 'Bieg')).toBe('Bieg');
+    expect(raceMeta(race({}), 'Bieg')).toBe('Bieg');
   });
 });
 
