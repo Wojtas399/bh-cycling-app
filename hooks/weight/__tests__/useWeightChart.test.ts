@@ -11,6 +11,7 @@ import { useToday } from '@/hooks/useToday';
 import { handleIntervalsAuthError } from '@/lib/handleIntervalsAuthError';
 import { IntervalsApiError, getWellnessRange } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
+import { preferences } from '@/test-utils/preferences';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { settleQueries } from '@/test-utils/settle';
 import { act, waitFor } from '@testing-library/react-native';
@@ -55,7 +56,7 @@ const A_YEAR_OF_WEEKLY_WEIGH_INS = [
 function mockWeightPreference(loading: boolean, weightEnabled: boolean) {
   jest
     .mocked(usePreferences)
-    .mockReturnValue({ loading, weightEnabled, setWeightEnabled: jest.fn() });
+    .mockReturnValue(preferences({ loading, weightEnabled }));
 }
 
 function turnWeightOn() {

@@ -11,38 +11,42 @@ import {
 import type { HealthDataConsentPrompt } from '@/lib/healthDataConsent';
 
 export interface TodayCardsView {
-  fitnessAndWellness: ShownTodayCardsState | null;
+  fitness: ShownTodayCardsState | null;
+  wellness: ShownTodayCardsState | null;
   weight: ShownWeightCardState | null;
   consentPrompt: HealthDataConsentPrompt | null;
 }
 
 export function useTodayCardsView(): { view: TodayCardsView } {
-  const { state: today } = useTodayCards();
+  const { state: today, showsWellnessCard } = useTodayCards();
   const { state: weight } = useWeightCard();
 
-  return { view: toView(today, weight) };
+  return { view: toView(today, showsWellnessCard, weight) };
 }
 
 function toView(
   today: TodayCardsState,
+  showsWellnessCard: boolean,
   weight: WeightCardState,
 ): TodayCardsView {
   if (today.status === 'needsScope') {
     return {
-      fitnessAndWellness: null,
+      fitness: null,
+      wellness: null,
       weight: null,
       consentPrompt: today.prompt,
     };
   }
 
-  const fitnessAndWellness = today.status === 'hidden' ? null : today;
+  const fitness = today.status === 'hidden' ? null : today;
+  const wellness = showsWellnessCard ? fitness : null;
 
   switch (weight.status) {
     case 'hidden':
-      return { fitnessAndWellness, weight: null, consentPrompt: null };
+      return { fitness, wellness, weight: null, consentPrompt: null };
     case 'needsScope':
-      return { fitnessAndWellness, weight: null, consentPrompt: weight.prompt };
+      return { fitness, wellness, weight: null, consentPrompt: weight.prompt };
     default:
-      return { fitnessAndWellness, weight, consentPrompt: null };
+      return { fitness, wellness, weight, consentPrompt: null };
   }
 }

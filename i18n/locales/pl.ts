@@ -119,10 +119,16 @@ const pl = {
     },
     features: {
       title: 'Funkcje',
+      needsIntervals: 'Wymaga połączenia z Intervals.icu',
+      wellness: {
+        label: 'Wellness',
+        description: 'Sen, HRV, tętno spoczynkowe i Readiness z Intervals.icu',
+        saveError:
+          'Nie udało się zapisać ustawienia Wellness. Spróbuj ponownie.',
+      },
       weight: {
         label: 'Waga',
         description: 'Ostatni pomiar i zmiany wagi z Intervals.icu',
-        needsIntervals: 'Wymaga połączenia z Intervals.icu',
         saveError: 'Nie udało się zapisać ustawienia Wagi. Spróbuj ponownie.',
       },
     },
