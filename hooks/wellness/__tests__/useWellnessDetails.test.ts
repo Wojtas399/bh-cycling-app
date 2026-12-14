@@ -621,6 +621,49 @@ describe('useWellnessDetails', () => {
     });
   });
 
+  it('holds no day until one is held, then reads every section for it, with no value where the day has none, until let go', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([
+      {
+        id: '2026-12-01',
+        readiness: 60,
+        sleepSecs: 7 * HOUR,
+        sleepScore: 80,
+        hrv: 50,
+        restingHR: 48,
+      },
+      { id: '2026-12-02', readiness: 70, hrvSDNN: 30, restingHR: 46 },
+      { id: '2026-12-06', hrv: 55 },
+    ]);
+
+    const { result } = await renderSettled();
+
+    expect(result.current.held).toBeNull();
+
+    await act(async () => result.current.holdDay('2026-12-02'));
+
+    const onTheHeldDay = (value: number | null) => ({
+      firstDay: '2026-12-02',
+      lastDay: '2026-12-02',
+      value,
+    });
+
+    expect(result.current.held).toEqual({
+      day: '2026-12-02',
+      readings: {
+        readiness: onTheHeldDay(70),
+        sleep: onTheHeldDay(null),
+        sleepScore: onTheHeldDay(null),
+        hrv: onTheHeldDay(null),
+        restingHr: onTheHeldDay(46),
+      },
+    });
+
+    await act(async () => result.current.holdDay(null));
+
+    expect(result.current.held).toBeNull();
+  });
+
   it('opens on 6 weeks again on the next visit, whatever range the last one ended on', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);

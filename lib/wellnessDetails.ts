@@ -205,6 +205,42 @@ function mean(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
+export interface WellnessHeldReading {
+  firstDay: LocalDateString;
+  lastDay: LocalDateString;
+  value: number | null;
+}
+
+export interface WellnessHeld {
+  day: LocalDateString;
+  readings: Record<WellnessSectionKey, WellnessHeldReading>;
+}
+
+export function wellnessHeld(
+  sections: WellnessSection[],
+  day: LocalDateString,
+): WellnessHeld {
+  const readingOf = (key: WellnessSectionKey): WellnessHeldReading => ({
+    firstDay: day,
+    lastDay: day,
+    value:
+      sections
+        .find(section => section.key === key)
+        ?.days.find(({ date }) => date === day)?.value ?? null,
+  });
+
+  return {
+    day,
+    readings: {
+      readiness: readingOf('readiness'),
+      sleep: readingOf('sleep'),
+      sleepScore: readingOf('sleepScore'),
+      hrv: readingOf('hrv'),
+      restingHr: readingOf('restingHr'),
+    },
+  };
+}
+
 export interface WellnessReadoutWords {
   dates: WeightDateLabels;
   spokenDuration: SpokenDurationWords;
