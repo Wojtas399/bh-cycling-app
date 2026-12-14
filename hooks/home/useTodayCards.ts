@@ -3,7 +3,11 @@ import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
 import type { FitnessValues } from '@/lib/fitness';
 import type { HealthDataConsentPrompt } from '@/lib/healthDataConsent';
-import { type TodayEntry, todayQueryOptions } from '@/lib/intervalsQueries';
+import {
+  type TodayEntry,
+  type WellnessSwitch,
+  todayQueryOptions,
+} from '@/lib/intervalsQueries';
 import type { WellnessRow } from '@/lib/wellness';
 
 export type TodayCardsState =
@@ -24,15 +28,20 @@ export type ShownTodayCardsState = Extract<
 export function useTodayCards() {
   const today = useToday();
   const { loading, wellnessEnabled } = usePreferences();
+  const wellness: WellnessSwitch = loading
+    ? 'notYetRead'
+    : wellnessEnabled
+      ? 'on'
+      : 'off';
   const read = useIntervalsRead({
     queryOptions: todayQueryOptions,
-    args: [today, loading ? null : wellnessEnabled],
+    args: [today, wellness],
     readsHealthData: true,
   });
 
   return {
     state: toCardsState(read),
-    showsWellnessCard: loading || wellnessEnabled,
+    showsWellnessCard: wellness !== 'off',
   };
 }
 
