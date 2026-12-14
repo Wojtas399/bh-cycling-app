@@ -176,4 +176,35 @@ describe('useWellnessDetails', () => {
       ],
     });
   });
+
+  it('is empty in a range without any Wellness, while a longer range has some', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([
+      { id: '2026-09-15', sleepSecs: 25_200 },
+      { id: '2026-10-01', sleepSecs: 27_000 },
+    ]);
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual({ status: 'empty' });
+
+    await act(async () => result.current.setRange('3m'));
+
+    expect(result.current.state).toMatchObject({ status: 'ready' });
+  });
+
+  it.each([
+    ['no rows', []],
+    [
+      'rows without Sleep',
+      [{ id: '2026-12-06', sleepSecs: null }, { id: '2026-12-07' }],
+    ],
+  ])('is empty when the year has %s', async (_name, rows) => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue(rows);
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual({ status: 'empty' });
+  });
 });

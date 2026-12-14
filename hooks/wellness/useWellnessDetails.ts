@@ -77,6 +77,10 @@ function toDetailsState(
     return { status: 'needsScope', prompt: healthDataConsentPrompt };
   }
 
+  if (sections?.every(({ days }) => days.length === 0)) {
+    return { status: 'empty' };
+  }
+
   if (sections !== undefined) return { status: 'ready', sections };
 
   return isError ? { status: 'error' } : { status: 'loading' };
