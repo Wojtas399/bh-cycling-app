@@ -1,5 +1,16 @@
+import pl from '../../../i18n/locales/pl';
+import { toLocalDateString } from '../../../lib/localDate';
 import { formatWeight } from '../../../lib/weight';
+import {
+  type WellnessReadoutWords,
+  formatWellnessSection,
+  toWellnessDays,
+  wellnessSections,
+} from '../../../lib/wellnessDetails';
+import { firstSentence } from '../locators';
 import { planSeed, rideTcx } from '../seedPlan';
+
+jest.mock('e2e', () => ({}));
 
 describe('planSeed', () => {
   it('plans E2E Sweet Spot today and E2E Endurance on the 15th of next month', () => {
@@ -313,4 +324,61 @@ describe('planSeed wellness', () => {
       );
     },
   );
+
+  it.each([
+    ['just after midnight', new Date(2026, 10, 8, 0, 1)],
+    ['just before midnight', new Date(2026, 10, 8, 23, 59)],
+  ])(
+    'is how the Wellness screen opens each section, in card order, for the latest night, yesterday, %s',
+    (_, today) => {
+      const { days, latestSpoken } = planSeed(today).wellness;
+      const sections = wellnessSections(
+        toWellnessDays(
+          days.map(({ date, values }) => ({ id: date, ...values })),
+        ),
+        '6w',
+        toLocalDateString(today),
+      );
+
+      expect(Object.keys(latestSpoken)).toEqual(sections.map(({ key }) => key));
+
+      for (const section of sections) {
+        expect(
+          formatWellnessSection(
+            section,
+            toLocalDateString(today),
+            POLISH_READOUT_WORDS,
+          ).accessibilityLabel,
+        ).toMatch(firstSentence(latestSpoken[section.key]));
+      }
+    },
+  );
 });
+
+function interpolated(
+  template: string,
+  values: Record<string, string | number>,
+): string {
+  return template.replace(/{{(\w+)}}/g, (_, name: string) =>
+    String(values[name]),
+  );
+}
+
+const POLISH_READOUT_WORDS: WellnessReadoutWords = {
+  dates: {
+    today: pl.weight.today,
+    yesterday: pl.weight.yesterday,
+    monthsShort: pl.note.monthsShort,
+  },
+  spokenDuration: {
+    hours: hours => interpolated(pl.wellnessDetails.spoken.hours, { hours }),
+    minutes: minutes =>
+      interpolated(pl.wellnessDetails.spoken.minutes, { minutes }),
+  },
+  sectionTitles: pl.wellnessDetails.sections,
+  noData: pl.wellnessDetails.noData,
+  spokenLatest: latest =>
+    interpolated(pl.wellnessDetails.spoken.latest, latest),
+  spokenAverage: average =>
+    interpolated(pl.wellnessDetails.spoken.average, { average }),
+};

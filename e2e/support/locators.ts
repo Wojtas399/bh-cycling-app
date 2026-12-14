@@ -33,6 +33,10 @@ export function wholeText(text: string): RegExp {
   return new RegExp(`^${text}$`);
 }
 
+export function firstSentence(text: string): RegExp {
+  return new RegExp(`^${text}(\\.|$)`);
+}
+
 const SETTLE_POLL_MS = 150;
 const SETTLE_TIMEOUT_MS = 5000;
 

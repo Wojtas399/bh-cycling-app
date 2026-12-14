@@ -1,4 +1,5 @@
 import type { LocalDateString } from '../../lib/localDate';
+import type { WellnessSectionKey } from '../../lib/wellnessDetails';
 
 interface SeedEventBase {
   external_id: string;
@@ -53,6 +54,7 @@ export interface SeedWellnessDay {
 
 export interface SeedWellness {
   days: SeedWellnessDay[];
+  latestSpoken: Record<WellnessSectionKey, string>;
 }
 
 export interface RideEffort {
@@ -177,6 +179,13 @@ export function planSeed(today: Date): SeedPlan {
         ),
         values,
       })),
+      latestSpoken: {
+        readiness: 'Gotowość 74, Wczoraj',
+        sleep: 'Sen 7 godz. 30 min, Wczoraj',
+        sleepScore: 'Ocena snu 82, Wczoraj',
+        hrv: 'HRV 58 ms, Wczoraj',
+        restingHr: 'Tętno spoczynkowe 48 bpm, Wczoraj',
+      },
     },
     deleteWindow: {
       oldest: toLocalDate(new Date(year, month - 1, 1)),
