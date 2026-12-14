@@ -1,6 +1,6 @@
 import {
   type WellnessReadoutWords,
-  formatWellnessReadout,
+  formatWellnessSection,
 } from '../wellnessDetails';
 
 const TODAY = '2026-12-07';
@@ -28,12 +28,16 @@ const WORDS: WellnessReadoutWords = {
     hours: hours => `${hours} godz.`,
     minutes: minutes => `${minutes} min`,
   },
+  sectionTitles: { sleep: 'Sen' },
+  noData: 'Brak danych w tym okresie',
+  spokenLatest: ({ section, value, date }) => `${section} ${value}, ${date}`,
+  spokenAverage: average => `Średnia z okresu ${average}`,
 };
 
-describe('formatWellnessReadout', () => {
+describe('formatWellnessSection', () => {
   it('shows the latest Sleep as a duration with its date, and the range average as a duration', () => {
     expect(
-      formatWellnessReadout(
+      formatWellnessSection(
         {
           key: 'sleep',
           days: [
@@ -47,16 +51,16 @@ describe('formatWellnessReadout', () => {
         WORDS,
       ),
     ).toEqual({
-      date: '3 gru',
-      value: '8h',
+      title: 'Sen',
+      latest: { date: '3 gru', value: '8h' },
       average: '7h 45m',
-      spoken: { value: '8 godz.', average: '7 godz. 45 min' },
+      accessibilityLabel: 'Sen 8 godz., 3 gru. Średnia z okresu 7 godz. 45 min',
     });
   });
 
-  it('names a night that ends today', () => {
+  it('names a night that ends today, and speaks no average without one', () => {
     expect(
-      formatWellnessReadout(
+      formatWellnessSection(
         {
           key: 'sleep',
           days: [{ date: TODAY, value: 25_500 }],
@@ -67,20 +71,25 @@ describe('formatWellnessReadout', () => {
         WORDS,
       ),
     ).toEqual({
-      date: 'Dziś',
-      value: '7h 5m',
+      title: 'Sen',
+      latest: { date: 'Dziś', value: '7h 5m' },
       average: null,
-      spoken: { value: '7 godz. 5 min', average: null },
+      accessibilityLabel: 'Sen 7 godz. 5 min, Dziś',
     });
   });
 
-  it('has nothing to show for a section without a value in range', () => {
+  it('says a section has no data in range', () => {
     expect(
-      formatWellnessReadout(
+      formatWellnessSection(
         { key: 'sleep', days: [], latest: null, average: null },
         TODAY,
         WORDS,
       ),
-    ).toBeNull();
+    ).toEqual({
+      title: 'Sen',
+      latest: null,
+      average: null,
+      accessibilityLabel: 'Sen. Brak danych w tym okresie',
+    });
   });
 });

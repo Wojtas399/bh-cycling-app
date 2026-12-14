@@ -242,6 +242,26 @@ const pl = {
       off: 'Waga jest wyłączona. Włączysz ją w Ustawieniach, w sekcji Funkcje.',
     },
   },
+  wellnessDetails: {
+    title: 'Wellness',
+    loading: 'Wczytywanie Wellness',
+    empty: 'Brak danych Wellness w tym okresie.',
+    error: 'Nie udało się wczytać Wellness.',
+    off: 'Wellness jest wyłączony. Włączysz go w Ustawieniach, w sekcji Funkcje.',
+    openSettings: 'Otwórz Ustawienia',
+    average: 'Średnia z okresu:',
+    averageTag: 'śr.',
+    noData: 'Brak danych w tym okresie',
+    sections: {
+      sleep: 'Sen',
+    },
+    spoken: {
+      latest: '{{section}} {{value}}, {{date}}',
+      average: 'Średnia z okresu {{average}}',
+      hours: '{{hours}} godz.',
+      minutes: '{{minutes}} min',
+    },
+  },
   home: {
     wellness: {
       title: 'Wellness',
@@ -255,6 +275,8 @@ const pl = {
         hrvSdnn: 'HRV (SDNN)',
         restingHr: 'Tętno spocz.',
       },
+      seeMore: 'Pokaż więcej',
+      seeMoreLabel: 'Pokaż więcej. Otwiera ekran Wellness',
     },
     weight: {
       title: 'Waga',

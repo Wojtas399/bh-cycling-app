@@ -85,32 +85,55 @@ function averageOfTwoOrMore(days: WellnessValue[]): number | null {
 export interface WellnessReadoutWords {
   dates: WeightDateLabels;
   spokenDuration: SpokenDurationWords;
+  sectionTitles: Record<WellnessSectionKey, string>;
+  noData: string;
+  spokenLatest: (latest: {
+    section: string;
+    value: string;
+    date: string;
+  }) => string;
+  spokenAverage: (average: string) => string;
 }
 
-export interface WellnessReadoutText {
-  date: string;
-  value: string;
+export interface WellnessSectionText {
+  title: string;
+  latest: { date: string; value: string } | null;
   average: string | null;
-  spoken: { value: string; average: string | null };
+  accessibilityLabel: string;
 }
 
-export function formatWellnessReadout(
-  { latest, average }: WellnessSection,
+export function formatWellnessSection(
+  { key, latest, average }: WellnessSection,
   today: LocalDateString,
   words: WellnessReadoutWords,
-): WellnessReadoutText | null {
-  if (latest === null) return null;
+): WellnessSectionText {
+  const title = words.sectionTitles[key];
+
+  if (latest === null) {
+    return {
+      title,
+      latest: null,
+      average: null,
+      accessibilityLabel: `${title}. ${words.noData}`,
+    };
+  }
 
   const spoken = (seconds: number) =>
     formatSpokenDuration(seconds, words.spokenDuration);
+  const date = formatWeightDate(latest.date, today, words.dates);
+  const spokenLatest = words.spokenLatest({
+    section: title,
+    value: spoken(latest.value),
+    date,
+  });
 
   return {
-    date: formatWeightDate(latest.date, today, words.dates),
-    value: formatDuration(latest.value),
+    title,
+    latest: { date, value: formatDuration(latest.value) },
     average: average === null ? null : formatDuration(average),
-    spoken: {
-      value: spoken(latest.value),
-      average: average === null ? null : spoken(average),
-    },
+    accessibilityLabel:
+      average === null
+        ? spokenLatest
+        : `${spokenLatest}. ${words.spokenAverage(spoken(average))}`,
   };
 }
