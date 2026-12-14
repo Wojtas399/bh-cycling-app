@@ -1,4 +1,4 @@
-import { racePriorityStyle } from '../racePriorityStyle';
+import { racePriorityNameKey, racePriorityStyle } from '../racePriorityStyle';
 import theme from '@/constants/theme';
 import pl from '@/i18n/locales/pl';
 
@@ -71,4 +71,17 @@ describe('racePriorityStyle', () => {
       minor: 'Wyścig pomniejszy',
     });
   });
+});
+
+describe('racePriorityNameKey', () => {
+  it.each([
+    { priority: 'A', nameKey: 'race.priorityName.goal' },
+    { priority: 'B', nameKey: 'race.priorityName.important' },
+    { priority: 'C', nameKey: 'race.priorityName.minor' },
+  ] as const)(
+    'names a Race of priority $priority by $nameKey wherever no colour is drawn',
+    ({ priority, nameKey }) => {
+      expect(racePriorityNameKey(priority)).toBe(nameKey);
+    },
+  );
 });

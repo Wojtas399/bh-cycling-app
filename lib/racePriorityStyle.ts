@@ -50,3 +50,9 @@ export function racePriorityStyle(
     nameKey,
   };
 }
+
+export function racePriorityNameKey(
+  priority: RacePriority,
+): RacePriorityNameKey {
+  return PODIUMS[priority].nameKey;
+}
