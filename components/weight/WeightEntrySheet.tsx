@@ -30,13 +30,34 @@ export default function WeightEntrySheet({ entry }: { entry: WeightEntry }) {
       title={t('title')}
       testID="weight-entry-sheet"
     >
-      {entry.needsWriteAccess ? (
-        <WriteAccessRequest entry={entry} />
-      ) : (
-        <WeightEntryForm entry={entry} />
-      )}
+      <SheetContent entry={entry} />
     </BottomSheet>
   );
+}
+
+function SheetContent({ entry }: { entry: WeightEntry }) {
+  const { t } = useTranslation();
+
+  switch (entry.access) {
+    case 'granted':
+      return <WeightEntryForm entry={entry} />;
+    case 'needsWriteAccess':
+      return (
+        <AccessRequest
+          entry={entry}
+          message={t('weight.entry.writeAccess.message')}
+          action={t('weight.entry.writeAccess.action')}
+        />
+      );
+    case 'needsReconnect':
+      return (
+        <AccessRequest
+          entry={entry}
+          message={t('intervals.reconnectBanner.message')}
+          action={t('intervals.reconnectBanner.action')}
+        />
+      );
+  }
 }
 
 function WeightEntryForm({ entry }: { entry: WeightEntry }) {
@@ -185,15 +206,19 @@ function DayButton({
   );
 }
 
-function WriteAccessRequest({ entry }: { entry: WeightEntry }) {
-  const { t } = useTranslation(undefined, {
-    keyPrefix: 'weight.entry.writeAccess',
-  });
-
+function AccessRequest({
+  entry,
+  message,
+  action,
+}: {
+  entry: WeightEntry;
+  message: string;
+  action: string;
+}) {
   return (
     <Box gap="base" paddingBottom="lg">
       <Text variant="body-s-regular" color="textSecondary">
-        {t('message')}
+        {message}
       </Text>
       <Button
         variant="primary"
@@ -202,7 +227,7 @@ function WriteAccessRequest({ entry }: { entry: WeightEntry }) {
         onPress={entry.authorizeAgain}
       >
         <Text variant="body-l-semibold" color="textInverse">
-          {t('action')}
+          {action}
         </Text>
       </Button>
     </Box>

@@ -6,6 +6,7 @@ import { useWeightEntry } from '../useWeightEntry';
 import { useIntervalsAuth } from '@/hooks/useIntervalsAuth';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
+import { handleIntervalsAuthError } from '@/lib/handleIntervalsAuthError';
 import {
   IntervalsApiError,
   IntervalsAuthError,
@@ -437,7 +438,7 @@ describe('useWeightEntry', () => {
       busy: false,
       canSave: true,
       formError: 'weight.entry.saveFailed',
-      needsWriteAccess: false,
+      access: 'granted',
     });
     expect(weightField(hook).value).toBe('72,6');
     expect(toast.success).not.toHaveBeenCalled();
@@ -474,7 +475,7 @@ describe('useWeightEntry', () => {
 
     expect(hook.result.current).toMatchObject({
       visible: true,
-      needsWriteAccess: true,
+      access: 'needsWriteAccess',
       canSave: false,
     });
 
@@ -483,33 +484,55 @@ describe('useWeightEntry', () => {
     expect(mockHandleConnect).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    ['refuses the save for its scope', new IntervalsApiError(403)],
-    ['rejects the token', new IntervalsAuthError()],
-  ])(
-    'offers to authorize again when Intervals.icu %s',
-    async (_name, refusal) => {
-      mockUpdateWellnessWeight.mockRejectedValue(refusal);
+  it('offers to authorize again for write access when Intervals.icu refuses the save for its scope', async () => {
+    mockUpdateWellnessWeight.mockRejectedValue(new IntervalsApiError(403));
 
-      const hook = await setup();
+    const hook = await setup();
 
-      await openSheet(hook);
-      await typeWeight(hook, '72,6');
-      await save(hook);
+    await openSheet(hook);
+    await typeWeight(hook, '72,6');
+    await save(hook);
 
-      expect(hook.result.current).toMatchObject({
-        visible: true,
-        needsWriteAccess: true,
-        formError: '',
-      });
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      access: 'needsWriteAccess',
+      formError: '',
+    });
+    expect(handleIntervalsAuthError).not.toHaveBeenCalled();
 
-      await authorizeAgain(hook);
+    await authorizeAgain(hook);
 
-      expect(mockHandleConnect).toHaveBeenCalledTimes(1);
-      expect(hook.result.current.needsWriteAccess).toBe(false);
-      expect(weightField(hook).value).toBe('72,6');
-    },
-  );
+    expect(mockHandleConnect).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.access).toBe('granted');
+    expect(weightField(hook).value).toBe('72,6');
+  });
+
+  it('asks to reconnect through the global reconnect, not for write access, when Intervals.icu rejects the token', async () => {
+    mockUpdateWellnessWeight.mockRejectedValue(new IntervalsAuthError());
+    jest
+      .mocked(handleIntervalsAuthError)
+      .mockImplementationOnce(async () => setNeedsReconnect(true));
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await typeWeight(hook, '72,6');
+    await save(hook);
+
+    expect(handleIntervalsAuthError).toHaveBeenCalledTimes(1);
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      access: 'needsReconnect',
+      canSave: false,
+      canDelete: false,
+      formError: '',
+    });
+
+    await authorizeAgain(hook);
+
+    expect(mockHandleConnect).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.access).toBe('needsReconnect');
+  });
 
   it('still saves when the Weight read failed, with nothing to prefill or suggest', async () => {
     mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
@@ -521,7 +544,7 @@ describe('useWeightEntry', () => {
     expect(hook.result.current).toMatchObject({
       placeholder: null,
       replaces: null,
-      needsWriteAccess: false,
+      access: 'granted',
     });
 
     await typeWeight(hook, '72,6');
@@ -745,7 +768,7 @@ describe('useWeightEntry', () => {
       deleting: false,
       canDelete: true,
       formError: 'weight.entry.deleteFailed',
-      needsWriteAccess: false,
+      access: 'granted',
     });
     expect(weightField(hook).value).toBe('72,1');
     expect(mockUpdateWellnessWeight).toHaveBeenCalledTimes(1);
@@ -764,7 +787,7 @@ describe('useWeightEntry', () => {
 
     expect(hook.result.current).toMatchObject({
       visible: true,
-      needsWriteAccess: true,
+      access: 'needsWriteAccess',
       canDelete: false,
       formError: '',
     });

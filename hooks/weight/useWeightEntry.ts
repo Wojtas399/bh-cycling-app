@@ -66,7 +66,7 @@ export type WeightEntry = ReturnType<typeof useWeightEntry>;
 export function useWeightEntry() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { credentials } = useIntervalsAvailability();
+  const { availability, credentials } = useIntervalsAvailability();
   const { canWriteWeight } = useHealthDataConsent();
   const { handleConnect, connecting } = useIntervalsAuth();
   const today = useToday();
@@ -124,7 +124,12 @@ export function useWeightEntry() {
   const busy = writing.isPending;
   const writesDeletion = writing.variables?.kilograms === null;
   const deleting = busy && writesDeletion;
-  const needsWriteAccess = !canWriteWeight || isWriteRefusal(writing.error);
+  const access = writeAccess(
+    availability === 'unavailable' ||
+      writing.error instanceof IntervalsAuthError,
+    canWriteWeight && !isForbiddenError(writing.error),
+  );
+  const granted = access === 'granted';
 
   const weight = useWatch({ control, name: 'weight' });
   const { errors } = useFormState({ control, name: 'weight' });
@@ -140,11 +145,11 @@ export function useWeightEntry() {
   const canPickEarlierDay = !busy && day > weightReadWindow(today).oldest;
   const canPickLaterDay = !busy && day < today;
   const canSave =
-    !needsWriteAccess &&
+    granted &&
     !busy &&
     !errors.weight &&
     changesStoredWeight(weight, stored?.kilograms ?? null);
-  const canDelete = !needsWriteAccess && stored !== null;
+  const canDelete = granted && stored !== null;
 
   function open() {
     afterDismiss.current = null;
@@ -171,7 +176,7 @@ export function useWeightEntry() {
   }
 
   async function save() {
-    if (busy || needsWriteAccess) return;
+    if (busy || !granted) return;
 
     await handleSubmit(({ weight: kilograms }) =>
       writing.mutate({ date: day, kilograms }),
@@ -201,7 +206,7 @@ export function useWeightEntry() {
   }
 
   function writeFailure(): string {
-    if (!writing.error || needsWriteAccess) return '';
+    if (!writing.error || !granted) return '';
 
     return t(
       writesDeletion ? 'weight.entry.deleteFailed' : 'weight.entry.saveFailed',
@@ -242,14 +247,21 @@ export function useWeightEntry() {
     save,
     confirmDelete,
     formError: writeFailure(),
-    needsWriteAccess,
+    access,
     authorizeAgain,
     authorizing: connecting,
   };
 }
 
-function isWriteRefusal(error: unknown): boolean {
-  return error instanceof IntervalsAuthError || isForbiddenError(error);
+type WeightWriteAccess = 'granted' | 'needsWriteAccess' | 'needsReconnect';
+
+function writeAccess(
+  needsReconnect: boolean,
+  grantsWrite: boolean,
+): WeightWriteAccess {
+  if (needsReconnect) return 'needsReconnect';
+
+  return grantsWrite ? 'granted' : 'needsWriteAccess';
 }
 
 function dayAfter(day: LocalDateString, days: number): LocalDateString {
