@@ -4,6 +4,7 @@ import {
   formatDuration,
   formatSpokenDuration,
 } from './formatDuration';
+import { formatHeartRate } from './formatWorkoutMetric';
 import type {
   Bpm,
   IntervalsField,
@@ -166,22 +167,46 @@ export function formatWellnessSection(
     };
   }
 
-  const spoken = (seconds: number) =>
-    formatSpokenDuration(seconds, words.spokenDuration);
+  const format = (value: number) => formatSectionValue(key, value, words);
   const date = formatWeightDate(latest.date, today, words.dates);
   const spokenLatest = words.spokenLatest({
     section: title,
-    value: spoken(latest.value),
+    value: format(latest.value).spoken,
     date,
   });
 
   return {
     title,
-    latest: { date, value: formatDuration(latest.value) },
-    average: average === null ? null : formatDuration(average),
+    latest: { date, value: format(latest.value).shown },
+    average: average === null ? null : format(average).shown,
     accessibilityLabel:
       average === null
         ? spokenLatest
-        : `${spokenLatest}. ${words.spokenAverage(spoken(average))}`,
+        : `${spokenLatest}. ${words.spokenAverage(format(average).spoken)}`,
   };
+}
+
+function formatSectionValue(
+  key: WellnessSectionKey,
+  value: number,
+  words: WellnessReadoutWords,
+): { shown: string; spoken: string } {
+  switch (key) {
+    case 'sleep':
+      return {
+        shown: formatDuration(value),
+        spoken: formatSpokenDuration(value, words.spokenDuration),
+      };
+    case 'readiness':
+    case 'sleepScore':
+      return shownAsSpoken(`${Math.round(value)}`);
+    case 'hrv':
+      return shownAsSpoken(`${Math.round(value)} ms`);
+    case 'restingHr':
+      return shownAsSpoken(formatHeartRate(value));
+  }
+}
+
+function shownAsSpoken(text: string): { shown: string; spoken: string } {
+  return { shown: text, spoken: text };
 }
