@@ -1,4 +1,8 @@
-import { type FitnessRange, fitnessRangeWindow } from './fitness';
+import {
+  type FitnessRange,
+  type FitnessRangeWindow,
+  fitnessRangeWindow,
+} from './fitness';
 import {
   type SpokenDurationWords,
   formatDuration,
@@ -90,13 +94,13 @@ export function wellnessSections(
   range: FitnessRange,
   today: LocalDateString,
 ): WellnessSection[] {
-  const { oldest, newest } = fitnessRangeWindow(today, range);
+  const window = fitnessRangeWindow(today, range);
+  const { oldest, newest } = window;
   const inDateOrder = year
     .filter(({ date }) => date >= oldest && date <= newest)
     .sort((a, b) => a.date.localeCompare(b.date));
 
   const hrvKind = latestHrvKind(year);
-  const window = { oldest, newest };
   const valuesOf = (pick: (day: WellnessDay) => number | null) =>
     inDateOrder.flatMap(day => {
       const value = pick(day);
@@ -122,14 +126,9 @@ export function wellnessSections(
   ];
 }
 
-interface RangeWindow {
-  oldest: LocalDateString;
-  newest: LocalDateString;
-}
-
 function sleepSection(
   nights: WellnessValue[],
-  weeklyIn: RangeWindow | null,
+  weeklyIn: FitnessRangeWindow | null,
 ): WellnessSection {
   return {
     key: 'sleep',
@@ -140,7 +139,7 @@ function sleepSection(
 
 function weeklyAverages(
   nights: WellnessValue[],
-  window: RangeWindow,
+  window: FitnessRangeWindow,
 ): WellnessWeek[] {
   const weeks = new Map<
     LocalDateString,
@@ -163,7 +162,7 @@ function weeklyAverages(
 
 function weekAround(
   day: LocalDateString,
-  { oldest, newest }: RangeWindow,
+  { oldest, newest }: FitnessRangeWindow,
 ): { firstDay: LocalDateString; lastDay: LocalDateString } {
   const monday = startOfWeek(fromLocalDateString(day));
   const firstDay = toLocalDateString(monday);
@@ -250,7 +249,7 @@ export function wellnessHeld(
 function weekReading(
   weeks: WellnessWeek[],
   day: LocalDateString,
-  window: RangeWindow,
+  window: FitnessRangeWindow,
 ): WellnessHeldReading {
   const week = weekAround(day, window);
 

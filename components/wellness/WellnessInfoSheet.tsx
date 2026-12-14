@@ -1,10 +1,10 @@
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import BottomSheet from '@/components/BottomSheet';
 import Text from '@/components/Text';
 import type { WellnessInfoSheetController } from '@/hooks/wellness/useWellnessInfoSheet';
-import { type WellnessInfoWords, wellnessInfoText } from '@/lib/wellnessInfo';
+import { useWellnessInfoWords } from '@/hooks/wellness/useWellnessInfoWords';
+import { wellnessInfoText } from '@/lib/wellnessInfo';
 
 export default function WellnessInfoSheet({
   sheet,
@@ -12,19 +12,7 @@ export default function WellnessInfoSheet({
   sheet: WellnessInfoSheetController;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'wellnessDetails' });
-  const words = useMemo<WellnessInfoWords>(
-    () => ({
-      explanations: {
-        readiness: t('info.explanations.readiness'),
-        sleep: t('info.explanations.sleep'),
-        sleepScore: t('info.explanations.sleepScore'),
-        hrv: t('info.explanations.hrv'),
-        restingHr: t('info.explanations.restingHr'),
-      },
-      hrvKindShown: kind => t('info.hrvKindShown', { kind }),
-    }),
-    [t],
-  );
+  const words = useWellnessInfoWords();
   const { subject } = sheet;
 
   return (
