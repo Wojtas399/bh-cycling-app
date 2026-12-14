@@ -704,6 +704,30 @@ describe('useWellnessDetails', () => {
     });
   });
 
+  it('lets go of the held day when the range changes, so no day outside the new range stays held', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);
+
+    const { result } = await renderSettled();
+
+    await act(async () => result.current.setRange('1y'));
+    await act(async () => result.current.holdDay('2026-01-12'));
+    await act(async () => result.current.setRange('6w'));
+
+    expect(result.current.held).toBeNull();
+  });
+
+  it('holds nothing while the screen has no sections to read', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([]);
+
+    const { result } = await renderSettled();
+
+    await act(async () => result.current.holdDay(TODAY));
+
+    expect(result.current.held).toBeNull();
+  });
+
   it('opens on 6 weeks again on the next visit, whatever range the last one ended on', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);

@@ -50,7 +50,10 @@ export function useWellnessDetails() {
     state,
     showsChartArea: state.status !== 'notConnected' && state.status !== 'off',
     range,
-    setRange,
+    setRange(next: FitnessRange) {
+      setRange(next);
+      holdDay(null);
+    },
     held:
       state.status === 'ready' && heldDay !== null
         ? wellnessHeld(state.sections, heldDay, range, today)
