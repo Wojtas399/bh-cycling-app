@@ -7,6 +7,7 @@ import {
 } from '@/components/calendar/useCalendarLabels';
 import type { MonthWords, WeekWords } from '@/lib/calendarViewModels';
 import { formatDuration, formatSpokenDuration } from '@/lib/formatDuration';
+import { racePriorityNameKey } from '@/lib/racePriorityStyle';
 
 export interface CalendarWords extends CalendarLabels, MonthWords, WeekWords {}
 
@@ -20,6 +21,7 @@ export function useCalendarWords(): CalendarWords {
   });
   const { t: noteWord } = useTranslation(undefined, { keyPrefix: 'note' });
   const { t: commonWord } = useTranslation(undefined, { keyPrefix: 'common' });
+  const { t } = useTranslation();
 
   return useMemo(
     () => ({
@@ -46,7 +48,9 @@ export function useCalendarWords(): CalendarWords {
         workout: status => weekWord(`workout.${status}`),
         activity: weekWord('activity'),
         race: (priority, paired) =>
-          weekWord(paired ? 'racePaired' : 'race', { priority }),
+          weekWord(paired ? 'racePaired' : 'race', {
+            priorityName: t(racePriorityNameKey(priority)),
+          }),
       },
       figures: {
         shown: {
@@ -63,6 +67,6 @@ export function useCalendarWords(): CalendarWords {
         },
       },
     }),
-    [labels, dayCount, weekWord, noteWord, commonWord],
+    [labels, dayCount, weekWord, noteWord, commonWord, t],
   );
 }

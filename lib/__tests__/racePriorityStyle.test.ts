@@ -1,8 +1,10 @@
 import { racePriorityNameKey, racePriorityStyle } from '../racePriorityStyle';
 import theme from '@/constants/theme';
+import i18n from '@/i18n';
 import pl from '@/i18n/locales/pl';
 
 const { colors } = theme;
+const t = i18n.getFixedT('pl');
 
 describe('racePriorityStyle', () => {
   it.each([
@@ -84,4 +86,19 @@ describe('racePriorityNameKey', () => {
       expect(racePriorityNameKey(priority)).toBe(nameKey);
     },
   );
+
+  it('reads a Race in the week agenda and in the Race header by its meaning name, never by its letter', () => {
+    const priorityName = t(racePriorityNameKey('B'));
+
+    expect(t('calendar.week.race', { priorityName })).toBe('Wyścig ważny');
+    expect(t('calendar.week.racePaired', { priorityName })).toBe(
+      'Wyścig ważny wykonany',
+    );
+    expect(
+      t('activityDetails.raceHeader', {
+        priorityName,
+        name: 'Mazovia Maraton',
+      }),
+    ).toBe('Wyścig ważny: Mazovia Maraton. Otwiera szczegóły wyścigu');
+  });
 });

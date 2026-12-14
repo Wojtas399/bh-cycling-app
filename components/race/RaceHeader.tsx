@@ -6,6 +6,7 @@ import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
 import RacePriorityLabel from '@/components/race/RacePriorityLabel';
 import { useAppTheme } from '@/constants/theme';
+import { racePriorityNameKey } from '@/lib/racePriorityStyle';
 import type { Race } from '@/lib/races';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -19,7 +20,7 @@ export default function RaceHeader({
   const { t } = useTranslation();
   const theme = useAppTheme();
   const label = t('activityDetails.raceHeader', {
-    priority: t('race.priority', { priority: race.priority }),
+    priorityName: t(racePriorityNameKey(race.priority)),
     name: race.name,
   });
 
