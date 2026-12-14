@@ -116,16 +116,16 @@ The tri-state of a planned workout: `completed` (the Workout is paired to an Act
 _Avoid_: Completion state, sync status
 
 **Status Glow**:
-A soft tint of the Workout Status colour spreading from the top-left corner of a Workout's tile, so a completed or missed Workout reads at a glance. Only completed (green) and missed (red) Workouts have one. It stays when the athlete asks for higher contrast.
+A soft tint of the status colour spreading from the top-left corner of a tile, so a completed or missed Workout, or a completed Race, reads at a glance. Only completed (green) and missed (red) Workouts and completed (green) Races have one. It stays when the athlete asks for higher contrast.
 _Avoid_: Status gradient, status background
 
 **Race**:
-A competition on the athlete's Intervals.icu calendar, of any sport, with a Race Priority. A Race is always one day. It is not a Workout: it's the event the training builds toward. A Race paired to an Activity is completed and carries the same done marker as a completed Workout: the green status dot, without a Status Glow. An unpaired Race has no status: it's never planned or missed, because a Race paired to a Withheld Activity can't be detected. Read-only in BH Cycling.
+A competition on the athlete's Intervals.icu calendar, of any sport, with a Race Priority. A Race is always one day. It is not a Workout: it's the event the training builds toward. A Race paired to an Activity is completed and carries the same done markers as a completed Workout: the green status dot and the green Status Glow. An unpaired Race has no status: it's never planned or missed, because a Race paired to a Withheld Activity can't be detected. Read-only in BH Cycling.
 _Avoid_: Event, competition, race workout
 
 **Race Priority**:
-How much a Race matters to the athlete's season: `A` (a goal race), `B` (important) or `C` (a lower-key race, often ridden as training). Set by the athlete on Intervals.icu. Every surface lists a day's Races in Race order: by priority, then by start time with an all-day Race first, then by name.
-_Avoid_: Race type, race category, race level
+How much a Race matters to the athlete's season: `A` (a goal race), `B` (important) or `C` (a lower-key race, often ridden as training). Set by the athlete on Intervals.icu. BH Cycling never shows the letters: each priority is shown by its podium colour (gold for A, silver for B, bronze for C) and named by its meaning: a goal race (A), an important race (B), a minor race (C). Every Race, whatever its priority, is shown the same way; only the colour and the name tell them apart. Every surface lists a day's Races in Race order: by priority, then by start time with an all-day Race first, then by name.
+_Avoid_: Race type, race category, race level, A race / B race / C race (in the app's words)
 
 **Note**:
 A free-text entry on the athlete's Intervals.icu calendar, for a single day or a range of days. It is not a Workout: it has no structure and no Workout Status. Read-only in BH Cycling.
