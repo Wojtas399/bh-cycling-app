@@ -14,19 +14,23 @@ export interface TodayCardsView {
   fitnessAndWellness: ShownTodayCardsState | null;
   weight: ShownWeightCardState | null;
   consentPrompt: HealthDataConsentPrompt | null;
+  canEnterWeight: boolean;
 }
 
 export function useTodayCardsView(): { view: TodayCardsView } {
   const { state: today } = useTodayCards();
-  const { state: weight } = useWeightCard();
+  const { state: weight, canEnterWeight } = useWeightCard();
+  const shown = toShownCards(today, weight);
 
-  return { view: toView(today, weight) };
+  return {
+    view: { ...shown, canEnterWeight: shown.weight !== null && canEnterWeight },
+  };
 }
 
-function toView(
+function toShownCards(
   today: TodayCardsState,
   weight: WeightCardState,
-): TodayCardsView {
+): Omit<TodayCardsView, 'canEnterWeight'> {
   if (today.status === 'needsScope') {
     return {
       fitnessAndWellness: null,
