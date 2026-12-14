@@ -66,9 +66,12 @@ function section(
     key,
     days,
     latest: days[days.length - 1] ?? null,
-    average:
-      days.length === 0
-        ? null
-        : days.reduce((sum, { value }) => sum + value, 0) / days.length,
+    average: averageOfTwoOrMore(days),
   };
+}
+
+function averageOfTwoOrMore(days: WellnessValue[]): number | null {
+  if (days.length < 2) return null;
+
+  return days.reduce((sum, { value }) => sum + value, 0) / days.length;
 }

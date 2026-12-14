@@ -7,7 +7,7 @@ import { getWellnessRange } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { preferences } from '@/test-utils/preferences';
 import { renderHookWithClient } from '@/test-utils/queryClient';
-import { waitFor } from '@testing-library/react-native';
+import { act, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/hooks/usePreferences', () => ({
   usePreferences: jest.fn(),
@@ -104,5 +104,76 @@ describe('useWellnessDetails', () => {
       },
       expect.anything(),
     );
+  });
+
+  it('slices the other ranges from the same read, with only the nights that have Sleep and their average', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);
+
+    const { result } = await renderSettled();
+
+    await act(async () => result.current.setRange('3m'));
+
+    expect(result.current.state).toEqual({
+      status: 'ready',
+      sections: [
+        {
+          key: 'sleep',
+          days: [
+            { date: '2026-09-08', value: 25_200 },
+            { date: '2026-10-26', value: 21_600 },
+            { date: '2026-10-27', value: SEVEN_AND_A_HALF_HOURS },
+            { date: '2026-12-06', value: EIGHT_HOURS },
+          ],
+          latest: { date: '2026-12-06', value: EIGHT_HOURS },
+          average: 25_650,
+        },
+      ],
+    });
+
+    await act(async () => result.current.setRange('1y'));
+
+    expect(result.current.state).toMatchObject({
+      status: 'ready',
+      sections: [{ key: 'sleep', average: 26_640 }],
+    });
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens on 6 weeks again on the next visit, whatever range the last one ended on', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);
+
+    const firstVisit = await renderSettled();
+
+    await act(async () => firstVisit.result.current.setRange('1y'));
+    await firstVisit.unmount();
+
+    const { result } = await renderHookWithClient(() => useWellnessDetails(), {
+      client: firstVisit.client,
+    });
+
+    expect(result.current.range).toBe('6w');
+  });
+
+  it('shows no average from a single night in range', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([
+      { id: '2026-12-06', sleepSecs: EIGHT_HOURS },
+    ]);
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual({
+      status: 'ready',
+      sections: [
+        {
+          key: 'sleep',
+          days: [{ date: '2026-12-06', value: EIGHT_HOURS }],
+          latest: { date: '2026-12-06', value: EIGHT_HOURS },
+          average: null,
+        },
+      ],
+    });
   });
 });
