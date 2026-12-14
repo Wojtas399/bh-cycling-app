@@ -121,7 +121,8 @@ export function useWeightEntry() {
     },
   });
   const busy = writing.isPending;
-  const deleting = busy && writing.variables.kilograms === null;
+  const writesDeletion = writing.variables?.kilograms === null;
+  const deleting = busy && writesDeletion;
   const needsWriteAccess = !canWriteWeight || isWriteRefusal(writing.error);
 
   const weight = useWatch({ control, name: 'weight' });
@@ -198,6 +199,14 @@ export function useWeightEntry() {
     );
   }
 
+  function writeFailure(): string {
+    if (!writing.error || needsWriteAccess) return '';
+
+    return t(
+      writesDeletion ? 'weight.entry.deleteFailed' : 'weight.entry.saveFailed',
+    );
+  }
+
   function authorizeAgain() {
     writing.reset();
     handleConnect();
@@ -231,8 +240,7 @@ export function useWeightEntry() {
     deleting,
     save,
     confirmDelete,
-    formError:
-      writing.error && !needsWriteAccess ? t('weight.entry.saveFailed') : '',
+    formError: writeFailure(),
     needsWriteAccess,
     authorizeAgain,
     authorizing: connecting,

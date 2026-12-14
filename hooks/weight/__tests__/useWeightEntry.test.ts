@@ -677,6 +677,47 @@ describe('useWeightEntry', () => {
     expect(toast.success).toHaveBeenCalledWith('weight.entry.deleted');
   });
 
+  it('keeps the sheet open with the measurement and an error when the delete fails', async () => {
+    mockUpdateWellnessWeight.mockRejectedValue(new IntervalsApiError(500));
+    mockGetWellnessRange.mockResolvedValue([{ id: TODAY, weight: 72.1 }]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await askToDelete(hook);
+    await answerDeleteConfirmation('destructive');
+
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      busy: false,
+      deleting: false,
+      canDelete: true,
+      formError: 'weight.entry.deleteFailed',
+      needsWriteAccess: false,
+    });
+    expect(weightField(hook).value).toBe('72,1');
+    expect(mockUpdateWellnessWeight).toHaveBeenCalledTimes(1);
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('offers to authorize again when Intervals.icu refuses the delete for its scope', async () => {
+    mockUpdateWellnessWeight.mockRejectedValue(new IntervalsApiError(403));
+    mockGetWellnessRange.mockResolvedValue([{ id: TODAY, weight: 72.1 }]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await askToDelete(hook);
+    await answerDeleteConfirmation('destructive');
+
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      needsWriteAccess: true,
+      canDelete: false,
+      formError: '',
+    });
+  });
+
   it('changes no day while a save is on its way', async () => {
     mockUpdateWellnessWeight.mockReturnValue(new Promise(() => {}));
 

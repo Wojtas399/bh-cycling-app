@@ -252,6 +252,7 @@ const pl = {
         confirm: 'Usuń',
       },
       deleted: 'Usunięto',
+      deleteFailed: 'Nie udało się usunąć pomiaru. Spróbuj ponownie.',
       validation: {
         required: 'Podaj wagę.',
         format:
