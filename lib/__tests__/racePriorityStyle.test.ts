@@ -1,4 +1,4 @@
-import { racePriorityStyle } from '../racePriorityStyle';
+import { racePriorityMeaning, racePriorityStyle } from '../racePriorityStyle';
 import theme from '@/constants/theme';
 import pl from '@/i18n/locales/pl';
 
@@ -51,6 +51,14 @@ describe('racePriorityStyle', () => {
       expect(borderColor).toBe(color);
     },
   );
+
+  it.each([
+    ['A', 'goal'],
+    ['B', 'important'],
+    ['C', 'minor'],
+  ] as const)('gives priority %s the %s meaning', (priority, meaning) => {
+    expect(racePriorityMeaning(priority)).toBe(meaning);
+  });
 
   it('uses gold, silver and bronze as the podium colours', () => {
     expect(colors.raceGold).toBe('#FFC53D');

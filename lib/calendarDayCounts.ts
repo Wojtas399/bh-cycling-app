@@ -20,8 +20,9 @@ export interface DayMarkers {
 }
 
 export interface DayCountLabels {
-  race: (priority: RacePriority) => string;
-  races: (count: number, joinedPriorities: string) => string;
+  racePriority: (priority: RacePriority) => string;
+  race: (priorityName: string) => string;
+  races: (count: number, joinedPriorityNames: string) => string;
   workouts: (count: number) => string;
   activities: (count: number) => string;
   notes: (count: number) => string;
@@ -78,9 +79,11 @@ export function formatDayLabel(
 }
 
 function racesLabel(races: RacePriority[], labels: DayCountLabels): string[] {
-  if (races.length === 0) return [];
+  const priorityNames = races.map(priority => labels.racePriority(priority));
 
-  if (races.length === 1) return [labels.race(races[0])];
+  if (priorityNames.length === 0) return [];
 
-  return [labels.races(races.length, races.join(', '))];
+  if (priorityNames.length === 1) return [labels.race(priorityNames[0])];
+
+  return [labels.races(priorityNames.length, priorityNames.join(', '))];
 }

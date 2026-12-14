@@ -24,11 +24,11 @@ test('Kalendarz → tomorrow → E2E Goal Race swaps the day sheet for the Race 
     await expect(screen.getByText(monthTitle(day))).toBeVisible();
   }
 
-  const aRaceFirstInDayCounts = /\. wyścig A(,|$)/;
+  const goalRaceFirstInDayCounts = /\. wyścig docelowy(,|$)/;
   const dayCell = screen.getByTestId(`calendar-day-${date}`);
 
   await expect(dayCell).toHaveAccessibleName(
-    aRaceFirstInDayCounts,
+    goalRaceFirstInDayCounts,
     LOAD_TIMEOUT,
   );
   await dayCell.tap();

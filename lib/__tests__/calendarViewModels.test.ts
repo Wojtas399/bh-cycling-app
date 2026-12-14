@@ -21,11 +21,14 @@ const OCTOBER = OCTOBER_2026_FROM_THURSDAY_1ST;
 const A_DAY_OUTSIDE_OCTOBER = '2026-12-01';
 const NOTHING: CalendarData = { itemsByDate: {}, notes: [] };
 
+const MEANINGS = { A: 'goal', B: 'important', C: 'minor' } as const;
+
 const WORDS: MonthWords = {
   day: day => `day ${day.date}`,
   dayCounts: {
-    race: priority => `race ${priority}`,
-    races: (count, priorities) => `${count} races: ${priorities}`,
+    racePriority: priority => MEANINGS[priority],
+    race: priorityName => `race ${priorityName}`,
+    races: (count, priorityNames) => `${count} races: ${priorityNames}`,
     workouts: count => `${count} workouts`,
     activities: count => `${count} activities`,
     notes: count => `${count} notes`,
@@ -191,7 +194,7 @@ describe('monthView', () => {
       expect(labelOn(data, '2026-10-05')).toBe('day 2026-10-05. 2 activities');
     });
 
-    it('puts a lone Race first, with its priority', () => {
+    it("puts a lone Race first, named by its priority's meaning", () => {
       const data: CalendarData = {
         itemsByDate: {
           '2026-10-14': [
@@ -203,11 +206,11 @@ describe('monthView', () => {
       };
 
       expect(labelOn(data, '2026-10-14')).toBe(
-        'day 2026-10-14. race A, 1 workouts, 1 notes',
+        'day 2026-10-14. race goal, 1 workouts, 1 notes',
       );
     });
 
-    it('counts several Races, then lists their priorities in the order the day holds them', () => {
+    it("counts several Races, then lists their priorities' meanings in the order the day holds them", () => {
       const data: CalendarData = {
         itemsByDate: {
           '2026-10-17': [
@@ -222,7 +225,7 @@ describe('monthView', () => {
       };
 
       expect(labelOn(data, '2026-10-17')).toBe(
-        'day 2026-10-17. 3 races: A, C, C, 2 activities',
+        'day 2026-10-17. 3 races: goal, minor, minor, 2 activities',
       );
     });
 
