@@ -111,17 +111,28 @@ describe('monthView', () => {
   });
 
   it.each([
-    { meaning: 'a goal Race', priorities: ['C', 'A', 'B'], ring: 'A' },
-    { meaning: 'an important Race', priorities: ['C', 'B', 'C'], ring: 'B' },
-    { meaning: 'only minor Races', priorities: ['C'], ring: 'C' },
+    {
+      meaning: 'a goal Race',
+      prioritiesInRaceOrder: ['A', 'B', 'C'],
+      ring: 'A',
+    },
+    {
+      meaning: 'an important Race',
+      prioritiesInRaceOrder: ['B', 'C', 'C'],
+      ring: 'B',
+    },
+    { meaning: 'only minor Races', prioritiesInRaceOrder: ['C'], ring: 'C' },
   ] as const)(
-    'rings a day holding $meaning in the colour of its highest Race Priority',
-    ({ priorities, ring }) => {
+    'rings a day holding $meaning in the colour of its highest Race Priority, which the day lists first',
+    ({ prioritiesInRaceOrder, ring }) => {
       const data: CalendarData = {
         itemsByDate: {
-          '2026-10-14': priorities.map((priority, id) =>
-            raceItem({ id, priority, date: '2026-10-14' }),
-          ),
+          '2026-10-14': [
+            ...prioritiesInRaceOrder.map((priority, id) =>
+              raceItem({ id, priority, date: '2026-10-14' }),
+            ),
+            workoutItem({ id: 9, date: '2026-10-14' }),
+          ],
         },
         notes: [],
       };
