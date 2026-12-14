@@ -4,11 +4,11 @@ import { Pressable } from 'react-native';
 import Box from '@/components/Box';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
-import RaceRankIcon from '@/components/race/RaceRankIcon';
+import RaceMedal from '@/components/race/RaceMedal';
 import type { NextRace } from '@/hooks/home/useNextRace';
 import { useNoteDateLabels } from '@/hooks/useNoteDateLabels';
-import { formatShortDate } from '@/lib/noteDates';
-import { raceTileMeta } from '@/lib/raceLabels';
+import { useRacePriorityStyle } from '@/hooks/useRacePriorityStyle';
+import { nextRaceMeta } from '@/lib/raceLabels';
 import type { Race } from '@/lib/races';
 import { sportLabel } from '@/lib/sportIcon';
 
@@ -21,12 +21,16 @@ export default function NextRaceCard({
 }) {
   const { t } = useTranslation();
   const dateLabels = useNoteDateLabels();
-  const priority = t('race.priority', { priority: race.priority });
-  const date = formatShortDate(race.date, dateLabels);
-  const meta = raceTileMeta(race, t(sportLabel(race.sport)));
+  const { color, borderColor, nameKey } = useRacePriorityStyle(race.priority);
+  const priorityName = t(nameKey);
+  const meta = nextRaceMeta(race, {
+    priorityName,
+    sport: t(sportLabel(race.sport)),
+    dateLabels,
+  });
   const inDays = typeof countdown === 'number';
   const label = t('home.nextRace.accessibilityLabel', {
-    priority,
+    priorityName,
     name: race.name,
     when: inDays
       ? t('home.nextRace.when.days', { days: countdown })
@@ -41,7 +45,12 @@ export default function NextRaceCard({
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
       testID="next-race-card"
     >
-      <SheenSurface padding="base" flexDirection="row" alignItems="center">
+      <SheenSurface
+        padding="base"
+        flexDirection="row"
+        alignItems="center"
+        borderColor={borderColor}
+      >
         <Box
           alignItems="center"
           justifyContent="center"
@@ -50,7 +59,7 @@ export default function NextRaceCard({
         >
           <Text
             variant={inDays ? 'display' : 'h3'}
-            color="race"
+            color={color}
             style={{ fontVariant: ['tabular-nums'] }}
           >
             {inDays ? countdown : t(`home.nextRace.${countdown}`)}
@@ -75,7 +84,7 @@ export default function NextRaceCard({
           </Text>
           <Box flexDirection="row" alignItems="center" marginTop="xs">
             <Box marginRight="xs">
-              <RaceRankIcon priority={race.priority} size={12} />
+              <RaceMedal priority={race.priority} size={12} />
             </Box>
             <Text
               variant="body-s-regular"
@@ -83,7 +92,7 @@ export default function NextRaceCard({
               numberOfLines={1}
               style={{ flexShrink: 1 }}
             >
-              {[priority, date, meta].join(' · ')}
+              {meta}
             </Text>
           </Box>
         </Box>

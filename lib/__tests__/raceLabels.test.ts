@@ -1,6 +1,7 @@
 import type { RaceItem } from '../calendarItems';
 import {
   formatRaceDate,
+  nextRaceMeta,
   raceItemMeta,
   raceTileLabel,
   raceTileMeta,
@@ -21,6 +22,24 @@ function race(overrides: Partial<Race>): Race {
 function item(overrides: Partial<Race>): RaceItem {
   return { kind: 'race', race: race(overrides) };
 }
+
+const LABELS = {
+  weekdaysShort: ['pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.', 'niedz.'],
+  monthsShort: [
+    'sty',
+    'lut',
+    'mar',
+    'kwi',
+    'maj',
+    'cze',
+    'lip',
+    'sie',
+    'wrz',
+    'paź',
+    'lis',
+    'gru',
+  ],
+};
 
 describe('raceTileLabel', () => {
   const PARTS = {
@@ -159,24 +178,6 @@ describe('raceItemMeta', () => {
 });
 
 describe('formatRaceDate', () => {
-  const LABELS = {
-    weekdaysShort: ['pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.', 'niedz.'],
-    monthsShort: [
-      'sty',
-      'lut',
-      'mar',
-      'kwi',
-      'maj',
-      'cze',
-      'lip',
-      'sie',
-      'wrz',
-      'paź',
-      'lis',
-      'gru',
-    ],
-  };
-
   it('reads the date and the start time, its hour unpadded like every other time in the app', () => {
     expect(formatRaceDate(race({ startTime: '09:05' }), LABELS)).toBe(
       'pt., 13 lis 2026 · 9:05',
@@ -185,5 +186,27 @@ describe('formatRaceDate', () => {
 
   it('reads the date alone for an all-day Race', () => {
     expect(formatRaceDate(race({}), LABELS)).toBe('pt., 13 lis 2026');
+  });
+});
+
+describe('nextRaceMeta', () => {
+  it("reads the priority's meaning name, the short date and the Race's start time and plan", () => {
+    expect(
+      nextRaceMeta(race({ startTime: '14:00', durationSeconds: 7200 }), {
+        priorityName: 'Wyścig docelowy',
+        sport: 'Jazda rowerem',
+        dateLabels: LABELS,
+      }),
+    ).toBe('Wyścig docelowy · pt., 13 lis · 14:00 · 2h');
+  });
+
+  it('falls back to the sport for an all-day Race with no plan', () => {
+    expect(
+      nextRaceMeta(race({ priority: 'C' }), {
+        priorityName: 'Wyścig pomniejszy',
+        sport: 'Bieg',
+        dateLabels: LABELS,
+      }),
+    ).toBe('Wyścig pomniejszy · pt., 13 lis · Bieg');
   });
 });
