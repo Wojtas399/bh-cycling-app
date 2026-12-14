@@ -614,11 +614,52 @@ describe('useWellnessDetails', () => {
     expect(result.current.state).toMatchObject({ status: 'ready' });
   });
 
+  it('keeps every section with no values in range, empty, while one section has some', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([
+      { id: '2026-12-01', restingHR: 46 },
+      { id: '2026-12-02', restingHR: 48 },
+    ]);
+
+    const { result } = await renderSettled();
+    const nothing = { days: [], latest: null, average: null };
+
+    expect(result.current.state).toEqual({
+      status: 'ready',
+      sections: [
+        { key: 'readiness', ...nothing },
+        { key: 'sleep', ...nothing },
+        { key: 'sleepScore', ...nothing },
+        { key: 'hrv', kind: null, ...nothing },
+        {
+          key: 'restingHr',
+          days: [
+            { date: '2026-12-01', value: 46 },
+            { date: '2026-12-02', value: 48 },
+          ],
+          latest: { date: '2026-12-02', value: 48 },
+          average: 47,
+        },
+      ],
+    });
+  });
+
   it.each([
     ['no rows', []],
     [
-      'rows without Sleep',
-      [{ id: '2026-12-06', sleepSecs: null }, { id: '2026-12-07' }],
+      'rows without any value',
+      [
+        {
+          id: '2026-12-06',
+          readiness: null,
+          sleepSecs: null,
+          sleepScore: null,
+          hrv: null,
+          hrvSDNN: null,
+          restingHR: null,
+        },
+        { id: '2026-12-07' },
+      ],
     ],
   ])('is empty when the year has %s', async (_name, rows) => {
     connectIntervals();
