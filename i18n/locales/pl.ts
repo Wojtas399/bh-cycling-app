@@ -8,6 +8,9 @@ const pl = {
     stravaActivity: 'Aktywność ze Stravy',
     retry: 'Spróbuj ponownie',
   },
+  landscapeView: {
+    open: 'Pokaż wykres w poziomie',
+  },
   renderError: {
     title: 'Coś poszło nie tak',
     body: 'Nie udało się wyświetlić tego ekranu.',
