@@ -373,6 +373,8 @@ describe('useWeightEntry', () => {
     expect(hook.result.current).toMatchObject({
       visible: true,
       busy: true,
+      saving: true,
+      deleting: false,
       canSave: false,
     });
     expect(weightField(hook).editable).toBe(false);
@@ -625,6 +627,54 @@ describe('useWeightEntry', () => {
       visible: true,
       day: TWO_DAYS_AGO,
     });
+  });
+
+  it("deletes only the Weight from the chosen day's Wellness Entry once confirmed, waiting for Intervals.icu before it closes, refreshes Weight and confirms", async () => {
+    let confirmDeletion: () => void = () => {};
+
+    mockUpdateWellnessWeight.mockReturnValue(
+      new Promise(resolve => {
+        confirmDeletion = () => resolve(undefined);
+      }),
+    );
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await pickEarlierDay(hook);
+    await pickEarlierDay(hook);
+    await askToDelete(hook);
+    await answerDeleteConfirmation('destructive');
+
+    expect(mockUpdateWellnessWeight).toHaveBeenCalledWith(
+      'token-1',
+      'athlete-1',
+      TWO_DAYS_AGO,
+      null,
+    );
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      busy: true,
+      deleting: true,
+      saving: false,
+      canSave: false,
+      canPickEarlierDay: false,
+    });
+    expect(weightField(hook).editable).toBe(false);
+
+    await act(async () => confirmDeletion());
+    await settleQueries();
+
+    expect(hook.result.current).toMatchObject({
+      visible: false,
+      deleting: false,
+    });
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(2);
+    expect(toast.success).not.toHaveBeenCalled();
+
+    await act(async () => hook.result.current.onDismissed());
+
+    expect(toast.success).toHaveBeenCalledWith('weight.entry.deleted');
   });
 
   it('changes no day while a save is on its way', async () => {

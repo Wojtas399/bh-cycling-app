@@ -90,7 +90,7 @@ export function useWeightEntry() {
     },
   );
 
-  const saving = useMutation({
+  const writing = useMutation({
     mutationFn: async ({ date, kilograms }: WeightWrite) => {
       if (!credentials) throw new IntervalsAuthError();
 
@@ -103,8 +103,11 @@ export function useWeightEntry() {
 
       return credentials.athleteId;
     },
-    onSuccess: athleteId => {
-      const confirm = () => toast.success(t('weight.entry.saved'));
+    onSuccess: (athleteId, { kilograms }) => {
+      const confirm = () =>
+        toast.success(
+          t(kilograms === null ? 'weight.entry.deleted' : 'weight.entry.saved'),
+        );
 
       void queryClient.invalidateQueries({
         queryKey: intervalsKeys.weights(athleteId),
@@ -117,8 +120,9 @@ export function useWeightEntry() {
       }
     },
   });
-  const busy = saving.isPending;
-  const needsWriteAccess = !canWriteWeight || isWriteRefusal(saving.error);
+  const busy = writing.isPending;
+  const deleting = busy && writing.variables.kilograms === null;
+  const needsWriteAccess = !canWriteWeight || isWriteRefusal(writing.error);
 
   const weight = useWatch({ control, name: 'weight' });
   const { errors } = useFormState({ control, name: 'weight' });
@@ -127,7 +131,7 @@ export function useWeightEntry() {
     control,
     setFocus,
     busy,
-    onFieldChange: () => saving.reset(),
+    onFieldChange: () => writing.reset(),
     serverError: noServerErrorOnAnyField,
   };
 
@@ -142,7 +146,7 @@ export function useWeightEntry() {
 
   function open() {
     afterDismiss.current = null;
-    saving.reset();
+    writing.reset();
     reset({ weight: weightEntryPrefill(measurements, today) }, START_AFRESH);
     setDay(today);
     setVisible(true);
@@ -168,7 +172,7 @@ export function useWeightEntry() {
     if (busy || needsWriteAccess) return;
 
     await handleSubmit(({ weight: kilograms }) =>
-      saving.mutate({ date: day, kilograms }),
+      writing.mutate({ date: day, kilograms }),
     )();
   }
 
@@ -188,14 +192,14 @@ export function useWeightEntry() {
         {
           text: t('weight.entry.deleteConfirm.confirm'),
           style: 'destructive',
-          onPress: () => saving.mutate({ date, kilograms: null }),
+          onPress: () => writing.mutate({ date, kilograms: null }),
         },
       ],
     );
   }
 
   function authorizeAgain() {
-    saving.reset();
+    writing.reset();
     handleConnect();
   }
 
@@ -223,10 +227,12 @@ export function useWeightEntry() {
     canSave,
     canDelete,
     busy,
+    saving: busy && !deleting,
+    deleting,
     save,
     confirmDelete,
     formError:
-      saving.error && !needsWriteAccess ? t('weight.entry.saveFailed') : '',
+      writing.error && !needsWriteAccess ? t('weight.entry.saveFailed') : '',
     needsWriteAccess,
     authorizeAgain,
     authorizing: connecting,

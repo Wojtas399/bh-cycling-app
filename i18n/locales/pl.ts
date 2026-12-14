@@ -251,6 +251,7 @@ const pl = {
         cancel: 'Anuluj',
         confirm: 'Usuń',
       },
+      deleted: 'Usunięto',
       validation: {
         required: 'Podaj wagę.',
         format:
