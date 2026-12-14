@@ -59,7 +59,6 @@ import {
 } from './races';
 import { type RideSettings, resolveRideSettings } from './rideSettings';
 import { type Route, toRoute } from './route';
-import { isSharedActivity } from './stravaActivity';
 import {
   type StoredUpcoming,
   type UpcomingItem,
@@ -71,6 +70,7 @@ import {
   toWeightMeasurements,
 } from './weight';
 import { type WellnessRow, toWellnessRows } from './wellness';
+import { isSharedActivity } from './withheldActivity';
 import {
   type StoredWorkoutDetails,
   type WorkoutDetails,

@@ -18,9 +18,9 @@ import { type Zone, isZone } from './powerZones';
 import type { RecordedInterval, RecordedProfile } from './profileCard';
 import { resolveFtp } from './rideSettings';
 import { type RouteSummary, summariseRoute } from './route';
-import type { SharedActivity } from './stravaActivity';
 import { zoneTimesFromIcu } from './timeInZone';
 import { pick } from './typed';
+import type { SharedActivity } from './withheldActivity';
 
 export interface ActivityOnDay {
   id: string;

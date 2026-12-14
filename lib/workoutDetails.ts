@@ -18,9 +18,9 @@ import type { LocalTimeString } from './localDateTime';
 import { plannedDurationSeconds } from './plannedDuration';
 import type { RideSettings } from './rideSettings';
 import { type RouteSummary, summariseRoute } from './route';
-import { isStravaActivity, stravaActivityUrl } from './stravaActivity';
 import { stripNoteHtml } from './stripNoteHtml';
 import { entries, fromEntries } from './typed';
+import { isWithheldActivity, stravaActivityUrl } from './withheldActivity';
 import type { WorkoutStep } from './workoutProfile';
 import { type WorkoutStatus, workoutStatus } from './workoutStatus';
 import { type WorkoutDetailsStep, buildWorkoutSteps } from './workoutSteps';
@@ -125,7 +125,7 @@ export function buildWorkoutDetails(
     new Set(paired.completedEventIds),
     today,
   );
-  const measured = activity && !isStravaActivity(activity) ? activity : null;
+  const measured = activity && !isWithheldActivity(activity) ? activity : null;
   const stravaWithoutNumbers = activity && !measured ? activity : null;
 
   return {

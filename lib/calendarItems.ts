@@ -19,7 +19,7 @@ import { pairWorkouts } from './pairing';
 import { plannedDurationSeconds } from './plannedDuration';
 import type { ZoneConfig } from './powerZones';
 import { type Race, compareRaces, toRace } from './races';
-import { isSharedActivity, isStravaActivity } from './stravaActivity';
+import { isSharedActivity, isWithheldActivity } from './withheldActivity';
 import { buildWorkoutProfile } from './workoutProfile';
 import {
   type CalendarWorkout,
@@ -293,7 +293,7 @@ function toSortableItem(
             durationSeconds: plannedDurationSeconds(event),
             blocks: buildWorkoutProfile(rideSteps(event), zoneConfig),
             completedWithStravaActivity:
-              activity != null && isStravaActivity(activity),
+              activity != null && isWithheldActivity(activity),
           },
         },
       };
