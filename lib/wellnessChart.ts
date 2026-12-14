@@ -14,9 +14,15 @@ import {
   type LocalDateString,
   addDays,
   daysBetween,
+  daysSinceMonday,
   fromLocalDateString,
+  toLocalDateString,
 } from './localDate';
-import type { WellnessSectionKey, WellnessValue } from './wellnessDetails';
+import type {
+  WellnessSectionKey,
+  WellnessValue,
+  WellnessWeek,
+} from './wellnessDetails';
 
 const Y_LABEL_GUTTER_RIGHT_OF_PLOT_PT = 28;
 const ROOM_FOR_TOP_LABEL_PT = 6;
@@ -34,6 +40,7 @@ const LARGEST_DOT_RADIUS_PT = 3.5;
 const SMALLEST_DOT_RADIUS_PT = 1.5;
 const DOT_RADIUS_SHARE_OF_DAY = 0.8;
 const TOP_SCORE = 100;
+const DAYS_PER_WEEK = 7;
 
 export interface WellnessChartTick {
   y: number;
@@ -50,11 +57,15 @@ export interface WellnessBar {
 interface WellnessChartFrame {
   plotWidth: number;
   slotWidth: number;
+  dayCount: number;
+  cursorXs: number[];
   plotHeight: number;
   averageY: number | null;
   yTicks: WellnessChartTick[];
   xTicks: { x: number; label: string }[];
 }
+
+type WellnessRangeFrame = Omit<WellnessChartFrame, 'averageY' | 'yTicks'>;
 
 export interface WellnessBarChartGeometry extends WellnessChartFrame {
   bars: WellnessBar[];
@@ -88,28 +99,86 @@ export function sleepBarChartGeometry(
   size: { width: number; height: number },
   labels: Pick<FitnessLabels, 'monthsShort'>,
 ): WellnessBarChartGeometry {
-  const { slotCentreOf, ...frame } = rangeFrame(range, today, size, labels);
+  const { oldest } = fitnessRangeWindow(today, range);
+
+  return sleepBars(
+    nights.map(({ date, value }) => {
+      const index = daysBetween(oldest, date);
+
+      return { firstIndex: index, lastIndex: index, value };
+    }),
+    average,
+    rangeFrame(range, today, size, labels),
+  );
+}
+
+export function sleepWeekBarChartGeometry(
+  weeks: WellnessWeek[],
+  average: Seconds | null,
+  range: FitnessRange,
+  today: LocalDateString,
+  size: { width: number; height: number },
+  labels: Pick<FitnessLabels, 'monthsShort'>,
+): WellnessBarChartGeometry {
+  const { oldest } = fitnessRangeWindow(today, range);
+  const frame = rangeFrame(range, today, size, labels);
+  const mondayOffset = daysSinceMonday(fromLocalDateString(oldest));
+
+  return sleepBars(
+    weeks.map(({ firstDay, lastDay, average: value }) => ({
+      firstIndex: daysBetween(oldest, firstDay),
+      lastIndex: daysBetween(oldest, lastDay),
+      value,
+    })),
+    average,
+    {
+      ...frame,
+      cursorXs: frame.cursorXs.map((_, index) => {
+        const daysIntoWeek = (mondayOffset + index) % DAYS_PER_WEEK;
+
+        return roundToTenthOfPoint(
+          spanCentre(
+            Math.max(0, index - daysIntoWeek),
+            Math.min(
+              frame.dayCount - 1,
+              index + DAYS_PER_WEEK - 1 - daysIntoWeek,
+            ),
+            frame.slotWidth,
+          ),
+        );
+      }),
+    },
+  );
+}
+
+function sleepBars(
+  spans: { firstIndex: number; lastIndex: number; value: Seconds }[],
+  average: Seconds | null,
+  frame: WellnessRangeFrame,
+): WellnessBarChartGeometry {
   const baseline = frame.plotHeight;
-  const scale = hoursScale(Math.max(0, ...nights.map(({ value }) => value)));
+  const scale = hoursScale(Math.max(0, ...spans.map(({ value }) => value)));
   const y = (seconds: Seconds) =>
     baseline -
     (seconds / SECONDS_PER_HOUR / scale.topHours) *
       (baseline - ROOM_FOR_TOP_LABEL_PT);
-  const barWidth = Math.max(
-    BAR_MIN_WIDTH_PT,
-    frame.slotWidth * BAR_SHARE_OF_SLOT,
-  );
   const averageY = average === null ? null : roundToTenthOfPoint(y(average));
 
   return {
     ...frame,
-    bars: nights.map(({ date, value }) => {
+    bars: spans.map(({ firstIndex, lastIndex, value }) => {
       const top = roundToTenthOfPoint(y(value));
+      const width = Math.max(
+        BAR_MIN_WIDTH_PT,
+        (lastIndex - firstIndex + 1) * frame.slotWidth * BAR_SHARE_OF_SLOT,
+      );
 
       return {
-        x: roundToTenthOfPoint(slotCentreOf(date) - barWidth / 2),
+        x: roundToTenthOfPoint(
+          spanCentre(firstIndex, lastIndex, frame.slotWidth) - width / 2,
+        ),
         y: top,
-        width: roundToTenthOfPoint(barWidth),
+        width: roundToTenthOfPoint(width),
         height: roundToTenthOfPoint(baseline - top),
       };
     }),
@@ -124,6 +193,35 @@ export function sleepBarChartGeometry(
   };
 }
 
+function spanCentre(
+  firstIndex: number,
+  lastIndex: number,
+  slotWidth: number,
+): number {
+  return (slotWidth * (firstIndex + lastIndex + 1)) / 2;
+}
+
+export function wellnessDayIndex(
+  day: LocalDateString,
+  range: FitnessRange,
+  today: LocalDateString,
+): number {
+  return daysBetween(fitnessRangeWindow(today, range).oldest, day);
+}
+
+export function wellnessDayAt(
+  index: number,
+  range: FitnessRange,
+  today: LocalDateString,
+): LocalDateString {
+  return toLocalDateString(
+    addDays(
+      fromLocalDateString(fitnessRangeWindow(today, range).oldest),
+      index,
+    ),
+  );
+}
+
 export function wellnessLineChartGeometry(
   key: WellnessLineSectionKey,
   days: WellnessValue[],
@@ -133,7 +231,8 @@ export function wellnessLineChartGeometry(
   size: { width: number; height: number },
   labels: Pick<FitnessLabels, 'monthsShort'>,
 ): WellnessLineChartGeometry {
-  const { slotCentreOf, ...frame } = rangeFrame(range, today, size, labels);
+  const frame = rangeFrame(range, today, size, labels);
+  const { oldest } = fitnessRangeWindow(today, range);
   const scale = fittedScale(
     days.map(({ value }) => value),
     HIGHEST_POSSIBLE_VALUE[key],
@@ -143,7 +242,7 @@ export function wellnessLineChartGeometry(
     ((scale.max - value) / (scale.max - scale.min)) *
       (frame.plotHeight - ROOM_FOR_TOP_LABEL_PT);
   const dots = days.map(({ date, value }) => ({
-    x: roundToTenthOfPoint(slotCentreOf(date)),
+    x: frame.cursorXs[daysBetween(oldest, date)],
     y: roundToTenthOfPoint(y(value)),
   }));
   const averageY = average === null ? null : roundToTenthOfPoint(y(average));
@@ -189,7 +288,7 @@ function rangeFrame(
   today: LocalDateString,
   size: { width: number; height: number },
   labels: Pick<FitnessLabels, 'monthsShort'>,
-) {
+): WellnessRangeFrame {
   const { oldest } = fitnessRangeWindow(today, range);
   const dayCount = daysBetween(oldest, today) + 1;
   const plotWidth = Math.max(0, size.width - Y_LABEL_GUTTER_RIGHT_OF_PLOT_PT);
@@ -199,11 +298,13 @@ function rangeFrame(
   return {
     plotWidth,
     slotWidth,
+    dayCount,
+    cursorXs: Array.from({ length: dayCount }, (_, index) =>
+      roundToTenthOfPoint(fitnessSlotCentre(index, slotWidth)),
+    ),
     plotHeight:
       ROOM_FOR_TOP_LABEL_PT +
       Math.max(0, size.height - ROOM_FOR_TOP_LABEL_PT - X_LABEL_STRIP_PT),
-    slotCentreOf: (date: LocalDateString) =>
-      fitnessSlotCentre(daysBetween(oldest, date), slotWidth),
     xTicks: Array.from({ length: dayCount }, (_, index) => {
       const label = xTickLabel(addDays(firstDay, index), range, labels);
 
