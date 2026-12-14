@@ -379,7 +379,7 @@ describe('useTodayCards', () => {
         'athlete-1',
         'wellness',
         TODAY,
-        { withWellness: true },
+        { wellness: 'on' },
       ]),
     ).toEqual({
       fitness: FULLY_FILLED_ENTRY_ON_BOTH_CARDS.fitness,

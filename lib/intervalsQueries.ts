@@ -108,13 +108,13 @@ export const intervalsKeys = {
   wellness: (
     athleteId: string | undefined,
     today: LocalDateString,
-    withWellness: boolean | null,
+    wellness: WellnessSwitch,
   ) =>
     [
       ...intervalsKeys.athlete(athleteId),
       'wellness',
       today,
-      { withWellness },
+      { wellness },
     ] as const,
   fitness: (athleteId: string | undefined, today: LocalDateString) =>
     [...intervalsKeys.athlete(athleteId), 'fitness', today] as const,
@@ -279,21 +279,19 @@ export interface TodayEntry {
   wellness: WellnessRow[];
 }
 
+export type WellnessSwitch = 'notYetRead' | 'on' | 'off';
+
 export function todayQueryOptions(
   credentials: IntervalsCredentials | null,
   today: LocalDateString,
-  withWellness: boolean | null,
+  wellness: WellnessSwitch,
 ) {
   return queryOptions({
-    queryKey: intervalsKeys.wellness(
-      credentials?.athleteId,
-      today,
-      withWellness,
-    ),
+    queryKey: intervalsKeys.wellness(credentials?.athleteId, today, wellness),
     queryFn:
-      credentials && withWellness !== null
+      credentials && wellness !== 'notYetRead'
         ? ({ signal }): Promise<TodayEntry> =>
-            withWellness
+            wellness === 'on'
               ? readTodayEntry(credentials, today, signal)
               : readTodayFitness(credentials, today, signal)
         : skipToken,

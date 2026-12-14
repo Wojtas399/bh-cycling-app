@@ -5,9 +5,9 @@ const mockMonthsShort = ['sty', 'lut', 'mar'];
 
 function mockT(key: string, options?: Record<string, unknown>) {
   switch (key) {
-    case 'weight.today':
+    case 'relativeDay.today':
       return 'Dziś';
-    case 'weight.yesterday':
+    case 'relativeDay.yesterday':
       return 'Wczoraj';
     case 'note.monthsShort':
       return mockMonthsShort;

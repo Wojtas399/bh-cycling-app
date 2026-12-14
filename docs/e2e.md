@@ -76,7 +76,7 @@ The test user has also given the current version of Health Data Consent, from th
 
 The test user's Weight starts off, as every athlete's does. The Weight test turns "Waga" on under Funkcje in Ustawienia and off again before it ends. A run that fails in between leaves it on until the next Weight test turns it off.
 
-The test user's Wellness starts on, as every athlete's does. The Wellness test turns "Wellness" off under Funkcje in Ustawienia and on again before it ends. A run that fails in between leaves it off, and the next Wellness test then fails on Home, where it looks for the Wellness card. Turn it on from the test user in the staging app.
+The test user's Wellness starts on, as every athlete's does. The Wellness test turns "Wellness" on under Funkcje in Ustawienia before it opens Home, then off and on again before it ends. A run that fails in between leaves it off until the next Wellness test turns it on.
 
 The unverified user is a second staging email/password account whose email is never verified, so it always lands on verify-email. Create it by signing up in the staging app, and never tap the link in the verification email. The verify-email test signs in as it, which sends it a verification email on every run. It needs no Intervals.icu connection.
 

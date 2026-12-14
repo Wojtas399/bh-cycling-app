@@ -838,7 +838,7 @@ describe('useWellnessDetails', () => {
 
     const { result } = await renderHookWithClient(() => useWellnessDetails());
 
-    expect(result.current.showsChartArea).toBe(false);
+    expect(result.current.chartArea).toBeNull();
   });
 
   it('leaves out the range selector and pull to refresh with Wellness off', async () => {
@@ -847,7 +847,7 @@ describe('useWellnessDetails', () => {
 
     const { result } = await renderHookWithClient(() => useWellnessDetails());
 
-    expect(result.current.showsChartArea).toBe(false);
+    expect(result.current.chartArea).toBeNull();
   });
 
   it.each([
@@ -881,14 +881,14 @@ describe('useWellnessDetails', () => {
       },
     ],
   ])(
-    'shows the range selector and pull to refresh when the screen is %s',
+    "shows the range selector and pull to refresh over the screen's %s state",
     async (status, arrange) => {
       arrange();
 
       const { result } = await renderHookWithClient(() => useWellnessDetails());
 
       await waitFor(() => expect(result.current.state.status).toBe(status));
-      expect(result.current.showsChartArea).toBe(true);
+      expect(result.current.chartArea).toEqual(result.current.state);
     },
   );
 });

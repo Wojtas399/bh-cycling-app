@@ -17,12 +17,12 @@ import WeightReadout from '@/components/weight/WeightReadout';
 import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
+import { useRelativeDayLabels } from '@/hooks/useRelativeDayLabels';
 import { useToday } from '@/hooks/useToday';
 import {
   type WeightChartState,
   useWeightChart,
 } from '@/hooks/weight/useWeightChart';
-import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
 import type { FitnessRange } from '@/lib/fitness';
 import type { Kilograms } from '@/lib/intervalsApi';
 import {
@@ -130,7 +130,7 @@ function WeightChartContent({
   range: FitnessRange;
 }) {
   const today = useToday();
-  const dateLabels = useWeightDateLabels();
+  const dateLabels = useRelativeDayLabels();
   const [touched, setTouched] = useState<number | null>(null);
   const readout = formatWeightReadout(
     weightReadout(measurements, touched),

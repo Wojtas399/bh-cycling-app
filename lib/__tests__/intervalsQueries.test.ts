@@ -104,11 +104,11 @@ describe('query keys', () => {
     ['the next Race', nextRaceQueryOptions(CREDENTIALS, TODAY).queryKey],
     [
       "today's Wellness Entry",
-      todayQueryOptions(CREDENTIALS, TODAY, true).queryKey,
+      todayQueryOptions(CREDENTIALS, TODAY, 'on').queryKey,
     ],
     [
       "today's Fitness alone",
-      todayQueryOptions(CREDENTIALS, TODAY, false).queryKey,
+      todayQueryOptions(CREDENTIALS, TODAY, 'off').queryKey,
     ],
     ['the Fitness year', fitnessQueryOptions(CREDENTIALS, TODAY).queryKey],
     [
@@ -223,8 +223,8 @@ describe('freshness', () => {
 
   it.each([
     ['the next Race', nextRaceQueryOptions(CREDENTIALS, TODAY)],
-    ["today's Wellness Entry", todayQueryOptions(CREDENTIALS, TODAY, true)],
-    ["today's Fitness alone", todayQueryOptions(CREDENTIALS, TODAY, false)],
+    ["today's Wellness Entry", todayQueryOptions(CREDENTIALS, TODAY, 'on')],
+    ["today's Fitness alone", todayQueryOptions(CREDENTIALS, TODAY, 'off')],
     [
       "a Workout's details",
       workoutDetailsQueryOptions(CREDENTIALS, 42, true, stored =>
@@ -241,7 +241,9 @@ describe('freshness', () => {
 
 describe('todayQueryOptions', () => {
   it("is skipped until the athlete's Wellness choice is known", () => {
-    expect(todayQueryOptions(CREDENTIALS, TODAY, null).queryFn).toBe(skipToken);
+    expect(todayQueryOptions(CREDENTIALS, TODAY, 'notYetRead').queryFn).toBe(
+      skipToken,
+    );
   });
 });
 

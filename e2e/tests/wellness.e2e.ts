@@ -19,10 +19,21 @@ const SECTIONS_BELOW_READINESS_IN_CARD_ORDER = [
   latestSpoken.restingHr,
 ];
 
-test('Home → Wellness Pokaż więcej → seeded sections over rok → Tętno spoczynkowe info → Wellness off: no Wellness card, Fitness stays → Wellness on', async ({
+test('Ustawienia → Wellness on → Home → Wellness Pokaż więcej → seeded sections over rok → Tętno spoczynkowe info → Wellness off: no Wellness card, Fitness stays → Wellness on', async ({
   screen,
 }) => {
   await signIn(screen);
+
+  await screen.getByText(/Ustawienia/).tap();
+
+  const wellnessSwitch = screen.getByRole('switch', /^Wellness$/);
+
+  await screen.scrollUntilVisible(wellnessSwitch);
+  await expect(wellnessSwitch).toBeEnabled(LOAD_TIMEOUT);
+  await wellnessSwitch.check();
+  await expect(wellnessSwitch).toBeChecked();
+
+  await screen.getByText(/Główna/).tap();
 
   const anyWellnessCard = byComposedLabel(
     screen,
@@ -66,19 +77,17 @@ test('Home → Wellness Pokaż więcej → seeded sections over rok → Tętno s
   await restingHeartRateInfo.tap();
   await expect(restingHeartRateExplanation).toBeVisible();
 
-  await screen.getByLabel(/^Zamknij$/).tap();
+  await screen
+    .getByTestId('wellness-info-sheet')
+    .getByLabel(/^Zamknij$/)
+    .tap();
   await expect(restingHeartRateExplanation).toBeHidden();
 
   await pushedScreenBack.tap();
   await expect(pushedScreenBack).toBeHidden();
 
   await screen.getByText(/Ustawienia/).tap();
-
-  const wellnessSwitch = screen.getByRole('switch', /^Wellness$/);
-
   await screen.scrollUntilVisible(wellnessSwitch);
-  await expect(wellnessSwitch).toBeEnabled(LOAD_TIMEOUT);
-  await expect(wellnessSwitch).toBeChecked();
   await wellnessSwitch.uncheck();
   await expect(wellnessSwitch).toBeChecked({ checked: false });
 
