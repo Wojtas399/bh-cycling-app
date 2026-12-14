@@ -10,7 +10,6 @@ export type RacePriorityNameKey = `race.priorityName.${RacePriorityMeaning}`;
 export interface RacePriorityStyle {
   color: ColorName;
   borderColor: ColorName;
-  nameKey: RacePriorityNameKey;
 }
 
 interface Podium {
@@ -58,6 +57,5 @@ export function racePriorityStyle(
   return {
     color,
     borderColor: increaseContrast ? color : dimmedBorderColor,
-    nameKey: racePriorityNameKey(priority),
   };
 }

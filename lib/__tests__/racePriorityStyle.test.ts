@@ -18,7 +18,6 @@ describe('racePriorityStyle', () => {
       podium: 'gold',
       color: 'raceGold',
       borderColor: 'raceGoldBorder',
-      nameKey: 'race.priorityName.goal',
     },
     {
       priority: 'B',
@@ -26,7 +25,6 @@ describe('racePriorityStyle', () => {
       podium: 'silver',
       color: 'raceSilver',
       borderColor: 'raceSilverBorder',
-      nameKey: 'race.priorityName.important',
     },
     {
       priority: 'C',
@@ -34,15 +32,13 @@ describe('racePriorityStyle', () => {
       podium: 'bronze',
       color: 'raceBronze',
       borderColor: 'raceBronzeBorder',
-      nameKey: 'race.priorityName.minor',
     },
   ] as const)(
     'draws the $meaning Race ($priority) in $podium with a dimmed $podium border',
-    ({ priority, color, borderColor, nameKey }) => {
+    ({ priority, color, borderColor }) => {
       expect(racePriorityStyle(priority, { increaseContrast: false })).toEqual({
         color,
         borderColor,
-        nameKey,
       });
     },
   );

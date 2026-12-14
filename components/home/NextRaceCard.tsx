@@ -9,6 +9,7 @@ import type { NextRace } from '@/hooks/home/useNextRace';
 import { useNoteDateLabels } from '@/hooks/useNoteDateLabels';
 import { useRacePriorityStyle } from '@/hooks/useRacePriorityStyle';
 import { nextRaceMeta } from '@/lib/raceLabels';
+import { racePriorityNameKey } from '@/lib/racePriorityStyle';
 import type { Race } from '@/lib/races';
 import { sportLabel } from '@/lib/sportIcon';
 
@@ -21,8 +22,8 @@ export default function NextRaceCard({
 }) {
   const { t } = useTranslation();
   const dateLabels = useNoteDateLabels();
-  const { color, borderColor, nameKey } = useRacePriorityStyle(race.priority);
-  const priorityName = t(nameKey);
+  const { color, borderColor } = useRacePriorityStyle(race.priority);
+  const priorityName = t(racePriorityNameKey(race.priority));
   const meta = nextRaceMeta(race, {
     priorityName,
     sport: t(sportLabel(race.sport)),
