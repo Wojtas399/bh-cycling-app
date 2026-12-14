@@ -263,6 +263,53 @@ describe('buildWorkoutDetails', () => {
     });
   });
 
+  describe('withheldActivity', () => {
+    const withheld = (source?: string): IntervalsActivity => ({
+      ...pairedActivity,
+      id: '20664018356',
+      name: undefined,
+      type: undefined,
+      start_date_local: '2026-10-14T08:05:00',
+      ...(source !== undefined && { source }),
+    });
+
+    it('carries the id, start time and Source of a Strava Activity, with its Strava link', async () => {
+      expect(
+        (await details(ride, withheld('STRAVA'))).withheldActivity,
+      ).toEqual({
+        id: '20664018356',
+        startTime: '8:05',
+        source: 'strava',
+        stravaUrl: 'https://www.strava.com/activities/20664018356',
+      });
+    });
+
+    it('names Garmin Connect as the Source of a Garmin stub and builds no Strava link', async () => {
+      expect(
+        (await details(ride, withheld('GARMIN_CONNECT'))).withheldActivity,
+      ).toEqual({
+        id: '20664018356',
+        startTime: '8:05',
+        source: 'garminConnect',
+        stravaUrl: null,
+      });
+    });
+
+    it('names another service as the Source of a stub with no source', async () => {
+      expect((await details(ride, withheld())).withheldActivity).toMatchObject({
+        source: 'other',
+        stravaUrl: null,
+      });
+    });
+
+    it('is null for a Workout paired to a shared Activity', async () => {
+      expect(
+        (await details(ride, { ...pairedActivity, type: 'Ride' }))
+          .withheldActivity,
+      ).toBeNull();
+    });
+  });
+
   describe('comparison compliance', () => {
     const rideActivity = { ...pairedActivity, type: 'Ride' };
 

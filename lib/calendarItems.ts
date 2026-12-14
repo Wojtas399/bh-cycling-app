@@ -14,12 +14,21 @@ import {
   toLocalDateString,
   toSortedDatedWorkoutEvents,
 } from './localDate';
-import type { LocalDateTimeString } from './localDateTime';
+import {
+  type LocalDateTimeString,
+  type LocalTimeString,
+  formatLocalTime,
+} from './localDateTime';
 import { pairWorkouts } from './pairing';
 import { plannedDurationSeconds } from './plannedDuration';
 import type { ZoneConfig } from './powerZones';
 import { type Race, compareRaces, toRace } from './races';
-import { isSharedActivity, isWithheldActivity } from './withheldActivity';
+import {
+  type SourceLabel,
+  isSharedActivity,
+  isWithheldActivity,
+  sourceLabel,
+} from './withheldActivity';
 import { buildWorkoutProfile } from './workoutProfile';
 import {
   type CalendarWorkout,
@@ -35,6 +44,7 @@ const PAIRING_ACTIVITY_FIELDS = [
   'type',
   'paired_event_id',
   'name',
+  'source',
 ] as const satisfies readonly IntervalsField<IntervalsActivity>[];
 
 type PairingActivityField = (typeof PAIRING_ACTIVITY_FIELDS)[number];
@@ -123,7 +133,11 @@ export type UnplannedActivity =
       name: string;
       type: string;
     })
-  | (UnplannedActivityBase & { isWithheldActivity: true });
+  | (UnplannedActivityBase & {
+      isWithheldActivity: true;
+      source: SourceLabel;
+      startTime: LocalTimeString;
+    });
 
 export interface RaceItem {
   kind: 'race';
@@ -293,7 +307,9 @@ function toSortableItem(
             durationSeconds: plannedDurationSeconds(event),
             blocks: buildWorkoutProfile(rideSteps(event), zoneConfig),
             completedWithWithheldActivity:
-              activity != null && isWithheldActivity(activity),
+              activity != null && isWithheldActivity(activity)
+                ? { source: sourceLabel(activity.source) }
+                : null,
           },
         },
       };
@@ -381,7 +397,12 @@ function toUnplannedActivity(
 
   return isSharedActivity(source)
     ? { ...activity, name: source.name, type: source.type }
-    : { ...activity, isWithheldActivity: true };
+    : {
+        ...activity,
+        isWithheldActivity: true,
+        source: sourceLabel(source.source),
+        startTime: formatLocalTime(source.start_date_local),
+      };
 }
 
 function positiveOrUndefined(value: number | undefined): number | undefined {

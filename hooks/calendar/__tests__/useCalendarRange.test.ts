@@ -201,7 +201,7 @@ describe('useCalendarRange', () => {
           date: today,
           status: 'planned',
           blocks: [],
-          completedWithWithheldActivity: false,
+          completedWithWithheldActivity: null,
         },
       },
     ]);
@@ -383,6 +383,7 @@ describe('useCalendarRange', () => {
         start_date_local: `${today}T18:00:00`,
         moving_time: 0,
         distance: 0,
+        source: 'STRAVA',
       },
     ]);
 
@@ -400,12 +401,18 @@ describe('useCalendarRange', () => {
           date: today,
           status: 'planned',
           blocks: [],
-          completedWithWithheldActivity: false,
+          completedWithWithheldActivity: null,
         },
       },
       {
         kind: 'activity',
-        activity: { id: '20679555658', isWithheldActivity: true, date: today },
+        activity: {
+          id: '20679555658',
+          isWithheldActivity: true,
+          date: today,
+          source: 'strava',
+          startTime: '18:00',
+        },
       },
     ]);
   });

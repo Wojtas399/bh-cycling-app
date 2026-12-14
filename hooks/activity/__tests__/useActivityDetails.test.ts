@@ -479,7 +479,7 @@ describe('useActivityDetails', () => {
   });
 
   describe('states', () => {
-    it('makes a Withheld Activity unavailable rather than an empty Activity', async () => {
+    it('makes a Withheld Activity unavailable rather than an empty Activity, naming its Source and start time', async () => {
       const stravaBodyAsVerified = readIntervalsBody<IntervalsActivity>(
         {
           id: ACTIVITY_ID,
@@ -492,6 +492,25 @@ describe('useActivityDetails', () => {
 
       expect(await loadedDetailsOf(stravaBodyAsVerified)).toEqual({
         isWithheldActivity: true,
+        source: 'strava',
+        startTime: '18:00',
+      });
+    });
+
+    it('names Garmin Connect, never Strava, as the Source of a Garmin Connect stub', async () => {
+      const garminStub = readIntervalsBody<IntervalsActivity>(
+        {
+          id: ACTIVITY_ID,
+          start_date_local: '2026-10-14T07:30:00',
+          source: 'GARMIN_CONNECT',
+        },
+        { icu_athlete_id: 'athlete-1' },
+      );
+
+      expect(await loadedDetailsOf(garminStub)).toEqual({
+        isWithheldActivity: true,
+        source: 'garminConnect',
+        startTime: '7:30',
       });
     });
 
@@ -501,7 +520,7 @@ describe('useActivityDetails', () => {
     ])(
       'takes an Activity listed with %s for a Withheld Activity, as the Calendar does',
       async (_, overrides) => {
-        expect(await loadedDetailsOf(activity(overrides))).toEqual({
+        expect(await loadedDetailsOf(activity(overrides))).toMatchObject({
           isWithheldActivity: true,
         });
       },
@@ -520,7 +539,11 @@ describe('useActivityDetails', () => {
       const { result } = await renderDetails();
 
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-      expect(result.current.query.data).toEqual({ isWithheldActivity: true });
+      expect(result.current.query.data).toEqual({
+        isWithheldActivity: true,
+        source: 'other',
+        startTime: '16:42',
+      });
     });
 
     it('surfaces an Activity missing from its day as an API error with status 404', async () => {
@@ -716,6 +739,8 @@ describe('useActivityDetails', () => {
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
       expect(client.getQueryData(activityKey)).toStrictEqual({
         isWithheldActivity: true,
+        source: 'strava',
+        startTime: '18:00',
       });
     });
   });
@@ -821,6 +846,7 @@ describe('useActivityDetails', () => {
             'name',
             'type',
             'start_date_local',
+            'source',
             'icu_average_watts',
             'icu_zone_times',
           ]),

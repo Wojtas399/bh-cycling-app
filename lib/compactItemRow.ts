@@ -1,5 +1,7 @@
 import type { CalendarItem, UnplannedActivity } from './calendarItems';
+import type { LocalTimeString } from './localDateTime';
 import type { Race, RacePriority } from './races';
+import type { SourceLabel } from './withheldActivity';
 import type { WorkoutBlock } from './workoutProfile';
 import type { CalendarWorkout, WorkoutStatus } from './workoutStatus';
 
@@ -26,8 +28,13 @@ export interface FigureWords {
   load: (load: number) => string;
 }
 
+export interface WithheldActivityWords {
+  title: (source: SourceLabel) => string;
+  noData: string;
+}
+
 export interface CompactItemRowWords {
-  stravaActivity: string;
+  withheldActivity: WithheldActivityWords;
   itemKind: {
     workout: (status: WorkoutStatus) => string;
     activity: string;
@@ -42,9 +49,9 @@ export function compactItemRow(
 ): CompactItemRow {
   const { display, title, press, ...facts } = itemFacts(
     item,
-    words.stravaActivity,
+    words.withheldActivity,
   );
-  const shown = figures(facts, words.figures.shown);
+  const shown = figures(facts, words.figures.shown, words.withheldActivity);
 
   return {
     display,
@@ -53,7 +60,7 @@ export function compactItemRow(
     label: [
       kindPhrase(display, words.itemKind),
       title,
-      ...figures(facts, words.figures.spoken),
+      ...figures(facts, words.figures.spoken, words.withheldActivity),
     ].join(', '),
     press,
   };
@@ -62,6 +69,7 @@ export function compactItemRow(
 interface Figures {
   durationSeconds?: number;
   load?: number;
+  withheldStartTime?: LocalTimeString;
 }
 
 interface ItemFacts extends Figures {
@@ -72,20 +80,25 @@ interface ItemFacts extends Figures {
 
 function itemFacts(
   item: CalendarItem,
-  withheldActivityTitle: string,
+  withheldActivityWords: WithheldActivityWords,
 ): ItemFacts {
   switch (item.kind) {
     case 'activity': {
       const { activity } = item;
 
+      if (activity.isWithheldActivity) {
+        return {
+          display: { kind: 'activity' },
+          title: withheldActivityWords.title(activity.source),
+          press: undefined,
+          withheldStartTime: activity.startTime,
+        };
+      }
+
       return {
         display: { kind: 'activity' },
-        title: activity.isWithheldActivity
-          ? withheldActivityTitle
-          : activity.name,
-        press: activity.isWithheldActivity
-          ? undefined
-          : { kind: 'activity', activity },
+        title: activity.name,
+        press: { kind: 'activity', activity },
         ...durationAndRoundedLoad(activity.durationSeconds, activity.load),
       };
     }
@@ -134,7 +147,13 @@ function durationAndRoundedLoad(
   };
 }
 
-function figures({ durationSeconds, load }: Figures, words: FigureWords) {
+function figures(
+  { durationSeconds, load, withheldStartTime }: Figures,
+  words: FigureWords,
+  { noData }: WithheldActivityWords,
+) {
+  if (withheldStartTime !== undefined) return [withheldStartTime, noData];
+
   return [
     ...(durationSeconds === undefined ? [] : [words.duration(durationSeconds)]),
     ...(load === undefined ? [] : [words.load(load)]),

@@ -13,14 +13,22 @@ import type {
 } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
-import type { LocalDateTimeString } from './localDateTime';
+import {
+  type LocalDateTimeString,
+  type LocalTimeString,
+  formatLocalTime,
+} from './localDateTime';
 import { type Zone, isZone } from './powerZones';
 import type { RecordedInterval, RecordedProfile } from './profileCard';
 import { resolveFtp } from './rideSettings';
 import { type RouteSummary, summariseRoute } from './route';
 import { zoneTimesFromIcu } from './timeInZone';
 import { pick } from './typed';
-import type { SharedActivity } from './withheldActivity';
+import {
+  type SharedActivity,
+  type SourceLabel,
+  sourceLabel,
+} from './withheldActivity';
 
 export interface ActivityOnDay {
   id: string;
@@ -32,6 +40,7 @@ const STORED_ACTIVITY_FIELDS = [
   'name',
   'type',
   'start_date_local',
+  'source',
   'description',
   ...ACTIVITY_METRIC_FIELD_NAMES,
   'stream_types',
@@ -71,9 +80,15 @@ export type StoredActivity = Pick<IntervalsActivity, StoredActivityField> & {
   icu_intervals?: StoredActivityInterval[];
 };
 
+export interface WithheldActivityDetails {
+  isWithheldActivity: true;
+  source: SourceLabel;
+  startTime: LocalTimeString;
+}
+
 export type StoredActivityDetails =
   | { isWithheldActivity: false; activity: StoredActivity }
-  | { isWithheldActivity: true };
+  | WithheldActivityDetails;
 
 export type ActivityDetails =
   | {
@@ -87,7 +102,21 @@ export type ActivityDetails =
       route: RouteSummary | null;
       pairedEventId: number | null;
     }
-  | { isWithheldActivity: true };
+  | WithheldActivityDetails;
+
+export function toWithheldActivityDetails({
+  source,
+  start_date_local,
+}: Pick<
+  IntervalsActivity,
+  'source' | 'start_date_local'
+>): WithheldActivityDetails {
+  return {
+    isWithheldActivity: true,
+    source: sourceLabel(source),
+    startTime: formatLocalTime(start_date_local),
+  };
+}
 
 export function toStoredActivity(
   listed: SharedActivity,
@@ -108,7 +137,7 @@ export function toStoredActivity(
 export function buildActivityDetails(
   stored: StoredActivityDetails,
 ): ActivityDetails {
-  if (stored.isWithheldActivity) return { isWithheldActivity: true };
+  if (stored.isWithheldActivity) return stored;
 
   const { activity } = stored;
 

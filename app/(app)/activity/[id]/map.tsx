@@ -20,7 +20,7 @@ export default function ActivityRouteMapScreen() {
       summary={routeOf(data)}
       noSummary={
         data?.isWithheldActivity ? (
-          <ActivityUnavailable />
+          <ActivityUnavailable activity={data} />
         ) : (
           <MessageWithBack message={t('routeMissing')} />
         )

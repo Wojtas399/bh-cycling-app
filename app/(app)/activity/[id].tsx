@@ -60,7 +60,7 @@ export default function ActivityDetailsScreen() {
       return (
         <ContentArrival afterSkeleton={arrivesAfterSkeleton}>
           {query.data.isWithheldActivity ? (
-            <ActivityUnavailable />
+            <ActivityUnavailable activity={query.data} />
           ) : (
             <ActivityDetailsContent
               activity={activity}

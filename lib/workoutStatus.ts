@@ -1,4 +1,5 @@
 import type { LocalDateString } from './localDate';
+import type { SourceLabel } from './withheldActivity';
 import type { WorkoutBlock } from './workoutProfile';
 
 export type WorkoutStatus = 'completed' | 'planned' | 'missed';
@@ -10,7 +11,7 @@ export interface CalendarWorkout {
   status: WorkoutStatus;
   durationSeconds?: number;
   blocks: WorkoutBlock[];
-  completedWithWithheldActivity: boolean;
+  completedWithWithheldActivity: { source: SourceLabel } | null;
 }
 
 export type StoredWorkout = Omit<CalendarWorkout, 'status'>;

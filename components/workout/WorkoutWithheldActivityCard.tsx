@@ -17,10 +17,13 @@ export default function WorkoutWithheldActivityCard({
   activity,
 }: WorkoutWithheldActivityCardProps) {
   const { t } = useTranslation(undefined, {
-    keyPrefix: 'workoutDetails.stravaActivity',
+    keyPrefix: 'workoutDetails.withheldActivity',
   });
-  const { t: tCommon } = useTranslation(undefined, { keyPrefix: 'common' });
+  const { t: tWithheld } = useTranslation(undefined, {
+    keyPrefix: 'common.withheldActivity',
+  });
   const theme = useAppTheme();
+  const { stravaUrl } = activity;
 
   return (
     <WorkoutDetailsCard title={t('title')}>
@@ -30,36 +33,37 @@ export default function WorkoutWithheldActivityCard({
           size={18}
           color={theme.colors.textSecondary}
         />
-        <Text variant="body-l-semibold">{tCommon('stravaActivity')}</Text>
+        <Text variant="body-l-semibold">
+          {tWithheld(`title.${activity.source}`)}
+        </Text>
       </Box>
       <Text variant="body-s-regular" color="textSecondary" marginTop="xs">
-        {t('startTime', { time: activity.startTime })}
+        {[activity.startTime, tWithheld('noData')].join(' · ')}
       </Text>
-      <Text variant="body-s-regular" color="textSecondary" marginTop="md">
-        {t('noData')}
-      </Text>
-      <Pressable
-        onPress={() => WebBrowser.openBrowserAsync(activity.url)}
-        accessibilityRole="link"
-        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-      >
-        <Box
-          flexDirection="row"
-          alignItems="center"
-          justifyContent="space-between"
-          marginTop="md"
-          paddingTop="md"
-          borderTopWidth={1}
-          borderColor="borderDefault"
+      {stravaUrl !== null && (
+        <Pressable
+          onPress={() => WebBrowser.openBrowserAsync(stravaUrl)}
+          accessibilityRole="link"
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
         >
-          <Text variant="body-s-medium">{t('openOnStrava')}</Text>
-          <Ionicons
-            name="open-outline"
-            size={18}
-            color={theme.colors.textTertiary}
-          />
-        </Box>
-      </Pressable>
+          <Box
+            flexDirection="row"
+            alignItems="center"
+            justifyContent="space-between"
+            marginTop="md"
+            paddingTop="md"
+            borderTopWidth={1}
+            borderColor="borderDefault"
+          >
+            <Text variant="body-s-medium">{t('openOnStrava')}</Text>
+            <Ionicons
+              name="open-outline"
+              size={18}
+              color={theme.colors.textTertiary}
+            />
+          </Box>
+        </Pressable>
+      )}
     </WorkoutDetailsCard>
   );
 }

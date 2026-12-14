@@ -20,6 +20,7 @@ import {
   intervalsActivity,
   intervalsEvent,
 } from '@/test-utils/calendarItems';
+import { readIntervalsBody } from '@/test-utils/intervalsJson';
 
 const ZONE_CONFIG = resolveZoneConfig();
 
@@ -76,6 +77,7 @@ describe('readCalendarRange', () => {
           'type',
           'paired_event_id',
           'name',
+          'source',
           'moving_time',
           'icu_average_watts',
         ],
@@ -224,7 +226,7 @@ describe('toStoredCalendarItems', () => {
           name: 'Threshold',
           date: '2026-10-14',
           blocks: [],
-          completedWithWithheldActivity: false,
+          completedWithWithheldActivity: null,
         },
       },
     ]);
@@ -326,6 +328,7 @@ describe('toStoredCalendarItems', () => {
         moving_time: 0,
         distance: 0,
         icu_training_load: undefined,
+        source: 'STRAVA',
         ...overrides,
       });
 
@@ -350,11 +353,34 @@ describe('toStoredCalendarItems', () => {
             name: 'Siłownia adaptacja 2',
             date: '2026-10-20',
             blocks: [],
-            completedWithWithheldActivity: true,
+            completedWithWithheldActivity: { source: 'strava' },
           },
         },
       ]);
       expect(completedEventIds).toEqual([142141194]);
+    });
+
+    it('labels a Workout completed by a Garmin Connect stub with Garmin Connect, never Strava', async () => {
+      const { items } = await listedItems({
+        events: [
+          intervalsEvent({
+            id: 7,
+            start_date_local: '2026-10-20T00:00:00',
+            paired_activity_id: '20664018356',
+          }),
+        ],
+        activities: [withheldActivity({ source: 'GARMIN_CONNECT' })],
+      });
+
+      expect(items).toMatchObject([
+        {
+          kind: 'workout',
+          workout: {
+            id: 7,
+            completedWithWithheldActivity: { source: 'garminConnect' },
+          },
+        },
+      ]);
     });
 
     it('completes a Workout an Activity names when the event names none', async () => {
@@ -402,7 +428,7 @@ describe('toStoredCalendarItems', () => {
             name: 'Sample workout',
             date: '2026-10-14',
             blocks: [],
-            completedWithWithheldActivity: false,
+            completedWithWithheldActivity: null,
           },
         },
       ]);
@@ -433,7 +459,7 @@ describe('toStoredCalendarItems', () => {
       ]);
       expect(items.map(calendarItemDate)).toEqual(['2026-10-15', '2026-10-15']);
       expect(items[0]).toMatchObject({
-        workout: { completedWithWithheldActivity: false },
+        workout: { completedWithWithheldActivity: null },
       });
       expect(completedEventIds).toEqual([7]);
     });
@@ -460,7 +486,7 @@ describe('toStoredCalendarItems', () => {
       expect(items.map(calendarItemKey)).toEqual(['workout-7']);
       expect(items.map(calendarItemDate)).toEqual(['2026-10-14']);
       expect(items[0]).toMatchObject({
-        workout: { completedWithWithheldActivity: true },
+        workout: { completedWithWithheldActivity: { source: 'strava' } },
       });
     });
 
@@ -488,7 +514,7 @@ describe('toStoredCalendarItems', () => {
           kind: 'workout',
           workout: expect.objectContaining({
             date: '2026-10-14',
-            completedWithWithheldActivity: false,
+            completedWithWithheldActivity: null,
           }),
         },
       ]);
@@ -514,7 +540,7 @@ describe('toStoredCalendarItems', () => {
             name: 'Sample workout',
             date: '2026-10-20',
             blocks: [],
-            completedWithWithheldActivity: false,
+            completedWithWithheldActivity: null,
           },
         },
         {
@@ -523,6 +549,8 @@ describe('toStoredCalendarItems', () => {
             id: '20664018356',
             isWithheldActivity: true,
             date: '2026-10-20',
+            source: 'strava',
+            startTime: '15:05',
           },
         },
       ]);
@@ -880,7 +908,7 @@ describe('toStoredCalendarItems', () => {
           name: 'Sample workout',
           date: '2026-10-14',
           blocks: [],
-          completedWithWithheldActivity: false,
+          completedWithWithheldActivity: null,
         },
       },
       {
@@ -892,11 +920,48 @@ describe('toStoredCalendarItems', () => {
           durationSeconds: 1620,
           distanceMeters: 14000,
           load: 26,
+          source: 'other',
+          startTime: '18:00',
         },
       },
     ]);
     expect(completedEventIds).toEqual([]);
   });
+
+  it.each([
+    ['STRAVA', 'strava'],
+    ['GARMIN_CONNECT', 'garminConnect'],
+    ['ZWIFT', 'other'],
+  ])(
+    'lists an unplanned stub whose source is %s with %s as its Source and its start time',
+    async (source, label) => {
+      const { items } = await listedItems({
+        activities: [
+          readIntervalsBody<IntervalsActivity>(
+            {
+              id: '20679555658',
+              start_date_local: '2026-10-14T07:05:00',
+              source,
+            },
+            { _note: `${source} activities are not available via the API` },
+          ),
+        ],
+      });
+
+      expect(items).toEqual([
+        {
+          kind: 'activity',
+          activity: {
+            id: '20679555658',
+            isWithheldActivity: true,
+            date: '2026-10-14',
+            source: label,
+            startTime: '7:05',
+          },
+        },
+      ]);
+    },
+  );
 
   it.each([
     ['type', { type: undefined }],
@@ -1191,7 +1256,7 @@ describe('calendarItemKey', () => {
           name: 'Ride',
           date: '2026-10-14',
           blocks: [],
-          completedWithWithheldActivity: false,
+          completedWithWithheldActivity: null,
         },
       }),
       calendarItemKey({
