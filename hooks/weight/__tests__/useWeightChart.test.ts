@@ -430,4 +430,103 @@ describe('useWeightChart', () => {
       expect(result.current.showsChartArea).toBe(true);
     },
   );
+  it.each([
+    [
+      'ready',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
+      },
+    ],
+    [
+      'empty',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockResolvedValue([]);
+      },
+    ],
+    [
+      'loading',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockReturnValue(new Promise(() => {}));
+      },
+    ],
+    [
+      'error',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
+      },
+    ],
+  ])(
+    'offers to enter a Weight when the chart is %s',
+    async (status, arrange) => {
+      arrange();
+
+      const { result } = await renderHookWithClient(() => useWeightChart());
+
+      await waitFor(() => expect(result.current.state.status).toBe(status));
+      expect(result.current.canEnterWeight).toBe(true);
+    },
+  );
+
+  it.each([
+    ['not connected', () => disconnectIntervals()],
+    [
+      'Weight is off',
+      () => {
+        connectIntervals();
+        turnWeightOff();
+      },
+    ],
+    [
+      'there is no consent record',
+      () => connectIntervals({ healthDataConsent: null }),
+    ],
+    [
+      'the stored scope lacks Wellness',
+      () =>
+        connectIntervals({ scope: SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR }),
+    ],
+    [
+      'the read is refused for its scope',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(403));
+      },
+    ],
+  ])('offers no Weight entry when %s', async (_name, arrange) => {
+    arrange();
+
+    const { result } = await renderHookWithClient(() => useWeightChart());
+
+    await settleQueries();
+    expect(result.current.canEnterWeight).toBe(false);
+  });
+
+  it.each([
+    ['the connection', () => intervalsConnectionLoading()],
+    [
+      'the Weight preference',
+      () => {
+        connectIntervals();
+        preferencesLoading();
+      },
+    ],
+    [
+      'the consent record',
+      () => connectIntervals({ healthDataConsent: 'loading' }),
+    ],
+  ])(
+    'offers no Weight entry while %s loads, though the chart shows loading',
+    async (_name, arrange) => {
+      arrange();
+
+      const { result } = await renderHookWithClient(() => useWeightChart());
+
+      expect(result.current.state).toEqual({ status: 'loading' });
+      expect(result.current.canEnterWeight).toBe(false);
+    },
+  );
 });

@@ -235,6 +235,29 @@ const pl = {
       error: 'Nie udało się wczytać wagi.',
       off: 'Waga jest wyłączona. Włączysz ją w Ustawieniach, w sekcji Funkcje.',
     },
+    entry: {
+      add: 'Dodaj pomiar wagi',
+      title: 'Pomiar wagi',
+      weightLabel: 'Waga (kg)',
+      dayLabel: 'Dzień',
+      earlierDay: 'Poprzedni dzień',
+      laterDay: 'Następny dzień',
+      replaces: 'Zastąpi {{weight}} z {{date}}',
+      save: 'Zapisz',
+      saved: 'Zapisano',
+      saveFailed: 'Nie udało się zapisać wagi. Spróbuj ponownie.',
+      validation: {
+        required: 'Podaj wagę.',
+        format:
+          'Podaj wagę w kg, z najwyżej jedną cyfrą po przecinku, np. 72,4.',
+        range: 'Podaj wagę od {{minEnteredWeight}} do {{maxEnteredWeight}} kg.',
+      },
+      writeAccess: {
+        message:
+          'Aby zapisać wagę, Intervals.icu musi pozwolić BH Cycling zapisywać Twoje Wellness. Autoryzuj ponownie i wybierz UPDATE przy Wellness.',
+        action: 'Autoryzuj ponownie',
+      },
+    },
   },
   home: {
     wellness: {

@@ -6,18 +6,21 @@ import {
   useFormTextField,
 } from '@/hooks/useFormTextField';
 
-type FormTextFieldProps<T extends FieldValues> = UseFormTextFieldOptions<T> &
+type FormTextFieldProps<
+  T extends FieldValues,
+  TTransformed = T,
+> = UseFormTextFieldOptions<T, TTransformed> &
   Omit<
     React.ComponentProps<typeof FormField>,
     'value' | 'onChangeText' | 'onBlur' | 'error' | 'editable' | 'ref'
   >;
 
-export default function FormTextField<T extends FieldValues>({
+export default function FormTextField<T extends FieldValues, TTransformed = T>({
   form,
   name,
   next,
   ...props
-}: FormTextFieldProps<T>) {
+}: FormTextFieldProps<T, TTransformed>) {
   const bound = useFormTextField({ form, name, next });
 
   return <FormField {...props} {...bound} />;
