@@ -3,6 +3,7 @@ import {
   type IntervalsScope,
   WELLNESS_READ_SCOPE,
   WELLNESS_WRITE_SCOPE,
+  grantsScope,
   lacksScope,
 } from './intervalsScopes';
 
@@ -30,6 +31,7 @@ export interface IntervalsAuthorization {
 export interface HealthDataConsent {
   state: HealthDataConsentState;
   hasCurrentRecord: boolean;
+  canWriteWeight: boolean;
   connect: IntervalsAuthorization;
   grant: IntervalsAuthorization;
   withdraw: IntervalsAuthorization;
@@ -50,6 +52,8 @@ export function healthDataConsent(
   return {
     state: consentState(hasCurrentRecord, grantedScope),
     hasCurrentRecord,
+    canWriteWeight:
+      hasCurrentRecord && grantsScope(grantedScope, WELLNESS_WRITE_SCOPE),
     connect: {
       scopes: hasCurrentRecord
         ? SCOPES_WITH_HEALTH_DATA

@@ -26,6 +26,13 @@ export function lacksScope(
   return granted !== null && !includesScope(granted, scope);
 }
 
+export function grantsScope(
+  granted: string | null,
+  scope: IntervalsScope,
+): boolean {
+  return granted !== null && includesScope(granted, scope);
+}
+
 function includesScope(granted: string, scope: IntervalsScope): boolean {
   const grantedScopes = granted.split(/[\s,]+/);
 

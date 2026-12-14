@@ -92,6 +92,48 @@ describe('healthDataConsent', () => {
     });
   });
 
+  describe('canWriteWeight', () => {
+    it('is true with a current record and Wellness write access granted', () => {
+      expect(
+        healthDataConsent(
+          CURRENT_RECORD,
+          SCOPE_WITH_WELLNESS_WRITE_ONLY,
+          CURRENT_VERSION,
+        ).canWriteWeight,
+      ).toBe(true);
+    });
+
+    it('is false with a current record but only Wellness read access, as when the athlete leaves READ ticked on Intervals.icu', () => {
+      expect(
+        healthDataConsent(CURRENT_RECORD, SCOPE_WITH_WELLNESS, CURRENT_VERSION)
+          .canWriteWeight,
+      ).toBe(false);
+    });
+
+    it('is false without a record, even when the token carries Wellness write access', () => {
+      expect(
+        healthDataConsent(null, SCOPE_WITH_WELLNESS_WRITE_ONLY, CURRENT_VERSION)
+          .canWriteWeight,
+      ).toBe(false);
+    });
+
+    it('is false with a record for an older consent version', () => {
+      expect(
+        healthDataConsent(
+          OLDER_RECORD,
+          SCOPE_WITH_WELLNESS_WRITE_ONLY,
+          CURRENT_VERSION,
+        ).canWriteWeight,
+      ).toBe(false);
+    });
+
+    it('is false with a current record and an unknown stored scope, since a feature that writes never assumes the write access', () => {
+      expect(
+        healthDataConsent(CURRENT_RECORD, null, CURRENT_VERSION).canWriteWeight,
+      ).toBe(false);
+    });
+  });
+
   describe('connect, which a new connection, a reconnect after a 401 and authorizing again all use', () => {
     const CONNECTION_SCOPES = [
       'ACTIVITY:READ',
