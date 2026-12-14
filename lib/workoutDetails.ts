@@ -83,11 +83,11 @@ export interface WorkoutDetails {
   planMetrics: WorkoutPlanMetrics;
   description?: string;
   route: RouteSummary | null;
-  stravaActivity: StravaActivitySummary | null;
+  withheldActivity: WithheldActivitySummary | null;
   recordedActivity: ActivityOnDay | null;
 }
 
-export interface StravaActivitySummary {
+export interface WithheldActivitySummary {
   id: string;
   startTime: LocalTimeString;
   url: string;
@@ -126,7 +126,7 @@ export function buildWorkoutDetails(
     today,
   );
   const measured = activity && !isWithheldActivity(activity) ? activity : null;
-  const stravaWithoutNumbers = activity && !measured ? activity : null;
+  const withheld = activity && !measured ? activity : null;
 
   return {
     mode: status === 'completed' ? 'completed' : 'planned',
@@ -142,11 +142,11 @@ export function buildWorkoutDetails(
     planMetrics: buildPlanMetrics(event),
     ...descriptionWithoutStepLines(event),
     route: measured ? summariseRoute(measured) : null,
-    stravaActivity: stravaWithoutNumbers
+    withheldActivity: withheld
       ? {
-          id: stravaWithoutNumbers.id,
-          startTime: stravaWithoutNumbers.start_date_local.slice(11, 16),
-          url: stravaActivityUrl(stravaWithoutNumbers.id),
+          id: withheld.id,
+          startTime: withheld.start_date_local.slice(11, 16),
+          url: stravaActivityUrl(withheld.id),
         }
       : null,
     recordedActivity: measured

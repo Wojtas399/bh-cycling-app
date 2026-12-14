@@ -5,17 +5,17 @@ import Box from '@/components/Box';
 import Text from '@/components/Text';
 import WorkoutDetailsCard from '@/components/workout/WorkoutDetailsCard';
 import { useAppTheme } from '@/constants/theme';
-import type { StravaActivitySummary } from '@/lib/workoutDetails';
+import type { WithheldActivitySummary } from '@/lib/workoutDetails';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 
-export interface WorkoutStravaCardProps {
-  activity: StravaActivitySummary;
+export interface WorkoutWithheldActivityCardProps {
+  activity: WithheldActivitySummary;
 }
 
-export default function WorkoutStravaCard({
+export default function WorkoutWithheldActivityCard({
   activity,
-}: WorkoutStravaCardProps) {
+}: WorkoutWithheldActivityCardProps) {
   const { t } = useTranslation(undefined, {
     keyPrefix: 'workoutDetails.stravaActivity',
   });

@@ -239,7 +239,7 @@ describe('useWorkoutDetails', () => {
       );
     });
 
-    it('is completed by a Strava Activity the event names, read from the events list since the single read lacks the paired Activity id', async () => {
+    it('is completed by a Withheld Activity the event names, read from the events list since the single read lacks the paired Activity id', async () => {
       connectIntervals();
       const planned = event({ start_date_local: '2026-10-16T00:00:00' });
 
@@ -559,8 +559,8 @@ describe('useWorkoutDetails', () => {
     });
   });
 
-  describe('Strava Activity', () => {
-    it('carries the id, local start time and Strava page of the Strava Activity the event names', async () => {
+  describe('Withheld Activity', () => {
+    it('carries the id, local start time and Strava page of the Withheld Activity the event names', async () => {
       connectIntervals();
       const planned = event({ start_date_local: '2026-10-16T00:00:00' });
 
@@ -582,7 +582,7 @@ describe('useWorkoutDetails', () => {
       await waitFor(() =>
         expect(result.current.query.data).toMatchObject({
           mode: 'completed',
-          stravaActivity: {
+          withheldActivity: {
             id: '20664018356',
             startTime: '15:05',
             url: 'https://www.strava.com/activities/20664018356',
@@ -603,7 +603,7 @@ describe('useWorkoutDetails', () => {
       await waitFor(() =>
         expect(result.current.query.data).toMatchObject({
           mode: 'completed',
-          stravaActivity: null,
+          withheldActivity: null,
         }),
       );
     });
@@ -622,7 +622,7 @@ describe('useWorkoutDetails', () => {
       await waitFor(() =>
         expect(result.current.query.data).toMatchObject({
           mode: 'completed',
-          stravaActivity: null,
+          withheldActivity: null,
         }),
       );
     });
@@ -636,12 +636,12 @@ describe('useWorkoutDetails', () => {
       await waitFor(() =>
         expect(result.current.query.data).toMatchObject({
           mode: 'planned',
-          stravaActivity: null,
+          withheldActivity: null,
         }),
       );
     });
 
-    it('requests the name and type that tell a Strava Activity apart', async () => {
+    it('requests the name and type that tell a Withheld Activity apart', async () => {
       connectIntervals();
       mockGetCalendarEvent.mockResolvedValue(event());
 

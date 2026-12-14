@@ -18,7 +18,7 @@ import WorkoutDetailsHero from '@/components/workout/WorkoutDetailsHero';
 import WorkoutDetailsSkeleton from '@/components/workout/WorkoutDetailsSkeleton';
 import WorkoutDetailsSteps from '@/components/workout/WorkoutDetailsSteps';
 import WorkoutPlanCard from '@/components/workout/WorkoutPlanCard';
-import WorkoutStravaCard from '@/components/workout/WorkoutStravaCard';
+import WorkoutWithheldActivityCard from '@/components/workout/WorkoutWithheldActivityCard';
 import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
@@ -129,8 +129,8 @@ function WorkoutDetailsContent({
         </WorkoutDetailsCard>
       )}
 
-      {details.stravaActivity && (
-        <WorkoutStravaCard activity={details.stravaActivity} />
+      {details.withheldActivity && (
+        <WorkoutWithheldActivityCard activity={details.withheldActivity} />
       )}
 
       {noActivityNumbersToCompare && (
