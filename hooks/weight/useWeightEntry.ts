@@ -97,10 +97,11 @@ export function useWeightEntry() {
       return credentials.athleteId;
     },
     onSuccess: athleteId => {
+      const confirm = () => toast.success(t('weight.entry.saved'));
+
       void queryClient.invalidateQueries({
         queryKey: intervalsKeys.weights(athleteId),
       });
-      const confirm = () => toast.success(t('weight.entry.saved'));
 
       if (visible) {
         closeThen(confirm);
@@ -123,7 +124,8 @@ export function useWeightEntry() {
     serverError: noServerErrorOnAnyField,
   };
 
-  const canPickLaterDay = day < today;
+  const canPickEarlierDay = !busy;
+  const canPickLaterDay = !busy && day < today;
   const canSave =
     !needsWriteAccess &&
     !busy &&
@@ -168,7 +170,7 @@ export function useWeightEntry() {
   }
 
   function pickEarlierDay() {
-    setDay(dayAfter(day, -1));
+    if (canPickEarlierDay) setDay(dayAfter(day, -1));
   }
 
   function pickLaterDay() {
@@ -182,6 +184,7 @@ export function useWeightEntry() {
     onDismissed,
     form,
     day,
+    canPickEarlierDay,
     canPickLaterDay,
     pickEarlierDay,
     pickLaterDay,

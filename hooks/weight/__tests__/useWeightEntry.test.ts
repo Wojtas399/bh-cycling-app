@@ -523,4 +523,26 @@ describe('useWeightEntry', () => {
 
     expect(weightField(hook).error).toBe('');
   });
+
+  it('changes no day while a save is on its way', async () => {
+    mockUpdateWellnessWeight.mockReturnValue(new Promise(() => {}));
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await pickEarlierDay(hook);
+    await typeWeight(hook, '72,6');
+    await save(hook);
+    await pickEarlierDay(hook);
+
+    expect(hook.result.current).toMatchObject({
+      day: YESTERDAY,
+      canPickEarlierDay: false,
+      canPickLaterDay: false,
+    });
+
+    await pickLaterDay(hook);
+
+    expect(hook.result.current.day).toBe(YESTERDAY);
+  });
 });
