@@ -5,6 +5,7 @@ import {
 } from './fitness';
 import {
   fitnessSlotCentre,
+  point,
   roundToTenthOfPoint,
   xTickLabel,
 } from './fitnessChart';
@@ -15,7 +16,7 @@ import {
   daysBetween,
   fromLocalDateString,
 } from './localDate';
-import type { WellnessValue } from './wellnessDetails';
+import type { WellnessSectionKey, WellnessValue } from './wellnessDetails';
 
 const Y_LABEL_GUTTER_RIGHT_OF_PLOT_PT = 28;
 const ROOM_FOR_TOP_LABEL_PT = 6;
@@ -26,6 +27,13 @@ const BAR_MIN_WIDTH_PT = 1;
 const SECONDS_PER_HOUR = 3600;
 const SLEEP_SCALE_STEPS_HOURS = [1, 2, 3, 4, 6, 12] as const;
 const MOST_SCALE_STEPS = 4;
+const LINE_SCALE_STEPS = [1, 2, 5, 10, 20, 25, 50, 100] as const;
+const LINE_MARGIN_SHARE_OF_SPREAD = 0.15;
+const LEAST_LINE_MARGIN = 2;
+const LARGEST_DOT_RADIUS_PT = 3.5;
+const SMALLEST_DOT_RADIUS_PT = 1.5;
+const DOT_RADIUS_SHARE_OF_DAY = 0.8;
+const TOP_SCORE = 100;
 
 export interface WellnessChartTick {
   y: number;
@@ -39,14 +47,37 @@ export interface WellnessBar {
   height: number;
 }
 
-export interface WellnessBarChartGeometry {
+interface WellnessChartFrame {
   plotWidth: number;
   slotWidth: number;
   plotHeight: number;
-  bars: WellnessBar[];
   averageY: number | null;
   yTicks: WellnessChartTick[];
   xTicks: { x: number; label: string }[];
+}
+
+export interface WellnessBarChartGeometry extends WellnessChartFrame {
+  bars: WellnessBar[];
+}
+
+export type WellnessLineSectionKey = Exclude<WellnessSectionKey, 'sleep'>;
+
+const HIGHEST_POSSIBLE_VALUE: Record<WellnessLineSectionKey, number> = {
+  readiness: TOP_SCORE,
+  sleepScore: TOP_SCORE,
+  hrv: Infinity,
+  restingHr: Infinity,
+};
+
+export interface WellnessChartDot {
+  x: number;
+  y: number;
+}
+
+export interface WellnessLineChartGeometry extends WellnessChartFrame {
+  line: string;
+  dots: WellnessChartDot[];
+  dotRadius: number;
 }
 
 export function sleepBarChartGeometry(
@@ -57,48 +88,122 @@ export function sleepBarChartGeometry(
   size: { width: number; height: number },
   labels: Pick<FitnessLabels, 'monthsShort'>,
 ): WellnessBarChartGeometry {
-  const { oldest } = fitnessRangeWindow(today, range);
-  const dayCount = daysBetween(oldest, today) + 1;
-  const plotWidth = Math.max(0, size.width - Y_LABEL_GUTTER_RIGHT_OF_PLOT_PT);
-  const slotWidth = plotWidth / dayCount;
-  const plotHeight = Math.max(
-    0,
-    size.height - ROOM_FOR_TOP_LABEL_PT - X_LABEL_STRIP_PT,
-  );
-  const baseline = ROOM_FOR_TOP_LABEL_PT + plotHeight;
+  const { slotCentreOf, ...frame } = rangeFrame(range, today, size, labels);
+  const baseline = frame.plotHeight;
   const scale = hoursScale(Math.max(0, ...nights.map(({ value }) => value)));
   const y = (seconds: Seconds) =>
-    baseline - (seconds / SECONDS_PER_HOUR / scale.topHours) * plotHeight;
-  const barWidth = Math.max(BAR_MIN_WIDTH_PT, slotWidth * BAR_SHARE_OF_SLOT);
+    baseline -
+    (seconds / SECONDS_PER_HOUR / scale.topHours) *
+      (baseline - ROOM_FOR_TOP_LABEL_PT);
+  const barWidth = Math.max(
+    BAR_MIN_WIDTH_PT,
+    frame.slotWidth * BAR_SHARE_OF_SLOT,
+  );
   const averageY = average === null ? null : roundToTenthOfPoint(y(average));
-  const firstDay = fromLocalDateString(oldest);
 
   return {
-    plotWidth,
-    slotWidth,
-    plotHeight: baseline,
+    ...frame,
     bars: nights.map(({ date, value }) => {
       const top = roundToTenthOfPoint(y(value));
 
       return {
-        x: roundToTenthOfPoint(
-          fitnessSlotCentre(daysBetween(oldest, date), slotWidth) -
-            barWidth / 2,
-        ),
+        x: roundToTenthOfPoint(slotCentreOf(date) - barWidth / 2),
         y: top,
         width: roundToTenthOfPoint(barWidth),
         height: roundToTenthOfPoint(baseline - top),
       };
     }),
     averageY,
-    yTicks: scale.ticksHours.map(hours => {
-      const tickY = roundToTenthOfPoint(y(hours * SECONDS_PER_HOUR));
-      const underAverageTag =
-        averageY !== null &&
-        Math.abs(tickY - averageY) < Y_LABEL_CLEARANCE_FROM_AVERAGE_TAG_PT;
+    yTicks: ticksClearOfAverageTag(
+      scale.ticksHours.map(hours => ({
+        y: roundToTenthOfPoint(y(hours * SECONDS_PER_HOUR)),
+        label: `${hours}h`,
+      })),
+      averageY,
+    ),
+  };
+}
 
-      return { y: tickY, label: underAverageTag ? null : `${hours}h` };
-    }),
+export function wellnessLineChartGeometry(
+  key: WellnessLineSectionKey,
+  days: WellnessValue[],
+  average: number | null,
+  range: FitnessRange,
+  today: LocalDateString,
+  size: { width: number; height: number },
+  labels: Pick<FitnessLabels, 'monthsShort'>,
+): WellnessLineChartGeometry {
+  const { slotCentreOf, ...frame } = rangeFrame(range, today, size, labels);
+  const scale = fittedScale(
+    days.map(({ value }) => value),
+    HIGHEST_POSSIBLE_VALUE[key],
+  );
+  const y = (value: number) =>
+    ROOM_FOR_TOP_LABEL_PT +
+    ((scale.max - value) / (scale.max - scale.min)) *
+      (frame.plotHeight - ROOM_FOR_TOP_LABEL_PT);
+  const dots = days.map(({ date, value }) => ({
+    x: roundToTenthOfPoint(slotCentreOf(date)),
+    y: roundToTenthOfPoint(y(value)),
+  }));
+  const averageY = average === null ? null : roundToTenthOfPoint(y(average));
+
+  return {
+    ...frame,
+    line: lineJoiningNeighbouringDays(days, dots),
+    dots,
+    dotRadius: Math.min(
+      LARGEST_DOT_RADIUS_PT,
+      Math.max(
+        SMALLEST_DOT_RADIUS_PT,
+        frame.slotWidth * DOT_RADIUS_SHARE_OF_DAY,
+      ),
+    ),
+    averageY,
+    yTicks: ticksClearOfAverageTag(
+      scale.ticks.map(value => ({
+        y: roundToTenthOfPoint(y(value)),
+        label: `${value}`,
+      })),
+      averageY,
+    ),
+  };
+}
+
+function lineJoiningNeighbouringDays(
+  days: WellnessValue[],
+  dots: WellnessChartDot[],
+): string {
+  return dots
+    .map((dot, index) => {
+      const joinsPrevious =
+        index > 0 && daysBetween(days[index - 1].date, days[index].date) === 1;
+
+      return `${joinsPrevious ? 'L' : 'M'}${point(dot.x, dot.y)}`;
+    })
+    .join('');
+}
+
+function rangeFrame(
+  range: FitnessRange,
+  today: LocalDateString,
+  size: { width: number; height: number },
+  labels: Pick<FitnessLabels, 'monthsShort'>,
+) {
+  const { oldest } = fitnessRangeWindow(today, range);
+  const dayCount = daysBetween(oldest, today) + 1;
+  const plotWidth = Math.max(0, size.width - Y_LABEL_GUTTER_RIGHT_OF_PLOT_PT);
+  const slotWidth = plotWidth / dayCount;
+  const firstDay = fromLocalDateString(oldest);
+
+  return {
+    plotWidth,
+    slotWidth,
+    plotHeight:
+      ROOM_FOR_TOP_LABEL_PT +
+      Math.max(0, size.height - ROOM_FOR_TOP_LABEL_PT - X_LABEL_STRIP_PT),
+    slotCentreOf: (date: LocalDateString) =>
+      fitnessSlotCentre(daysBetween(oldest, date), slotWidth),
     xTicks: Array.from({ length: dayCount }, (_, index) => {
       const label = xTickLabel(addDays(firstDay, index), range, labels);
 
@@ -106,6 +211,55 @@ export function sleepBarChartGeometry(
         ? []
         : [{ x: fitnessSlotCentre(index, slotWidth), label }];
     }).flat(),
+  };
+}
+
+function ticksClearOfAverageTag(
+  ticks: { y: number; label: string }[],
+  averageY: number | null,
+): WellnessChartTick[] {
+  return ticks.map(({ y, label }) => ({
+    y,
+    label:
+      averageY !== null &&
+      Math.abs(y - averageY) < Y_LABEL_CLEARANCE_FROM_AVERAGE_TAG_PT
+        ? null
+        : label,
+  }));
+}
+
+function fittedScale(
+  values: number[],
+  highestPossible: number,
+): {
+  min: number;
+  max: number;
+  ticks: number[];
+} {
+  const lowest = Math.min(...values);
+  const highest = Math.max(...values);
+  const margin = Math.max(
+    LEAST_LINE_MARGIN,
+    (highest - lowest) * LINE_MARGIN_SHARE_OF_SPREAD,
+  );
+  const bottom = Math.max(0, lowest - margin);
+  const top = Math.min(highestPossible, highest + margin);
+  const step =
+    LINE_SCALE_STEPS.find(
+      candidate =>
+        Math.ceil(top / candidate) - Math.floor(bottom / candidate) <=
+        MOST_SCALE_STEPS,
+    ) ?? LINE_SCALE_STEPS[LINE_SCALE_STEPS.length - 1];
+  const lowestStep = Math.floor(bottom / step);
+  const highestStep = Math.ceil(top / step);
+
+  return {
+    min: lowestStep * step,
+    max: highestStep * step,
+    ticks: Array.from(
+      { length: highestStep - lowestStep + 1 },
+      (_, index) => (highestStep - index) * step,
+    ),
   };
 }
 
