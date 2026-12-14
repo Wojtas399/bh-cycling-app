@@ -1,3 +1,5 @@
+import { Alert, type AlertButton } from 'react-native';
+
 import { connectIntervals } from '@/test-utils/intervalsConnection';
 
 import { useWeightEntry } from '../useWeightEntry';
@@ -18,11 +20,29 @@ import { renderHookWithClient } from '@/test-utils/queryClient';
 import { settleQueries } from '@/test-utils/settle';
 import { act } from '@testing-library/react-native';
 
+const mockMonthsShort = [
+  'sty',
+  'lut',
+  'mar',
+  'kwi',
+  'maj',
+  'cze',
+  'lip',
+  'sie',
+  'wrz',
+  'paź',
+  'lis',
+  'gru',
+];
+
+function mockT(key: string, opts?: Record<string, unknown>) {
+  if (key === 'note.monthsShort') return mockMonthsShort;
+
+  return opts ? `${key}:${JSON.stringify(opts)}` : key;
+}
+
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) =>
-      opts ? `${key}:${JSON.stringify(opts)}` : key,
-  }),
+  useTranslation: () => ({ t: mockT }),
 }));
 
 jest.mock('@/hooks/usePreferences', () => ({
@@ -47,6 +67,7 @@ jest.mock('@/lib/toast', () => ({
   toast: { success: jest.fn(), warning: jest.fn(), error: jest.fn() },
 }));
 
+const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 const mockGetWellnessRange = jest.mocked(getWellnessRange);
 const mockUpdateWellnessWeight = jest.mocked(updateWellnessWeight);
 const mockHandleConnect = jest.fn();
@@ -111,6 +132,26 @@ async function save(hook: Hook) {
 
 async function authorizeAgain(hook: Hook) {
   await act(async () => hook.result.current.authorizeAgain());
+  await settleQueries();
+}
+
+async function askToDelete(hook: Hook) {
+  await act(async () => hook.result.current.confirmDelete());
+}
+
+function deleteConfirmationButton(style: AlertButton['style']): AlertButton {
+  const button = mockAlert.mock.lastCall?.[2]?.find(
+    candidate => candidate.style === style,
+  );
+
+  if (!button)
+    throw new Error(`The delete confirmation has no ${style} button.`);
+
+  return button;
+}
+
+async function answerDeleteConfirmation(style: AlertButton['style']) {
+  await act(async () => deleteConfirmationButton(style).onPress?.());
   await settleQueries();
 }
 
@@ -332,6 +373,8 @@ describe('useWeightEntry', () => {
     expect(hook.result.current).toMatchObject({
       visible: true,
       busy: true,
+      saving: true,
+      deleting: false,
       canSave: false,
     });
     expect(weightField(hook).editable).toBe(false);
@@ -522,6 +565,177 @@ describe('useWeightEntry', () => {
     await typeWeight(hook, '72,4');
 
     expect(weightField(hook).error).toBe('');
+  });
+
+  it('offers to delete only on a day that has a measurement', async () => {
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(hook.result.current.canDelete).toBe(false);
+
+    await pickEarlierDay(hook);
+    await pickEarlierDay(hook);
+
+    expect(hook.result.current.canDelete).toBe(true);
+
+    await typeWeight(hook, '71,9');
+
+    expect(hook.result.current.canDelete).toBe(true);
+
+    await pickLaterDay(hook);
+
+    expect(hook.result.current.canDelete).toBe(false);
+  });
+
+  it('offers no delete while Intervals.icu grants only reading Wellness', async () => {
+    connectIntervals({ scope: SCOPE_WITH_WELLNESS_READ_ONLY });
+    mockGetWellnessRange.mockResolvedValue([{ id: TODAY, weight: 72.1 }]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(hook.result.current.canDelete).toBe(false);
+  });
+
+  it("asks to confirm before deleting the day's measurement, and deletes nothing when the athlete cancels", async () => {
+    const hook = await setup();
+
+    await openSheet(hook);
+    await pickEarlierDay(hook);
+    await pickEarlierDay(hook);
+    await askToDelete(hook);
+
+    expect(mockAlert).toHaveBeenCalledWith(
+      'weight.entry.deleteConfirm.title:{"weight":"72,4 kg","date":"12 gru"}',
+      undefined,
+      [
+        { text: 'weight.entry.deleteConfirm.cancel', style: 'cancel' },
+        {
+          text: 'weight.entry.deleteConfirm.confirm',
+          style: 'destructive',
+          onPress: expect.any(Function),
+        },
+      ],
+    );
+
+    await answerDeleteConfirmation('cancel');
+
+    expect(mockUpdateWellnessWeight).not.toHaveBeenCalled();
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      day: TWO_DAYS_AGO,
+    });
+  });
+
+  it("deletes only the Weight from the chosen day's Wellness Entry once confirmed, waiting for Intervals.icu before it closes, refreshes Weight and confirms", async () => {
+    let confirmDeletion: () => void = () => {};
+
+    mockUpdateWellnessWeight.mockReturnValue(
+      new Promise(resolve => {
+        confirmDeletion = () => resolve(undefined);
+      }),
+    );
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await pickEarlierDay(hook);
+    await pickEarlierDay(hook);
+    await askToDelete(hook);
+    await answerDeleteConfirmation('destructive');
+
+    expect(mockUpdateWellnessWeight).toHaveBeenCalledWith(
+      'token-1',
+      'athlete-1',
+      TWO_DAYS_AGO,
+      null,
+    );
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      busy: true,
+      deleting: true,
+      saving: false,
+      canSave: false,
+      canPickEarlierDay: false,
+    });
+    expect(weightField(hook).editable).toBe(false);
+
+    await act(async () => confirmDeletion());
+    await settleQueries();
+
+    expect(hook.result.current).toMatchObject({
+      visible: false,
+      deleting: false,
+    });
+    expect(mockGetWellnessRange).toHaveBeenCalledTimes(2);
+    expect(toast.success).not.toHaveBeenCalled();
+
+    await act(async () => hook.result.current.onDismissed());
+
+    expect(toast.success).toHaveBeenCalledWith('weight.entry.deleted');
+  });
+
+  it('asks nothing on a day without a measurement, nor while a save is on its way', async () => {
+    mockUpdateWellnessWeight.mockReturnValue(new Promise(() => {}));
+    mockGetWellnessRange.mockResolvedValue([{ id: TODAY, weight: 72.1 }]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await pickEarlierDay(hook);
+    await askToDelete(hook);
+
+    expect(mockAlert).not.toHaveBeenCalled();
+
+    await pickLaterDay(hook);
+    await typeWeight(hook, '72,6');
+    await save(hook);
+    await askToDelete(hook);
+
+    expect(mockAlert).not.toHaveBeenCalled();
+  });
+
+  it('keeps the sheet open with the measurement and an error when the delete fails', async () => {
+    mockUpdateWellnessWeight.mockRejectedValue(new IntervalsApiError(500));
+    mockGetWellnessRange.mockResolvedValue([{ id: TODAY, weight: 72.1 }]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await askToDelete(hook);
+    await answerDeleteConfirmation('destructive');
+
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      busy: false,
+      deleting: false,
+      canDelete: true,
+      formError: 'weight.entry.deleteFailed',
+      needsWriteAccess: false,
+    });
+    expect(weightField(hook).value).toBe('72,1');
+    expect(mockUpdateWellnessWeight).toHaveBeenCalledTimes(1);
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('offers to authorize again when Intervals.icu refuses the delete for its scope', async () => {
+    mockUpdateWellnessWeight.mockRejectedValue(new IntervalsApiError(403));
+    mockGetWellnessRange.mockResolvedValue([{ id: TODAY, weight: 72.1 }]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await askToDelete(hook);
+    await answerDeleteConfirmation('destructive');
+
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      needsWriteAccess: true,
+      canDelete: false,
+      formError: '',
+    });
   });
 
   it('changes no day while a save is on its way', async () => {

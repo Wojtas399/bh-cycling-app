@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { Alert } from 'react-native';
 
 import {
   type WeightEntryInput,
@@ -15,6 +16,7 @@ import { useIntervalsAvailability } from '@/hooks/useIntervalsAvailability';
 import { useIntervalsRead } from '@/hooks/useIntervalsRead';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
+import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
 import {
   IntervalsAuthError,
   type Kilograms,
@@ -28,9 +30,11 @@ import {
   fromLocalDateString,
   toLocalDateString,
 } from '@/lib/localDate';
+import { formatDayMonth } from '@/lib/noteDates';
 import { toast } from '@/lib/toast';
 import {
   changesStoredWeight,
+  formatWeight,
   measurementOn,
   weightEntryPlaceholder,
   weightEntryPrefill,
@@ -53,7 +57,7 @@ const START_AFRESH = {
 
 interface WeightWrite {
   date: LocalDateString;
-  kilograms: Kilograms;
+  kilograms: Kilograms | null;
 }
 
 export type WeightEntry = ReturnType<typeof useWeightEntry>;
@@ -65,6 +69,7 @@ export function useWeightEntry() {
   const { canWriteWeight } = useHealthDataConsent();
   const { handleConnect, connecting } = useIntervalsAuth();
   const today = useToday();
+  const dateLabels = useWeightDateLabels();
   const { weightEnabled } = usePreferences();
   const read = useIntervalsRead({
     queryOptions: weightQueryOptions,
@@ -85,7 +90,7 @@ export function useWeightEntry() {
     },
   );
 
-  const saving = useMutation({
+  const writing = useMutation({
     mutationFn: async ({ date, kilograms }: WeightWrite) => {
       if (!credentials) throw new IntervalsAuthError();
 
@@ -98,8 +103,11 @@ export function useWeightEntry() {
 
       return credentials.athleteId;
     },
-    onSuccess: athleteId => {
-      const confirm = () => toast.success(t('weight.entry.saved'));
+    onSuccess: (athleteId, { kilograms }) => {
+      const confirm = () =>
+        toast.success(
+          t(kilograms === null ? 'weight.entry.deleted' : 'weight.entry.saved'),
+        );
 
       void queryClient.invalidateQueries({
         queryKey: intervalsKeys.weights(athleteId),
@@ -112,8 +120,10 @@ export function useWeightEntry() {
       }
     },
   });
-  const busy = saving.isPending;
-  const needsWriteAccess = !canWriteWeight || isWriteRefusal(saving.error);
+  const busy = writing.isPending;
+  const writesDeletion = writing.variables?.kilograms === null;
+  const deleting = busy && writesDeletion;
+  const needsWriteAccess = !canWriteWeight || isWriteRefusal(writing.error);
 
   const weight = useWatch({ control, name: 'weight' });
   const { errors } = useFormState({ control, name: 'weight' });
@@ -122,7 +132,7 @@ export function useWeightEntry() {
     control,
     setFocus,
     busy,
-    onFieldChange: () => saving.reset(),
+    onFieldChange: () => writing.reset(),
     serverError: noServerErrorOnAnyField,
   };
 
@@ -133,10 +143,11 @@ export function useWeightEntry() {
     !busy &&
     !errors.weight &&
     changesStoredWeight(weight, stored?.kilograms ?? null);
+  const canDelete = !needsWriteAccess && stored !== null;
 
   function open() {
     afterDismiss.current = null;
-    saving.reset();
+    writing.reset();
     reset({ weight: weightEntryPrefill(measurements, today) }, START_AFRESH);
     setDay(today);
     setVisible(true);
@@ -162,12 +173,42 @@ export function useWeightEntry() {
     if (busy || needsWriteAccess) return;
 
     await handleSubmit(({ weight: kilograms }) =>
-      saving.mutate({ date: day, kilograms }),
+      writing.mutate({ date: day, kilograms }),
     )();
   }
 
+  function confirmDelete() {
+    if (!canDelete || busy) return;
+
+    const { date, kilograms } = stored;
+
+    Alert.alert(
+      t('weight.entry.deleteConfirm.title', {
+        weight: formatWeight(kilograms),
+        date: formatDayMonth(date, today, dateLabels.monthsShort),
+      }),
+      undefined,
+      [
+        { text: t('weight.entry.deleteConfirm.cancel'), style: 'cancel' },
+        {
+          text: t('weight.entry.deleteConfirm.confirm'),
+          style: 'destructive',
+          onPress: () => writing.mutate({ date, kilograms: null }),
+        },
+      ],
+    );
+  }
+
+  function writeFailure(): string {
+    if (!writing.error || needsWriteAccess) return '';
+
+    return t(
+      writesDeletion ? 'weight.entry.deleteFailed' : 'weight.entry.saveFailed',
+    );
+  }
+
   function authorizeAgain() {
-    saving.reset();
+    writing.reset();
     handleConnect();
   }
 
@@ -193,10 +234,13 @@ export function useWeightEntry() {
     placeholder: weightEntryPlaceholder(measurements, today),
     replaces: stored,
     canSave,
+    canDelete,
     busy,
+    saving: busy && !deleting,
+    deleting,
     save,
-    formError:
-      saving.error && !needsWriteAccess ? t('weight.entry.saveFailed') : '',
+    confirmDelete,
+    formError: writeFailure(),
     needsWriteAccess,
     authorizeAgain,
     authorizing: connecting,
