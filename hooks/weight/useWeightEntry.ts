@@ -9,6 +9,8 @@ import {
 } from './weightEntrySchema';
 import { type FormBinding, noServerErrorOnAnyField } from '@/hooks/formBinding';
 import { useAppForm } from '@/hooks/useAppForm';
+import { useHealthDataConsent } from '@/hooks/useHealthDataConsent';
+import { useIntervalsAuth } from '@/hooks/useIntervalsAuth';
 import { useIntervalsAvailability } from '@/hooks/useIntervalsAvailability';
 import { useIntervalsRead } from '@/hooks/useIntervalsRead';
 import { usePreferences } from '@/hooks/usePreferences';
@@ -16,6 +18,7 @@ import { useToday } from '@/hooks/useToday';
 import {
   IntervalsAuthError,
   type Kilograms,
+  isForbiddenError,
   updateWellnessWeight,
 } from '@/lib/intervalsApi';
 import { intervalsKeys, weightQueryOptions } from '@/lib/intervalsQueries';
@@ -43,6 +46,8 @@ export function useWeightEntry() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { credentials } = useIntervalsAvailability();
+  const { canWriteWeight } = useHealthDataConsent();
+  const { handleConnect, connecting } = useIntervalsAuth();
   const today = useToday();
   const { weightEnabled } = usePreferences();
   const read = useIntervalsRead({
@@ -82,6 +87,7 @@ export function useWeightEntry() {
     },
   });
   const busy = saving.isPending;
+  const needsWriteAccess = !canWriteWeight || isWriteRefusal(saving.error);
 
   const weight = useWatch({ control, name: 'weight' });
   const { errors } = useFormState({ control, name: 'weight' });
@@ -90,12 +96,13 @@ export function useWeightEntry() {
     control,
     setFocus,
     busy,
-    onFieldChange: () => {},
+    onFieldChange: () => saving.reset(),
     serverError: noServerErrorOnAnyField,
   };
 
   const canPickLaterDay = day < today;
   const canSave =
+    !needsWriteAccess &&
     !busy &&
     !errors.weight &&
     changesStoredWeight(weight, stored?.kilograms ?? null);
@@ -119,11 +126,16 @@ export function useWeightEntry() {
   }
 
   async function save() {
-    if (busy) return;
+    if (busy || needsWriteAccess) return;
 
     await handleSubmit(({ weight: kilograms }) =>
       saving.mutate({ date: day, kilograms }),
     )();
+  }
+
+  function authorizeAgain() {
+    saving.reset();
+    handleConnect();
   }
 
   function pickEarlierDay() {
@@ -148,7 +160,16 @@ export function useWeightEntry() {
     canSave,
     busy,
     save,
+    formError:
+      saving.error && !needsWriteAccess ? t('weight.entry.saveFailed') : '',
+    needsWriteAccess,
+    authorizeAgain,
+    authorizing: connecting,
   };
+}
+
+function isWriteRefusal(error: unknown): boolean {
+  return error instanceof IntervalsAuthError || isForbiddenError(error);
 }
 
 function dayAfter(day: LocalDateString, days: number): LocalDateString {

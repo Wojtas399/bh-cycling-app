@@ -5,6 +5,8 @@ import { useIntervalsAuth } from '@/hooks/useIntervalsAuth';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
 import {
+  IntervalsApiError,
+  IntervalsAuthError,
   type IntervalsWellnessDay,
   getWellnessRange,
   updateWellnessWeight,
@@ -56,6 +58,9 @@ const TWO_DAYS_AGO = '2026-12-12';
 const SCOPE_WITH_WELLNESS_WRITE =
   'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:WRITE';
 
+const SCOPE_WITH_WELLNESS_READ_ONLY =
+  'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:READ';
+
 const LAST_WEIGH_IN_TWO_DAYS_AGO: IntervalsWellnessDay[] = [
   { id: '2026-12-05', weight: 73.0 },
   { id: TWO_DAYS_AGO, weight: 72.4 },
@@ -101,6 +106,11 @@ async function save(hook: Hook) {
   await act(async () => {
     await hook.result.current.save();
   });
+  await settleQueries();
+}
+
+async function authorizeAgain(hook: Hook) {
+  await act(async () => hook.result.current.authorizeAgain());
   await settleQueries();
 }
 
@@ -337,4 +347,92 @@ describe('useWeightEntry', () => {
 
     expect(toast.success).toHaveBeenCalledWith('weight.entry.saved');
   });
+
+  it('keeps the sheet open with the typed value and an error when the save fails, until the athlete edits', async () => {
+    mockUpdateWellnessWeight.mockRejectedValue(new IntervalsApiError(500));
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await typeWeight(hook, '72,6');
+    await save(hook);
+
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      busy: false,
+      canSave: true,
+      formError: 'weight.entry.saveFailed',
+      needsWriteAccess: false,
+    });
+    expect(weightField(hook).value).toBe('72,6');
+    expect(toast.success).not.toHaveBeenCalled();
+
+    await typeWeight(hook, '72,7');
+
+    expect(hook.result.current.formError).toBe('');
+  });
+
+  it('fails at once offline, without retrying or queueing the save', async () => {
+    mockUpdateWellnessWeight.mockRejectedValue(
+      new TypeError('Network request failed'),
+    );
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await typeWeight(hook, '72,6');
+    await save(hook);
+
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      formError: 'weight.entry.saveFailed',
+    });
+    expect(mockUpdateWellnessWeight).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains and offers to authorize again, in place of the form, while Intervals.icu grants only reading Wellness', async () => {
+    connectIntervals({ scope: SCOPE_WITH_WELLNESS_READ_ONLY });
+
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      needsWriteAccess: true,
+      canSave: false,
+    });
+
+    await authorizeAgain(hook);
+
+    expect(mockHandleConnect).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['refuses the save for its scope', new IntervalsApiError(403)],
+    ['rejects the token', new IntervalsAuthError()],
+  ])(
+    'offers to authorize again when Intervals.icu %s',
+    async (_name, refusal) => {
+      mockUpdateWellnessWeight.mockRejectedValue(refusal);
+
+      const hook = await setup();
+
+      await openSheet(hook);
+      await typeWeight(hook, '72,6');
+      await save(hook);
+
+      expect(hook.result.current).toMatchObject({
+        visible: true,
+        needsWriteAccess: true,
+        formError: '',
+      });
+
+      await authorizeAgain(hook);
+
+      expect(mockHandleConnect).toHaveBeenCalledTimes(1);
+      expect(hook.result.current.needsWriteAccess).toBe(false);
+      expect(weightField(hook).value).toBe('72,6');
+    },
+  );
 });

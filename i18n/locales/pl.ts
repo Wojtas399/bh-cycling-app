@@ -237,6 +237,7 @@ const pl = {
     },
     entry: {
       saved: 'Zapisano',
+      saveFailed: 'Nie udało się zapisać wagi. Spróbuj ponownie.',
       validation: {
         required: 'Podaj wagę.',
         format:
