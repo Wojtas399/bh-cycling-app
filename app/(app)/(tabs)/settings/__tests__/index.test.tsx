@@ -78,7 +78,9 @@ jest.mock('@/hooks/usePreferences', () => ({
   usePreferences: () => ({
     loading: false,
     weightEnabled: false,
+    wellnessEnabled: true,
     setWeightEnabled: jest.fn(),
+    setWellnessEnabled: jest.fn(),
   }),
 }));
 

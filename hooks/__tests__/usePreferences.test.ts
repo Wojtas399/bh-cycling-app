@@ -9,7 +9,10 @@ type SnapshotListener = (
 ) => void;
 
 const mockOnSnapshot = jest.fn<() => void, [onNext: SnapshotListener]>();
-const mockSet = jest.fn<Promise<void>, [data: Record<string, unknown>]>();
+const mockSet = jest.fn<
+  Promise<void>,
+  [data: Record<string, unknown>, options: { merge: boolean }]
+>();
 const mockDoc = jest.fn(() => ({ onSnapshot: mockOnSnapshot, set: mockSet }));
 let mockCurrentUser: { uid: string } | null = { uid: 'user-1' };
 
@@ -44,12 +47,13 @@ describe('usePreferences', () => {
     mockSet.mockResolvedValue(undefined);
   });
 
-  it("keeps Weight off while the athlete's preferences are loading", async () => {
+  it("keeps Weight and Wellness off while the athlete's preferences are loading, so neither is read before the athlete's choice is known", async () => {
     const { result } = await renderHookWithClient(() => usePreferences());
 
     expect(result.current).toMatchObject({
       loading: true,
       weightEnabled: false,
+      wellnessEnabled: false,
     });
     expect(mockDoc).toHaveBeenCalledWith('users/user-1/preferences/features');
   });
@@ -62,6 +66,41 @@ describe('usePreferences', () => {
     expect(result.current).toMatchObject({
       loading: false,
       weightEnabled: false,
+    });
+  });
+
+  it('turns Wellness on for an athlete who never set their preferences', async () => {
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot(undefined);
+
+    expect(result.current).toMatchObject({
+      loading: false,
+      wellnessEnabled: true,
+    });
+  });
+
+  it('keeps Wellness on for an athlete who stored only Weight, as before the Wellness switch existed', async () => {
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot({ weightEnabled: true });
+
+    expect(result.current).toMatchObject({
+      loading: false,
+      weightEnabled: true,
+      wellnessEnabled: true,
+    });
+  });
+
+  it('turns Wellness off for an athlete who stored only Wellness off, keeping Weight off', async () => {
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot({ wellnessEnabled: false });
+
+    expect(result.current).toMatchObject({
+      loading: false,
+      weightEnabled: false,
+      wellnessEnabled: false,
     });
   });
 
@@ -87,7 +126,42 @@ describe('usePreferences', () => {
     expect(mockDoc).toHaveBeenLastCalledWith(
       'users/user-1/preferences/features',
     );
-    expect(mockSet).toHaveBeenCalledWith({ weightEnabled: true });
+    expect(mockSet).toHaveBeenCalledWith(
+      { weightEnabled: true },
+      { merge: true },
+    );
+  });
+
+  it("stores Wellness turned off under the athlete's account, merged so Weight's choice stays", async () => {
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot({ weightEnabled: true });
+    await act(() => {
+      result.current.setWellnessEnabled(false);
+    });
+
+    expect(mockDoc).toHaveBeenLastCalledWith(
+      'users/user-1/preferences/features',
+    );
+    expect(mockSet).toHaveBeenCalledWith(
+      { wellnessEnabled: false },
+      { merge: true },
+    );
+  });
+
+  it('tells the athlete when storing Wellness fails, so the switch going back is not silent', async () => {
+    mockSet.mockRejectedValue(new Error('permission-denied'));
+
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot(undefined);
+    await act(() => {
+      result.current.setWellnessEnabled(false);
+    });
+
+    expect(jest.mocked(toast).error).toHaveBeenCalledWith(
+      'settings.features.wellness.saveError',
+    );
   });
 
   it('tells the athlete when storing Weight fails, so the switch going back is not silent', async () => {
@@ -117,7 +191,7 @@ describe('usePreferences', () => {
     expect(mockDoc).not.toHaveBeenCalled();
   });
 
-  it('keeps Weight off, rather than loading for ever, when the snapshot listener errors', async () => {
+  it('falls back to Weight off and Wellness on, rather than loading for ever, when the snapshot listener errors', async () => {
     const { result } = await renderHookWithClient(() => usePreferences());
     const onNext = mockOnSnapshot.mock.calls[0][0];
 
@@ -128,6 +202,7 @@ describe('usePreferences', () => {
     expect(result.current).toMatchObject({
       loading: false,
       weightEnabled: false,
+      wellnessEnabled: true,
     });
   });
 
