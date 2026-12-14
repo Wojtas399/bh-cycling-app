@@ -77,8 +77,10 @@ function itemFacts(item: CalendarItem, stravaActivityTitle: string): ItemFacts {
 
       return {
         display: { kind: 'activity' },
-        title: activity.isStravaActivity ? stravaActivityTitle : activity.name,
-        press: activity.isStravaActivity
+        title: activity.isWithheldActivity
+          ? stravaActivityTitle
+          : activity.name,
+        press: activity.isWithheldActivity
           ? undefined
           : { kind: 'activity', activity },
         ...durationAndRoundedLoad(activity.durationSeconds, activity.load),

@@ -119,11 +119,11 @@ interface UnplannedActivityBase {
 
 export type UnplannedActivity =
   | (UnplannedActivityBase & {
-      isStravaActivity?: false;
+      isWithheldActivity?: false;
       name: string;
       type: string;
     })
-  | (UnplannedActivityBase & { isStravaActivity: true });
+  | (UnplannedActivityBase & { isWithheldActivity: true });
 
 export interface RaceItem {
   kind: 'race';
@@ -381,7 +381,7 @@ function toUnplannedActivity(
 
   return isSharedActivity(source)
     ? { ...activity, name: source.name, type: source.type }
-    : { ...activity, isStravaActivity: true };
+    : { ...activity, isWithheldActivity: true };
 }
 
 function positiveOrUndefined(value: number | undefined): number | undefined {

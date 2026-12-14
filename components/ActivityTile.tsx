@@ -23,7 +23,7 @@ export default function ActivityTile({
 }: ActivityTileProps) {
   const { t } = useTranslation();
   const theme = useAppTheme();
-  const { title, icon } = activity.isStravaActivity
+  const { title, icon } = activity.isWithheldActivity
     ? { title: t('common.stravaActivity'), icon: GENERIC_SPORT_ICON }
     : { title: activity.name, icon: sportIcon(activity.type) };
   const metrics = activityMetrics(activity).map(({ metric, value }) =>
@@ -66,7 +66,7 @@ export default function ActivityTile({
     </SheenSurface>
   );
 
-  const opensDetails = onPress && !activity.isStravaActivity;
+  const opensDetails = onPress && !activity.isWithheldActivity;
 
   if (!opensDetails) return card;
 

@@ -254,7 +254,11 @@ describe('useUpcomingWorkouts', () => {
         {
           kind: 'activity',
           dayLabel: 'today',
-          activity: { id: '20679555658', isStravaActivity: true, date: today },
+          activity: {
+            id: '20679555658',
+            isWithheldActivity: true,
+            date: today,
+          },
         },
       ]),
     );

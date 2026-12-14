@@ -72,12 +72,12 @@ export type StoredActivity = Pick<IntervalsActivity, StoredActivityField> & {
 };
 
 export type StoredActivityDetails =
-  | { isStravaActivity: false; activity: StoredActivity }
-  | { isStravaActivity: true };
+  | { isWithheldActivity: false; activity: StoredActivity }
+  | { isWithheldActivity: true };
 
 export type ActivityDetails =
   | {
-      isStravaActivity: false;
+      isWithheldActivity: false;
       title: string | null;
       type: string;
       startLocal: LocalDateTimeString;
@@ -87,7 +87,7 @@ export type ActivityDetails =
       route: RouteSummary | null;
       pairedEventId: number | null;
     }
-  | { isStravaActivity: true };
+  | { isWithheldActivity: true };
 
 export function toStoredActivity(
   listed: SharedActivity,
@@ -108,12 +108,12 @@ export function toStoredActivity(
 export function buildActivityDetails(
   stored: StoredActivityDetails,
 ): ActivityDetails {
-  if (stored.isStravaActivity) return { isStravaActivity: true };
+  if (stored.isWithheldActivity) return { isWithheldActivity: true };
 
   const { activity } = stored;
 
   return {
-    isStravaActivity: false,
+    isWithheldActivity: false,
     title: activity.name?.trim() || null,
     type: activity.type,
     startLocal: activity.start_date_local,
@@ -130,13 +130,13 @@ export function routeOf(
 ): RouteSummary | null | undefined {
   if (details === undefined) return undefined;
 
-  return details.isStravaActivity ? null : details.route;
+  return details.isWithheldActivity ? null : details.route;
 }
 
 export function pairedEventIdOf(
   details: ActivityDetails | undefined,
 ): number | null {
-  if (details === undefined || details.isStravaActivity) return null;
+  if (details === undefined || details.isWithheldActivity) return null;
 
   return details.pairedEventId;
 }

@@ -21,9 +21,9 @@ function shown({
 }: {
   route?: RouteSummary | null;
   pairedEventId?: number | null;
-} = {}): Extract<ActivityDetails, { isStravaActivity: false }> {
+} = {}): Extract<ActivityDetails, { isWithheldActivity: false }> {
   return {
-    isStravaActivity: false,
+    isWithheldActivity: false,
     title: null,
     type: 'Ride',
     startLocal: '2026-10-23T16:42:00',
@@ -49,7 +49,7 @@ describe('routeOf', () => {
   });
 
   it('is null for a Strava Activity', () => {
-    expect(routeOf({ isStravaActivity: true })).toBeNull();
+    expect(routeOf({ isWithheldActivity: true })).toBeNull();
   });
 
   it('is undefined while the details are still loading', () => {
@@ -67,7 +67,7 @@ describe('pairedEventIdOf', () => {
   });
 
   it('is null for a Strava Activity', () => {
-    expect(pairedEventIdOf({ isStravaActivity: true })).toBeNull();
+    expect(pairedEventIdOf({ isWithheldActivity: true })).toBeNull();
   });
 
   it('is null while the details are still loading', () => {
@@ -150,7 +150,7 @@ describe('toStoredActivity', () => {
 describe('buildActivityDetails', () => {
   it('leaves out of the Activity Profile an interval with missing times or one that ends before it starts', () => {
     const details = buildActivityDetails({
-      isStravaActivity: false,
+      isWithheldActivity: false,
       activity: {
         id: 'i42',
         type: 'Ride',
@@ -178,7 +178,7 @@ describe('buildActivityDetails', () => {
 
   it('draws an interval with no intensity or no zone as a gap in the Activity Profile', () => {
     const details = buildActivityDetails({
-      isStravaActivity: false,
+      isWithheldActivity: false,
       activity: {
         id: 'i42',
         type: 'Ride',

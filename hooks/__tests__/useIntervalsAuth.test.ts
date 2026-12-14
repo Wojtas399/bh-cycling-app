@@ -867,7 +867,7 @@ describe('useIntervalsAuth', () => {
         });
         const { result, client } = await renderAuth();
 
-        client.setQueryData(ACTIVITY_DETAILS_KEY, { isStravaActivity: true });
+        client.setQueryData(ACTIVITY_DETAILS_KEY, { isWithheldActivity: true });
         client.setQueryData(WORKOUT_DETAILS_KEY, {});
         client.setQueryData(ROUTE_KEY, null);
 

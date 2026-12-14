@@ -536,10 +536,10 @@ async function readActivityDetails(
     throw new IntervalsApiError(404, 'The Activity is not listed on its day.');
   }
 
-  if (!isSharedActivity(listed)) return { isStravaActivity: true };
+  if (!isSharedActivity(listed)) return { isWithheldActivity: true };
 
   return {
-    isStravaActivity: false,
+    isWithheldActivity: false,
     activity: toStoredActivity(
       listed,
       fulfilledValue(intervals),

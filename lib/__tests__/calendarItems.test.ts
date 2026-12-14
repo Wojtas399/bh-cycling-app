@@ -521,7 +521,7 @@ describe('toStoredCalendarItems', () => {
           kind: 'activity',
           activity: {
             id: '20664018356',
-            isStravaActivity: true,
+            isWithheldActivity: true,
             date: '2026-10-20',
           },
         },
@@ -887,7 +887,7 @@ describe('toStoredCalendarItems', () => {
         kind: 'activity',
         activity: {
           id: '20679555658',
-          isStravaActivity: true,
+          isWithheldActivity: true,
           date: '2026-10-14',
           durationSeconds: 1620,
           distanceMeters: 14000,
@@ -913,7 +913,7 @@ describe('toStoredCalendarItems', () => {
       expect(items).toEqual([
         {
           kind: 'activity',
-          activity: expect.objectContaining({ isStravaActivity: true }),
+          activity: expect.objectContaining({ isWithheldActivity: true }),
         },
       ]);
     },

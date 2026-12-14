@@ -19,7 +19,7 @@ export default function ActivityRouteMapScreen() {
       availability={details.availability}
       summary={routeOf(data)}
       noSummary={
-        data?.isStravaActivity ? (
+        data?.isWithheldActivity ? (
           <ActivityUnavailable />
         ) : (
           <MessageWithBack message={t('routeMissing')} />
