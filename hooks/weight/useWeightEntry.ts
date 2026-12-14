@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { Alert } from 'react-native';
 
 import {
   type WeightEntryInput,
@@ -15,6 +16,7 @@ import { useIntervalsAvailability } from '@/hooks/useIntervalsAvailability';
 import { useIntervalsRead } from '@/hooks/useIntervalsRead';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
+import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
 import {
   IntervalsAuthError,
   type Kilograms,
@@ -28,9 +30,11 @@ import {
   fromLocalDateString,
   toLocalDateString,
 } from '@/lib/localDate';
+import { formatDayMonth } from '@/lib/noteDates';
 import { toast } from '@/lib/toast';
 import {
   changesStoredWeight,
+  formatWeight,
   measurementOn,
   weightEntryPlaceholder,
   weightEntryPrefill,
@@ -53,7 +57,7 @@ const START_AFRESH = {
 
 interface WeightWrite {
   date: LocalDateString;
-  kilograms: Kilograms;
+  kilograms: Kilograms | null;
 }
 
 export type WeightEntry = ReturnType<typeof useWeightEntry>;
@@ -65,6 +69,7 @@ export function useWeightEntry() {
   const { canWriteWeight } = useHealthDataConsent();
   const { handleConnect, connecting } = useIntervalsAuth();
   const today = useToday();
+  const dateLabels = useWeightDateLabels();
   const { weightEnabled } = usePreferences();
   const read = useIntervalsRead({
     queryOptions: weightQueryOptions,
@@ -167,6 +172,28 @@ export function useWeightEntry() {
     )();
   }
 
+  function confirmDelete() {
+    if (!canDelete || busy) return;
+
+    const { date, kilograms } = stored;
+
+    Alert.alert(
+      t('weight.entry.deleteConfirm.title', {
+        weight: formatWeight(kilograms),
+        date: formatDayMonth(date, today, dateLabels.monthsShort),
+      }),
+      undefined,
+      [
+        { text: t('weight.entry.deleteConfirm.cancel'), style: 'cancel' },
+        {
+          text: t('weight.entry.deleteConfirm.confirm'),
+          style: 'destructive',
+          onPress: () => saving.mutate({ date, kilograms: null }),
+        },
+      ],
+    );
+  }
+
   function authorizeAgain() {
     saving.reset();
     handleConnect();
@@ -197,6 +224,7 @@ export function useWeightEntry() {
     canDelete,
     busy,
     save,
+    confirmDelete,
     formError:
       saving.error && !needsWriteAccess ? t('weight.entry.saveFailed') : '',
     needsWriteAccess,

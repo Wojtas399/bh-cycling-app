@@ -246,6 +246,11 @@ const pl = {
       save: 'Zapisz',
       saved: 'Zapisano',
       saveFailed: 'Nie udało się zapisać wagi. Spróbuj ponownie.',
+      deleteConfirm: {
+        title: 'Usunąć {{weight}} z {{date}} z Intervals.icu?',
+        cancel: 'Anuluj',
+        confirm: 'Usuń',
+      },
       validation: {
         required: 'Podaj wagę.',
         format:
