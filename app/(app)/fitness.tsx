@@ -8,6 +8,10 @@ import ContentArrival from '@/components/ContentArrival';
 import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
+import LandscapeView, {
+  ExpandToLandscapeButton,
+  useLandscapeView,
+} from '@/components/LandscapeView';
 import MessageWithAction from '@/components/MessageWithAction';
 import ScreenHeader from '@/components/ScreenHeader';
 import Text from '@/components/Text';
@@ -32,12 +36,14 @@ import {
   formatFitnessReadout,
   sliceFitnessRange,
 } from '@/lib/fitness';
+import { offersLandscapeView } from '@/lib/landscapeView';
 
 export default function FitnessChartScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'fitness.chart' });
   const { state, refetch } = useFitnessChart();
   const { refreshing, refresh } = useIntervalsRefresh();
   const [range, setRange] = useState<FitnessRange>(DEFAULT_FITNESS_RANGE);
+  const landscapeView = useLandscapeView();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const header = useGlassHeader('pushed');
@@ -67,7 +73,14 @@ export default function FitnessChartScreen() {
           <IntervalsConnectPrompt />
         ) : (
           <Box flex={1} gap="base">
-            <FitnessRangeSelector range={range} onRangeChange={setRange} />
+            <Box flexDirection="row" alignItems="center" gap="base">
+              <Box flex={1}>
+                <FitnessRangeSelector range={range} onRangeChange={setRange} />
+              </Box>
+              {offersLandscapeView(state) && (
+                <ExpandToLandscapeButton onPress={landscapeView.open} />
+              )}
+            </Box>
             <FitnessChartBody
               state={state}
               range={range}
@@ -79,7 +92,39 @@ export default function FitnessChartScreen() {
       <ScreenHeader title={t('title')} onLayout={header.onLayout}>
         <IntervalsReconnectBanner />
       </ScreenHeader>
+      <LandscapeView
+        isOpen={landscapeView.isOpen}
+        onClose={landscapeView.close}
+        title={t('landscapeTitle')}
+        controls={
+          <FitnessRangeSelector range={range} onRangeChange={setRange} />
+        }
+      >
+        <FitnessLandscapeBody
+          state={state}
+          range={range}
+          onRetry={() => void refetch()}
+        />
+      </LandscapeView>
     </Box>
+  );
+}
+
+function FitnessLandscapeBody({
+  state,
+  range,
+  onRetry,
+}: {
+  state: FitnessChartState;
+  range: FitnessRange;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation(undefined, { keyPrefix: 'fitness.chart' });
+
+  return state.status === 'notConnected' ? (
+    <Message>{t('error')}</Message>
+  ) : (
+    <FitnessChartBody state={state} range={range} onRetry={onRetry} />
   );
 }
 
@@ -109,16 +154,7 @@ function FitnessChartBody({
         />
       );
     case 'empty':
-      return (
-        <Text
-          variant="body-l-regular"
-          color="textSecondary"
-          textAlign="center"
-          padding="lg"
-        >
-          {t('empty')}
-        </Text>
-      );
+      return <Message>{t('empty')}</Message>;
     case 'ready':
       return (
         <ContentArrival afterSkeleton={arrivesAfterSkeleton} fill>
@@ -151,5 +187,18 @@ function FitnessChartContent({
       <FitnessReadout readout={readout} />
       <FitnessChart days={shown} range={range} onTouchDay={setTouched} />
     </Box>
+  );
+}
+
+function Message({ children }: { children: string }) {
+  return (
+    <Text
+      variant="body-l-regular"
+      color="textSecondary"
+      textAlign="center"
+      padding="lg"
+    >
+      {children}
+    </Text>
   );
 }
