@@ -5,18 +5,13 @@ import BottomSheet from '@/components/BottomSheet';
 import Box from '@/components/Box';
 import Button from '@/components/Button';
 import FormTextField from '@/components/FormTextField';
-import GlassControl from '@/components/GlassControl';
+import GlassIconButton from '@/components/GlassIconButton';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
-import { useToday } from '@/hooks/useToday';
-import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
 import type { WeightEntry } from '@/hooks/weight/useWeightEntry';
-import { formatDayMonth } from '@/lib/noteDates';
-import { formatWeight, formatWeightDate } from '@/lib/weight';
 import { Ionicons } from '@expo/vector-icons';
 
 const DAY_BUTTON_SIZE = 40;
-const DAY_ICON_SIZE = 20;
 const DELETE_ICON_SIZE = 20;
 
 export default function WeightEntrySheet({ entry }: { entry: WeightEntry }) {
@@ -28,29 +23,44 @@ export default function WeightEntrySheet({ entry }: { entry: WeightEntry }) {
       onClose={entry.close}
       onDismissed={entry.onDismissed}
       title={t('title')}
-      testID="weight-entry-sheet"
     >
-      {entry.needsWriteAccess ? (
-        <WriteAccessRequest entry={entry} />
-      ) : (
-        <WeightEntryForm entry={entry} />
-      )}
+      <SheetContent entry={entry} />
     </BottomSheet>
   );
+}
+
+function SheetContent({ entry }: { entry: WeightEntry }) {
+  const { t } = useTranslation();
+
+  switch (entry.access) {
+    case 'granted':
+      return <WeightEntryForm entry={entry} />;
+    case 'needsWriteAccess':
+      return (
+        <AccessRequest
+          entry={entry}
+          message={t('weight.entry.writeAccess.message')}
+          action={t('weight.entry.writeAccess.action')}
+        />
+      );
+    case 'needsReconnect':
+      return (
+        <AccessRequest
+          entry={entry}
+          message={t('intervals.reconnectBanner.message')}
+          action={t('intervals.reconnectBanner.action')}
+        />
+      );
+  }
 }
 
 function WeightEntryForm({ entry }: { entry: WeightEntry }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.entry' });
   const theme = useAppTheme();
-  const today = useToday();
-  const dateLabels = useWeightDateLabels();
 
   return (
     <Box gap="base" paddingBottom="lg">
-      <DayPicker
-        entry={entry}
-        dayLabel={formatWeightDate(entry.day, today, dateLabels)}
-      />
+      <DayPicker entry={entry} />
       <FormTextField
         form={entry.form}
         name="weight"
@@ -60,14 +70,7 @@ function WeightEntryForm({ entry }: { entry: WeightEntry }) {
       />
       {entry.replaces ? (
         <Text variant="body-s-regular" color="warning">
-          {t('replaces', {
-            weight: formatWeight(entry.replaces.kilograms),
-            date: formatDayMonth(
-              entry.replaces.date,
-              today,
-              dateLabels.monthsShort,
-            ),
-          })}
+          {entry.replaces}
         </Text>
       ) : null}
       {entry.formError ? (
@@ -79,7 +82,7 @@ function WeightEntryForm({ entry }: { entry: WeightEntry }) {
         variant="primary"
         placement="content"
         disabled={!entry.canSave}
-        onPress={() => void entry.save()}
+        onPress={() => void entry.submit()}
       >
         {entry.saving ? (
           <ActivityIndicator color={theme.colors.textInverse} />
@@ -114,13 +117,7 @@ function WeightEntryForm({ entry }: { entry: WeightEntry }) {
   );
 }
 
-function DayPicker({
-  entry,
-  dayLabel,
-}: {
-  entry: WeightEntry;
-  dayLabel: string;
-}) {
+function DayPicker({ entry }: { entry: WeightEntry }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.entry' });
 
   return (
@@ -131,16 +128,20 @@ function DayPicker({
         alignItems="center"
         justifyContent="space-between"
       >
-        <DayButton
+        <GlassIconButton
           icon="chevron-back"
           label={t('earlierDay')}
+          size={DAY_BUTTON_SIZE}
+          placement="content"
           disabled={!entry.canPickEarlierDay}
           onPress={entry.pickEarlierDay}
         />
-        <Text variant="body-l-semibold">{dayLabel}</Text>
-        <DayButton
+        <Text variant="body-l-semibold">{entry.dayLabel}</Text>
+        <GlassIconButton
           icon="chevron-forward"
           label={t('laterDay')}
+          size={DAY_BUTTON_SIZE}
+          placement="content"
           disabled={!entry.canPickLaterDay}
           onPress={entry.pickLaterDay}
         />
@@ -149,51 +150,19 @@ function DayPicker({
   );
 }
 
-function DayButton({
-  icon,
-  label,
-  disabled,
-  onPress,
+function AccessRequest({
+  entry,
+  message,
+  action,
 }: {
-  icon: 'chevron-back' | 'chevron-forward';
-  label: string;
-  disabled: boolean;
-  onPress: () => void;
+  entry: WeightEntry;
+  message: string;
+  action: string;
 }) {
-  const theme = useAppTheme();
-
-  return (
-    <GlassControl
-      placement="content"
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={4}
-      accessibilityLabel={label}
-      surfaceStyle={{
-        width: DAY_BUTTON_SIZE,
-        height: DAY_BUTTON_SIZE,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Ionicons
-        name={icon}
-        size={DAY_ICON_SIZE}
-        color={theme.colors.textPrimary}
-      />
-    </GlassControl>
-  );
-}
-
-function WriteAccessRequest({ entry }: { entry: WeightEntry }) {
-  const { t } = useTranslation(undefined, {
-    keyPrefix: 'weight.entry.writeAccess',
-  });
-
   return (
     <Box gap="base" paddingBottom="lg">
       <Text variant="body-s-regular" color="textSecondary">
-        {t('message')}
+        {message}
       </Text>
       <Button
         variant="primary"
@@ -202,7 +171,7 @@ function WriteAccessRequest({ entry }: { entry: WeightEntry }) {
         onPress={entry.authorizeAgain}
       >
         <Text variant="body-l-semibold" color="textInverse">
-          {t('action')}
+          {action}
         </Text>
       </Button>
     </Box>

@@ -29,7 +29,7 @@ export type WeightChartState =
       average: Kilograms | null;
     };
 
-export function useWeightChart() {
+export function useWeightChart(enterWeight: () => void) {
   const today = useToday();
   const preferences = usePreferences();
   const [range, setRange] = useState<FitnessRange>(RECENT_WEIGHT_RANGE);
@@ -50,7 +50,9 @@ export function useWeightChart() {
   return {
     state,
     showsChartArea: state.status !== 'notConnected' && state.status !== 'off',
-    canEnterWeight: offersWeightEntry(state, read.query.isFetching),
+    onEnterWeight: offersWeightEntry(state, read.query.isEnabled)
+      ? enterWeight
+      : null,
     range,
     setRange,
     refetch: read.refetch,
@@ -59,7 +61,7 @@ export function useWeightChart() {
 
 function offersWeightEntry(
   { status }: WeightChartState,
-  readingWeight: boolean,
+  readsWeight: boolean,
 ): boolean {
   switch (status) {
     case 'ready':
@@ -67,7 +69,7 @@ function offersWeightEntry(
     case 'error':
       return true;
     case 'loading':
-      return readingWeight;
+      return readsWeight;
     case 'notConnected':
     case 'off':
     case 'needsScope':

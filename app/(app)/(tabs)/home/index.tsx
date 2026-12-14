@@ -32,7 +32,6 @@ export default function HomeScreen() {
   const theme = useAppTheme();
   const header = useGlassHeader('tab');
   const { availability, query } = useUpcomingWorkouts();
-  const { view: todayCards } = useTodayCardsView();
   const { next: nextRace } = useNextRace();
   const { refreshing, refresh } = useIntervalsRefresh();
   const openWorkout = useOpenWorkoutDetails();
@@ -40,6 +39,7 @@ export default function HomeScreen() {
   const openNote = useOpenNoteDetails();
   const raceSheet = useRaceSheet();
   const weightEntry = useWeightEntry();
+  const { view: todayCards } = useTodayCardsView(weightEntry.open);
 
   function body() {
     if (availability === 'unavailable') return <IntervalsConnectPrompt />;
@@ -52,7 +52,7 @@ export default function HomeScreen() {
       <Box gap="xl">
         {nextRace && <NextRaceCard next={nextRace} onPress={raceSheet.open} />}
 
-        <TodayCards view={todayCards} onEnterWeight={weightEntry.open} />
+        <TodayCards view={todayCards} />
 
         <Box>
           <Text variant="h2">{t('title')}</Text>

@@ -4,7 +4,7 @@ import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import Button from '@/components/Button';
-import GlassControl from '@/components/GlassControl';
+import GlassIconButton from '@/components/GlassIconButton';
 import SheenSurface from '@/components/SheenSurface';
 import SkeletonBar from '@/components/SkeletonBar';
 import Text from '@/components/Text';
@@ -14,11 +14,9 @@ import type { ShownWeightCardState } from '@/hooks/home/useWeightCard';
 import { useToday } from '@/hooks/useToday';
 import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
 import { type WeightTrend, formatWeight, formatWeightDate } from '@/lib/weight';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 const ADD_BUTTON_SIZE = 36;
-const ADD_ICON_SIZE = 20;
 
 export default function WeightCard({
   state,
@@ -138,24 +136,13 @@ function AddWeightButton({ onPress }: { onPress: () => void }) {
 
   return (
     <Box position="absolute" top={theme.spacing.md} right={theme.spacing.md}>
-      <GlassControl
+      <GlassIconButton
+        icon="add"
+        label={t('weight.entry.add')}
+        size={ADD_BUTTON_SIZE}
         placement="content"
         onPress={onPress}
-        hitSlop={4}
-        accessibilityLabel={t('weight.entry.add')}
-        surfaceStyle={{
-          width: ADD_BUTTON_SIZE,
-          height: ADD_BUTTON_SIZE,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Ionicons
-          name="add"
-          size={ADD_ICON_SIZE}
-          color={theme.colors.textPrimary}
-        />
-      </GlassControl>
+      />
     </Box>
   );
 }

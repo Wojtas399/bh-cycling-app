@@ -6,6 +6,7 @@ import { useWeightEntry } from '../useWeightEntry';
 import { useIntervalsAuth } from '@/hooks/useIntervalsAuth';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
+import { handleIntervalsAuthError } from '@/lib/handleIntervalsAuthError';
 import {
   IntervalsApiError,
   IntervalsAuthError,
@@ -75,6 +76,8 @@ const mockHandleConnect = jest.fn();
 const TODAY = '2026-12-14';
 const YESTERDAY = '2026-12-13';
 const TWO_DAYS_AGO = '2026-12-12';
+const OLDEST_DAY_READ = '2025-12-15';
+const DAYS_BACK_TO_THE_OLDEST_DAY_READ = 364;
 
 const SCOPE_WITH_WELLNESS_WRITE =
   'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:WRITE';
@@ -123,9 +126,9 @@ async function pickLaterDay(hook: Hook) {
   await settleQueries();
 }
 
-async function save(hook: Hook) {
+async function submit(hook: Hook) {
   await act(async () => {
-    await hook.result.current.save();
+    await hook.result.current.submit();
   });
   await settleQueries();
 }
@@ -191,6 +194,7 @@ describe('useWeightEntry', () => {
     expect(hook.result.current).toMatchObject({
       visible: true,
       day: TODAY,
+      dayLabel: 'weight.today',
       placeholder: '72,4',
       replaces: null,
     });
@@ -208,10 +212,9 @@ describe('useWeightEntry', () => {
     await openSheet(hook);
 
     expect(weightField(hook).value).toBe('72,1');
-    expect(hook.result.current.replaces).toEqual({
-      date: TODAY,
-      kilograms: 72.1,
-    });
+    expect(hook.result.current.replaces).toBe(
+      'weight.entry.replaces:{"weight":"72,1 kg","date":"14 gru"}',
+    );
   });
 
   it("follows the chosen day's measurement while the athlete hasn't typed", async () => {
@@ -220,18 +223,23 @@ describe('useWeightEntry', () => {
     await openSheet(hook);
     await pickEarlierDay(hook);
 
-    expect(hook.result.current.day).toBe(YESTERDAY);
+    expect(hook.result.current).toMatchObject({
+      day: YESTERDAY,
+      dayLabel: 'weight.yesterday',
+      replaces: null,
+    });
     expect(weightField(hook).value).toBe('');
-    expect(hook.result.current.replaces).toBeNull();
 
     await pickEarlierDay(hook);
 
-    expect(hook.result.current.day).toBe(TWO_DAYS_AGO);
-    expect(weightField(hook).value).toBe('72,4');
-    expect(hook.result.current.replaces).toEqual({
-      date: TWO_DAYS_AGO,
-      kilograms: 72.4,
+    expect(hook.result.current).toMatchObject({
+      day: TWO_DAYS_AGO,
+      dayLabel: '12 gru',
     });
+    expect(weightField(hook).value).toBe('72,4');
+    expect(hook.result.current.replaces).toBe(
+      'weight.entry.replaces:{"weight":"72,4 kg","date":"12 gru"}',
+    );
 
     await pickLaterDay(hook);
 
@@ -247,10 +255,9 @@ describe('useWeightEntry', () => {
     await pickEarlierDay(hook);
 
     expect(weightField(hook).value).toBe('71,9');
-    expect(hook.result.current.replaces).toEqual({
-      date: TWO_DAYS_AGO,
-      kilograms: 72.4,
-    });
+    expect(hook.result.current.replaces).toBe(
+      'weight.entry.replaces:{"weight":"72,4 kg","date":"12 gru"}',
+    );
   });
 
   it('picks no day after today', async () => {
@@ -267,6 +274,25 @@ describe('useWeightEntry', () => {
     await pickEarlierDay(hook);
 
     expect(hook.result.current.canPickLaterDay).toBe(true);
+  });
+
+  it('picks no day before the year the Weight read covers', async () => {
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    for (let day = 0; day < DAYS_BACK_TO_THE_OLDEST_DAY_READ; day += 1) {
+      await act(async () => hook.result.current.pickEarlierDay());
+    }
+
+    expect(hook.result.current).toMatchObject({
+      day: OLDEST_DAY_READ,
+      canPickEarlierDay: false,
+    });
+
+    await pickEarlierDay(hook);
+
+    expect(hook.result.current.day).toBe(OLDEST_DAY_READ);
   });
 
   it("fills in the day's measurement once the year arrives, if the athlete hasn't typed", async () => {
@@ -328,6 +354,17 @@ describe('useWeightEntry', () => {
     expect(hook.result.current.canSave).toBe(true);
   });
 
+  it('offers no save of a more precise stored Weight left as the field shows it', async () => {
+    mockGetWellnessRange.mockResolvedValue([{ id: TODAY, weight: 72.45 }]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+
+    expect(weightField(hook).value).toBe('72,5');
+    expect(hook.result.current.canSave).toBe(false);
+  });
+
   it('rejects a Weight outside 20–300 kg with a message, sending nothing, and offers no save until it is fixed', async () => {
     const hook = await setup();
 
@@ -336,7 +373,7 @@ describe('useWeightEntry', () => {
 
     expect(weightField(hook).error).toBe('');
 
-    await save(hook);
+    await submit(hook);
 
     expect(weightField(hook).error).toBe('weight.entry.validation.range');
     expect(hook.result.current.canSave).toBe(false);
@@ -362,7 +399,7 @@ describe('useWeightEntry', () => {
     await openSheet(hook);
     await pickEarlierDay(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
 
     expect(mockUpdateWellnessWeight).toHaveBeenCalledWith(
       'token-1',
@@ -398,14 +435,14 @@ describe('useWeightEntry', () => {
 
     await openSheet(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
 
     expect(hook.result.current).toMatchObject({
       visible: true,
       busy: false,
       canSave: true,
       formError: 'weight.entry.saveFailed',
-      needsWriteAccess: false,
+      access: 'granted',
     });
     expect(weightField(hook).value).toBe('72,6');
     expect(toast.success).not.toHaveBeenCalled();
@@ -424,7 +461,7 @@ describe('useWeightEntry', () => {
 
     await openSheet(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
 
     expect(hook.result.current).toMatchObject({
       visible: true,
@@ -442,7 +479,7 @@ describe('useWeightEntry', () => {
 
     expect(hook.result.current).toMatchObject({
       visible: true,
-      needsWriteAccess: true,
+      access: 'needsWriteAccess',
       canSave: false,
     });
 
@@ -451,33 +488,55 @@ describe('useWeightEntry', () => {
     expect(mockHandleConnect).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    ['refuses the save for its scope', new IntervalsApiError(403)],
-    ['rejects the token', new IntervalsAuthError()],
-  ])(
-    'offers to authorize again when Intervals.icu %s',
-    async (_name, refusal) => {
-      mockUpdateWellnessWeight.mockRejectedValue(refusal);
+  it('offers to authorize again for write access when Intervals.icu refuses the save for its scope', async () => {
+    mockUpdateWellnessWeight.mockRejectedValue(new IntervalsApiError(403));
 
-      const hook = await setup();
+    const hook = await setup();
 
-      await openSheet(hook);
-      await typeWeight(hook, '72,6');
-      await save(hook);
+    await openSheet(hook);
+    await typeWeight(hook, '72,6');
+    await submit(hook);
 
-      expect(hook.result.current).toMatchObject({
-        visible: true,
-        needsWriteAccess: true,
-        formError: '',
-      });
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      access: 'needsWriteAccess',
+      formError: '',
+    });
+    expect(handleIntervalsAuthError).not.toHaveBeenCalled();
 
-      await authorizeAgain(hook);
+    await authorizeAgain(hook);
 
-      expect(mockHandleConnect).toHaveBeenCalledTimes(1);
-      expect(hook.result.current.needsWriteAccess).toBe(false);
-      expect(weightField(hook).value).toBe('72,6');
-    },
-  );
+    expect(mockHandleConnect).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.access).toBe('granted');
+    expect(weightField(hook).value).toBe('72,6');
+  });
+
+  it('asks to reconnect through the global reconnect, not for write access, when Intervals.icu rejects the token', async () => {
+    mockUpdateWellnessWeight.mockRejectedValue(new IntervalsAuthError());
+    jest
+      .mocked(handleIntervalsAuthError)
+      .mockImplementationOnce(async () => setNeedsReconnect(true));
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await typeWeight(hook, '72,6');
+    await submit(hook);
+
+    expect(handleIntervalsAuthError).toHaveBeenCalledTimes(1);
+    expect(hook.result.current).toMatchObject({
+      visible: true,
+      access: 'needsReconnect',
+      canSave: false,
+      canDelete: false,
+      formError: '',
+    });
+
+    await authorizeAgain(hook);
+
+    expect(mockHandleConnect).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.access).toBe('needsReconnect');
+  });
 
   it('still saves when the Weight read failed, with nothing to prefill or suggest', async () => {
     mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
@@ -489,11 +548,11 @@ describe('useWeightEntry', () => {
     expect(hook.result.current).toMatchObject({
       placeholder: null,
       replaces: null,
-      needsWriteAccess: false,
+      access: 'granted',
     });
 
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
 
     expect(mockUpdateWellnessWeight).toHaveBeenCalledWith(
       'token-1',
@@ -511,7 +570,7 @@ describe('useWeightEntry', () => {
     await openSheet(hook);
     await pickEarlierDay(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
     await act(async () => hook.result.current.close());
 
     expect(hook.result.current.visible).toBe(false);
@@ -540,7 +599,7 @@ describe('useWeightEntry', () => {
 
     await openSheet(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
     await act(async () => hook.result.current.close());
     await act(async () => hook.result.current.onDismissed());
     await act(async () => confirmSave());
@@ -554,7 +613,7 @@ describe('useWeightEntry', () => {
 
     await openSheet(hook);
     await typeWeight(hook, '7,2');
-    await save(hook);
+    await submit(hook);
     await pickEarlierDay(hook);
     await pickEarlierDay(hook);
 
@@ -691,7 +750,7 @@ describe('useWeightEntry', () => {
 
     await pickLaterDay(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
     await askToDelete(hook);
 
     expect(mockAlert).not.toHaveBeenCalled();
@@ -713,7 +772,7 @@ describe('useWeightEntry', () => {
       deleting: false,
       canDelete: true,
       formError: 'weight.entry.deleteFailed',
-      needsWriteAccess: false,
+      access: 'granted',
     });
     expect(weightField(hook).value).toBe('72,1');
     expect(mockUpdateWellnessWeight).toHaveBeenCalledTimes(1);
@@ -732,7 +791,7 @@ describe('useWeightEntry', () => {
 
     expect(hook.result.current).toMatchObject({
       visible: true,
-      needsWriteAccess: true,
+      access: 'needsWriteAccess',
       canDelete: false,
       formError: '',
     });
@@ -746,7 +805,7 @@ describe('useWeightEntry', () => {
     await openSheet(hook);
     await pickEarlierDay(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
     await pickEarlierDay(hook);
 
     expect(hook.result.current).toMatchObject({
