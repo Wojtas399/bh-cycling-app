@@ -229,10 +229,12 @@ const pl = {
       retry: 'Spróbuj ponownie',
     },
   },
-  weight: {
-    loading: 'Wczytywanie wagi',
+  relativeDay: {
     today: 'Dziś',
     yesterday: 'Wczoraj',
+  },
+  weight: {
+    loading: 'Wczytywanie wagi',
     chart: {
       title: 'Waga',
       average: 'Średnia z okresu:',

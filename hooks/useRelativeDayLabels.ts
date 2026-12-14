@@ -1,15 +1,15 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { WeightDateLabels } from '@/lib/weight';
+import type { RelativeDayLabels } from '@/lib/relativeDay';
 
-export function useWeightDateLabels(): WeightDateLabels {
+export function useRelativeDayLabels(): RelativeDayLabels {
   const { t } = useTranslation();
 
   return useMemo(
     () => ({
-      today: t('weight.today'),
-      yesterday: t('weight.yesterday'),
+      today: t('relativeDay.today'),
+      yesterday: t('relativeDay.yesterday'),
       monthsShort: t('note.monthsShort', { returnObjects: true }),
     }),
     [t],

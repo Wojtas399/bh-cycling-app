@@ -8,15 +8,16 @@ import SkeletonBar from '@/components/SkeletonBar';
 import Text from '@/components/Text';
 import WeightSparkline from '@/components/weight/WeightSparkline';
 import type { ShownWeightCardState } from '@/hooks/home/useWeightCard';
+import { useRelativeDayLabels } from '@/hooks/useRelativeDayLabels';
 import { useToday } from '@/hooks/useToday';
-import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
-import { type WeightTrend, formatWeight, formatWeightDate } from '@/lib/weight';
+import { formatRelativeDay } from '@/lib/relativeDay';
+import { type WeightTrend, formatWeight } from '@/lib/weight';
 import { useRouter } from 'expo-router';
 
 export default function WeightCard({ state }: { state: ShownWeightCardState }) {
   const { t } = useTranslation();
   const today = useToday();
-  const dateLabels = useWeightDateLabels();
+  const dateLabels = useRelativeDayLabels();
 
   switch (state.status) {
     case 'loading':
@@ -38,7 +39,7 @@ export default function WeightCard({ state }: { state: ShownWeightCardState }) {
       );
     case 'ready': {
       const weight = formatWeight(state.latest.kilograms);
-      const date = formatWeightDate(state.latest.date, today, dateLabels);
+      const date = formatRelativeDay(state.latest.date, today, dateLabels);
 
       return (
         <OpensWeightScreen label={t('home.weight.cardLabel', { weight, date })}>

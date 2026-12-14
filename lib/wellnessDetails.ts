@@ -21,7 +21,7 @@ import {
   toLocalDateString,
 } from './localDate';
 import { formatDayMonth } from './noteDates';
-import { type WeightDateLabels, formatWeightDate } from './weight';
+import { type RelativeDayLabels, formatRelativeDay } from './relativeDay';
 
 export const WELLNESS_DETAILS_FIELDS: readonly IntervalsField<IntervalsWellnessDay>[] =
   ['id', 'readiness', 'sleepSecs', 'sleepScore', 'hrv', 'hrvSDNN', 'restingHR'];
@@ -262,7 +262,7 @@ function weekReading(
 }
 
 export interface WellnessReadoutWords {
-  dates: WeightDateLabels;
+  dates: RelativeDayLabels;
   spokenDuration: SpokenDurationWords;
   sectionTitles: Record<WellnessSectionKey, string>;
   noData: string;
@@ -301,7 +301,7 @@ export function formatWellnessSection(
   }
 
   const format = (value: number) => formatSectionValue(key, value, words);
-  const latestDate = formatWeightDate(latest.date, today, words.dates);
+  const latestDate = formatRelativeDay(latest.date, today, words.dates);
   const spokenLatest = words.spokenLatest({
     section: title,
     value: format(latest.value).spoken,
@@ -331,9 +331,9 @@ export function formatWellnessSection(
 function formatHeldDays(
   { firstDay, lastDay }: WellnessHeldReading,
   today: LocalDateString,
-  dates: WeightDateLabels,
+  dates: RelativeDayLabels,
 ): string {
-  if (firstDay === lastDay) return formatWeightDate(firstDay, today, dates);
+  if (firstDay === lastDay) return formatRelativeDay(firstDay, today, dates);
 
   const first = fromLocalDateString(firstDay);
   const last = fromLocalDateString(lastDay);

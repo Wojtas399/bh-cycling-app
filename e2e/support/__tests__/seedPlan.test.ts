@@ -366,8 +366,8 @@ function interpolated(
 
 const POLISH_READOUT_WORDS: WellnessReadoutWords = {
   dates: {
-    today: pl.weight.today,
-    yesterday: pl.weight.yesterday,
+    today: pl.relativeDay.today,
+    yesterday: pl.relativeDay.yesterday,
     monthsShort: pl.note.monthsShort,
   },
   spokenDuration: {

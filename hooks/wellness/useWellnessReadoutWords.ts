@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
+import { useRelativeDayLabels } from '@/hooks/useRelativeDayLabels';
 import type { WellnessReadoutWords } from '@/lib/wellnessDetails';
 
 export function useWellnessReadoutWords(): WellnessReadoutWords {
   const { t } = useTranslation();
-  const dates = useWeightDateLabels();
+  const dates = useRelativeDayLabels();
 
   return useMemo(
     () => ({
