@@ -175,7 +175,7 @@ export function useWeightEntry() {
     action?.();
   }
 
-  async function save() {
+  async function submit() {
     if (busy || !granted) return;
 
     await handleSubmit(({ weight: kilograms }) =>
@@ -244,7 +244,7 @@ export function useWeightEntry() {
     busy,
     saving: busy && !deleting,
     deleting,
-    save,
+    submit,
     confirmDelete,
     formError: writeFailure(),
     access,

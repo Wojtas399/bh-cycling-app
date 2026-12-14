@@ -126,9 +126,9 @@ async function pickLaterDay(hook: Hook) {
   await settleQueries();
 }
 
-async function save(hook: Hook) {
+async function submit(hook: Hook) {
   await act(async () => {
-    await hook.result.current.save();
+    await hook.result.current.submit();
   });
   await settleQueries();
 }
@@ -369,7 +369,7 @@ describe('useWeightEntry', () => {
 
     expect(weightField(hook).error).toBe('');
 
-    await save(hook);
+    await submit(hook);
 
     expect(weightField(hook).error).toBe('weight.entry.validation.range');
     expect(hook.result.current.canSave).toBe(false);
@@ -395,7 +395,7 @@ describe('useWeightEntry', () => {
     await openSheet(hook);
     await pickEarlierDay(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
 
     expect(mockUpdateWellnessWeight).toHaveBeenCalledWith(
       'token-1',
@@ -431,7 +431,7 @@ describe('useWeightEntry', () => {
 
     await openSheet(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
 
     expect(hook.result.current).toMatchObject({
       visible: true,
@@ -457,7 +457,7 @@ describe('useWeightEntry', () => {
 
     await openSheet(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
 
     expect(hook.result.current).toMatchObject({
       visible: true,
@@ -491,7 +491,7 @@ describe('useWeightEntry', () => {
 
     await openSheet(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
 
     expect(hook.result.current).toMatchObject({
       visible: true,
@@ -517,7 +517,7 @@ describe('useWeightEntry', () => {
 
     await openSheet(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
 
     expect(handleIntervalsAuthError).toHaveBeenCalledTimes(1);
     expect(hook.result.current).toMatchObject({
@@ -548,7 +548,7 @@ describe('useWeightEntry', () => {
     });
 
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
 
     expect(mockUpdateWellnessWeight).toHaveBeenCalledWith(
       'token-1',
@@ -566,7 +566,7 @@ describe('useWeightEntry', () => {
     await openSheet(hook);
     await pickEarlierDay(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
     await act(async () => hook.result.current.close());
 
     expect(hook.result.current.visible).toBe(false);
@@ -595,7 +595,7 @@ describe('useWeightEntry', () => {
 
     await openSheet(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
     await act(async () => hook.result.current.close());
     await act(async () => hook.result.current.onDismissed());
     await act(async () => confirmSave());
@@ -609,7 +609,7 @@ describe('useWeightEntry', () => {
 
     await openSheet(hook);
     await typeWeight(hook, '7,2');
-    await save(hook);
+    await submit(hook);
     await pickEarlierDay(hook);
     await pickEarlierDay(hook);
 
@@ -746,7 +746,7 @@ describe('useWeightEntry', () => {
 
     await pickLaterDay(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
     await askToDelete(hook);
 
     expect(mockAlert).not.toHaveBeenCalled();
@@ -801,7 +801,7 @@ describe('useWeightEntry', () => {
     await openSheet(hook);
     await pickEarlierDay(hook);
     await typeWeight(hook, '72,6');
-    await save(hook);
+    await submit(hook);
     await pickEarlierDay(hook);
 
     expect(hook.result.current).toMatchObject({

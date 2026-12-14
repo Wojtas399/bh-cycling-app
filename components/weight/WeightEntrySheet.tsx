@@ -28,7 +28,6 @@ export default function WeightEntrySheet({ entry }: { entry: WeightEntry }) {
       onClose={entry.close}
       onDismissed={entry.onDismissed}
       title={t('title')}
-      testID="weight-entry-sheet"
     >
       <SheetContent entry={entry} />
     </BottomSheet>
@@ -100,7 +99,7 @@ function WeightEntryForm({ entry }: { entry: WeightEntry }) {
         variant="primary"
         placement="content"
         disabled={!entry.canSave}
-        onPress={() => void entry.save()}
+        onPress={() => void entry.submit()}
       >
         {entry.saving ? (
           <ActivityIndicator color={theme.colors.textInverse} />

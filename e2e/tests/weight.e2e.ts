@@ -81,7 +81,7 @@ test('Home → + on the Waga card adds a Weight for today → the card shows it 
 
   const seededCard = weightCard(screen, weight.shown, 'Wczoraj');
   const addWeight = screen.getByLabel(/^Dodaj pomiar wagi$/);
-  const sheet = screen.getByTestId('weight-entry-sheet');
+  const sheet = screen.getByText(/^Pomiar wagi$/);
   const save = screen.getByText(/^Zapisz$/);
 
   await screen.scrollUntilVisible(
