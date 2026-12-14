@@ -239,7 +239,7 @@ export function useWeightEntry() {
     canPickLaterDay,
     pickEarlierDay,
     pickLaterDay,
-    placeholder: weightEntryPlaceholder(measurements, today),
+    placeholder: stored ? null : weightEntryPlaceholder(measurements, today),
     replaces: replaced && t('weight.entry.replaces', replaced.shown),
     canSave,
     canDelete,

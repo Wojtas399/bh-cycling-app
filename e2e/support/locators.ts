@@ -60,18 +60,6 @@ async function waitUntilScrollSettles(target: Locator): Promise<void> {
   }
 }
 
-const DIGIT_THAT_MAKES_THE_VALUE_DIFFER_FROM_ITS_PLACEHOLDER = '0';
-
-export async function fillOverValueEqualToPlaceholder(
-  field: Locator,
-  text: string,
-): Promise<void> {
-  await field.pressSequentially(
-    DIGIT_THAT_MAKES_THE_VALUE_DIFFER_FROM_ITS_PLACEHOLDER,
-  );
-  await field.fill(text);
-}
-
 export async function tapKeyboardDone(field: Locator): Promise<void> {
   await field.press('Enter');
 }

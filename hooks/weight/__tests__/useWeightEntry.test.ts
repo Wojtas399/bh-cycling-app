@@ -295,7 +295,7 @@ describe('useWeightEntry', () => {
     expect(hook.result.current.day).toBe(OLDEST_DAY_READ);
   });
 
-  it("fills in the day's measurement once the year arrives, if the athlete hasn't typed", async () => {
+  it("fills in the day's measurement, with no placeholder, once the year arrives if the athlete hasn't typed", async () => {
     let arrive: (rows: IntervalsWellnessDay[]) => void = () => {};
 
     mockGetWellnessRange.mockReturnValue(
@@ -317,7 +317,7 @@ describe('useWeightEntry', () => {
     await settleQueries();
 
     expect(weightField(hook).value).toBe('72,1');
-    expect(hook.result.current.placeholder).toBe('72,1');
+    expect(hook.result.current.placeholder).toBeNull();
   });
 
   it('offers no save while the field is empty', async () => {
