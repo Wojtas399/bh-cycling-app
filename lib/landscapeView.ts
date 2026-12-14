@@ -1,9 +1,11 @@
 import type { FitnessChartState } from '../hooks/fitness/useFitnessChart';
 import type { WeightChartState } from '../hooks/weight/useWeightChart';
 
-type ChartStatus = (FitnessChartState | WeightChartState)['status'];
+export type ChartStatus = (FitnessChartState | WeightChartState)['status'];
 
 type LapsedChart = { status: 'notConnected' } | { status: 'off' };
+
+export type ChartWithAccess<Chart> = Exclude<Chart, LapsedChart>;
 
 export function offersLandscapeView({
   status,
@@ -15,6 +17,6 @@ export function offersLandscapeView({
 
 export function keepsChartAccess<Chart extends { status: ChartStatus }>(
   chart: Chart,
-): chart is Exclude<Chart, LapsedChart> {
+): chart is ChartWithAccess<Chart> {
   return chart.status !== 'notConnected' && chart.status !== 'off';
 }

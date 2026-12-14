@@ -8,16 +8,15 @@ import ContentArrival from '@/components/ContentArrival';
 import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
-import LandscapeView, {
-  ExpandToLandscapeButton,
-  useLandscapeView,
-} from '@/components/LandscapeView';
 import MessageWithAction from '@/components/MessageWithAction';
+import {
+  RangeChartLandscapeView,
+  RangeChartToolbar,
+} from '@/components/RangeChart';
 import ScreenHeader from '@/components/ScreenHeader';
 import Text from '@/components/Text';
 import FitnessChart from '@/components/fitness/FitnessChart';
 import FitnessChartSkeleton from '@/components/fitness/FitnessChartSkeleton';
-import FitnessRangeSelector from '@/components/fitness/FitnessRangeSelector';
 import FitnessReadout from '@/components/fitness/FitnessReadout';
 import { useAppTheme } from '@/constants/theme';
 import {
@@ -27,6 +26,7 @@ import {
 import { useFitnessLabels } from '@/hooks/fitness/useFitnessLabels';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
+import { useLandscapeView } from '@/hooks/useLandscapeView';
 import { useStableSelect } from '@/hooks/useStableSelect';
 import {
   DEFAULT_FITNESS_RANGE,
@@ -36,7 +36,6 @@ import {
   formatFitnessReadout,
   sliceFitnessRange,
 } from '@/lib/fitness';
-import { offersLandscapeView } from '@/lib/landscapeView';
 
 export default function FitnessChartScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'fitness.chart' });
@@ -73,14 +72,12 @@ export default function FitnessChartScreen() {
           <IntervalsConnectPrompt />
         ) : (
           <Box flex={1} gap="base">
-            <Box flexDirection="row" alignItems="center" gap="base">
-              <Box flex={1}>
-                <FitnessRangeSelector range={range} onRangeChange={setRange} />
-              </Box>
-              {offersLandscapeView(state) && (
-                <ExpandToLandscapeButton onPress={landscapeView.open} />
-              )}
-            </Box>
+            <RangeChartToolbar
+              chart={state}
+              range={range}
+              onRangeChange={setRange}
+              landscapeView={landscapeView}
+            />
             <FitnessChartBody
               state={state}
               range={range}
@@ -92,39 +89,23 @@ export default function FitnessChartScreen() {
       <ScreenHeader title={t('title')} onLayout={header.onLayout}>
         <IntervalsReconnectBanner />
       </ScreenHeader>
-      <LandscapeView
-        isOpen={landscapeView.isOpen}
-        onClose={landscapeView.close}
+      <RangeChartLandscapeView
+        chart={state}
+        range={range}
+        onRangeChange={setRange}
+        landscapeView={landscapeView}
         title={t('landscapeTitle')}
-        controls={
-          <FitnessRangeSelector range={range} onRangeChange={setRange} />
-        }
+        lapsedMessage={t('error')}
       >
-        <FitnessLandscapeBody
-          state={state}
-          range={range}
-          onRetry={() => void refetch()}
-        />
-      </LandscapeView>
+        {chart => (
+          <FitnessChartBody
+            state={chart}
+            range={range}
+            onRetry={() => void refetch()}
+          />
+        )}
+      </RangeChartLandscapeView>
     </Box>
-  );
-}
-
-function FitnessLandscapeBody({
-  state,
-  range,
-  onRetry,
-}: {
-  state: FitnessChartState;
-  range: FitnessRange;
-  onRetry: () => void;
-}) {
-  const { t } = useTranslation(undefined, { keyPrefix: 'fitness.chart' });
-
-  return state.status === 'notConnected' ? (
-    <Message>{t('error')}</Message>
-  ) : (
-    <FitnessChartBody state={state} range={range} onRetry={onRetry} />
   );
 }
 

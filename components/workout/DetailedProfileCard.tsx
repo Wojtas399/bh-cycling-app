@@ -5,11 +5,11 @@ import { View } from 'react-native';
 import Box from '@/components/Box';
 import LandscapeView, {
   ExpandToLandscapeButton,
-  useLandscapeView,
 } from '@/components/LandscapeView';
 import ProfileWithTimeAxis from '@/components/workout/ProfileWithTimeAxis';
 import ScrubReadout from '@/components/workout/ScrubReadout';
 import TimeInZoneRows from '@/components/workout/TimeInZoneRows';
+import { useLandscapeView } from '@/hooks/useLandscapeView';
 import type { ProfileCard } from '@/lib/profileCard';
 import { profilePlot } from '@/lib/profilePlot';
 import { profileReadout } from '@/lib/profileReadout';
@@ -36,11 +36,7 @@ export default function DetailedProfileCard({
         <ScrubbableProfile card={card} plotTestID={plotTestID} />
       </Box>
       <TimeInZoneRows rows={card.timeInZone} />
-      <LandscapeView
-        isOpen={landscapeView.isOpen}
-        onClose={landscapeView.close}
-        title={title}
-      >
+      <LandscapeView landscapeView={landscapeView} title={title}>
         <ScrubbableProfile card={card} plotTestID={plotTestID} fillsHeight />
       </LandscapeView>
     </Box>
