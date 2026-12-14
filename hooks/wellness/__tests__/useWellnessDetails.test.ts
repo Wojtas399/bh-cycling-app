@@ -4,13 +4,17 @@ import {
   intervalsConnectionLoading,
 } from '@/test-utils/intervalsConnection';
 
-import { useWellnessDetails } from '../useWellnessDetails';
+import {
+  type WellnessDetailsState,
+  useWellnessDetails,
+} from '../useWellnessDetails';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
 import { handleIntervalsAuthError } from '@/lib/handleIntervalsAuthError';
 import { IntervalsApiError, getWellnessRange } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
+import type { WellnessSectionKey } from '@/lib/wellnessDetails';
 import { preferences } from '@/test-utils/preferences';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { settleQueries } from '@/test-utils/settle';
@@ -70,6 +74,12 @@ function turnWellnessOff() {
 
 function preferencesLoading() {
   mockWellnessPreference(true, false);
+}
+
+function sectionOf(state: WellnessDetailsState, key: WellnessSectionKey) {
+  return state.status === 'ready'
+    ? state.sections.find(section => section.key === key)
+    : undefined;
 }
 
 async function refetchAndSettle(hook: {
@@ -292,9 +302,8 @@ describe('useWellnessDetails', () => {
     await act(() => result.current.refresh());
 
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(2);
-    expect(result.current.details.state).toMatchObject({
-      status: 'ready',
-      sections: [{ latest: { date: TODAY, value: SEVEN_AND_A_HALF_HOURS } }],
+    expect(sectionOf(result.current.details.state, 'sleep')).toMatchObject({
+      latest: { date: TODAY, value: SEVEN_AND_A_HALF_HOURS },
     });
   });
 
@@ -305,19 +314,14 @@ describe('useWellnessDetails', () => {
     const { result } = await renderSettled();
 
     expect(result.current.range).toBe('6w');
-    expect(result.current.state).toEqual({
-      status: 'ready',
-      sections: [
-        {
-          key: 'sleep',
-          days: [
-            { date: '2026-10-27', value: SEVEN_AND_A_HALF_HOURS },
-            { date: '2026-12-06', value: EIGHT_HOURS },
-          ],
-          latest: { date: '2026-12-06', value: EIGHT_HOURS },
-          average: 27_900,
-        },
+    expect(sectionOf(result.current.state, 'sleep')).toEqual({
+      key: 'sleep',
+      days: [
+        { date: '2026-10-27', value: SEVEN_AND_A_HALF_HOURS },
+        { date: '2026-12-06', value: EIGHT_HOURS },
       ],
+      latest: { date: '2026-12-06', value: EIGHT_HOURS },
+      average: 27_900,
     });
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
     expect(mockGetWellnessRange).toHaveBeenCalledWith(
@@ -340,6 +344,92 @@ describe('useWellnessDetails', () => {
     );
   });
 
+  it('shows Readiness, Sleep, Sleep Score, HRV and resting heart rate in the card’s order, each with its days, latest value and average in range', async () => {
+    connectIntervals();
+    mockGetWellnessRange.mockResolvedValue([
+      {
+        id: '2026-10-01',
+        readiness: 10,
+        sleepSecs: 10_800,
+        sleepScore: 10,
+        hrv: 10,
+        restingHR: 90,
+      },
+      {
+        id: '2026-11-30',
+        readiness: 70,
+        sleepSecs: 25_200,
+        sleepScore: 80,
+        hrv: 50,
+        restingHR: 48,
+      },
+      {
+        id: '2026-12-01',
+        readiness: 80,
+        sleepSecs: EIGHT_HOURS,
+        sleepScore: 90,
+        hrv: 60,
+        restingHR: 46,
+      },
+      { id: '2026-12-02', readiness: null, restingHR: 47 },
+    ]);
+
+    const { result } = await renderSettled();
+
+    expect(result.current.state).toEqual({
+      status: 'ready',
+      sections: [
+        {
+          key: 'readiness',
+          days: [
+            { date: '2026-11-30', value: 70 },
+            { date: '2026-12-01', value: 80 },
+          ],
+          latest: { date: '2026-12-01', value: 80 },
+          average: 75,
+        },
+        {
+          key: 'sleep',
+          days: [
+            { date: '2026-11-30', value: 25_200 },
+            { date: '2026-12-01', value: EIGHT_HOURS },
+          ],
+          latest: { date: '2026-12-01', value: EIGHT_HOURS },
+          average: 27_000,
+        },
+        {
+          key: 'sleepScore',
+          days: [
+            { date: '2026-11-30', value: 80 },
+            { date: '2026-12-01', value: 90 },
+          ],
+          latest: { date: '2026-12-01', value: 90 },
+          average: 85,
+        },
+        {
+          key: 'hrv',
+          kind: 'rmssd',
+          days: [
+            { date: '2026-11-30', value: 50 },
+            { date: '2026-12-01', value: 60 },
+          ],
+          latest: { date: '2026-12-01', value: 60 },
+          average: 55,
+        },
+        {
+          key: 'restingHr',
+          days: [
+            { date: '2026-11-30', value: 48 },
+            { date: '2026-12-01', value: 46 },
+            { date: '2026-12-02', value: 47 },
+          ],
+          latest: { date: '2026-12-02', value: 47 },
+          average: 47,
+        },
+      ],
+    });
+  });
+
   it('slices the other ranges from the same read, with only the nights that have Sleep and their average', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_NIGHTS);
@@ -348,28 +438,22 @@ describe('useWellnessDetails', () => {
 
     await act(async () => result.current.setRange('3m'));
 
-    expect(result.current.state).toEqual({
-      status: 'ready',
-      sections: [
-        {
-          key: 'sleep',
-          days: [
-            { date: '2026-09-08', value: 25_200 },
-            { date: '2026-10-26', value: 21_600 },
-            { date: '2026-10-27', value: SEVEN_AND_A_HALF_HOURS },
-            { date: '2026-12-06', value: EIGHT_HOURS },
-          ],
-          latest: { date: '2026-12-06', value: EIGHT_HOURS },
-          average: 25_650,
-        },
+    expect(sectionOf(result.current.state, 'sleep')).toEqual({
+      key: 'sleep',
+      days: [
+        { date: '2026-09-08', value: 25_200 },
+        { date: '2026-10-26', value: 21_600 },
+        { date: '2026-10-27', value: SEVEN_AND_A_HALF_HOURS },
+        { date: '2026-12-06', value: EIGHT_HOURS },
       ],
+      latest: { date: '2026-12-06', value: EIGHT_HOURS },
+      average: 25_650,
     });
 
     await act(async () => result.current.setRange('1y'));
 
-    expect(result.current.state).toMatchObject({
-      status: 'ready',
-      sections: [{ key: 'sleep', average: 26_640 }],
+    expect(sectionOf(result.current.state, 'sleep')).toMatchObject({
+      average: 26_640,
     });
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
   });
@@ -398,16 +482,11 @@ describe('useWellnessDetails', () => {
 
     const { result } = await renderSettled();
 
-    expect(result.current.state).toEqual({
-      status: 'ready',
-      sections: [
-        {
-          key: 'sleep',
-          days: [{ date: '2026-12-06', value: EIGHT_HOURS }],
-          latest: { date: '2026-12-06', value: EIGHT_HOURS },
-          average: null,
-        },
-      ],
+    expect(sectionOf(result.current.state, 'sleep')).toEqual({
+      key: 'sleep',
+      days: [{ date: '2026-12-06', value: EIGHT_HOURS }],
+      latest: { date: '2026-12-06', value: EIGHT_HOURS },
+      average: null,
     });
   });
 

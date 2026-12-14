@@ -15,7 +15,13 @@ export function useWellnessReadoutWords(): WellnessReadoutWords {
         hours: hours => t('wellnessDetails.spoken.hours', { hours }),
         minutes: minutes => t('wellnessDetails.spoken.minutes', { minutes }),
       },
-      sectionTitles: { sleep: t('wellnessDetails.sections.sleep') },
+      sectionTitles: {
+        readiness: t('wellnessDetails.sections.readiness'),
+        sleep: t('wellnessDetails.sections.sleep'),
+        sleepScore: t('wellnessDetails.sections.sleepScore'),
+        hrv: t('wellnessDetails.sections.hrv'),
+        restingHr: t('wellnessDetails.sections.restingHr'),
+      },
       noData: t('wellnessDetails.noData'),
       spokenLatest: latest => t('wellnessDetails.spoken.latest', latest),
       spokenAverage: average =>

@@ -5,8 +5,10 @@ import {
   formatSpokenDuration,
 } from './formatDuration';
 import type {
+  Bpm,
   IntervalsField,
   IntervalsWellnessDay,
+  Milliseconds,
   Seconds,
 } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
@@ -20,29 +22,53 @@ export const WELLNESS_DETAILS_OPENING_RANGE: FitnessRange = '6w';
 
 export interface WellnessDay {
   date: LocalDateString;
+  readiness: number | null;
   sleepSeconds: Seconds | null;
+  sleepScore: number | null;
+  hrvRmssd: Milliseconds | null;
+  hrvSdnn: Milliseconds | null;
+  restingHeartRate: Bpm | null;
 }
 
 export function toWellnessDays(rows: IntervalsWellnessDay[]): WellnessDay[] {
-  return rows.map(({ id, sleepSecs }) => ({
-    date: id,
-    sleepSeconds: isFiniteNumber(sleepSecs) ? sleepSecs : null,
+  return rows.map(row => ({
+    date: row.id,
+    readiness: finiteOrNull(row.readiness),
+    sleepSeconds: finiteOrNull(row.sleepSecs),
+    sleepScore: finiteOrNull(row.sleepScore),
+    hrvRmssd: finiteOrNull(row.hrv),
+    hrvSdnn: finiteOrNull(row.hrvSDNN),
+    restingHeartRate: finiteOrNull(row.restingHR),
   }));
 }
 
-export type WellnessSectionKey = 'sleep';
+function finiteOrNull(value: number | null | undefined): number | null {
+  return isFiniteNumber(value) ? value : null;
+}
+
+export type WellnessSectionKey =
+  | 'readiness'
+  | 'sleep'
+  | 'sleepScore'
+  | 'hrv'
+  | 'restingHr';
+
+export type HrvKind = 'rmssd' | 'sdnn';
 
 export interface WellnessValue {
   date: LocalDateString;
   value: number;
 }
 
-export interface WellnessSection {
-  key: WellnessSectionKey;
+interface WellnessSeries {
   days: WellnessValue[];
   latest: WellnessValue | null;
   average: number | null;
 }
+
+export type WellnessSection =
+  | ({ key: Exclude<WellnessSectionKey, 'hrv'> } & WellnessSeries)
+  | ({ key: 'hrv'; kind: HrvKind | null } & WellnessSeries);
 
 export function wellnessSections(
   year: WellnessDay[],
@@ -54,22 +80,24 @@ export function wellnessSections(
     .filter(({ date }) => date >= oldest && date <= newest)
     .sort((a, b) => a.date.localeCompare(b.date));
 
+  const valuesOf = (pick: (day: WellnessDay) => number | null) =>
+    inDateOrder.flatMap(day => {
+      const value = pick(day);
+
+      return value === null ? [] : [{ date: day.date, value }];
+    });
+
   return [
-    section(
-      'sleep',
-      inDateOrder.flatMap(({ date, sleepSeconds }) =>
-        sleepSeconds === null ? [] : [{ date, value: sleepSeconds }],
-      ),
-    ),
+    { key: 'readiness', ...series(valuesOf(day => day.readiness)) },
+    { key: 'sleep', ...series(valuesOf(day => day.sleepSeconds)) },
+    { key: 'sleepScore', ...series(valuesOf(day => day.sleepScore)) },
+    { key: 'hrv', kind: 'rmssd', ...series(valuesOf(day => day.hrvRmssd)) },
+    { key: 'restingHr', ...series(valuesOf(day => day.restingHeartRate)) },
   ];
 }
 
-function section(
-  key: WellnessSectionKey,
-  days: WellnessValue[],
-): WellnessSection {
+function series(days: WellnessValue[]): WellnessSeries {
   return {
-    key,
     days,
     latest: days[days.length - 1] ?? null,
     average: averageOfTwoOrMore(days),

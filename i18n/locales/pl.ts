@@ -253,7 +253,11 @@ const pl = {
     averageTag: 'śr.',
     noData: 'Brak danych w tym okresie',
     sections: {
+      readiness: 'Gotowość',
       sleep: 'Sen',
+      sleepScore: 'Ocena snu',
+      hrv: 'HRV',
+      restingHr: 'Tętno spoczynkowe',
     },
     spoken: {
       latest: '{{section}} {{value}}, {{date}}',
