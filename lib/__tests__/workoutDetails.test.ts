@@ -263,6 +263,31 @@ describe('buildWorkoutDetails', () => {
     });
   });
 
+  describe('garminDevice', () => {
+    const garminRide: IntervalsActivity = {
+      ...pairedActivity,
+      type: 'Ride',
+      device_name: 'Garmin Edge 540',
+    };
+
+    it('names the Garmin device the paired Activity was recorded on', async () => {
+      expect((await details(ride, garminRide)).garminDevice).toBe(
+        'Garmin Edge 540',
+      );
+    });
+
+    it('is null for a paired Activity recorded on another device', async () => {
+      expect(
+        (await details(ride, { ...garminRide, device_name: 'Wahoo ELEMNT' }))
+          .garminDevice,
+      ).toBeNull();
+    });
+
+    it('is null for a Workout without its Activity', async () => {
+      expect((await details(ride)).garminDevice).toBeNull();
+    });
+  });
+
   describe('withheldActivity', () => {
     const withheld = (source?: string): IntervalsActivity => ({
       ...pairedActivity,
