@@ -7,6 +7,7 @@ import {
   tapClearOfTabBar,
   wholeText,
 } from '../support/locators';
+import { scrubProfile } from '../support/profile';
 import { planSeed } from '../support/seedPlan';
 import { signIn } from '../support/signIn';
 import { expect } from 'e2e';
@@ -14,6 +15,11 @@ import { expect } from 'e2e';
 const EXPAND = wholeText(pl.landscapeView.open);
 const CLOSE = wholeText(pl.common.close);
 const YEAR = wholeText(pl.fitness.chart.ranges['1y']);
+const PROFILE = 'workout-details-profile';
+const PROFILE_READOUT = `${PROFILE}-readout`;
+const ZONE_1_OF_THE_COOLDOWN = /^Strefa 1: /;
+const PLOT_SHARE_INSIDE_THE_HEART_RATE_STEP = 0.25;
+const PLOT_SHARE_INSIDE_THE_SWEET_SPOT = 0.6;
 
 test('Ustawienia → Waga on → Waga → expand the Weight chart sideways → pick a year → close → Waga shows the year → Waga off', async ({
   screen,
@@ -78,4 +84,58 @@ test('Ustawienia → Waga on → Waga → expand the Weight chart sideways → p
   await screen.scrollUntilVisible(weightSwitch);
   await weightSwitch.uncheck();
   await expect(weightSwitch).toBeChecked({ checked: false });
+});
+
+test('Home → E2E Sweet Spot → Workout Details → expand the profile sideways → scrub → turn upright → close → Time in Zone is back', async ({
+  screen,
+  device,
+  platform,
+}) => {
+  const { name } = planSeed(new Date()).events.sweetSpot;
+
+  await signIn(screen);
+
+  const tile = screen.getByText(new RegExp(name));
+
+  await expect(tile).toBeVisible(LOAD_TIMEOUT);
+  await tile.tap();
+
+  const timeInZone = screen.getByLabel(ZONE_1_OF_THE_COOLDOWN);
+  const expand = screen.getByLabel(EXPAND);
+  const landscapeView = screen.getByTestId('landscape-view');
+  const sidewaysPlot = landscapeView.getByTestId(PROFILE);
+  const sidewaysReadout = landscapeView.getByTestId(PROFILE_READOUT);
+
+  await expect(screen.getByTestId(PROFILE)).toBeVisible(LOAD_TIMEOUT);
+  await expect(timeInZone).toBeVisible();
+
+  await expand.tap();
+
+  await expect(sidewaysPlot).toBeVisible();
+  await expectWiderThanTall(sidewaysPlot);
+  await expect(landscapeView.getByText(wholeText(name))).toBeVisible();
+  await expect(landscapeView.getByLabel(ZONE_1_OF_THE_COOLDOWN)).toBeHidden();
+  await expect(sidewaysReadout).toBeHidden();
+
+  await scrubProfile(screen, sidewaysPlot, {
+    from: PLOT_SHARE_INSIDE_THE_HEART_RATE_STEP,
+    to: PLOT_SHARE_INSIDE_THE_SWEET_SPOT,
+  });
+  await expect(sidewaysReadout).toBeVisible();
+
+  await device.setOrientation('portrait');
+  await expectWiderThanTall(sidewaysPlot);
+
+  await screen.getByLabel(CLOSE).tap();
+  await expect(landscapeView).toBeHidden();
+  await expect(timeInZone).toBeVisible();
+
+  if (platform === 'android') {
+    await expand.tap();
+    await expect(landscapeView).toBeVisible();
+
+    await device.back();
+    await expect(landscapeView).toBeHidden();
+    await expect(timeInZone).toBeVisible();
+  }
 });
