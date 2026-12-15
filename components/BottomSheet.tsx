@@ -114,7 +114,11 @@ export default function BottomSheet({
             </TouchableOpacity>
           </Box>
 
-          <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+          <ScrollView
+            style={{ flexGrow: 0 }}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+          >
             {children}
           </ScrollView>
 
