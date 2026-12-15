@@ -7,12 +7,15 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
 import Text from '@/components/Text';
 import theme, { useAppTheme } from '@/constants/theme';
+import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import {
   SHEET_HOSTS_ITS_OWN_TOASTS,
+  sheetContentMaxHeight,
   sheetSurface,
   signalOnDetach,
 } from '@/lib/bottomSheet';
@@ -22,9 +25,9 @@ import { BottomSheet as ExpoBottomSheet, RNHostView } from '@expo/ui';
 import { preferredColorScheme } from '@expo/ui/swift-ui/modifiers';
 import { Ionicons } from '@expo/vector-icons';
 
-const WINDOW_HEIGHT_SHARE_BEFORE_SCROLL = 0.7;
-
 const IOS_DRAG_INDICATOR_CLEARANCE = theme.spacing.lg + theme.spacing.sm;
+
+const GAP_ABOVE_A_LIFTED_SHEET = theme.spacing.base;
 
 const NATIVE_PADDING_REPLACED_BY_CONTENT_VIEW = 0;
 
@@ -50,6 +53,8 @@ export default function BottomSheet({
   const { t } = useTranslation(undefined, { keyPrefix: 'common' });
   const theme = useAppTheme();
   const { width, height } = useWindowDimensions();
+  const keyboardHeight = useKeyboardHeight();
+  const insets = useSafeAreaInsets();
   const signalDismissedOnDetach = useMemo(
     () => signalOnDetach(onDismissed),
     [onDismissed],
@@ -74,7 +79,11 @@ export default function BottomSheet({
           paddingHorizontal="lg"
           style={{
             width,
-            maxHeight: height * WINDOW_HEIGHT_SHARE_BEFORE_SCROLL,
+            maxHeight: sheetContentMaxHeight({
+              windowHeight: height,
+              keyboardHeight,
+              topClearance: insets.top + GAP_ABOVE_A_LIFTED_SHEET,
+            }),
             paddingTop:
               Platform.OS === 'ios' ? IOS_DRAG_INDICATOR_CLEARANCE : 0,
           }}
