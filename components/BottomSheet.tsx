@@ -29,6 +29,8 @@ const IOS_DRAG_INDICATOR_CLEARANCE = theme.spacing.lg + theme.spacing.sm;
 
 const GAP_ABOVE_A_LIFTED_SHEET = theme.spacing.base;
 
+const ANDROID_NAVIGATION_BAR_CLEARANCE = theme.spacing.lg;
+
 const NATIVE_PADDING_REPLACED_BY_CONTENT_VIEW = 0;
 
 const surface = sheetSurface(Platform.OS, liquidGlassAvailable);
@@ -86,6 +88,8 @@ export default function BottomSheet({
             }),
             paddingTop:
               Platform.OS === 'ios' ? IOS_DRAG_INDICATOR_CLEARANCE : 0,
+            paddingBottom:
+              Platform.OS === 'android' ? ANDROID_NAVIGATION_BAR_CLEARANCE : 0,
           }}
           testID={testID}
         >
