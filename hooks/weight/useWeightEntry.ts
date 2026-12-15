@@ -101,6 +101,7 @@ export function useWeightEntry() {
   );
 
   const writing = useMutation({
+    meta: { handlesForbidden: true },
     mutationFn: async ({ date, kilograms }: WeightWrite) => {
       if (!credentials) throw new IntervalsAuthError();
 

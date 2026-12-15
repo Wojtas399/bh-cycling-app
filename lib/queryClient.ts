@@ -5,6 +5,12 @@ import { IntervalsAuthError, isForbiddenError } from './intervalsApi';
 import { isExpectedError } from './isExpectedError';
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 
+declare module '@tanstack/react-query' {
+  interface Register {
+    mutationMeta: { handlesForbidden?: boolean };
+  }
+}
+
 const KEPT_FOR_THE_SESSION_UNTIL_REFRESHED = {
   staleTime: Infinity,
   gcTime: Infinity,
@@ -28,10 +34,13 @@ export function createQueryClient(): QueryClient {
       },
     }),
     mutationCache: new MutationCache({
-      onError: error => {
+      onError: (error, _variables, _onMutateResult, mutation) => {
         routeIntervalsAuthError(error);
 
-        if (!isExpectedError(error) && !isForbiddenError(error)) {
+        const handledForbidden =
+          mutation.meta?.handlesForbidden === true && isForbiddenError(error);
+
+        if (!isExpectedError(error) && !handledForbidden) {
           reportError(error);
         }
       },

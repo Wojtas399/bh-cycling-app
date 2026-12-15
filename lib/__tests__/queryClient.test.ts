@@ -99,9 +99,10 @@ describe('createQueryClient', () => {
     expect(mockHandleIntervalsAuthError).toHaveBeenCalledWith(client);
   });
 
-  it("doesn't report a write that Intervals.icu refuses for its scope, which the writing feature handles", async () => {
+  it("doesn't report a write that Intervals.icu refuses for its scope when the writing feature handles it", async () => {
     const client = createQueryClient();
     const mutation = new MutationObserver(client, {
+      meta: { handlesForbidden: true },
       mutationFn: () => Promise.reject(new IntervalsApiError(403)),
     });
 
@@ -109,6 +110,32 @@ describe('createQueryClient', () => {
 
     expect(mockReportError).not.toHaveBeenCalled();
     expect(mockHandleIntervalsAuthError).not.toHaveBeenCalled();
+  });
+
+  it('reports a write that Intervals.icu refuses for its scope when nothing handles it', async () => {
+    const client = createQueryClient();
+    const error = new IntervalsApiError(403);
+    const mutation = new MutationObserver(client, {
+      mutationFn: () => Promise.reject(error),
+    });
+
+    await expect(mutation.mutate()).rejects.toBe(error);
+
+    expect(mockReportError).toHaveBeenCalledTimes(1);
+    expect(mockReportError).toHaveBeenCalledWith(error);
+  });
+
+  it('still reports any other failure of a write that handles a refusal for its scope', async () => {
+    const client = createQueryClient();
+    const error = new IntervalsApiError(500);
+    const mutation = new MutationObserver(client, {
+      meta: { handlesForbidden: true },
+      mutationFn: () => Promise.reject(error),
+    });
+
+    await expect(mutation.mutate()).rejects.toBe(error);
+
+    expect(mockReportError).toHaveBeenCalledTimes(1);
   });
 
   it("doesn't route any other error to the auth-error handler", async () => {
