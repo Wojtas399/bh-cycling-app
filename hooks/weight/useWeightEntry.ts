@@ -24,6 +24,7 @@ import {
   updateWellnessWeight,
 } from '@/lib/intervalsApi';
 import { intervalsKeys, weightQueryOptions } from '@/lib/intervalsQueries';
+import { afterKeyboardHides } from '@/lib/keyboard';
 import {
   type LocalDateString,
   addDays,
@@ -194,20 +195,20 @@ export function useWeightEntry() {
   }
 
   function confirmDelete() {
-    Keyboard.dismiss();
-
     if (!canDelete || busy) return;
 
     const { date, shown } = replaced;
 
-    Alert.alert(t('weight.entry.deleteConfirm.title', shown), undefined, [
-      { text: t('weight.entry.deleteConfirm.cancel'), style: 'cancel' },
-      {
-        text: t('weight.entry.deleteConfirm.confirm'),
-        style: 'destructive',
-        onPress: () => writing.mutate({ date, kilograms: null }),
-      },
-    ]);
+    afterKeyboardHides(() =>
+      Alert.alert(t('weight.entry.deleteConfirm.title', shown), undefined, [
+        { text: t('weight.entry.deleteConfirm.cancel'), style: 'cancel' },
+        {
+          text: t('weight.entry.deleteConfirm.confirm'),
+          style: 'destructive',
+          onPress: () => writing.mutate({ date, kilograms: null }),
+        },
+      ]),
+    );
   }
 
   function writeFailure(): string {

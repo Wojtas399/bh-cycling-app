@@ -1,4 +1,10 @@
-import { Alert, type AlertButton, Keyboard } from 'react-native';
+import {
+  Alert,
+  type AlertButton,
+  DeviceEventEmitter,
+  Keyboard,
+  type KeyboardEvent,
+} from 'react-native';
 
 import { connectIntervals } from '@/test-utils/intervalsConnection';
 
@@ -165,6 +171,16 @@ async function answerDeleteConfirmation(style: AlertButton['style']) {
   await settleQueries();
 }
 
+const DECIMAL_PAD: KeyboardEvent = {
+  duration: 250,
+  easing: 'keyboard',
+  endCoordinates: { screenX: 0, screenY: 600, width: 400, height: 300 },
+};
+
+function emitKeyboard(event: 'keyboardDidShow' | 'keyboardDidHide') {
+  DeviceEventEmitter.emit(event, DECIMAL_PAD);
+}
+
 function weightField(hook: Hook) {
   return hook.result.current.fields.weight;
 }
@@ -272,12 +288,7 @@ describe('useWeightEntry', () => {
     expect(offeredSave).not.toContain(true);
   });
 
-  it('puts the keyboard away when the athlete saves or asks to delete', async () => {
-    mockGetWellnessRange.mockResolvedValue([
-      ...LAST_WEIGH_IN_TWO_DAYS_AGO,
-      { id: TODAY, weight: 72.1 },
-    ]);
-
+  it('puts the keyboard away when the athlete saves', async () => {
     const hook = await setup();
 
     await openSheet(hook);
@@ -285,10 +296,25 @@ describe('useWeightEntry', () => {
     await submit(hook);
 
     expect(mockDismissKeyboard).toHaveBeenCalledTimes(1);
+  });
 
+  it('puts the keyboard away before it asks to confirm a delete, so the question never slides with the sheet', async () => {
+    mockGetWellnessRange.mockResolvedValue([
+      ...LAST_WEIGH_IN_TWO_DAYS_AGO,
+      { id: TODAY, weight: 72.1 },
+    ]);
+    const hook = await setup();
+
+    await openSheet(hook);
+    await act(async () => emitKeyboard('keyboardDidShow'));
     await askToDelete(hook);
 
-    expect(mockDismissKeyboard).toHaveBeenCalledTimes(2);
+    expect(mockDismissKeyboard).toHaveBeenCalledTimes(1);
+    expect(mockAlert).not.toHaveBeenCalled();
+
+    await act(async () => emitKeyboard('keyboardDidHide'));
+
+    expect(mockAlert).toHaveBeenCalledTimes(1);
   });
 
   it('keeps what the athlete typed when they change the day, warning about the measurement it would replace', async () => {
