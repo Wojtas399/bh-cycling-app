@@ -13,6 +13,7 @@ import type { Locator, Screen } from 'e2e';
 
 const { weight, weightEntry } = planSeed(new Date());
 const { added, changed } = weightEntry;
+const OUTSIDE_THE_ENTERABLE_RANGE = '5';
 const WEIGHT_CARD_LOADING_EMPTY_OR_READY =
   /^(Wczytywanie wagi|.*Otwiera ekran Waga)$/;
 
@@ -73,7 +74,7 @@ test('Ustawienia → Waga on → Home shows E2E Weight on the Waga card → Waga
   await expect(anyWeightCard).toBeAttached({ attached: false });
 });
 
-test('Home → + on the Waga card adds a Weight for today → the card shows it → change it → delete it → the card shows E2E Weight again', async ({
+test('Home → + on the Waga card adds a Weight for today → the card shows it → change it, Zapisz and Usuń pomiar putting the keyboard away → delete it → the card shows E2E Weight again', async ({
   screen,
 }) => {
   await signIn(screen);
@@ -83,6 +84,7 @@ test('Home → + on the Waga card adds a Weight for today → the card shows it 
   const addWeight = screen.getByLabel(/^Dodaj pomiar wagi$/);
   const sheet = screen.getByText(/^Pomiar wagi$/);
   const save = screen.getByText(/^Zapisz$/);
+  const field = screen.getByRole('textbox');
 
   await screen.scrollUntilVisible(
     byComposedLabel(screen, WEIGHT_CARD_LOADING_EMPTY_OR_READY),
@@ -102,7 +104,13 @@ test('Home → + on the Waga card adds a Weight for today → the card shows it 
   await expect(
     screen.getByText(new RegExp(`^Zastąpi ${added.shown} z `)),
   ).toBeVisible();
-  await screen.getByRole('textbox').fill(changed.typed);
+  await field.fill(OUTSIDE_THE_ENTERABLE_RANGE);
+  await expect(field).toBeFocused();
+  await save.tap();
+  await expect(screen.getByText(/^Podaj wagę od /)).toBeVisible();
+  await expect(field).not.toBeFocused();
+
+  await field.fill(changed.typed);
   await save.tap();
   await expect(sheet).toBeHidden(LOAD_TIMEOUT);
   await expect(weightCard(screen, changed.shown, 'Dziś')).toBeVisible(
@@ -110,7 +118,10 @@ test('Home → + on the Waga card adds a Weight for today → the card shows it 
   );
 
   await addWeight.tap();
+  await field.focus();
+  await expect(field).toBeFocused();
   await screen.getByText(/Usuń pomiar/).tap();
+  await expect(field).not.toBeFocused();
   await expect(
     screen.getByText(
       new RegExp(`^Usunąć ${changed.shown} z .+ z Intervals\\.icu\\?$`),
