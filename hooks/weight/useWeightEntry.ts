@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert } from 'react-native';
+import { Alert, Keyboard } from 'react-native';
 
 import {
   type WeightEntryInput,
@@ -184,6 +184,8 @@ export function useWeightEntry() {
   }
 
   async function submit() {
+    Keyboard.dismiss();
+
     if (busy || !granted) return;
 
     await handleSubmit(({ weight: kilograms }) =>
@@ -192,6 +194,8 @@ export function useWeightEntry() {
   }
 
   function confirmDelete() {
+    Keyboard.dismiss();
+
     if (!canDelete || busy) return;
 
     const { date, shown } = replaced;
@@ -219,12 +223,20 @@ export function useWeightEntry() {
     handleConnect();
   }
 
+  function pickDay(picked: LocalDateString) {
+    reset(
+      { weight: weightEntryPrefill(measurements, picked) },
+      FOLLOW_THE_DAY_KEEPING_WHAT_WAS_TYPED,
+    );
+    setDay(picked);
+  }
+
   function pickEarlierDay() {
-    if (canPickEarlierDay) setDay(dayAfter(day, -1));
+    if (canPickEarlierDay) pickDay(dayAfter(day, -1));
   }
 
   function pickLaterDay() {
-    if (canPickLaterDay) setDay(dayAfter(day, 1));
+    if (canPickLaterDay) pickDay(dayAfter(day, 1));
   }
 
   return {

@@ -1,4 +1,4 @@
-import { Alert, type AlertButton } from 'react-native';
+import { Alert, type AlertButton, Keyboard } from 'react-native';
 
 import { connectIntervals } from '@/test-utils/intervalsConnection';
 
@@ -69,6 +69,9 @@ jest.mock('@/lib/toast', () => ({
 }));
 
 const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+const mockDismissKeyboard = jest
+  .spyOn(Keyboard, 'dismiss')
+  .mockImplementation(() => {});
 const mockGetWellnessRange = jest.mocked(getWellnessRange);
 const mockUpdateWellnessWeight = jest.mocked(updateWellnessWeight);
 const mockHandleConnect = jest.fn();
@@ -92,9 +95,13 @@ const LAST_WEIGH_IN_TWO_DAYS_AGO: IntervalsWellnessDay[] = [
 
 const FIELDS = ['weight'] as const;
 
-async function setup() {
+async function setup({
+  onRender,
+}: { onRender?: (entry: ReturnType<typeof useWeightEntry>) => void } = {}) {
   const hook = await renderHookWithClient(() => {
     const entry = useWeightEntry();
+
+    onRender?.(entry);
 
     return { ...entry, fields: useBoundFields(entry.form, FIELDS) };
   });
@@ -244,6 +251,44 @@ describe('useWeightEntry', () => {
     await pickLaterDay(hook);
 
     expect(weightField(hook).value).toBe('');
+  });
+
+  it('never offers to save a measurement the athlete left alone while they move to a day without one', async () => {
+    mockGetWellnessRange.mockResolvedValue([
+      ...LAST_WEIGH_IN_TWO_DAYS_AGO,
+      { id: TODAY, weight: 72.1 },
+    ]);
+
+    const offeredSave: boolean[] = [];
+    const hook = await setup({
+      onRender: entry => offeredSave.push(entry.canSave),
+    });
+
+    await openSheet(hook);
+    offeredSave.length = 0;
+    await pickEarlierDay(hook);
+
+    expect(hook.result.current.day).toBe(YESTERDAY);
+    expect(offeredSave).not.toContain(true);
+  });
+
+  it('puts the keyboard away when the athlete saves or asks to delete', async () => {
+    mockGetWellnessRange.mockResolvedValue([
+      ...LAST_WEIGH_IN_TWO_DAYS_AGO,
+      { id: TODAY, weight: 72.1 },
+    ]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await typeWeight(hook, '500');
+    await submit(hook);
+
+    expect(mockDismissKeyboard).toHaveBeenCalledTimes(1);
+
+    await askToDelete(hook);
+
+    expect(mockDismissKeyboard).toHaveBeenCalledTimes(2);
   });
 
   it('keeps what the athlete typed when they change the day, warning about the measurement it would replace', async () => {
