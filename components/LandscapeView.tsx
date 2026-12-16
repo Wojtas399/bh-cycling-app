@@ -1,7 +1,13 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, type ModalProps, TouchableOpacity } from 'react-native';
+import {
+  Modal,
+  type ModalProps,
+  type NativeSyntheticEvent,
+  TouchableOpacity,
+} from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import {
   SafeAreaProvider,
   useSafeAreaInsets,
@@ -9,19 +15,23 @@ import {
 
 import Box from '@/components/Box';
 import Text from '@/components/Text';
+import { CONTENT_ARRIVAL } from '@/constants/motion';
 import { useAppTheme } from '@/constants/theme';
-import type { LandscapeViewToggle } from '@/hooks/useLandscapeView';
+import type { LandscapeViewToggle, Turn } from '@/hooks/useLandscapeView';
 import { Ionicons } from '@expo/vector-icons';
 
 const ROTATES_AS_FAR_AS_THE_APP_LOCK_ALLOWS: ModalProps['supportedOrientations'] =
   ['portrait', 'landscape'];
+
+const MIN_TAP_TARGET = 44;
 
 export function ExpandToLandscapeButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
 
   return (
     <ChartIconButton
-      icon="expand-outline"
+      icon="scan-outline"
+      size={18}
       label={t('landscapeView.open')}
       onPress={onPress}
     />
@@ -29,7 +39,7 @@ export function ExpandToLandscapeButton({ onPress }: { onPress: () => void }) {
 }
 
 export default function LandscapeView({
-  landscapeView: { isOpen, close },
+  landscapeView: { isOpen, showsChart, close, onTurned },
   title,
   controls,
   children,
@@ -42,21 +52,36 @@ export default function LandscapeView({
   return (
     <Modal
       visible={isOpen}
-      animationType="fade"
+      animationType="none"
       supportedOrientations={ROTATES_AS_FAR_AS_THE_APP_LOCK_ALLOWS}
+      onOrientationChange={event => onTurned(turnOf(event))}
       onRequestClose={close}
       statusBarTranslucent
       navigationBarTranslucent
     >
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
-          <LandscapeViewFrame title={title} controls={controls} onClose={close}>
-            {children}
-          </LandscapeViewFrame>
+          <Box flex={1} backgroundColor="bgPrimary">
+            {showsChart && (
+              <Animated.View entering={CONTENT_ARRIVAL} style={{ flex: 1 }}>
+                <LandscapeViewFrame
+                  title={title}
+                  controls={controls}
+                  onClose={close}
+                >
+                  {children}
+                </LandscapeViewFrame>
+              </Animated.View>
+            )}
+          </Box>
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </Modal>
   );
+}
+
+function turnOf(event: NativeSyntheticEvent<{ orientation: Turn }>): Turn {
+  return event.nativeEvent.orientation;
 }
 
 function LandscapeViewFrame({
@@ -94,6 +119,7 @@ function LandscapeViewFrame({
         <Box flex={1}>{controls}</Box>
         <ChartIconButton
           icon="close"
+          size={24}
           label={t('common.close')}
           onPress={onClose}
         />
@@ -105,10 +131,12 @@ function LandscapeViewFrame({
 
 function ChartIconButton({
   icon,
+  size,
   label,
   onPress,
 }: {
   icon: ComponentProps<typeof Ionicons>['name'];
+  size: number;
   label: string;
   onPress: () => void;
 }) {
@@ -117,11 +145,11 @@ function ChartIconButton({
   return (
     <TouchableOpacity
       onPress={onPress}
-      hitSlop={8}
+      hitSlop={(MIN_TAP_TARGET - size) / 2}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Ionicons name={icon} size={24} color={colors.textSecondary} />
+      <Ionicons name={icon} size={size} color={colors.textSecondary} />
     </TouchableOpacity>
   );
 }
