@@ -136,7 +136,7 @@ A Note's text, a Workout's description on Workout Details, or a Race's descripti
 _Avoid_: Note HTML, Rich Text
 
 **Wellness**:
-The athlete's day-by-day recovery and health data held on Intervals.icu, such as sleep or resting heart rate. Read-only in BH Cycling. It is a set of measurements, not a verdict on how ready the athlete is.
+The athlete's day-by-day recovery and health data held on Intervals.icu, such as sleep or resting heart rate. Read-only in BH Cycling, except Weight, which the athlete can also enter. It is a set of measurements, not a verdict on how ready the athlete is.
 _Avoid_: Recovery, Readiness
 
 **Wellness Entry**:
@@ -144,7 +144,7 @@ One athlete's Wellness record for one day. It may be missing or only partly fill
 _Avoid_: Wellness log, daily check-in
 
 **Weight**:
-The athlete's body weight in kilograms, a measurement in a Wellness Entry, so read-only in BH Cycling like the rest of Wellness. It reaches Intervals.icu from a smart scale, Garmin Connect or the athlete's own entry, and not every day: BH Cycling shows the latest one, with its date, and how it has changed over time. It is health data, so it shows only under Health Data Consent. It is optional: the athlete turns it on in Settings, it starts off, and while it's off BH Cycling doesn't read it at all. Turning it on and giving the consent are separate choices, and withdrawing the consent leaves it on.
+The athlete's body weight in kilograms, a measurement in a Wellness Entry. It reaches Intervals.icu from a smart scale, Garmin Connect or the athlete's own entry, which they can make in BH Cycling too, and not every day: BH Cycling shows the latest one, with its date, and how it has changed over time. What the athlete enters in BH Cycling is saved on Intervals.icu, never kept by BH Cycling itself. It is health data, so it shows only under Health Data Consent. It is optional: the athlete turns it on in Settings, it starts off, and while it's off BH Cycling doesn't read it at all. Turning it on and giving the consent are separate choices, and withdrawing the consent leaves it on.
 _Avoid_: Mass, body mass, icu_weight (the single value in the athlete's Intervals.icu profile)
 
 **Training Load**:
@@ -168,7 +168,7 @@ The balance between Fitness and Fatigue: how fresh the athlete is relative to th
 _Avoid_: TSB, training stress balance
 
 **Health Data Consent**:
-The athlete's explicit, optional agreement that BH Cycling may read their Wellness and the heart rate of their Activities from Intervals.icu, given in BH Cycling, apart from connecting Intervals.icu. Only an athlete who confirms they are at least 16 can give it. Wellness, Fitness, Fatigue and Form show only while it is given and Intervals.icu grants the access. Heart rate in Activities shows while it is given, even when Intervals.icu no longer grants the access to Wellness. The athlete can withdraw it in Settings at any time and keep the connection for Workouts and Activities. It outlives the connection's access: reconnecting after Intervals.icu stops accepting it, or after the athlete withdraws the access on Intervals.icu, keeps it. It ends when the athlete withdraws it, disconnects Intervals.icu or deletes their account, and it must be given again when BH Cycling changes what it does with the health data it covers. It is not the consent page on Intervals.icu, which only lets Intervals.icu share the data.
+The athlete's explicit, optional agreement that BH Cycling may read their Wellness and the heart rate of their Activities from Intervals.icu, and save there the Weight they enter, given in BH Cycling, apart from connecting Intervals.icu. Only an athlete who confirms they are at least 16 can give it. Wellness, Fitness, Fatigue and Form show only while it is given and Intervals.icu grants the access. Heart rate in Activities shows while it is given, even when Intervals.icu no longer grants the access to Wellness. The athlete can withdraw it in Settings at any time and keep the connection for Workouts and Activities. It outlives the connection's access: reconnecting after Intervals.icu stops accepting it, or after the athlete withdraws the access on Intervals.icu, keeps it. It ends when the athlete withdraws it, disconnects Intervals.icu or deletes their account, and it must be given again when BH Cycling changes what it does with the health data it covers. It is not the consent page on Intervals.icu, which only lets Intervals.icu share the data.
 _Avoid_: Wellness scope, wellness permission
 
 **Sign-in Method**:
@@ -176,5 +176,5 @@ How a user authenticates: `email` (email + password) and/or `google`. A user can
 _Avoid_: provider, auth type, login type
 
 **Account Deletion**:
-Permanent, user-initiated removal of a BH Cycling account: the Firebase Auth user, all Firestore data under the user, and the app's authorization on Intervals.icu. It never deletes the athlete's workouts or activities on Intervals.icu — those belong to Intervals.icu, not to us.
+Permanent, user-initiated removal of a BH Cycling account: the Firebase Auth user, all Firestore data under the user, and the app's authorization on Intervals.icu. It never deletes the athlete's workouts, activities or anything they entered through BH Cycling on Intervals.icu — those belong to Intervals.icu, not to us.
 _Avoid_: Account deactivation, closing account

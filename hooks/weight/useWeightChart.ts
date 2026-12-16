@@ -29,7 +29,7 @@ export type WeightChartState =
       average: Kilograms | null;
     };
 
-export function useWeightChart() {
+export function useWeightChart(enterWeight: () => void) {
   const today = useToday();
   const preferences = usePreferences();
   const [range, setRange] = useState<FitnessRange>(RECENT_WEIGHT_RANGE);
@@ -50,10 +50,31 @@ export function useWeightChart() {
   return {
     state,
     showsChartArea: state.status !== 'notConnected' && state.status !== 'off',
+    onEnterWeight: offersWeightEntry(state, read.query.isEnabled)
+      ? enterWeight
+      : null,
     range,
     setRange,
     refetch: read.refetch,
   };
+}
+
+function offersWeightEntry(
+  { status }: WeightChartState,
+  readsWeight: boolean,
+): boolean {
+  switch (status) {
+    case 'ready':
+    case 'empty':
+    case 'error':
+      return true;
+    case 'loading':
+      return readsWeight;
+    case 'notConnected':
+    case 'off':
+    case 'needsScope':
+      return false;
+  }
 }
 
 function measurementsInRange(

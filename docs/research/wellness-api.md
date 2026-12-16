@@ -43,6 +43,7 @@ Other forum threads are linked where they are used. The current text of Garmin's
 - The record's `id` is the local date, for example `"2020-12-01"`. **C**
 - Auth is a Bearer token from OAuth. The relevant scope is `WELLNESS:READ`. **C** (OAuth post)
 - Everything else on `/wellness` writes data and is out of scope.
+- `PUT /api/v1/athlete/{id}/wellness/{date}` changes only the fields in the body. It ignores `null`, so `{"weight": null}` leaves the Weight as it was, and it rejects `0` with 422. `{"weight": -1}` clears it. **C**, tested against staging on 2026-12-14 and matching the [forum answer](https://forum.intervals.icu/t/api-and-clear-wellness-field/36819) and the [Integration Cookbook](https://forum.intervals.icu/t/intervals-icu-integration-cookbook/80090).
 
 ## 2. Fields
 

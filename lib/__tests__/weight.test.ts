@@ -1,10 +1,16 @@
 import {
   averageWeight,
+  changesStoredWeight,
   formatWeight,
   formatWeightDate,
   formatWeightReadout,
+  isEnterableWeight,
   latestWeight,
+  measurementOn,
+  parseEnteredWeight,
   recentWeightTrend,
+  weightEntryPlaceholder,
+  weightEntryPrefill,
   weightReadout,
   weightsInRange,
 } from '../weight';
@@ -261,5 +267,132 @@ describe('recentWeightTrend', () => {
         TODAY,
       )?.average,
     ).toBe(72.1);
+  });
+});
+
+describe('parseEnteredWeight', () => {
+  it.each([
+    ['72,4', 72.4],
+    ['72.4', 72.4],
+    ['72', 72],
+    [' 72,4 ', 72.4],
+    ['105,0', 105],
+  ])('reads %p as %p kg', (text, kilograms) => {
+    expect(parseEnteredWeight(text)).toBe(kilograms);
+  });
+
+  it.each([
+    ['72,45'],
+    ['72,'],
+    [',4'],
+    ['72,4,5'],
+    ['7 2'],
+    ['abc'],
+    ['-72'],
+    [''],
+  ])('reads nothing from %p', text => {
+    expect(parseEnteredWeight(text)).toBeNull();
+  });
+});
+
+describe('isEnterableWeight', () => {
+  it.each([[20], [72.4], [300]])('accepts %p kg', kilograms => {
+    expect(isEnterableWeight(kilograms)).toBe(true);
+  });
+
+  it.each([[19.9], [7.2], [300.1], [724]])(
+    'rejects %p kg, a likely typo',
+    kilograms => {
+      expect(isEnterableWeight(kilograms)).toBe(false);
+    },
+  );
+});
+
+describe('measurementOn', () => {
+  const MEASUREMENTS = [
+    { date: '2026-12-03', kilograms: 72.4 },
+    { date: '2026-12-05', kilograms: 72.1 },
+  ];
+
+  it("finds the day's measurement", () => {
+    expect(measurementOn(MEASUREMENTS, '2026-12-05')).toEqual({
+      date: '2026-12-05',
+      kilograms: 72.1,
+    });
+  });
+
+  it('finds nothing on a day without one', () => {
+    expect(measurementOn(MEASUREMENTS, '2026-12-04')).toBeNull();
+  });
+
+  it('finds nothing before the measurements have loaded', () => {
+    expect(measurementOn(undefined, '2026-12-05')).toBeNull();
+  });
+});
+
+describe('weightEntryPrefill', () => {
+  const MEASUREMENTS = [
+    { date: '2026-12-03', kilograms: 72.4 },
+    { date: '2026-12-05', kilograms: 72 },
+  ];
+
+  it("fills the field with the day's measurement, as the app writes it", () => {
+    expect(weightEntryPrefill(MEASUREMENTS, '2026-12-03')).toBe('72,4');
+    expect(weightEntryPrefill(MEASUREMENTS, '2026-12-05')).toBe('72,0');
+  });
+
+  it('leaves the field empty on a day without one', () => {
+    expect(weightEntryPrefill(MEASUREMENTS, '2026-12-04')).toBe('');
+    expect(weightEntryPrefill(undefined, '2026-12-03')).toBe('');
+  });
+});
+
+describe('weightEntryPlaceholder', () => {
+  it('suggests the latest Weight', () => {
+    expect(
+      weightEntryPlaceholder(
+        [
+          { date: '2026-12-05', kilograms: 72.1 },
+          { date: '2026-12-03', kilograms: 72.4 },
+        ],
+        TODAY,
+      ),
+    ).toBe('72,1');
+  });
+
+  it('suggests nothing without a measurement in the last year', () => {
+    expect(
+      weightEntryPlaceholder([{ date: '2025-12-01', kilograms: 75 }], TODAY),
+    ).toBeNull();
+    expect(weightEntryPlaceholder(undefined, TODAY)).toBeNull();
+  });
+});
+
+describe('changesStoredWeight', () => {
+  it('is false for an empty field, which has nothing to save', () => {
+    expect(changesStoredWeight('', null)).toBe(false);
+    expect(changesStoredWeight('  ', 72.4)).toBe(false);
+  });
+
+  it("is false for the day's stored Weight, however it is written", () => {
+    expect(changesStoredWeight('72,4', 72.4)).toBe(false);
+    expect(changesStoredWeight('72.4', 72.4)).toBe(false);
+    expect(changesStoredWeight('72', 72)).toBe(false);
+  });
+
+  it('is false for a more precise stored Weight, written as the field shows it', () => {
+    expect(changesStoredWeight('72,5', 72.45)).toBe(false);
+    expect(changesStoredWeight('72.5', 72.45)).toBe(false);
+    expect(changesStoredWeight('72,4', 72.45)).toBe(true);
+  });
+
+  it('is true for another Weight, or any Weight on a day without one', () => {
+    expect(changesStoredWeight('72,5', 72.4)).toBe(true);
+    expect(changesStoredWeight('72,4', null)).toBe(true);
+  });
+
+  it('is true for text that reads as no Weight, so saving can say why', () => {
+    expect(changesStoredWeight('72,45', 72.4)).toBe(true);
+    expect(changesStoredWeight('abc', null)).toBe(true);
   });
 });
