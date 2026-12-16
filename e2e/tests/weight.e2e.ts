@@ -110,16 +110,21 @@ test('Home → + on the Waga card adds a Weight for today → the card shows it 
     LOAD_TIMEOUT,
   );
 
+  const deleteWeight = screen.getByText(/Usuń pomiar/);
+  const deleteConfirmation = screen.getByText(
+    new RegExp(`^Usunąć ${changed.shown} z .+ z Intervals\\.icu\\?$`),
+  );
+
   await addWeight.tap();
   await field.focus();
   await expect(field).toBeFocused();
-  await screen.getByText(/Usuń pomiar/).tap();
+  await deleteWeight.tap();
+  await expect(deleteConfirmation).toBeVisible();
+  await tapAlertButton(screen, 'Anuluj');
   await expect(field).not.toBeFocused();
-  await expect(
-    screen.getByText(
-      new RegExp(`^Usunąć ${changed.shown} z .+ z Intervals\\.icu\\?$`),
-    ),
-  ).toBeVisible();
+
+  await deleteWeight.tap();
+  await expect(deleteConfirmation).toBeVisible();
   await tapAlertButton(screen, 'Usuń');
   await expect(sheet).toBeHidden(LOAD_TIMEOUT);
   await expect(seededCard).toBeVisible(LOAD_TIMEOUT);
