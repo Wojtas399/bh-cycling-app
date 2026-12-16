@@ -1,4 +1,10 @@
-import { formatWeight } from '../../../lib/weight';
+import {
+  formatWeight,
+  isEnterableWeight,
+  parseEnteredWeight,
+  weightEntryPlaceholder,
+  weightEntryPrefill,
+} from '../../../lib/weight';
 import { planSeed, rideTcx } from '../seedPlan';
 
 describe('planSeed', () => {
@@ -242,21 +248,100 @@ describe('planSeed weight', () => {
     ['just after midnight', new Date(2026, 10, 8, 0, 1)],
     ['just before midnight', new Date(2026, 10, 8, 23, 59)],
   ])(
-    'plans 71.3 kg in the Wellness Entry of the local day, %s, so every run that day writes the same Weight',
+    'plans 71.3 kg in the Wellness Entry of yesterday, %s, so every run that day writes the same Weight and leaves today free to enter',
     (_, today) => {
       expect(planSeed(today).weight).toEqual({
-        date: '2026-11-08',
-        day: new Date(2026, 10, 8),
+        date: '2026-11-07',
+        day: new Date(2026, 10, 7),
         kilograms: 71.3,
         shown: '71,3 kg',
+        inField: '71,3',
       });
     },
   );
+
+  it.each([
+    ['the first day of a month', new Date(2027, 2, 1), '2027-02-28'],
+    ['1 January', new Date(2027, 0, 1), '2026-12-31'],
+  ])('on %s, plans the Weight for the day before', (_, today, date) => {
+    expect(planSeed(today).weight.date).toBe(date);
+  });
 
   it('is shown as the app formats Weight, so the e2e test finds it on the Waga card', () => {
     const { kilograms, shown } = planSeed(new Date(2026, 10, 8)).weight;
 
     expect(formatWeight(kilograms)).toBe(shown);
+  });
+
+  it('is the Weight entry placeholder while today has no measurement, so the e2e test finds the field by it', () => {
+    const today = new Date(2026, 10, 8);
+    const { weight, weightEntry } = planSeed(today);
+
+    expect(
+      weightEntryPlaceholder(
+        [{ date: weight.date, kilograms: weight.kilograms }],
+        weightEntry.date,
+      ),
+    ).toBe(weight.inField);
+  });
+});
+
+describe('planSeed weightEntry', () => {
+  const { weight, weightEntry } = planSeed(new Date(2026, 10, 8, 14, 30));
+  const { added, changed } = weightEntry;
+  const kilogramsOf = (entered: { typed: string }) =>
+    parseEnteredWeight(entered.typed) ?? Number.NaN;
+
+  it('enters on today, the day the Weight entry sheet opens on, apart from the seeded Weight', () => {
+    expect(weightEntry.date).toBe('2026-11-08');
+    expect(weightEntry.date).not.toBe(weight.date);
+  });
+
+  it.each(Object.entries({ added, changed }))(
+    'types the %s Weight in digits alone, so any keyboard the field opens can type it',
+    (_, entered) => {
+      expect(entered.typed).toMatch(/^\d+$/);
+    },
+  );
+
+  it.each(Object.entries({ added, changed }))(
+    'types a %s Weight the app accepts',
+    (_, entered) => {
+      expect(isEnterableWeight(kilogramsOf(entered))).toBe(true);
+    },
+  );
+
+  it.each(Object.entries({ added, changed }))(
+    'shows the %s Weight as the app formats it, on the Waga card and in the field',
+    (_, entered) => {
+      const kilograms = kilogramsOf(entered);
+
+      expect(formatWeight(kilograms)).toBe(entered.shown);
+      expect(
+        weightEntryPrefill(
+          [{ date: weightEntry.date, kilograms }],
+          weightEntry.date,
+        ),
+      ).toBe(entered.inField);
+    },
+  );
+
+  it('adds and then changes to Weights apart from the seeded one, so the Waga card changes at every step', () => {
+    const shown = [weight.shown, added.shown, changed.shown];
+
+    expect(new Set(shown).size).toBe(shown.length);
+  });
+
+  it('makes the added Weight the placeholder once it is saved, so the e2e test finds the field by it to change it', () => {
+    expect(
+      weightEntryPlaceholder(
+        [
+          { date: weight.date, kilograms: weight.kilograms },
+          { date: weightEntry.date, kilograms: kilogramsOf(added) },
+        ],
+        weightEntry.date,
+      ),
+    ).toBe(added.inField);
   });
 });
 

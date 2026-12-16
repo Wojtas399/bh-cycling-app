@@ -112,9 +112,11 @@ try {
     unpairedRideUpload,
   );
 
-  const { weight } = plan;
+  const { weight, weightEntry } = plan;
+  const wellnessPath = `/athlete/${athleteId}/wellness`;
 
-  await call('PUT', `/athlete/${athleteId}/wellness/${weight.date}`, {
+  await call('PUT', `${wellnessPath}/${weightEntry.date}`, { weight: -1 });
+  await call('PUT', `${wellnessPath}/${weight.date}`, {
     weight: weight.kilograms,
   });
 
@@ -123,7 +125,7 @@ try {
     .join(', ');
 
   process.stdout.write(
-    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, and wrote the Weight ${weight.shown} on ${weight.date}.\n`,
+    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, wrote the Weight ${weight.shown} on ${weight.date}, and cleared the Weight on ${weightEntry.date}.\n`,
   );
 } catch (error) {
   console.error(

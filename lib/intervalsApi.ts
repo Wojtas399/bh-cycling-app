@@ -222,6 +222,25 @@ async function request<T>(
     signal,
   });
 
+  throwIfFailed(response);
+
+  return readJson<T>(response);
+}
+
+async function put(path: string, token: string, body: object): Promise<void> {
+  const response = await fetch(`${INTERVALS_API_BASE_URL}${path}`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+
+  throwIfFailed(response);
+}
+
+function throwIfFailed(response: Response): void {
   if (response.status === 401) {
     throw new IntervalsAuthError();
   }
@@ -229,8 +248,6 @@ async function request<T>(
   if (!response.ok) {
     throw new IntervalsApiError(response.status);
   }
-
-  return readJson<T>(response);
 }
 
 export function getActivities(
@@ -361,4 +378,17 @@ export function getWellnessRange(
     params,
     options,
   );
+}
+
+const INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH = -1;
+
+export function updateWellnessWeight(
+  token: string,
+  athleteId: string,
+  date: LocalDateString,
+  weight: Kilograms | null,
+): Promise<void> {
+  return put(intervalsWellnessPath(athleteId, date), token, {
+    weight: weight ?? INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
+  });
 }

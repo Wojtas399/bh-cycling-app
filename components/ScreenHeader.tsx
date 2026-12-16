@@ -9,9 +9,18 @@ import { useAppTheme } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+export interface ScreenHeaderAction {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}
+
 interface ScreenHeaderProps {
   title: string;
   backDisabled?: boolean;
+  action?: ScreenHeaderAction | null;
   onLayout: (event: LayoutChangeEvent) => void;
   children?: ReactNode;
 }
@@ -21,6 +30,7 @@ const SIDE_SLOT_WIDTH = 44;
 export default function ScreenHeader({
   title,
   backDisabled,
+  action,
   onLayout,
   children,
 }: ScreenHeaderProps) {
@@ -65,7 +75,28 @@ export default function ScreenHeader({
           </Text>
         </Box>
 
-        <Box style={{ width: SIDE_SLOT_WIDTH }} />
+        {action ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            onPress={action.onPress}
+            hitSlop={8}
+            style={{
+              width: SIDE_SLOT_WIDTH,
+              height: SIDE_SLOT_WIDTH,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons
+              name={action.icon}
+              size={26}
+              color={theme.colors.textPrimary}
+            />
+          </Pressable>
+        ) : (
+          <Box style={{ width: SIDE_SLOT_WIDTH }} />
+        )}
       </Box>
       {children}
     </GlassHeader>

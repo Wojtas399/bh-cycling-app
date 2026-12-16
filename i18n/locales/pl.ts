@@ -124,7 +124,8 @@ const pl = {
       title: 'Funkcje',
       weight: {
         label: 'Waga',
-        description: 'Ostatni pomiar i zmiany wagi z Intervals.icu',
+        description:
+          'Ostatni pomiar i zmiany wagi z Intervals.icu. Możesz też dodać własny pomiar.',
         needsIntervals: 'Wymaga połączenia z Intervals.icu',
         saveError: 'Nie udało się zapisać ustawienia Wagi. Spróbuj ponownie.',
       },
@@ -239,6 +240,38 @@ const pl = {
       error: 'Nie udało się wczytać wagi.',
       off: 'Waga jest wyłączona. Włączysz ją w Ustawieniach, w sekcji Funkcje.',
     },
+    entry: {
+      add: 'Dodaj pomiar wagi',
+      addMeasurement: 'Dodaj pomiar',
+      title: 'Pomiar wagi',
+      weightLabel: 'Waga (kg)',
+      dayLabel: 'Dzień',
+      earlierDay: 'Poprzedni dzień',
+      laterDay: 'Następny dzień',
+      replaces: 'Zastąpi {{weight}} z {{date}}',
+      save: 'Zapisz',
+      saved: 'Zapisano',
+      saveFailed: 'Nie udało się zapisać wagi. Spróbuj ponownie.',
+      delete: 'Usuń pomiar',
+      deleteConfirm: {
+        title: 'Usunąć {{weight}} z {{date}} z Intervals.icu?',
+        cancel: 'Anuluj',
+        confirm: 'Usuń',
+      },
+      deleted: 'Usunięto',
+      deleteFailed: 'Nie udało się usunąć pomiaru. Spróbuj ponownie.',
+      validation: {
+        required: 'Podaj wagę.',
+        format:
+          'Podaj wagę w kg, z najwyżej jedną cyfrą po przecinku, np. 72,4.',
+        range: 'Podaj wagę od {{minEnteredWeight}} do {{maxEnteredWeight}} kg.',
+      },
+      writeAccess: {
+        message:
+          'Aby zapisać wagę, Intervals.icu musi pozwolić BH Cycling zapisywać Twoje Wellness. Autoryzuj ponownie i wybierz UPDATE przy Wellness.',
+        action: 'Autoryzuj ponownie',
+      },
+    },
   },
   home: {
     wellness: {
@@ -256,8 +289,7 @@ const pl = {
     },
     weight: {
       title: 'Waga',
-      empty:
-        'Brak pomiarów wagi z ostatniego roku. Pomiary trafiają do Intervals.icu z inteligentnej wagi, Garmin Connect lub z Twojego wpisu.',
+      empty: 'Brak pomiarów wagi z ostatniego roku.',
       seeMore: 'Pokaż więcej',
       recentRange: '6 tyg.',
       recentAverage: 'śr. {{weight}}',
@@ -596,6 +628,8 @@ const pl = {
       title: 'Zgoda na dane o zdrowiu',
       whatWeRead:
         'Aby pokazać Twój sen, tętno spoczynkowe, HRV i wagę, tętno z Twoich aktywności oraz Fitness, Zmęczenie i Formę, BH Cycling odczyta je z Intervals.icu.',
+      whatWeSave:
+        'Wagę, którą wpiszesz w aplikacji, BH Cycling zapisze w Intervals.icu.',
       notStored: 'Nie przechowujemy tych danych na naszych serwerach.',
       withdraw: 'Zgodę możesz w każdej chwili wycofać w Ustawieniach.',
       privacyPolicy: 'Polityka prywatności',
