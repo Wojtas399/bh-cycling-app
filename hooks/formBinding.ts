@@ -5,8 +5,8 @@ import type {
   UseFormSetFocus,
 } from 'react-hook-form';
 
-export interface FormBinding<T extends FieldValues> {
-  control: Control<T>;
+export interface FormBinding<T extends FieldValues, TTransformed = T> {
+  control: Control<T, unknown, TTransformed>;
   setFocus: UseFormSetFocus<T>;
   busy: boolean;
   onFieldChange: () => void;

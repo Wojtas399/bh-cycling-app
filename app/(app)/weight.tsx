@@ -13,6 +13,7 @@ import Text from '@/components/Text';
 import FitnessRangeSelector from '@/components/fitness/FitnessRangeSelector';
 import WeightChart from '@/components/weight/WeightChart';
 import WeightChartSkeleton from '@/components/weight/WeightChartSkeleton';
+import WeightEntrySheet from '@/components/weight/WeightEntrySheet';
 import WeightReadout from '@/components/weight/WeightReadout';
 import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
@@ -23,6 +24,7 @@ import {
   useWeightChart,
 } from '@/hooks/weight/useWeightChart';
 import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
+import { useWeightEntry } from '@/hooks/weight/useWeightEntry';
 import type { FitnessRange } from '@/lib/fitness';
 import type { Kilograms } from '@/lib/intervalsApi';
 import {
@@ -33,7 +35,12 @@ import {
 
 export default function WeightChartScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
-  const { state, showsChartArea, range, setRange, refetch } = useWeightChart();
+  const { t: tEntry } = useTranslation(undefined, {
+    keyPrefix: 'weight.entry',
+  });
+  const entry = useWeightEntry();
+  const { state, showsChartArea, onEnterWeight, range, setRange, refetch } =
+    useWeightChart(entry.open);
   const { refreshing, refresh } = useIntervalsRefresh();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -69,13 +76,25 @@ export default function WeightChartScreen() {
               state={state}
               range={range}
               onRetry={() => void refetch()}
+              onEnterWeight={onEnterWeight}
             />
           </Box>
         )}
       </ScrollView>
-      <ScreenHeader title={t('title')} onLayout={header.onLayout}>
+      <ScreenHeader
+        title={t('title')}
+        action={
+          onEnterWeight && {
+            icon: 'add',
+            label: tEntry('add'),
+            onPress: onEnterWeight,
+          }
+        }
+        onLayout={header.onLayout}
+      >
         <IntervalsReconnectBanner />
       </ScreenHeader>
+      <WeightEntrySheet entry={entry} />
     </Box>
   );
 }
@@ -84,10 +103,12 @@ function WeightChartBody({
   state,
   range,
   onRetry,
+  onEnterWeight,
 }: {
   state: WeightChartState;
   range: FitnessRange;
   onRetry: () => void;
+  onEnterWeight: (() => void) | null;
 }) {
   const { t } = useTranslation();
 
@@ -108,7 +129,15 @@ function WeightChartBody({
         />
       );
     case 'empty':
-      return <Message>{t('weight.chart.empty')}</Message>;
+      return onEnterWeight ? (
+        <MessageWithAction
+          message={t('weight.chart.empty')}
+          actionLabel={t('weight.entry.addMeasurement')}
+          onAction={onEnterWeight}
+        />
+      ) : (
+        <Message>{t('weight.chart.empty')}</Message>
+      );
     case 'ready':
       return (
         <WeightChartContent

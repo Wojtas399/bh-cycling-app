@@ -4,17 +4,20 @@ import { useTranslation } from 'react-i18next';
 import type { FormBinding } from '@/hooks/formBinding';
 import { isTranslationKey } from '@/lib/validation';
 
-export interface UseFormTextFieldOptions<T extends FieldValues> {
-  form: FormBinding<T>;
+export interface UseFormTextFieldOptions<
+  T extends FieldValues,
+  TTransformed = T,
+> {
+  form: FormBinding<T, TTransformed>;
   name: Path<T>;
   next?: Path<T>;
 }
 
-export function useFormTextField<T extends FieldValues>({
+export function useFormTextField<T extends FieldValues, TTransformed = T>({
   form,
   name,
   next,
-}: UseFormTextFieldOptions<T>) {
+}: UseFormTextFieldOptions<T, TTransformed>) {
   const { t } = useTranslation();
   const deps = form.deps?.[name];
   const { field, fieldState } = useController({

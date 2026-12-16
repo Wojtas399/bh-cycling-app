@@ -32,7 +32,21 @@ export function useWeightCard() {
     readsHealthData: true,
   });
 
-  return { state: toCardState(weightEnabled, read, today) };
+  const state = toCardState(weightEnabled, read, today);
+
+  return { state, canEnterWeight: offersWeightEntry(state) };
+}
+
+function offersWeightEntry({ status }: WeightCardState): boolean {
+  switch (status) {
+    case 'ready':
+    case 'empty':
+      return true;
+    case 'loading':
+    case 'hidden':
+    case 'needsScope':
+      return false;
+  }
 }
 
 function toCardState(

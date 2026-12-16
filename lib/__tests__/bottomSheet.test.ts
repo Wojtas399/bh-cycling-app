@@ -1,7 +1,11 @@
 import type * as ReactNative from 'react-native';
 
 import type * as BottomSheetModule from '@/lib/bottomSheet';
-import { sheetSurface, signalOnDetach } from '@/lib/bottomSheet';
+import {
+  sheetContentMaxHeight,
+  sheetSurface,
+  signalOnDetach,
+} from '@/lib/bottomSheet';
 import { loadFreshModule } from '@/test-utils/loadFreshModule';
 
 function bottomSheetModuleOn(os: typeof ReactNative.Platform.OS) {
@@ -21,6 +25,28 @@ describe('SHEET_HOSTS_ITS_OWN_TOASTS', () => {
 
   it('leaves an iOS sheet to the root toast host, which stays above sheets', () => {
     expect(bottomSheetModuleOn('ios').SHEET_HOSTS_ITS_OWN_TOASTS).toBe(false);
+  });
+});
+
+describe('sheetContentMaxHeight', () => {
+  it('lets a sheet grow to 70% of the window before its content scrolls', () => {
+    expect(
+      sheetContentMaxHeight({
+        windowHeight: 1000,
+        keyboardHeight: 0,
+        topClearance: 80,
+      }),
+    ).toBe(700);
+  });
+
+  it('keeps a sheet lifted by the keyboard below the top of the screen, scrolling what no longer fits', () => {
+    expect(
+      sheetContentMaxHeight({
+        windowHeight: 1000,
+        keyboardHeight: 340,
+        topClearance: 80,
+      }),
+    ).toBe(580);
   });
 });
 
