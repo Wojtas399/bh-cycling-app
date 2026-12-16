@@ -292,10 +292,24 @@ describe('useWeightEntry', () => {
     const hook = await setup();
 
     await openSheet(hook);
-    await typeWeight(hook, '500');
+    await typeWeight(hook, '71,9');
     await submit(hook);
 
     expect(mockDismissKeyboard).toHaveBeenCalledTimes(1);
+    expect(mockUpdateWellnessWeight).toHaveBeenCalled();
+  });
+
+  it('focuses the rejected Weight after a save, so the athlete can fix it with the keyboard', async () => {
+    const focusField = jest.fn();
+    const hook = await setup();
+
+    await openSheet(hook);
+    await act(async () => weightField(hook).ref({ focus: focusField }));
+    await typeWeight(hook, '500');
+    await submit(hook);
+
+    expect(focusField).toHaveBeenCalled();
+    expect(mockUpdateWellnessWeight).not.toHaveBeenCalled();
   });
 
   it('puts the keyboard away before it asks to confirm a delete, so the question never slides with the sheet', async () => {

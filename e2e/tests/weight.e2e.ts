@@ -13,7 +13,6 @@ import type { Locator, Screen } from 'e2e';
 
 const { weight, weightEntry } = planSeed(new Date());
 const { added, changed } = weightEntry;
-const OUTSIDE_THE_ENTERABLE_RANGE = '5';
 const WEIGHT_CARD_LOADING_EMPTY_OR_READY =
   /^(Wczytywanie wagi|.*Otwiera ekran Waga)$/;
 
@@ -74,7 +73,7 @@ test('Ustawienia → Waga on → Home shows E2E Weight on the Waga card → Waga
   await expect(anyWeightCard).toBeAttached({ attached: false });
 });
 
-test('Home → + on the Waga card adds a Weight for today → the card shows it → change it, Zapisz and Usuń pomiar putting the keyboard away → delete it → the card shows E2E Weight again', async ({
+test('Home → + on the Waga card adds a Weight for today → the card shows it → change it → Usuń pomiar puts the keyboard away → delete it → the card shows E2E Weight again', async ({
   screen,
 }) => {
   await signIn(screen);
@@ -104,12 +103,6 @@ test('Home → + on the Waga card adds a Weight for today → the card shows it 
   await expect(
     screen.getByText(new RegExp(`^Zastąpi ${added.shown} z `)),
   ).toBeVisible();
-  await field.fill(OUTSIDE_THE_ENTERABLE_RANGE);
-  await expect(field).toBeFocused();
-  await save.tap();
-  await expect(screen.getByText(/^Podaj wagę od /)).toBeVisible();
-  await expect(field).not.toBeFocused();
-
   await field.fill(changed.typed);
   await save.tap();
   await expect(sheet).toBeHidden(LOAD_TIMEOUT);
