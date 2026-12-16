@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
 
-import Box from '@/components/Box';
-import LandscapeView, {
-  ExpandToLandscapeButton,
-} from '@/components/LandscapeView';
+import LandscapeView from '@/components/LandscapeView';
+import type { ScreenHeaderAction } from '@/components/ScreenHeader';
 import Text from '@/components/Text';
 import FitnessRangeSelector from '@/components/fitness/FitnessRangeSelector';
 import type { LandscapeViewToggle } from '@/hooks/useLandscapeView';
@@ -24,22 +22,25 @@ interface RangeChartProps<
   landscapeView: LandscapeViewToggle;
 }
 
-export function RangeChartToolbar({
+export function landscapeViewAction({
   chart,
-  range,
-  onRangeChange,
   landscapeView,
-}: RangeChartProps) {
-  return (
-    <Box flexDirection="row" alignItems="center" gap="base">
-      <Box flex={1}>
-        <FitnessRangeSelector range={range} onRangeChange={onRangeChange} />
-      </Box>
-      {offersLandscapeView(chart) && (
-        <ExpandToLandscapeButton onPress={landscapeView.open} />
-      )}
-    </Box>
-  );
+  label,
+}: {
+  chart: { status: ChartStatus };
+  landscapeView: LandscapeViewToggle;
+  label: string;
+}): ScreenHeaderAction[] {
+  return offersLandscapeView(chart)
+    ? [
+        {
+          icon: 'scan-outline',
+          iconSize: 22,
+          label,
+          onPress: landscapeView.open,
+        },
+      ]
+    : [];
 }
 
 export function RangeChartLandscapeView<Chart extends { status: ChartStatus }>({

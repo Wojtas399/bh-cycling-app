@@ -10,10 +10,13 @@ import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
 import MessageWithAction from '@/components/MessageWithAction';
 import {
   RangeChartLandscapeView,
-  RangeChartToolbar,
+  landscapeViewAction,
 } from '@/components/RangeChart';
-import ScreenHeader from '@/components/ScreenHeader';
+import ScreenHeader, {
+  type ScreenHeaderAction,
+} from '@/components/ScreenHeader';
 import Text from '@/components/Text';
+import FitnessRangeSelector from '@/components/fitness/FitnessRangeSelector';
 import WeightChart from '@/components/weight/WeightChart';
 import WeightChartSkeleton from '@/components/weight/WeightChartSkeleton';
 import WeightEntrySheet from '@/components/weight/WeightEntrySheet';
@@ -39,6 +42,7 @@ import {
 
 export default function WeightChartScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
+  const { t: tCommon } = useTranslation();
   const { t: tEntry } = useTranslation(undefined, {
     keyPrefix: 'weight.entry',
   });
@@ -46,6 +50,9 @@ export default function WeightChartScreen() {
   const { state, showsChartArea, onEnterWeight, range, setRange, refetch } =
     useWeightChart(entry.open);
   const landscapeView = useLandscapeView();
+  const enterWeightAction: ScreenHeaderAction[] = onEnterWeight
+    ? [{ icon: 'add', label: tEntry('add'), onPress: onEnterWeight }]
+    : [];
   const { refreshing, refresh } = useIntervalsRefresh();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -76,12 +83,7 @@ export default function WeightChartScreen() {
         {state.status === 'off' && <Message>{t('off')}</Message>}
         {showsChartArea && (
           <Box flex={1} gap="base">
-            <RangeChartToolbar
-              chart={state}
-              range={range}
-              onRangeChange={setRange}
-              landscapeView={landscapeView}
-            />
+            <FitnessRangeSelector range={range} onRangeChange={setRange} />
             <WeightChartBody
               state={state}
               range={range}
@@ -93,13 +95,14 @@ export default function WeightChartScreen() {
       </ScrollView>
       <ScreenHeader
         title={t('title')}
-        action={
-          onEnterWeight && {
-            icon: 'add',
-            label: tEntry('add'),
-            onPress: onEnterWeight,
-          }
-        }
+        actions={[
+          ...landscapeViewAction({
+            chart: state,
+            landscapeView,
+            label: tCommon('landscapeView.open'),
+          }),
+          ...enterWeightAction,
+        ]}
         onLayout={header.onLayout}
       >
         <IntervalsReconnectBanner />

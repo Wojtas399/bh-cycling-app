@@ -11,12 +11,13 @@ import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
 import MessageWithAction from '@/components/MessageWithAction';
 import {
   RangeChartLandscapeView,
-  RangeChartToolbar,
+  landscapeViewAction,
 } from '@/components/RangeChart';
 import ScreenHeader from '@/components/ScreenHeader';
 import Text from '@/components/Text';
 import FitnessChart from '@/components/fitness/FitnessChart';
 import FitnessChartSkeleton from '@/components/fitness/FitnessChartSkeleton';
+import FitnessRangeSelector from '@/components/fitness/FitnessRangeSelector';
 import FitnessReadout from '@/components/fitness/FitnessReadout';
 import { useAppTheme } from '@/constants/theme';
 import {
@@ -39,6 +40,7 @@ import {
 
 export default function FitnessChartScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'fitness.chart' });
+  const { t: tCommon } = useTranslation();
   const { state, refetch } = useFitnessChart();
   const { refreshing, refresh } = useIntervalsRefresh();
   const [range, setRange] = useState<FitnessRange>(DEFAULT_FITNESS_RANGE);
@@ -72,12 +74,7 @@ export default function FitnessChartScreen() {
           <IntervalsConnectPrompt />
         ) : (
           <Box flex={1} gap="base">
-            <RangeChartToolbar
-              chart={state}
-              range={range}
-              onRangeChange={setRange}
-              landscapeView={landscapeView}
-            />
+            <FitnessRangeSelector range={range} onRangeChange={setRange} />
             <FitnessChartBody
               state={state}
               range={range}
@@ -86,7 +83,15 @@ export default function FitnessChartScreen() {
           </Box>
         )}
       </ScrollView>
-      <ScreenHeader title={t('title')} onLayout={header.onLayout}>
+      <ScreenHeader
+        title={t('title')}
+        actions={landscapeViewAction({
+          chart: state,
+          landscapeView,
+          label: tCommon('landscapeView.open'),
+        })}
+        onLayout={header.onLayout}
+      >
         <IntervalsReconnectBanner />
       </ScreenHeader>
       <RangeChartLandscapeView
