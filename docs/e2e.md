@@ -43,6 +43,8 @@ $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "system-images;android-37.2;go
 $ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n BH_e2e_Pixel -k "system-images;android-37.2;google_apis_playstore_ps16k;arm64-v8a" -d pixel_10_pro
 ```
 
+Then turn off the autofill service on it: boot it and run `adb shell settings put secure autofill_service null`. Otherwise Google Password Manager offers to save the password after sign-in in a sheet over the app ("Save password to Google Password Manager"), and every test that reads the screen after it fails with `expect.toBeVisible failed`. The setting survives a reboot, but not a wipe of the emulator's data. `adb shell settings get secure autofill_service` prints `null` when it's off.
+
 Other names work too. Set `E2E_IOS_DEVICE` or `E2E_ANDROID_DEVICE` to use them.
 
 ### Environment variables
