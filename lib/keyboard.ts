@@ -2,6 +2,7 @@ import { Keyboard } from 'react-native';
 
 export function afterKeyboardHides(action: () => void): void {
   if (!Keyboard.isVisible()) {
+    Keyboard.dismiss();
     action();
 
     return;

@@ -312,6 +312,21 @@ describe('useWeightEntry', () => {
     expect(mockUpdateWellnessWeight).not.toHaveBeenCalled();
   });
 
+  it('takes the focus off the field when it asks to confirm a delete with no keyboard on screen', async () => {
+    mockGetWellnessRange.mockResolvedValue([
+      ...LAST_WEIGH_IN_TWO_DAYS_AGO,
+      { id: TODAY, weight: 72.1 },
+    ]);
+
+    const hook = await setup();
+
+    await openSheet(hook);
+    await askToDelete(hook);
+
+    expect(mockDismissKeyboard).toHaveBeenCalledTimes(1);
+    expect(mockAlert).toHaveBeenCalledTimes(1);
+  });
+
   it('puts the keyboard away before it asks to confirm a delete, so the question never slides with the sheet', async () => {
     mockGetWellnessRange.mockResolvedValue([
       ...LAST_WEIGH_IN_TWO_DAYS_AGO,
