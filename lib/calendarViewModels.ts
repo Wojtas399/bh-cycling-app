@@ -31,6 +31,7 @@ import {
   formatNoteShortRange,
 } from './noteDates';
 import type { Note } from './notes';
+import type { RacePriority } from './races';
 import { type LaneCrossing, type NoteRow, weekNotes } from './weekNotes';
 
 export interface MonthWords {
@@ -76,7 +77,7 @@ export interface InMonthCell {
   isToday: boolean;
   races: RaceItem[];
   markers: Exclude<CalendarItem, RaceItem>[];
-  hasARace: boolean;
+  ringPriority: RacePriority | null;
   hiddenNoteCount: number;
   label: string;
   press: DayPressTarget;

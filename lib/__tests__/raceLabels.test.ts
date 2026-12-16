@@ -1,9 +1,10 @@
 import type { RaceItem } from '../calendarItems';
 import {
   formatRaceDate,
+  nextRaceMeta,
   raceItemMeta,
+  raceMeta,
   raceTileLabel,
-  raceTileMeta,
 } from '../raceLabels';
 import type { Race } from '../races';
 
@@ -22,16 +23,34 @@ function item(overrides: Partial<Race>): RaceItem {
   return { kind: 'race', race: race(overrides) };
 }
 
+const LABELS = {
+  weekdaysShort: ['pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.', 'niedz.'],
+  monthsShort: [
+    'sty',
+    'lut',
+    'mar',
+    'kwi',
+    'maj',
+    'cze',
+    'lip',
+    'sie',
+    'wrz',
+    'paź',
+    'lis',
+    'gru',
+  ],
+};
+
 describe('raceTileLabel', () => {
   const PARTS = {
-    priority: 'Wyścig A',
+    priorityName: 'Wyścig docelowy',
     sport: 'Jazda rowerem',
     completed: 'ukończony',
   };
 
-  it('reads an unpaired Race as its priority, name, sport and start time', () => {
+  it("reads an unpaired Race as its priority's meaning name, name, sport and start time", () => {
     expect(raceTileLabel(item({ startTime: '09:05' }), PARTS)).toBe(
-      'Wyścig A: Gravel Race, Jazda rowerem, 9:05',
+      'Wyścig docelowy: Gravel Race, Jazda rowerem, 9:05',
     );
   });
 
@@ -39,10 +58,10 @@ describe('raceTileLabel', () => {
     expect(
       raceTileLabel(item({}), {
         ...PARTS,
-        priority: 'Wyścig C',
+        priorityName: 'Wyścig pomniejszy',
         sport: 'Bieg',
       }),
-    ).toBe('Wyścig C: Gravel Race, Bieg');
+    ).toBe('Wyścig pomniejszy: Gravel Race, Bieg');
   });
 
   it("reads a paired Race as completed, with the Activity's recorded figures instead of the start time and plan", () => {
@@ -63,7 +82,7 @@ describe('raceTileLabel', () => {
     };
 
     expect(raceTileLabel(paired, PARTS)).toBe(
-      'Wyścig A: Gravel Race, Jazda rowerem, ukończony, 1h 55m, 51,2 km',
+      'Wyścig docelowy: Gravel Race, Jazda rowerem, ukończony, 1h 55m, 51,2 km',
     );
   });
 
@@ -80,15 +99,15 @@ describe('raceTileLabel', () => {
     };
 
     expect(raceTileLabel(paired, PARTS)).toBe(
-      'Wyścig A: Gravel Race, Jazda rowerem, ukończony, 1h',
+      'Wyścig docelowy: Gravel Race, Jazda rowerem, ukończony, 1h',
     );
   });
 });
 
-describe('raceTileMeta', () => {
+describe('raceMeta', () => {
   it('lists the start time, planned duration and distance', () => {
     expect(
-      raceTileMeta(
+      raceMeta(
         race({
           startTime: '14:00',
           durationSeconds: 7200,
@@ -100,13 +119,11 @@ describe('raceTileMeta', () => {
   });
 
   it('lists only the figures that are set', () => {
-    expect(raceTileMeta(race({ distanceMeters: 42195 }), 'Bieg')).toBe(
-      '42,2 km',
-    );
+    expect(raceMeta(race({ distanceMeters: 42195 }), 'Bieg')).toBe('42,2 km');
   });
 
   it('shows the sport when none is set', () => {
-    expect(raceTileMeta(race({}), 'Bieg')).toBe('Bieg');
+    expect(raceMeta(race({}), 'Bieg')).toBe('Bieg');
   });
 });
 
@@ -159,24 +176,6 @@ describe('raceItemMeta', () => {
 });
 
 describe('formatRaceDate', () => {
-  const LABELS = {
-    weekdaysShort: ['pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.', 'niedz.'],
-    monthsShort: [
-      'sty',
-      'lut',
-      'mar',
-      'kwi',
-      'maj',
-      'cze',
-      'lip',
-      'sie',
-      'wrz',
-      'paź',
-      'lis',
-      'gru',
-    ],
-  };
-
   it('reads the date and the start time, its hour unpadded like every other time in the app', () => {
     expect(formatRaceDate(race({ startTime: '09:05' }), LABELS)).toBe(
       'pt., 13 lis 2026 · 9:05',
@@ -185,5 +184,27 @@ describe('formatRaceDate', () => {
 
   it('reads the date alone for an all-day Race', () => {
     expect(formatRaceDate(race({}), LABELS)).toBe('pt., 13 lis 2026');
+  });
+});
+
+describe('nextRaceMeta', () => {
+  it("reads the priority's meaning name, the short date and the Race's start time and plan", () => {
+    expect(
+      nextRaceMeta(race({ startTime: '14:00', durationSeconds: 7200 }), {
+        priorityName: 'Wyścig docelowy',
+        sport: 'Jazda rowerem',
+        dateLabels: LABELS,
+      }),
+    ).toBe('Wyścig docelowy · pt., 13 lis · 14:00 · 2h');
+  });
+
+  it('falls back to the sport for an all-day Race with no plan', () => {
+    expect(
+      nextRaceMeta(race({ priority: 'C' }), {
+        priorityName: 'Wyścig pomniejszy',
+        sport: 'Bieg',
+        dateLabels: LABELS,
+      }),
+    ).toBe('Wyścig pomniejszy · pt., 13 lis · Bieg');
   });
 });

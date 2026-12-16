@@ -299,7 +299,7 @@ const pl = {
       tomorrow: 'Jutro',
       days: 'dni',
       accessibilityLabel:
-        'Najbliższy wyścig: {{priority}}, {{name}}, {{when}}. Otwiera szczegóły wyścigu',
+        'Najbliższy wyścig: {{priorityName}}, {{name}}, {{when}}. Otwiera szczegóły wyścigu',
       when: {
         today: 'dziś',
         tomorrow: 'jutro',
@@ -343,7 +343,11 @@ const pl = {
     loading: 'Wczytywanie notatki',
   },
   race: {
-    priority: 'Wyścig {{priority}}',
+    priorityName: {
+      goal: 'Wyścig docelowy',
+      important: 'Wyścig ważny',
+      minor: 'Wyścig pomniejszy',
+    },
     completed: 'ukończony',
     sport: 'Sport',
     date: 'Termin',
@@ -375,10 +379,15 @@ const pl = {
     emptyDay: 'Brak treningów w tym dniu.',
     notes: 'Notatki',
     dayCounts: {
-      race: 'wyścig {{priority}}',
-      races_few: '{{count}} wyścigi: {{priorities}}',
-      races_many: '{{count}} wyścigów: {{priorities}}',
-      races_other: '{{count}} wyścigu: {{priorities}}',
+      racePriority: {
+        goal: 'docelowy',
+        important: 'ważny',
+        minor: 'pomniejszy',
+      },
+      race: 'wyścig {{priorityName}}',
+      races_few: '{{count}} wyścigi: {{priorityNames}}',
+      races_many: '{{count}} wyścigów: {{priorityNames}}',
+      races_other: '{{count}} wyścigu: {{priorityNames}}',
       workouts_one: '{{count}} trening',
       workouts_few: '{{count}} treningi',
       workouts_many: '{{count}} treningów',
@@ -411,8 +420,8 @@ const pl = {
         missed: 'Trening pominięty',
       },
       activity: 'Aktywność',
-      race: 'Wyścig {{priority}}',
-      racePaired: 'Wyścig {{priority}} wykonany',
+      race: '{{priorityName}}',
+      racePaired: '{{priorityName}} wykonany',
       hours: '{{hours}} godz.',
       minutes: '{{minutes}} min',
       loadSpoken: 'obciążenie {{load}}',
@@ -574,7 +583,7 @@ const pl = {
   },
   activityDetails: {
     title: 'Aktywność',
-    raceHeader: '{{priority}}: {{name}}. Otwiera szczegóły wyścigu',
+    raceHeader: '{{priorityName}}: {{name}}. Otwiera szczegóły wyścigu',
     summary: 'Podsumowanie',
     profileLabel:
       'Profil aktywności: {{duration}}, {{segments}}, maks. {{peak}}% FTP. {{power}}',

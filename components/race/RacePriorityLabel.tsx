@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 
 import Box from '@/components/Box';
 import Text from '@/components/Text';
-import RaceRankIcon from '@/components/race/RaceRankIcon';
-import { RACE_RANKS } from '@/components/race/raceRanks';
+import RaceMedal from '@/components/race/RaceMedal';
+import { racePriorityNameKey } from '@/lib/racePriorityStyle';
 import type { RacePriority } from '@/lib/races';
 
 export default function RacePriorityLabel({
@@ -11,27 +11,16 @@ export default function RacePriorityLabel({
 }: {
   priority: RacePriority;
 }) {
-  const { t } = useTranslation(undefined, { keyPrefix: 'race' });
-  const label = t('priority', { priority });
+  const { t } = useTranslation();
 
   return (
     <Box flexDirection="row" alignItems="center">
       <Box marginRight="xs">
-        <RaceRankIcon priority={priority} size={14} />
+        <RaceMedal priority={priority} size={14} />
       </Box>
-      {RACE_RANKS[priority].priorityAsRedEyebrow ? (
-        <Text
-          variant="body-xs-medium"
-          color="race"
-          style={{ letterSpacing: 0.5, textTransform: 'uppercase' }}
-        >
-          {label}
-        </Text>
-      ) : (
-        <Text variant="body-s-regular" color="textSecondary">
-          {label}
-        </Text>
-      )}
+      <Text variant="body-s-regular" color="textSecondary">
+        {t(racePriorityNameKey(priority))}
+      </Text>
     </Box>
   );
 }

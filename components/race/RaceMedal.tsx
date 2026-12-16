@@ -1,9 +1,9 @@
-import { RACE_RANKS } from '@/components/race/raceRanks';
 import { useAppTheme } from '@/constants/theme';
+import { racePriorityColor } from '@/lib/racePriorityStyle';
 import type { RacePriority } from '@/lib/races';
 import { Ionicons } from '@expo/vector-icons';
 
-export default function RaceRankIcon({
+export default function RaceMedal({
   priority,
   size,
 }: {
@@ -11,13 +11,12 @@ export default function RaceRankIcon({
   size: number;
 }) {
   const theme = useAppTheme();
-  const { icon, iconColor } = RACE_RANKS[priority];
 
   return (
     <Ionicons
-      name={icon}
+      name="medal-outline"
       size={size}
-      color={theme.colors[iconColor]}
+      color={theme.colors[racePriorityColor(priority)]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     />
