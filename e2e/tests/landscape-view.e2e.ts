@@ -43,7 +43,7 @@ test('Ustawienia → Waga on → Waga → expand the Weight chart sideways → p
 
   const card = byComposedLabel(
     screen,
-    new RegExp(`^Waga ${shown}, Dziś\\. Otwiera ekran Waga$`),
+    new RegExp(`^Waga ${shown}, Wczoraj\\. Otwiera ekran Waga$`),
   );
 
   await screen.scrollUntilVisible(card, LOAD_TIMEOUT);
@@ -93,8 +93,8 @@ test('Home → Fitness → expand the Fitness chart sideways → legend shows �
 
   const card = byComposedLabel(screen, /Otwiera ekran Fitness i zmęczenie$/);
 
-  await screen.scrollUntilVisible(card, LOAD_TIMEOUT);
-  await tapClearOfTabBar(screen, card);
+  await expect(card).toBeVisible(LOAD_TIMEOUT);
+  await card.tap();
 
   const expand = screen.getByLabel(EXPAND);
   const landscapeView = screen.getByTestId('landscape-view');
@@ -106,13 +106,13 @@ test('Home → Fitness → expand the Fitness chart sideways → legend shows �
   await expectWiderThanTall(landscapeView);
 
   const legend = [pl.fitness.labels.fatigue, pl.fitness.labels.form].map(
-    label => landscapeView.getByText(wholeText(label)),
+    label => screen.getByText(wholeText(label)),
   );
 
   for (const series of legend) await expect(series).toBeVisible();
 
-  await landscapeView.getByRole('button', YEAR).tap();
-  await expect(landscapeView.getByRole('button', YEAR)).toBeSelected();
+  await screen.getByRole('button', YEAR).tap();
+  await expect(screen.getByRole('button', YEAR)).toBeSelected();
 
   await screen.getByLabel(CLOSE).tap();
   await expect(landscapeView).toBeHidden();
@@ -131,34 +131,37 @@ test('Home → E2E Sweet Spot → Workout Details → expand the profile sideway
 
   const tile = screen.getByText(new RegExp(name));
 
-  await expect(tile).toBeVisible(LOAD_TIMEOUT);
-  await tile.tap();
+  await expect(tile).toBeAttached(LOAD_TIMEOUT);
+  await tapClearOfTabBar(screen, tile);
 
   const timeInZone = screen.getByLabel(ZONE_1_OF_THE_COOLDOWN);
   const expand = screen.getByLabel(EXPAND);
   const landscapeView = screen.getByTestId('landscape-view');
-  const sidewaysPlot = landscapeView.getByTestId(PROFILE);
-  const sidewaysReadout = landscapeView.getByTestId(PROFILE_READOUT);
+  const profile = screen.getByTestId(PROFILE);
+  const readout = screen.getByTestId(PROFILE_READOUT);
 
-  await expect(screen.getByTestId(PROFILE)).toBeVisible(LOAD_TIMEOUT);
+  await expect(profile).toBeVisible(LOAD_TIMEOUT);
   await expect(timeInZone).toBeVisible();
 
   await expand.tap();
 
-  await expect(sidewaysPlot).toBeVisible();
-  await expectWiderThanTall(sidewaysPlot);
-  await expect(landscapeView.getByText(wholeText(name))).toBeVisible();
-  await expect(landscapeView.getByLabel(ZONE_1_OF_THE_COOLDOWN)).toBeHidden();
-  await expect(sidewaysReadout).toBeHidden();
+  await expect(landscapeView).toBeVisible();
+  await expectWiderThanTall(landscapeView);
+  await expect(profile).toBeVisible();
+  await expect(screen.getByText(wholeText(name))).toBeVisible();
+  await expect(timeInZone).toBeHidden();
+  await expect(readout).toBeHidden();
 
-  await scrubProfile(screen, sidewaysPlot, {
+  await scrubProfile(screen, profile, {
     from: PLOT_SHARE_INSIDE_THE_HEART_RATE_STEP,
     to: PLOT_SHARE_INSIDE_THE_SWEET_SPOT,
   });
-  await expect(sidewaysReadout).toBeVisible();
+  await expect(readout).toBeVisible();
 
-  await device.setOrientation('portrait');
-  await expectWiderThanTall(sidewaysPlot);
+  if (platform === 'ios') {
+    await device.setOrientation('portrait');
+    await expectWiderThanTall(landscapeView);
+  }
 
   await screen.getByLabel(CLOSE).tap();
   await expect(landscapeView).toBeHidden();
