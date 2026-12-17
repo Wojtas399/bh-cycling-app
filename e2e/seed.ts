@@ -112,16 +112,18 @@ try {
     unpairedRideUpload,
   );
 
-  const { weight } = plan;
+  const { weight, weightEntry } = plan;
+  const wellnessPath = `/athlete/${athleteId}/wellness`;
 
-  await call('PUT', `/athlete/${athleteId}/wellness/${weight.date}`, {
+  await call('PUT', `${wellnessPath}/${weightEntry.date}`, { weight: -1 });
+  await call('PUT', `${wellnessPath}/${weight.date}`, {
     weight: weight.kilograms,
   });
 
   const wellnessDays = plan.wellness.days;
 
   for (const { date, values } of wellnessDays) {
-    await call('PUT', `/athlete/${athleteId}/wellness/${date}`, values);
+    await call('PUT', `${wellnessPath}/${date}`, values);
   }
 
   const created = [...Object.values(plan.events), ride]
@@ -133,7 +135,7 @@ try {
     .join(', ');
 
   process.stdout.write(
-    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, wrote the Weight ${weight.shown} on ${weight.date}, and wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}.\n`,
+    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, wrote the Weight ${weight.shown} on ${weight.date}, cleared the Weight on ${weightEntry.date}, and wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}.\n`,
   );
 } catch (error) {
   console.error(

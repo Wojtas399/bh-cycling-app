@@ -6,7 +6,7 @@ import WellnessCard from '@/components/home/WellnessCard';
 import type { TodayCardsView } from '@/hooks/home/useTodayCardsView';
 
 export default function TodayCards({
-  view: { fitness, wellness, weight, consentPrompt },
+  view: { fitness, wellness, weight, consentPrompt, onEnterWeight },
 }: {
   view: TodayCardsView;
 }) {
@@ -16,7 +16,7 @@ export default function TodayCards({
     <Box gap="md">
       {fitness && <FitnessCard state={fitness} />}
       {wellness && <WellnessCard state={wellness} />}
-      {weight && <WeightCard state={weight} />}
+      {weight && <WeightCard state={weight} onEnterWeight={onEnterWeight} />}
       {consentPrompt && <HealthDataConsentPrompt prompt={consentPrompt} />}
     </Box>
   );

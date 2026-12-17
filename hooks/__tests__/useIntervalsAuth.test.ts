@@ -217,7 +217,7 @@ describe('useIntervalsAuth', () => {
       );
     });
 
-    it('asks for Wellness access too and keeps the consent when reconnecting with a current consent record, so a reconnect after a 401 keeps Wellness', async () => {
+    it('asks for Wellness write access too and keeps the consent when reconnecting with a current consent record, so a reconnect after a 401 keeps Wellness and entering Weight', async () => {
       const mockExchange = jest.fn().mockResolvedValue({ data: {} });
 
       mockHttpsCallable.mockReturnValue(mockExchange);
@@ -238,7 +238,7 @@ describe('useIntervalsAuth', () => {
 
       expect(AuthSession.AuthRequest).toHaveBeenCalledWith(
         expect.objectContaining({
-          scopes: ['ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:READ'],
+          scopes: ['ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:WRITE'],
         }),
       );
       expect(mockExchange).toHaveBeenCalledWith(
@@ -494,7 +494,7 @@ describe('useIntervalsAuth', () => {
   });
 
   describe('handleGrantHealthDataConsent', () => {
-    it('authorizes again with Wellness access and grants the consent to the current version with the age statement', async () => {
+    it('authorizes again with Wellness write access and grants the consent to the current version with the age statement', async () => {
       const mockExchange = jest.fn().mockResolvedValue({ data: {} });
 
       mockHttpsCallable.mockReturnValue(mockExchange);
@@ -511,7 +511,7 @@ describe('useIntervalsAuth', () => {
 
       expect(AuthSession.AuthRequest).toHaveBeenCalledWith(
         expect.objectContaining({
-          scopes: ['ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:READ'],
+          scopes: ['ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:WRITE'],
           usePKCE: true,
         }),
       );
@@ -617,7 +617,23 @@ describe('useIntervalsAuth', () => {
 
   describe('handleHealthDataConsentSwitch', () => {
     describe('turned on', () => {
-      it('asks for the consent with the age statement first, and grants it with Wellness access once the athlete agrees', async () => {
+      it('names saving the Weight the athlete enters to Intervals.icu in the consent dialog, after what BH Cycling reads', async () => {
+        const { result } = await renderAuth();
+
+        await act(() => {
+          result.current.handleHealthDataConsentSwitch(true);
+        });
+
+        expect(mockAlert).toHaveBeenCalledWith(
+          'intervals.healthDataConsentPrompt.title',
+          expect.stringMatching(
+            /healthDataConsentPrompt\.whatWeRead\n\n.*healthDataConsentPrompt\.whatWeSave/,
+          ),
+          expect.any(Array),
+        );
+      });
+
+      it('asks for the consent with the age statement first, and grants it with Wellness write access once the athlete agrees', async () => {
         const mockExchange = jest.fn().mockResolvedValue({ data: {} });
 
         mockHttpsCallable.mockReturnValue(mockExchange);
@@ -651,7 +667,9 @@ describe('useIntervalsAuth', () => {
 
         expect(AuthSession.AuthRequest).toHaveBeenCalledWith(
           expect.objectContaining({
-            scopes: ['ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:READ'],
+            scopes: [
+              'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:WRITE',
+            ],
           }),
         );
         expect(mockExchange).toHaveBeenCalledWith({
@@ -781,7 +799,9 @@ describe('useIntervalsAuth', () => {
         expect(mockAlert).not.toHaveBeenCalled();
         expect(AuthSession.AuthRequest).toHaveBeenCalledWith(
           expect.objectContaining({
-            scopes: ['ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:READ'],
+            scopes: [
+              'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:WRITE',
+            ],
           }),
         );
         expect(mockExchange).toHaveBeenCalledWith(

@@ -14,6 +14,7 @@ import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { preferences } from '@/test-utils/preferences';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { settleQueries } from '@/test-utils/settle';
+import { onlineManager } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/hooks/usePreferences', () => ({
@@ -30,6 +31,7 @@ jest.mock('@/lib/intervalsApi', () => ({
 }));
 
 const mockUseToday = jest.mocked(useToday);
+const enterWeight = jest.fn();
 const mockGetWellnessRange = jest.mocked(getWellnessRange);
 
 const TODAY = '2026-12-07';
@@ -79,7 +81,9 @@ async function refetchAndSettle(hook: {
 }
 
 async function renderSettled() {
-  const rendered = await renderHookWithClient(() => useWeightChart());
+  const rendered = await renderHookWithClient(() =>
+    useWeightChart(enterWeight),
+  );
 
   await waitFor(() =>
     expect(rendered.result.current.state.status).not.toBe('loading'),
@@ -96,10 +100,16 @@ describe('useWeightChart', () => {
     turnWeightOn();
   });
 
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
   it('asks to connect, and asks for nothing, when not connected', async () => {
     disconnectIntervals();
 
-    const { result } = await renderHookWithClient(() => useWeightChart());
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
 
     expect(result.current.state).toEqual({ status: 'notConnected' });
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
@@ -109,7 +119,9 @@ describe('useWeightChart', () => {
     connectIntervals();
     setNeedsReconnect(true);
 
-    const { result } = await renderHookWithClient(() => useWeightChart());
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
 
     expect(result.current.state).toEqual({ status: 'notConnected' });
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
@@ -118,7 +130,9 @@ describe('useWeightChart', () => {
   it('is loading and asks for nothing while the connection itself resolves', async () => {
     intervalsConnectionLoading();
 
-    const { result } = await renderHookWithClient(() => useWeightChart());
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
 
     expect(result.current.state).toEqual({ status: 'loading' });
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
@@ -128,7 +142,9 @@ describe('useWeightChart', () => {
     connectIntervals();
     preferencesLoading();
 
-    const { result } = await renderHookWithClient(() => useWeightChart());
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
 
     expect(result.current.state).toEqual({ status: 'loading' });
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
@@ -151,7 +167,9 @@ describe('useWeightChart', () => {
     connectIntervals({ healthDataConsent: null });
     turnWeightOff();
 
-    const { result } = await renderHookWithClient(() => useWeightChart());
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
 
     expect(result.current.state).toEqual({ status: 'off' });
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
@@ -163,7 +181,7 @@ describe('useWeightChart', () => {
     mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
 
     const { result, rerender } = await renderHookWithClient(() =>
-      useWeightChart(),
+      useWeightChart(enterWeight),
     );
 
     turnWeightOn();
@@ -178,7 +196,9 @@ describe('useWeightChart', () => {
   it('asks for the Health Data Consent, and asks for nothing, without a consent record', async () => {
     connectIntervals({ healthDataConsent: null });
 
-    const { result } = await renderHookWithClient(() => useWeightChart());
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
 
     expect(result.current.state).toEqual({
       status: 'needsScope',
@@ -190,7 +210,9 @@ describe('useWeightChart', () => {
   it('is loading and asks for nothing while the consent record resolves', async () => {
     connectIntervals({ healthDataConsent: 'loading' });
 
-    const { result } = await renderHookWithClient(() => useWeightChart());
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
 
     expect(result.current.state).toEqual({ status: 'loading' });
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
@@ -199,7 +221,9 @@ describe('useWeightChart', () => {
   it('asks only to authorize again, and asks for nothing, when a consent is recorded but the stored scope lacks Wellness', async () => {
     connectIntervals({ scope: SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR });
 
-    const { result } = await renderHookWithClient(() => useWeightChart());
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
 
     expect(result.current.state).toEqual(NEEDS_REAUTHORIZATION);
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
@@ -256,7 +280,9 @@ describe('useWeightChart', () => {
     connectIntervals();
     mockGetWellnessRange.mockReturnValue(new Promise(() => {}));
 
-    const { result } = await renderHookWithClient(() => useWeightChart());
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
 
     expect(result.current.state).toEqual({ status: 'loading' });
   });
@@ -361,7 +387,7 @@ describe('useWeightChart', () => {
 
     const { result } = await renderHookWithClient(() => ({
       card: useWeightCard().state,
-      chart: useWeightChart().state,
+      chart: useWeightChart(enterWeight).state,
     }));
 
     await waitFor(() => expect(result.current.chart.status).toBe('ready'));
@@ -376,7 +402,9 @@ describe('useWeightChart', () => {
   it('leaves out the range selector and pull to refresh while asking to connect', async () => {
     disconnectIntervals();
 
-    const { result } = await renderHookWithClient(() => useWeightChart());
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
 
     expect(result.current.showsChartArea).toBe(false);
   });
@@ -385,7 +413,9 @@ describe('useWeightChart', () => {
     connectIntervals();
     turnWeightOff();
 
-    const { result } = await renderHookWithClient(() => useWeightChart());
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
 
     expect(result.current.showsChartArea).toBe(false);
   });
@@ -425,10 +455,131 @@ describe('useWeightChart', () => {
     async (status, arrange) => {
       arrange();
 
-      const { result } = await renderHookWithClient(() => useWeightChart());
+      const { result } = await renderHookWithClient(() =>
+        useWeightChart(enterWeight),
+      );
 
       await waitFor(() => expect(result.current.state.status).toBe(status));
       expect(result.current.showsChartArea).toBe(true);
+    },
+  );
+  it.each([
+    [
+      'ready',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
+      },
+    ],
+    [
+      'empty',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockResolvedValue([]);
+      },
+    ],
+    [
+      'loading',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockReturnValue(new Promise(() => {}));
+      },
+    ],
+    [
+      'error',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
+      },
+    ],
+  ])(
+    'offers to enter a Weight when the chart is %s',
+    async (status, arrange) => {
+      arrange();
+
+      const { result } = await renderHookWithClient(() =>
+        useWeightChart(enterWeight),
+      );
+
+      await waitFor(() => expect(result.current.state.status).toBe(status));
+      expect(result.current.onEnterWeight).toBe(enterWeight);
+    },
+  );
+
+  it('offers to enter a Weight while the year waits for the network', async () => {
+    connectIntervals();
+    onlineManager.setOnline(false);
+    mockGetWellnessRange.mockResolvedValue(A_YEAR_OF_WEEKLY_WEIGH_INS);
+
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
+
+    await settleQueries();
+    expect(result.current.state).toEqual({ status: 'loading' });
+    expect(result.current.onEnterWeight).toBe(enterWeight);
+  });
+
+  it.each([
+    ['not connected', () => disconnectIntervals()],
+    [
+      'Weight is off',
+      () => {
+        connectIntervals();
+        turnWeightOff();
+      },
+    ],
+    [
+      'there is no consent record',
+      () => connectIntervals({ healthDataConsent: null }),
+    ],
+    [
+      'the stored scope lacks Wellness',
+      () =>
+        connectIntervals({ scope: SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR }),
+    ],
+    [
+      'the read is refused for its scope',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(403));
+      },
+    ],
+  ])('offers no Weight entry when %s', async (_name, arrange) => {
+    arrange();
+
+    const { result } = await renderHookWithClient(() =>
+      useWeightChart(enterWeight),
+    );
+
+    await settleQueries();
+    expect(result.current.onEnterWeight).toBeNull();
+  });
+
+  it.each([
+    ['the connection', () => intervalsConnectionLoading()],
+    [
+      'the Weight preference',
+      () => {
+        connectIntervals();
+        preferencesLoading();
+      },
+    ],
+    [
+      'the consent record',
+      () => connectIntervals({ healthDataConsent: 'loading' }),
+    ],
+  ])(
+    'offers no Weight entry while %s loads, though the chart shows loading',
+    async (_name, arrange) => {
+      arrange();
+
+      const { result } = await renderHookWithClient(() =>
+        useWeightChart(enterWeight),
+      );
+
+      expect(result.current.state).toEqual({ status: 'loading' });
+      expect(result.current.onEnterWeight).toBeNull();
     },
   );
 });

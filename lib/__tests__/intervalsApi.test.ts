@@ -10,6 +10,7 @@ import {
   getWellness,
   getWellnessRange,
   isNotFoundError,
+  updateWellnessWeight,
 } from '../intervalsApi';
 
 function jsonResponse(body: unknown): Response {
@@ -338,6 +339,52 @@ describe('intervalsApi', () => {
 
       await expect(
         getWellness('token-1', 'athlete-1', '2026-11-02'),
+      ).rejects.toMatchObject({ name: 'IntervalsApiError', status: 403 });
+    });
+  });
+
+  describe('updateWellnessWeight', () => {
+    it("puts only the Weight on the day's Wellness Entry", async () => {
+      mockFetchOnce(jsonResponse({ id: '2026-12-12', weight: 72.4 }));
+
+      await updateWellnessWeight('token-1', 'athlete-1', '2026-12-12', 72.4);
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        'https://intervals.icu/api/v1/athlete/athlete-1/wellness/2026-12-12',
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: 'Bearer token-1',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ weight: 72.4 }),
+        },
+      );
+    });
+
+    it('clears the Weight with -1, since Intervals.icu ignores null', async () => {
+      mockFetchOnce(jsonResponse({ id: '2026-12-12' }));
+
+      await updateWellnessWeight('token-1', 'athlete-1', '2026-12-12', null);
+
+      expect(jest.mocked(global.fetch).mock.calls[0][1]).toMatchObject({
+        body: JSON.stringify({ weight: -1 }),
+      });
+    });
+
+    it('throws IntervalsAuthError on a 401 response', async () => {
+      mockFetchOnce(new Response(null, { status: 401 }));
+
+      await expect(
+        updateWellnessWeight('bad-token', 'athlete-1', '2026-12-12', 72.4),
+      ).rejects.toBeInstanceOf(IntervalsAuthError);
+    });
+
+    it('throws IntervalsApiError carrying the status of a missing-scope 403', async () => {
+      mockFetchOnce(new Response(null, { status: 403 }));
+
+      await expect(
+        updateWellnessWeight('token-1', 'athlete-1', '2026-12-12', 72.4),
       ).rejects.toMatchObject({ name: 'IntervalsApiError', status: 403 });
     });
   });

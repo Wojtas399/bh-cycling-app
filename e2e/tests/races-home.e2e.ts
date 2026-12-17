@@ -11,13 +11,13 @@ import { expect } from 'e2e';
 import type { Screen } from 'e2e';
 
 const { name } = planSeed(new Date()).events.race;
-const A_RACE_EYEBROW_DRAWN_IN_CAPITALS = /^Wyścig A$/i;
+const GOAL_RACE_PRIORITY_NAME = /^Wyścig docelowy$/;
 
 async function expectGoalRaceSheetOpen(screen: Screen): Promise<void> {
   const sheet = screen.getByTestId('race-detail-sheet');
 
   await expect(sheet.getByText(wholeText(name))).toBeVisible();
-  await expect(sheet.getByText(A_RACE_EYEBROW_DRAWN_IN_CAPITALS)).toBeVisible();
+  await expect(sheet.getByText(GOAL_RACE_PRIORITY_NAME)).toBeVisible();
   await expect(sheet.getByText(/^Bieg$/)).toBeVisible();
 }
 
@@ -28,7 +28,7 @@ test('Home → next-race card and Dziś i jutro open E2E Goal Race', async ({
 
   const card = byComposedLabel(
     screen,
-    new RegExp(`^Najbliższy wyścig: Wyścig A, ${name}, jutro\\.`),
+    new RegExp(`^Najbliższy wyścig: Wyścig docelowy, ${name}, jutro\\.`),
   );
 
   await expect(card).toBeVisible(LOAD_TIMEOUT);
@@ -40,7 +40,10 @@ test('Home → next-race card and Dziś i jutro open E2E Goal Race', async ({
   await sheet.getByLabel(/^Zamknij$/).tap();
   await expect(sheet).toBeHidden();
 
-  const tile = byComposedLabel(screen, new RegExp(`^Wyścig A: ${name}, Bieg$`));
+  const tile = byComposedLabel(
+    screen,
+    new RegExp(`^Wyścig docelowy: ${name}, Bieg$`),
+  );
 
   await screen.scrollUntilVisible(tile);
   await tapClearOfTabBar(screen, tile);

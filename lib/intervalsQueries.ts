@@ -21,7 +21,6 @@ import {
   type FitnessDay,
   type FitnessValues,
   fitnessHistoryWindow,
-  fitnessRangeWindow,
   toFitnessDays,
   toFitnessValues,
 } from './fitness';
@@ -69,6 +68,7 @@ import {
   WEIGHT_FIELDS,
   type WeightMeasurement,
   toWeightMeasurements,
+  weightReadWindow,
 } from './weight';
 import { type WellnessRow, toWellnessRows } from './wellness';
 import {
@@ -118,8 +118,10 @@ export const intervalsKeys = {
     ] as const,
   fitness: (athleteId: string | undefined, today: LocalDateString) =>
     [...intervalsKeys.athlete(athleteId), 'fitness', today] as const,
+  weights: (athleteId: string | undefined) =>
+    [...intervalsKeys.athlete(athleteId), 'weight'] as const,
   weight: (athleteId: string | undefined, today: LocalDateString) =>
-    [...intervalsKeys.athlete(athleteId), 'weight', today] as const,
+    [...intervalsKeys.weights(athleteId), today] as const,
   wellnessDetails: (athleteId: string | undefined, today: LocalDateString) =>
     [...intervalsKeys.athlete(athleteId), 'wellnessDetails', today] as const,
   calendar: (athleteId: string | undefined) =>
@@ -360,7 +362,7 @@ export function weightQueryOptions(
               await getWellnessRange(
                 credentials.accessToken,
                 credentials.athleteId,
-                { ...fitnessRangeWindow(today, '1y'), fields: WEIGHT_FIELDS },
+                { ...weightReadWindow(today), fields: WEIGHT_FIELDS },
                 { signal },
               ),
             )
@@ -384,7 +386,7 @@ export function wellnessDetailsQueryOptions(
                 credentials.accessToken,
                 credentials.athleteId,
                 {
-                  ...fitnessRangeWindow(today, '1y'),
+                  ...fitnessHistoryWindow(today),
                   fields: WELLNESS_DETAILS_FIELDS,
                 },
                 { signal },

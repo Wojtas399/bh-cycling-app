@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -44,6 +45,10 @@ const TIME_LABEL_DURATION_SHARES = [0, 0.25, 0.5, 0.75, 1];
 
 const POINTER_WIDTH = 1;
 
+export function flexFillingHeight(fillsHeight: boolean): number | undefined {
+  return fillsHeight ? 1 : undefined;
+}
+
 export interface ProfileWithTimeAxisProps {
   strips: PlotStrip[];
   scale: ProfileScale;
@@ -52,6 +57,7 @@ export interface ProfileWithTimeAxisProps {
   accessibilityLabel: string;
   pointerShown: boolean;
   onScrub: (pointerSeconds: number) => void;
+  fillsHeight?: boolean;
   testID?: string;
 }
 
@@ -63,11 +69,11 @@ export default function ProfileWithTimeAxis({
   accessibilityLabel,
   pointerShown,
   onScrub,
+  fillsHeight = false,
   testID,
 }: ProfileWithTimeAxisProps) {
   const { colors } = useAppTheme();
-  const height =
-    strips.length > 1 ? STACKED_STRIP_PLOT_HEIGHT : LONE_STRIP_PLOT_HEIGHT;
+  const flex = flexFillingHeight(fillsHeight);
   const plotWidth = plotWidthOf(width);
 
   const pointerX = useSharedValue(Y_LABEL_GUTTER_PX);
@@ -107,20 +113,21 @@ export default function ProfileWithTimeAxis({
 
   return (
     <Box
+      flex={flex}
       accessible
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel}
       testID={testID}
     >
-      <View importantForAccessibility="no-hide-descendants">
+      <View style={{ flex }} importantForAccessibility="no-hide-descendants">
         <GestureDetector gesture={pan}>
-          <View>
+          <View style={{ flex }}>
             <Strips
               strips={strips}
               scale={scale}
               durationSeconds={durationSeconds}
               width={width}
-              height={height}
+              fillsHeight={fillsHeight}
             />
             <Animated.View
               pointerEvents="none"
@@ -160,20 +167,23 @@ function Strips({
   scale,
   durationSeconds,
   width,
-  height,
+  fillsHeight,
 }: {
   strips: PlotStrip[];
   scale: ProfileScale;
   durationSeconds: number;
   width: number;
-  height: number;
+  fillsHeight: boolean;
 }) {
   const captionsTellStripsApart = strips.length > 1;
+  const flex = flexFillingHeight(fillsHeight);
+  const fixedHeight =
+    strips.length > 1 ? STACKED_STRIP_PLOT_HEIGHT : LONE_STRIP_PLOT_HEIGHT;
 
   return (
-    <Box gap="md">
+    <Box flex={flex} gap="md">
       {strips.map(({ segments, caption }) => (
-        <Box key={caption} gap="xs">
+        <Box key={caption} flex={flex} gap="xs">
           {captionsTellStripsApart && (
             <Text
               variant="body-xs-medium"
@@ -183,17 +193,48 @@ function Strips({
               {caption}
             </Text>
           )}
-          <StripPlot
-            segments={segments}
-            scale={scale}
-            durationSeconds={durationSeconds}
-            width={width}
-            height={height}
-          />
+          {fillsHeight ? (
+            <StripPlotFillingHeight
+              segments={segments}
+              scale={scale}
+              durationSeconds={durationSeconds}
+              width={width}
+            />
+          ) : (
+            <StripPlot
+              segments={segments}
+              scale={scale}
+              durationSeconds={durationSeconds}
+              width={width}
+              height={fixedHeight}
+            />
+          )}
         </Box>
       ))}
     </Box>
   );
+}
+
+function StripPlotFillingHeight(props: Omit<StripPlotProps, 'height'>) {
+  const [roomHeight, setRoomHeight] = useState(0);
+  const height = roomHeight - 2 * END_LABEL_CLEARANCE;
+
+  return (
+    <View
+      style={{ flex: 1 }}
+      onLayout={({ nativeEvent: { layout } }) => setRoomHeight(layout.height)}
+    >
+      {height > 0 && <StripPlot {...props} height={height} />}
+    </View>
+  );
+}
+
+interface StripPlotProps {
+  segments: StripSegment[];
+  scale: ProfileScale;
+  durationSeconds: number;
+  width: number;
+  height: number;
 }
 
 function StripPlot({
@@ -202,13 +243,7 @@ function StripPlot({
   durationSeconds,
   width,
   height,
-}: {
-  segments: StripSegment[];
-  scale: ProfileScale;
-  durationSeconds: number;
-  width: number;
-  height: number;
-}) {
+}: StripPlotProps) {
   const { colors } = useAppTheme();
   const plotWidth = plotWidthOf(width);
   const yOf = (value: number) =>

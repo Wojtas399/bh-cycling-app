@@ -116,16 +116,16 @@ The tri-state of a planned workout: `completed` (the Workout is paired to an Act
 _Avoid_: Completion state, sync status
 
 **Status Glow**:
-A soft tint of the Workout Status colour spreading from the top-left corner of a Workout's tile, so a completed or missed Workout reads at a glance. Only completed (green) and missed (red) Workouts have one. It stays when the athlete asks for higher contrast.
+A soft tint of the status colour spreading from the top-left corner of a tile, so a completed or missed Workout, or a completed Race, reads at a glance. Only completed (green) and missed (red) Workouts and completed (green) Races have one. It stays when the athlete asks for higher contrast.
 _Avoid_: Status gradient, status background
 
 **Race**:
-A competition on the athlete's Intervals.icu calendar, of any sport, with a Race Priority. A Race is always one day. It is not a Workout: it's the event the training builds toward. A Race paired to an Activity is completed and carries the same done marker as a completed Workout: the green status dot, without a Status Glow. An unpaired Race has no status: it's never planned or missed, because a Race paired to a Withheld Activity can't be detected. Read-only in BH Cycling.
+A competition on the athlete's Intervals.icu calendar, of any sport, with a Race Priority. A Race is always one day. It is not a Workout: it's the event the training builds toward. A Race paired to an Activity is completed and carries the same done markers as a completed Workout: the green status dot and the green Status Glow. An unpaired Race has no status: it's never planned or missed, because a Race paired to a Withheld Activity can't be detected. Read-only in BH Cycling.
 _Avoid_: Event, competition, race workout
 
 **Race Priority**:
-How much a Race matters to the athlete's season: `A` (a goal race), `B` (important) or `C` (a lower-key race, often ridden as training). Set by the athlete on Intervals.icu. Every surface lists a day's Races in Race order: by priority, then by start time with an all-day Race first, then by name.
-_Avoid_: Race type, race category, race level
+How much a Race matters to the athlete's season: `A` (a goal race), `B` (important) or `C` (a lower-key race, often ridden as training). Set by the athlete on Intervals.icu. BH Cycling never shows the letters: each priority is shown by its podium colour (gold for A, silver for B, bronze for C) and named by its meaning: a goal race (A), an important race (B), a minor race (C). Every Race, whatever its priority, is shown the same way; only the colour and the name tell them apart. Every surface lists a day's Races in Race order: by priority, then by start time with an all-day Race first, then by name.
+_Avoid_: Race type, race category, race level, A race / B race / C race (in the app's words)
 
 **Note**:
 A free-text entry on the athlete's Intervals.icu calendar, for a single day or a range of days. It is not a Workout: it has no structure and no Workout Status. Read-only in BH Cycling.
@@ -136,7 +136,7 @@ A Note's text, a Workout's description on Workout Details, or a Race's descripti
 _Avoid_: Note HTML, Rich Text
 
 **Wellness**:
-The athlete's day-by-day recovery and health data held on Intervals.icu, such as sleep or resting heart rate. Read-only in BH Cycling. It is a set of measurements, not a verdict on how ready the athlete is. BH Cycling shows it day by day and how it has changed over time. It is optional and starts on: the athlete can turn it off in Settings, and while it's off BH Cycling doesn't read it at all. Turning it off leaves Weight, Fitness, Fatigue and Form alone, since Weight has its own switch and those three don't have one.
+The athlete's day-by-day recovery and health data held on Intervals.icu, such as sleep or resting heart rate. Read-only in BH Cycling, except Weight, which the athlete can also enter. It is a set of measurements, not a verdict on how ready the athlete is. BH Cycling shows it day by day and how it has changed over time. It is optional and starts on: the athlete can turn it off in Settings, and while it's off BH Cycling doesn't read it at all. Turning it off leaves Weight, Fitness, Fatigue and Form alone, since Weight has its own switch and those three don't have one.
 _Avoid_: Recovery, Readiness
 
 **Wellness Entry**:
@@ -144,7 +144,7 @@ One athlete's Wellness record for one day. It may be missing or only partly fill
 _Avoid_: Wellness log, daily check-in
 
 **Weight**:
-The athlete's body weight in kilograms, a measurement in a Wellness Entry, so read-only in BH Cycling like the rest of Wellness. It reaches Intervals.icu from a smart scale, Garmin Connect or the athlete's own entry, and not every day: BH Cycling shows the latest one, with its date, and how it has changed over time. It is health data, so it shows only under Health Data Consent. It is optional: the athlete turns it on in Settings, it starts off, and while it's off BH Cycling doesn't read it at all. Turning it on and giving the consent are separate choices, and withdrawing the consent leaves it on.
+The athlete's body weight in kilograms, a measurement in a Wellness Entry. It reaches Intervals.icu from a smart scale, Garmin Connect or the athlete's own entry, which they can make in BH Cycling too, and not every day: BH Cycling shows the latest one, with its date, and how it has changed over time. What the athlete enters in BH Cycling is saved on Intervals.icu, never kept by BH Cycling itself. It is health data, so it shows only under Health Data Consent. It is optional: the athlete turns it on in Settings, it starts off, and while it's off BH Cycling doesn't read it at all. Turning it on and giving the consent are separate choices, and withdrawing the consent leaves it on.
 _Avoid_: Mass, body mass, icu_weight (the single value in the athlete's Intervals.icu profile)
 
 **Training Load**:
@@ -175,8 +175,12 @@ _Avoid_: ATL, acute training load
 The balance between Fitness and Fatigue: how fresh the athlete is relative to their recent training. BH Cycling shows it as Fitness minus Fatigue from Intervals.icu's rounded values, the same way Intervals.icu does, and never models it.
 _Avoid_: TSB, training stress balance
 
+**Landscape View**:
+A chart, the Fitness chart, the Weight chart or the large profile card, opened across the whole screen turned sideways from its expand button, whatever the device's rotation lock says. It offers only a chart that has data to show. It keeps the chart's own readout and opens with no pointer on the chart, and for Fitness and Weight it keeps the range, which it shares with the screen it came from. It stays sideways, either way round, until the athlete closes it, and the rest of the app stays upright.
+_Avoid_: Full-screen mode, fullscreen chart, landscape mode, which would turn the whole app
+
 **Health Data Consent**:
-The athlete's explicit, optional agreement that BH Cycling may read their Wellness and the heart rate of their Activities from Intervals.icu, given in BH Cycling, apart from connecting Intervals.icu. Only an athlete who confirms they are at least 16 can give it. Wellness, Fitness, Fatigue and Form show only while it is given and Intervals.icu grants the access. Heart rate in Activities shows while it is given, even when Intervals.icu no longer grants the access to Wellness. The athlete can withdraw it in Settings at any time and keep the connection for Workouts and Activities. It outlives the connection's access: reconnecting after Intervals.icu stops accepting it, or after the athlete withdraws the access on Intervals.icu, keeps it. It ends when the athlete withdraws it, disconnects Intervals.icu or deletes their account, and it must be given again when BH Cycling changes what it does with the health data it covers. It is not the consent page on Intervals.icu, which only lets Intervals.icu share the data.
+The athlete's explicit, optional agreement that BH Cycling may read their Wellness and the heart rate of their Activities from Intervals.icu, and save there the Weight they enter, given in BH Cycling, apart from connecting Intervals.icu. Only an athlete who confirms they are at least 16 can give it. Wellness, Fitness, Fatigue and Form show only while it is given and Intervals.icu grants the access. Heart rate in Activities shows while it is given, even when Intervals.icu no longer grants the access to Wellness. The athlete can withdraw it in Settings at any time and keep the connection for Workouts and Activities. It outlives the connection's access: reconnecting after Intervals.icu stops accepting it, or after the athlete withdraws the access on Intervals.icu, keeps it. It ends when the athlete withdraws it, disconnects Intervals.icu or deletes their account, and it must be given again when BH Cycling changes what it does with the health data it covers. It is not the consent page on Intervals.icu, which only lets Intervals.icu share the data.
 _Avoid_: Wellness scope, wellness permission
 
 **Sign-in Method**:
@@ -184,5 +188,5 @@ How a user authenticates: `email` (email + password) and/or `google`. A user can
 _Avoid_: provider, auth type, login type
 
 **Account Deletion**:
-Permanent, user-initiated removal of a BH Cycling account: the Firebase Auth user, all Firestore data under the user, and the app's authorization on Intervals.icu. It never deletes the athlete's workouts or activities on Intervals.icu — those belong to Intervals.icu, not to us.
+Permanent, user-initiated removal of a BH Cycling account: the Firebase Auth user, all Firestore data under the user, and the app's authorization on Intervals.icu. It never deletes the athlete's workouts, activities or anything they entered through BH Cycling on Intervals.icu — those belong to Intervals.icu, not to us.
 _Avoid_: Account deactivation, closing account

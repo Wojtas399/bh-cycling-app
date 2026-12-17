@@ -37,6 +37,19 @@ export interface SeedWeight {
   day: Date;
   kilograms: number;
   shown: string;
+  inField: string;
+}
+
+export interface EnteredWeight {
+  typed: string;
+  shown: string;
+  inField: string;
+}
+
+export interface WeightEntryPlan {
+  date: LocalDateString;
+  added: EnteredWeight;
+  changed: EnteredWeight;
 }
 
 export interface SeedWellnessValues {
@@ -72,6 +85,7 @@ export interface SeedPlan {
   };
   ride: SeedRide;
   weight: SeedWeight;
+  weightEntry: WeightEntryPlan;
   wellness: SeedWellness;
   deleteWindow: { oldest: LocalDateString; newest: LocalDateString };
   isSeedOwned: (item: { external_id?: string | null }) => boolean;
@@ -116,6 +130,7 @@ export function planSeed(today: Date): SeedPlan {
   const sweetSpotDay = new Date(year, month, today.getDate());
   const enduranceDay = new Date(year, month + 1, 15);
   const raceDay = new Date(year, month, today.getDate() + 1);
+  const weightDay = new Date(year, month, today.getDate() - 1);
   const rideStartAtLocalNoon = new Date(year, month, today.getDate(), 12);
 
   return {
@@ -163,10 +178,16 @@ export function planSeed(today: Date): SeedPlan {
       tcx: rideTcx(rideStartAtLocalNoon, RIDE_EFFORTS_THROUGH_SEVERAL_ZONES),
     },
     weight: {
-      date: toLocalDate(sweetSpotDay),
-      day: sweetSpotDay,
+      date: toLocalDate(weightDay),
+      day: weightDay,
       kilograms: 71.3,
       shown: '71,3 kg',
+      inField: '71,3',
+    },
+    weightEntry: {
+      date: toLocalDate(sweetSpotDay),
+      added: { typed: '72', shown: '72,0 kg', inField: '72,0' },
+      changed: { typed: '73', shown: '73,0 kg', inField: '73,0' },
     },
     wellness: {
       days: WELLNESS_NIGHTS_OLDEST_FIRST.map((values, index) => ({

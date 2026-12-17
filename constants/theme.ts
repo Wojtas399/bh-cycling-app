@@ -20,7 +20,9 @@ const palette = {
   greenDim: '#1A6B2E',
   red: '#FF3B30',
   redDim: '#7A1A14',
-  raceRed: '#FF453A',
+  gold: '#FFC53D',
+  silver: '#C7CDD6',
+  bronze: '#C98A4B',
   blue: '#0A84FF',
   orange: '#FF9F0A',
   yellow: '#FFD60A',
@@ -39,6 +41,7 @@ const palette = {
 
 const pageColor = palette.black;
 const statusGlowOpacity = 0.22;
+const racePriorityBorderOpacity = 0.35;
 
 function withAlpha(hex: string, alpha: number): string {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
@@ -90,7 +93,12 @@ const theme = createTheme({
     workoutMissedGlow: withAlpha(palette.red, statusGlowOpacity),
     workoutMissedGlowFade: withAlpha(palette.red, 0),
 
-    race: palette.raceRed,
+    raceGold: palette.gold,
+    raceGoldBorder: withAlpha(palette.gold, racePriorityBorderOpacity),
+    raceSilver: palette.silver,
+    raceSilverBorder: withAlpha(palette.silver, racePriorityBorderOpacity),
+    raceBronze: palette.bronze,
+    raceBronzeBorder: withAlpha(palette.bronze, racePriorityBorderOpacity),
 
     chartFitness: palette.blue,
     chartFatigue: palette.purple,
