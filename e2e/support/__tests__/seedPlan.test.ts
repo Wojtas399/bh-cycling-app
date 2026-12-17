@@ -410,6 +410,18 @@ describe('planSeed wellness', () => {
     },
   );
 
+  it('clears every field it seeds on today, so no Wellness Entry newer than the seeded nights is left on the athlete', () => {
+    const { days, clearedToday } = planSeed(
+      new Date(2026, 10, 8, 14, 30),
+    ).wellness;
+
+    expect(clearedToday.date).toBe('2026-11-08');
+    expect(Object.keys(clearedToday.values).sort()).toEqual(
+      Object.keys(days[0].values).sort(),
+    );
+    expect(new Set(Object.values(clearedToday.values))).toEqual(new Set([-1]));
+  });
+
   it.each([
     ['just after midnight', new Date(2026, 10, 8, 0, 1)],
     ['just before midnight', new Date(2026, 10, 8, 23, 59)],
