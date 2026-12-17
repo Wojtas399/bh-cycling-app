@@ -87,7 +87,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   name: identity.name,
   slug: 'black-horse-cycling-app',
   version: '0.3.0',
-  orientation: 'portrait',
+  orientation: 'default',
   // Here and below, icons and Firebase files are named after the env.
   icon: `./assets/images/icon-${APP_ENV}.png`,
   scheme: 'blackhorsecyclingapp',
@@ -143,6 +143,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     'expo-image',
     'expo-localization',
+    ['expo-screen-orientation', { initialOrientation: 'PORTRAIT_UP' }],
     'expo-status-bar',
     'expo-web-browser',
     [

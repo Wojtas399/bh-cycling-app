@@ -171,4 +171,5 @@ The JS is bundled into the build, so reuse one only when the app code hasn't cha
 - **CocoaPods crashes inside its error reporter:** `LANG` isn't `en_US.UTF-8`. The build script sets it, so this only happens when you run `expo` by hand.
 - **The Android build hangs on `OutOfMemoryError: Metaspace`:** Gradle didn't get its memory settings. `app.config.ts` sets `org.gradle.jvmargs` through the `withGradleMemory` plugin, so check that `android/gradle.properties` has `-Xmx4096m -XX:MaxMetaspaceSize=1536m` after prebuild.
 - **The build ends with "Opening exp+black-horse-cycling-app://expo-development-client/…":** harmless. The Release build launches normally.
+- **`device.setOrientation` fails on Android while the app holds its orientation:** it waits for the display to turn, and Landscape View locks it sideways, so it ends in `ENGINE_FAILURE: … could not confirm the display rotation`. The Landscape View test turns the device upright on iOS only; the device checks cover Android.
 - **A run that crosses midnight may fail.** The seed and the tests take "today" from the Mac's clock, which the simulator and emulator share.

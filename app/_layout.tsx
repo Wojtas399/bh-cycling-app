@@ -9,6 +9,7 @@ import '@/i18n';
 import { setupAppFocus } from '@/lib/appFocus';
 import { startErrorReporting } from '@/lib/errorReporting';
 import { queryClient } from '@/lib/queryClient';
+import { lockUpright } from '@/lib/screenOrientation';
 import { hideSplashScreen } from '@/lib/splashScreen';
 import { ToastHost } from '@/lib/toast/ToastHost';
 import { useReactQueryDevTools } from '@dev-plugins/react-query';
@@ -30,6 +31,7 @@ function keepSystemGlassSheetsAndAlertsDark() {
 }
 
 startErrorReporting();
+lockUpright();
 keepSystemGlassSheetsAndAlertsDark();
 SplashScreen.preventAutoHideAsync();
 setupAppFocus();

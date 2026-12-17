@@ -8,7 +8,13 @@ import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
 import MessageWithAction from '@/components/MessageWithAction';
-import ScreenHeader from '@/components/ScreenHeader';
+import {
+  RangeChartLandscapeView,
+  landscapeViewAction,
+} from '@/components/RangeChart';
+import ScreenHeader, {
+  type ScreenHeaderAction,
+} from '@/components/ScreenHeader';
 import Text from '@/components/Text';
 import FitnessRangeSelector from '@/components/fitness/FitnessRangeSelector';
 import WeightChart from '@/components/weight/WeightChart';
@@ -18,6 +24,7 @@ import WeightReadout from '@/components/weight/WeightReadout';
 import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
+import { useLandscapeView } from '@/hooks/useLandscapeView';
 import { useToday } from '@/hooks/useToday';
 import {
   type WeightChartState,
@@ -35,12 +42,17 @@ import {
 
 export default function WeightChartScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
+  const { t: tCommon } = useTranslation();
   const { t: tEntry } = useTranslation(undefined, {
     keyPrefix: 'weight.entry',
   });
   const entry = useWeightEntry();
   const { state, showsChartArea, onEnterWeight, range, setRange, refetch } =
     useWeightChart(entry.open);
+  const landscapeView = useLandscapeView();
+  const enterWeightAction: ScreenHeaderAction[] = onEnterWeight
+    ? [{ icon: 'add', label: tEntry('add'), onPress: onEnterWeight }]
+    : [];
   const { refreshing, refresh } = useIntervalsRefresh();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -83,17 +95,35 @@ export default function WeightChartScreen() {
       </ScrollView>
       <ScreenHeader
         title={t('title')}
-        action={
-          onEnterWeight && {
-            icon: 'add',
-            label: tEntry('add'),
-            onPress: onEnterWeight,
-          }
-        }
+        actions={[
+          ...landscapeViewAction({
+            chart: state,
+            landscapeView,
+            label: tCommon('landscapeView.open'),
+          }),
+          ...enterWeightAction,
+        ]}
         onLayout={header.onLayout}
       >
         <IntervalsReconnectBanner />
       </ScreenHeader>
+      <RangeChartLandscapeView
+        chart={state}
+        range={range}
+        onRangeChange={setRange}
+        landscapeView={landscapeView}
+        title={t('title')}
+        lapsedMessage={t('error')}
+      >
+        {chart => (
+          <WeightChartBody
+            state={chart}
+            range={range}
+            onRetry={() => void refetch()}
+            onEnterWeight={null}
+          />
+        )}
+      </RangeChartLandscapeView>
       <WeightEntrySheet entry={entry} />
     </Box>
   );

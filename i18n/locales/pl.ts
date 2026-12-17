@@ -8,6 +8,9 @@ const pl = {
     stravaActivity: 'Aktywność ze Stravy',
     retry: 'Spróbuj ponownie',
   },
+  landscapeView: {
+    open: 'Pokaż wykres w poziomie',
+  },
   renderError: {
     title: 'Coś poszło nie tak',
     body: 'Nie udało się wyświetlić tego ekranu.',
@@ -213,6 +216,7 @@ const pl = {
     cardLabelNoValue: 'Brak danych na dziś. Otwiera ekran Fitness i zmęczenie',
     chart: {
       title: 'Fitness i zmęczenie',
+      landscapeTitle: 'Fitness',
       today: 'Dziś',
       ranges: {
         '6w': '6 tygodni',

@@ -15,28 +15,31 @@ export interface ScreenHeaderAction {
   icon: IconName;
   label: string;
   onPress: () => void;
+  iconSize?: number;
 }
 
 interface ScreenHeaderProps {
   title: string;
   backDisabled?: boolean;
-  action?: ScreenHeaderAction | null;
+  actions?: ScreenHeaderAction[];
   onLayout: (event: LayoutChangeEvent) => void;
   children?: ReactNode;
 }
 
 const SIDE_SLOT_WIDTH = 44;
+const ICON_SIZE = 26;
 
 export default function ScreenHeader({
   title,
   backDisabled,
-  action,
+  actions = [],
   onLayout,
   children,
 }: ScreenHeaderProps) {
   const { t } = useTranslation();
   const theme = useAppTheme();
   const router = useRouter();
+  const sideWidth = SIDE_SLOT_WIDTH * Math.max(1, actions.length);
 
   return (
     <GlassHeader onLayout={onLayout}>
@@ -47,27 +50,29 @@ export default function ScreenHeader({
         paddingTop="sm"
         paddingBottom="sm"
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          accessibilityState={{ disabled: backDisabled }}
-          disabled={backDisabled}
-          onPress={() => router.back()}
-          hitSlop={8}
-          style={{
-            width: SIDE_SLOT_WIDTH,
-            height: SIDE_SLOT_WIDTH,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: backDisabled ? 0.4 : 1,
-          }}
-        >
-          <Ionicons
-            name="chevron-back"
-            size={26}
-            color={theme.colors.textPrimary}
-          />
-        </Pressable>
+        <Box style={{ width: sideWidth }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.back')}
+            accessibilityState={{ disabled: backDisabled }}
+            disabled={backDisabled}
+            onPress={() => router.back()}
+            hitSlop={8}
+            style={{
+              width: SIDE_SLOT_WIDTH,
+              height: SIDE_SLOT_WIDTH,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: backDisabled ? 0.4 : 1,
+            }}
+          >
+            <Ionicons
+              name="chevron-back"
+              size={ICON_SIZE}
+              color={theme.colors.textPrimary}
+            />
+          </Pressable>
+        </Box>
 
         <Box flex={1} alignItems="center">
           <Text variant="h3" numberOfLines={1}>
@@ -75,28 +80,33 @@ export default function ScreenHeader({
           </Text>
         </Box>
 
-        {action ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={action.label}
-            onPress={action.onPress}
-            hitSlop={8}
-            style={{
-              width: SIDE_SLOT_WIDTH,
-              height: SIDE_SLOT_WIDTH,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Ionicons
-              name={action.icon}
-              size={26}
-              color={theme.colors.textPrimary}
-            />
-          </Pressable>
-        ) : (
-          <Box style={{ width: SIDE_SLOT_WIDTH }} />
-        )}
+        <Box
+          flexDirection="row"
+          justifyContent="flex-end"
+          style={{ width: sideWidth }}
+        >
+          {actions.map(action => (
+            <Pressable
+              key={action.label}
+              accessibilityRole="button"
+              accessibilityLabel={action.label}
+              onPress={action.onPress}
+              hitSlop={8}
+              style={{
+                width: SIDE_SLOT_WIDTH,
+                height: SIDE_SLOT_WIDTH,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons
+                name={action.icon}
+                size={action.iconSize ?? ICON_SIZE}
+                color={theme.colors.textPrimary}
+              />
+            </Pressable>
+          ))}
+        </Box>
       </Box>
       {children}
     </GlassHeader>
