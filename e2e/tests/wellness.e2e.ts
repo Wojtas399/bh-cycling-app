@@ -7,7 +7,7 @@ import {
 } from '../support/locators';
 import { planSeed } from '../support/seedPlan';
 import { signIn } from '../support/signIn';
-import { expect } from 'e2e';
+import { type Screen, expect } from 'e2e';
 
 const { latestSpoken } = planSeed(new Date()).wellness;
 const WELLNESS_CARD_LOADING_OR_SHOWN =
@@ -19,21 +19,28 @@ const SECTIONS_BELOW_READINESS_IN_CARD_ORDER = [
   latestSpoken.restingHr,
 ];
 
-test('Ustawienia → Wellness on → Home → Wellness Pokaż więcej → seeded sections over rok → Tętno spoczynkowe info → Wellness off: no Wellness card, Fitness stays → Wellness on', async ({
-  screen,
-}) => {
-  await signIn(screen);
-
+async function setWellnessSwitch(
+  screen: Screen,
+  { checked }: { checked: boolean },
+): Promise<void> {
   await screen.getByText(/Ustawienia/).tap();
 
   const wellnessSwitch = screen.getByRole('switch', /^Wellness$/);
 
   await screen.scrollUntilVisible(wellnessSwitch);
   await expect(wellnessSwitch).toBeEnabled(LOAD_TIMEOUT);
-  await wellnessSwitch.check();
-  await expect(wellnessSwitch).toBeChecked();
+  await (checked ? wellnessSwitch.check() : wellnessSwitch.uncheck());
+  await expect(wellnessSwitch).toBeChecked({ checked });
 
   await screen.getByText(/Główna/).tap();
+}
+
+test('Ustawienia → Wellness on → Home → Wellness Pokaż więcej → seeded sections over rok → Tętno spoczynkowe info → Wellness off: no Wellness card, Fitness stays → Wellness on', async ({
+  screen,
+}) => {
+  await signIn(screen);
+
+  await setWellnessSwitch(screen, { checked: true });
 
   const anyWellnessCard = byComposedLabel(
     screen,
@@ -86,22 +93,12 @@ test('Ustawienia → Wellness on → Home → Wellness Pokaż więcej → seeded
   await pushedScreenBack.tap();
   await expect(pushedScreenBack).toBeHidden();
 
-  await screen.getByText(/Ustawienia/).tap();
-  await screen.scrollUntilVisible(wellnessSwitch);
-  await wellnessSwitch.uncheck();
-  await expect(wellnessSwitch).toBeChecked({ checked: false });
-
-  await screen.getByText(/Główna/).tap();
+  await setWellnessSwitch(screen, { checked: false });
   await expect(
     byComposedLabel(screen, /Otwiera ekran Fitness i zmęczenie$/),
   ).toBeAttached();
   await expect(anyWellnessCard).toBeAttached({ attached: false });
 
-  await screen.getByText(/Ustawienia/).tap();
-  await screen.scrollUntilVisible(wellnessSwitch);
-  await wellnessSwitch.check();
-  await expect(wellnessSwitch).toBeChecked();
-
-  await screen.getByText(/Główna/).tap();
+  await setWellnessSwitch(screen, { checked: true });
   await expect(anyWellnessCard).toBeAttached(LOAD_TIMEOUT);
 });
