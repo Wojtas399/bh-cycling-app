@@ -56,7 +56,7 @@ export default function CalendarHeader({
         flexDirection="row"
         alignItems="center"
         justifyContent="space-between"
-        paddingHorizontal="lg"
+        paddingHorizontal="sm"
       >
         <CalendarViewToggle
           view={view}
@@ -115,7 +115,7 @@ export default function CalendarHeader({
         flexDirection="row"
         alignItems="center"
         justifyContent="space-between"
-        paddingHorizontal="lg"
+        paddingHorizontal="sm"
         marginVertical="base"
       >
         <NavButton
