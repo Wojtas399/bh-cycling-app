@@ -25,14 +25,20 @@ const ROTATES_AS_FAR_AS_THE_APP_LOCK_ALLOWS: ModalProps['supportedOrientations']
 
 const MIN_TAP_TARGET = 44;
 
-export function ExpandToLandscapeButton({ onPress }: { onPress: () => void }) {
+export function ExpandToLandscapeButton({
+  label,
+  onPress,
+}: {
+  label?: string;
+  onPress: () => void;
+}) {
   const { t } = useTranslation();
 
   return (
     <ChartIconButton
       icon="scan-outline"
       size={18}
-      label={t('landscapeView.open')}
+      label={label ?? t('landscapeView.open')}
       onPress={onPress}
     />
   );

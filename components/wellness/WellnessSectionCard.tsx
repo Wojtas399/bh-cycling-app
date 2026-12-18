@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
+import { ExpandToLandscapeButton } from '@/components/LandscapeView';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
 import WellnessChart from '@/components/wellness/WellnessChart';
@@ -21,28 +22,26 @@ import { Ionicons } from '@expo/vector-icons';
 
 const INFO_ICON_SIZE = 22;
 
-export default function WellnessSectionCard({
-  section,
-  range,
-  today,
-  held,
-  onHold,
-  onShowInfo,
-}: {
+interface SectionProps {
   section: WellnessSection;
   range: FitnessRange;
   today: LocalDateString;
   held: WellnessHeld | null;
   onHold: (hold: WellnessHold | null) => void;
+}
+
+export default function WellnessSectionCard({
+  onExpand,
+  onShowInfo,
+  ...props
+}: SectionProps & {
+  onExpand: () => void;
   onShowInfo: (subject: WellnessInfoSubject) => void;
 }) {
-  const words = useWellnessReadoutWords();
-  const text = formatWellnessSection(
-    section,
-    today,
-    words,
-    held?.reading ?? null,
-  );
+  const { t } = useTranslation(undefined, { keyPrefix: 'wellnessDetails' });
+  const theme = useAppTheme();
+  const text = useSectionText(props);
+  const { section } = props;
 
   return (
     <SheenSurface padding="base" gap="md">
@@ -58,18 +57,66 @@ export default function WellnessSectionCard({
             <Readout latest={text.latest} average={text.average} />
           )}
         </Box>
-        <InfoButton title={text.title} onPress={() => onShowInfo(section)} />
+        <Box
+          flexDirection="row"
+          alignItems="center"
+          gap="base"
+          style={{ height: theme.textVariants.h3.lineHeight }}
+        >
+          {section.latest !== null && (
+            <ExpandToLandscapeButton
+              label={t('expand', { section: text.title })}
+              onPress={onExpand}
+            />
+          )}
+          <InfoButton title={text.title} onPress={() => onShowInfo(section)} />
+        </Box>
       </Box>
-      <WellnessChart
-        section={section}
-        range={range}
-        today={today}
-        heldDay={held?.day ?? null}
-        onHoldDay={day =>
-          onHold(day === null ? null : { section: section.key, day })
-        }
-      />
+      <SectionChart {...props} />
     </SheenSurface>
+  );
+}
+
+export function WellnessSectionLandscape(props: SectionProps) {
+  const text = useSectionText(props);
+
+  return (
+    <Box flex={1} gap="base">
+      {text.latest !== null && (
+        <Box accessible accessibilityLabel={text.accessibilityLabel}>
+          <Readout latest={text.latest} average={text.average} />
+        </Box>
+      )}
+      <SectionChart {...props} fillsHeight />
+    </Box>
+  );
+}
+
+function useSectionText({ section, today, held }: SectionProps) {
+  const words = useWellnessReadoutWords();
+
+  return formatWellnessSection(section, today, words, held?.reading ?? null);
+}
+
+function SectionChart({
+  section,
+  range,
+  today,
+  held,
+  onHold,
+  fillsHeight,
+}: SectionProps & { fillsHeight?: boolean }) {
+  return (
+    <WellnessChart
+      section={section}
+      range={range}
+      today={today}
+      heldDay={held?.day ?? null}
+      onHoldDay={day =>
+        onHold(day === null ? null : { section: section.key, day })
+      }
+      fillsHeight={fillsHeight}
+    />
   );
 }
 
@@ -89,10 +136,6 @@ function InfoButton({
       hitSlop={11}
       accessibilityRole="button"
       accessibilityLabel={t('info.open', { section: title })}
-      style={{
-        height: theme.textVariants.h3.lineHeight,
-        justifyContent: 'center',
-      }}
     >
       <Ionicons
         name="information-circle-outline"

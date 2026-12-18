@@ -176,7 +176,7 @@ The balance between Fitness and Fatigue: how fresh the athlete is relative to th
 _Avoid_: TSB, training stress balance
 
 **Landscape View**:
-A chart, the Fitness chart, the Weight chart or the large profile card, opened across the whole screen turned sideways from its expand button, whatever the device's rotation lock says. It offers only a chart that has data to show. It keeps the chart's own readout and opens with no pointer on the chart, and for Fitness and Weight it keeps the range, which it shares with the screen it came from. It stays sideways, either way round, until the athlete closes it, and the rest of the app stays upright.
+A chart, the Fitness chart, the Weight chart, a Wellness details chart or the large profile card, opened across the whole screen turned sideways from its expand button, whatever the device's rotation lock says. It offers only a chart that has data to show. It keeps the chart's own readout and opens with no pointer on the chart, and for Fitness, Weight and Wellness it keeps the range, which it shares with the screen it came from. It stays sideways, either way round, until the athlete closes it, and the rest of the app stays upright.
 _Avoid_: Full-screen mode, fullscreen chart, landscape mode, which would turn the whole app
 
 **Health Data Consent**:

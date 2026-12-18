@@ -298,6 +298,7 @@ const pl = {
       hrv: 'HRV',
       restingHr: 'Tętno spoczynkowe',
     },
+    expand: 'Pokaż wykres w poziomie: {{section}}',
     info: {
       open: 'Informacje: {{section}}',
       explanations: {

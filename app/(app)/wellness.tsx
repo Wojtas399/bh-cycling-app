@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,16 +7,20 @@ import Box from '@/components/Box';
 import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
+import LandscapeView from '@/components/LandscapeView';
 import MessageWithAction from '@/components/MessageWithAction';
 import ScreenHeader from '@/components/ScreenHeader';
 import Text from '@/components/Text';
 import FitnessRangeSelector from '@/components/fitness/FitnessRangeSelector';
 import WellnessDetailsSkeleton from '@/components/wellness/WellnessDetailsSkeleton';
 import WellnessInfoSheet from '@/components/wellness/WellnessInfoSheet';
-import WellnessSectionCard from '@/components/wellness/WellnessSectionCard';
+import WellnessSectionCard, {
+  WellnessSectionLandscape,
+} from '@/components/wellness/WellnessSectionCard';
 import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
+import { useLandscapeView } from '@/hooks/useLandscapeView';
 import { useToday } from '@/hooks/useToday';
 import {
   type WellnessChartAreaState,
@@ -23,7 +28,11 @@ import {
 } from '@/hooks/wellness/useWellnessDetails';
 import { useWellnessInfoSheet } from '@/hooks/wellness/useWellnessInfoSheet';
 import type { FitnessRange } from '@/lib/fitness';
-import type { WellnessHeld, WellnessHold } from '@/lib/wellnessDetails';
+import type {
+  WellnessHeld,
+  WellnessHold,
+  WellnessSectionKey,
+} from '@/lib/wellnessDetails';
 import type { WellnessInfoSubject } from '@/lib/wellnessInfo';
 import { useRouter } from 'expo-router';
 
@@ -33,6 +42,13 @@ export default function WellnessDetailsScreen() {
     useWellnessDetails();
   const { refreshing, refresh } = useIntervalsRefresh();
   const infoSheet = useWellnessInfoSheet();
+  const landscapeView = useLandscapeView();
+  const [expanded, setExpanded] = useState<WellnessSectionKey | null>(null);
+  const today = useToday();
+  const expandedSection =
+    chartArea?.status === 'ready'
+      ? (chartArea.sections.find(({ key }) => key === expanded) ?? null)
+      : null;
   const router = useRouter();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -75,6 +91,10 @@ export default function WellnessDetailsScreen() {
               range={range}
               held={held}
               onHold={hold}
+              onExpand={key => {
+                setExpanded(key);
+                landscapeView.open();
+              }}
               onRetry={() => void refetch()}
               onShowInfo={infoSheet.open}
             />
@@ -84,6 +104,32 @@ export default function WellnessDetailsScreen() {
       <ScreenHeader title={t('title')} onLayout={header.onLayout}>
         <IntervalsReconnectBanner />
       </ScreenHeader>
+      <LandscapeView
+        landscapeView={landscapeView}
+        title={expanded === null ? '' : t(`sections.${expanded}`)}
+        controls={
+          <FitnessRangeSelector range={range} onRangeChange={setRange} />
+        }
+      >
+        {expandedSection ? (
+          <WellnessSectionLandscape
+            section={expandedSection}
+            range={range}
+            today={today}
+            held={held?.section === expandedSection.key ? held : null}
+            onHold={hold}
+          />
+        ) : (
+          <Text
+            variant="body-l-regular"
+            color="textSecondary"
+            textAlign="center"
+            padding="lg"
+          >
+            {t('error')}
+          </Text>
+        )}
+      </LandscapeView>
       <WellnessInfoSheet sheet={infoSheet} />
     </Box>
   );
@@ -94,6 +140,7 @@ function WellnessDetailsBody({
   range,
   held,
   onHold,
+  onExpand,
   onRetry,
   onShowInfo,
 }: {
@@ -101,6 +148,7 @@ function WellnessDetailsBody({
   range: FitnessRange;
   held: WellnessHeld | null;
   onHold: (hold: WellnessHold | null) => void;
+  onExpand: (section: WellnessSectionKey) => void;
   onRetry: () => void;
   onShowInfo: (subject: WellnessInfoSubject) => void;
 }) {
@@ -142,6 +190,7 @@ function WellnessDetailsBody({
               today={today}
               held={held?.section === section.key ? held : null}
               onHold={onHold}
+              onExpand={() => onExpand(section.key)}
               onShowInfo={onShowInfo}
             />
           ))}

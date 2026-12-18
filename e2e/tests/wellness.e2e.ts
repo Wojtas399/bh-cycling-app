@@ -1,5 +1,6 @@
 import { LOAD_TIMEOUT } from '../support/constants';
 import { test } from '../support/fixtures';
+import { expectWiderThanTall } from '../support/landscapeView';
 import {
   byComposedLabel,
   firstSentence,
@@ -35,7 +36,7 @@ async function setWellnessSwitch(
   await screen.getByText(/Główna/).tap();
 }
 
-test('Ustawienia → Wellness on → Home → Wellness Pokaż więcej → seeded sections over rok → Tętno spoczynkowe info → Wellness off: no Wellness card, Fitness stays → Wellness on', async ({
+test('Ustawienia → Wellness on → Home → Wellness Pokaż więcej → seeded sections over rok → Tętno spoczynkowe info → Tętno spoczynkowe sideways → Wellness off: no Wellness card, Fitness stays → Wellness on', async ({
   screen,
 }) => {
   await signIn(screen);
@@ -89,6 +90,16 @@ test('Ustawienia → Wellness on → Home → Wellness Pokaż więcej → seeded
     .getByLabel(/^Zamknij$/)
     .tap();
   await expect(restingHeartRateExplanation).toBeHidden();
+
+  const landscapeView = screen.getByTestId('landscape-view');
+
+  await screen.getByLabel(/^Pokaż wykres w poziomie: Tętno spoczynkowe$/).tap();
+  await expect(landscapeView).toBeVisible();
+  await expectWiderThanTall(landscapeView);
+  await expect(landscapeView.getByText(/^Tętno spoczynkowe$/)).toBeVisible();
+
+  await landscapeView.getByLabel(/^Zamknij$/).tap();
+  await expect(landscapeView).toBeHidden();
 
   await pushedScreenBack.tap();
   await expect(pushedScreenBack).toBeHidden();

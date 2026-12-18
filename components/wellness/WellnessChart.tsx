@@ -29,6 +29,11 @@ const CHART_HEIGHT = 160;
 const BAR_RADIUS = 1;
 const CURSOR_WIDTH = 1;
 
+interface Size {
+  width: number;
+  height: number;
+}
+
 interface HeldDayProps {
   heldDay: LocalDateString | null;
   onHoldDay: (day: LocalDateString | null) => void;
@@ -40,30 +45,39 @@ export default function WellnessChart({
   today,
   heldDay,
   onHoldDay,
+  fillsHeight = false,
 }: {
   section: WellnessSection;
   range: FitnessRange;
   today: LocalDateString;
+  fillsHeight?: boolean;
 } & HeldDayProps) {
-  const [width, setWidth] = useState<number | null>(null);
+  const [size, setSize] = useState<Size | null>(null);
 
   return (
     <View
-      style={{ height: CHART_HEIGHT }}
+      style={fillsHeight ? { flex: 1 } : { height: CHART_HEIGHT }}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      onLayout={({ nativeEvent: { layout } }) => setWidth(layout.width)}
+      onLayout={({ nativeEvent: { layout } }) =>
+        setSize(current =>
+          current?.width === layout.width && current.height === layout.height
+            ? current
+            : { width: layout.width, height: layout.height },
+        )
+      }
     >
       {section.latest === null ? (
         <NoDataInChartsPlace />
       ) : (
-        width !== null &&
-        width > 0 && (
+        size !== null &&
+        size.width > 0 &&
+        size.height > 0 && (
           <MeasuredWellnessChart
             section={section}
             range={range}
             today={today}
-            width={width}
+            size={size}
             heldDay={heldDay}
             onHoldDay={onHoldDay}
           />
@@ -89,14 +103,14 @@ function MeasuredWellnessChart({
   section,
   range,
   today,
-  width,
+  size,
   heldDay,
   onHoldDay,
 }: {
   section: WellnessSection;
   range: FitnessRange;
   today: LocalDateString;
-  width: number;
+  size: Size;
 } & HeldDayProps) {
   const labels = useFitnessLabels();
   const geometry = useMemo(
@@ -104,10 +118,10 @@ function MeasuredWellnessChart({
       wellnessChartGeometry(section, {
         range,
         today,
-        size: { width, height: CHART_HEIGHT },
+        size,
         labels,
       }),
-    [section, range, today, width, labels],
+    [section, range, today, size, labels],
   );
 
   return (
@@ -117,7 +131,7 @@ function MeasuredWellnessChart({
       heldDay={heldDay}
       onHoldDay={onHoldDay}
     >
-      <WellnessChartPlot geometry={geometry} width={width} />
+      <WellnessChartPlot geometry={geometry} size={size} />
     </HoldableChart>
   );
 }
@@ -197,10 +211,10 @@ function HoldableChart({
 
 function WellnessChartPlot({
   geometry,
-  width,
+  size: { width, height },
 }: {
   geometry: WellnessChartGeometry;
-  width: number;
+  size: Size;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'wellnessDetails' });
 
@@ -208,7 +222,7 @@ function WellnessChartPlot({
     <ChartPlotWithAverage
       geometry={geometry}
       width={width}
-      height={CHART_HEIGHT}
+      height={height}
       averageTag={t('averageTag')}
       underAverage={geometry.marks === 'bars' && <Bars geometry={geometry} />}
     >
