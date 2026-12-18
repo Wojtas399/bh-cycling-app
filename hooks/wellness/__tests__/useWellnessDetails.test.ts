@@ -621,7 +621,7 @@ describe('useWellnessDetails', () => {
     });
   });
 
-  it('holds no day until one is held, then reads every section for it, with no value where the day has none, until let go', async () => {
+  it('holds no day until one is held, then reads only the held section for it, with no value where the day has none, until let go', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue([
       {
@@ -640,31 +640,32 @@ describe('useWellnessDetails', () => {
 
     expect(result.current.held).toBeNull();
 
-    await act(async () => result.current.holdDay('2026-12-02'));
-
-    const onTheHeldDay = (value: number | null) => ({
-      firstDay: '2026-12-02',
-      lastDay: '2026-12-02',
-      value,
-    });
+    await act(async () =>
+      result.current.hold({ section: 'restingHr', day: '2026-12-02' }),
+    );
 
     expect(result.current.held).toEqual({
+      section: 'restingHr',
       day: '2026-12-02',
-      readings: {
-        readiness: onTheHeldDay(70),
-        sleep: onTheHeldDay(null),
-        sleepScore: onTheHeldDay(null),
-        hrv: onTheHeldDay(null),
-        restingHr: onTheHeldDay(46),
-      },
+      reading: { firstDay: '2026-12-02', lastDay: '2026-12-02', value: 46 },
     });
 
-    await act(async () => result.current.holdDay(null));
+    await act(async () =>
+      result.current.hold({ section: 'sleep', day: '2026-12-02' }),
+    );
+
+    expect(result.current.held).toEqual({
+      section: 'sleep',
+      day: '2026-12-02',
+      reading: { firstDay: '2026-12-02', lastDay: '2026-12-02', value: null },
+    });
+
+    await act(async () => result.current.hold(null));
 
     expect(result.current.held).toBeNull();
   });
 
-  it('reads Sleep on 1 year for the held day’s week, from its average, and no value in a week without Sleep, while the other sections read the day', async () => {
+  it('reads Sleep on 1 year for the held day’s week, from its average, and no value in a week without Sleep, while another section reads the day', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue([
       { id: '2026-11-23', sleepSecs: 7 * HOUR },
@@ -674,33 +675,42 @@ describe('useWellnessDetails', () => {
     ]);
 
     const { result } = await renderSettled();
+    const holdSleep = (day: string) =>
+      act(async () => result.current.hold({ section: 'sleep', day }));
 
     await act(async () => result.current.setRange('1y'));
-    await act(async () => result.current.holdDay('2026-11-25'));
+    await holdSleep('2026-11-25');
 
-    expect(result.current.held?.readings).toMatchObject({
-      sleep: {
-        firstDay: '2026-11-23',
-        lastDay: '2026-11-29',
-        value: 7.5 * HOUR,
-      },
-      restingHr: { firstDay: '2026-11-25', lastDay: '2026-11-25', value: 47 },
+    expect(result.current.held?.reading).toEqual({
+      firstDay: '2026-11-23',
+      lastDay: '2026-11-29',
+      value: 7.5 * HOUR,
     });
 
-    await act(async () => result.current.holdDay('2026-11-18'));
+    await holdSleep('2026-11-18');
 
-    expect(result.current.held?.readings.sleep).toEqual({
+    expect(result.current.held?.reading).toEqual({
       firstDay: '2026-11-16',
       lastDay: '2026-11-22',
       value: null,
     });
 
-    await act(async () => result.current.holdDay(TODAY));
+    await holdSleep(TODAY);
 
-    expect(result.current.held?.readings.sleep).toEqual({
+    expect(result.current.held?.reading).toEqual({
       firstDay: TODAY,
       lastDay: TODAY,
       value: 5 * HOUR,
+    });
+
+    await act(async () =>
+      result.current.hold({ section: 'restingHr', day: '2026-11-25' }),
+    );
+
+    expect(result.current.held?.reading).toEqual({
+      firstDay: '2026-11-25',
+      lastDay: '2026-11-25',
+      value: 47,
     });
   });
 
@@ -711,7 +721,9 @@ describe('useWellnessDetails', () => {
     const { result } = await renderSettled();
 
     await act(async () => result.current.setRange('1y'));
-    await act(async () => result.current.holdDay('2026-01-12'));
+    await act(async () =>
+      result.current.hold({ section: 'sleep', day: '2026-01-12' }),
+    );
     await act(async () => result.current.setRange('6w'));
 
     expect(result.current.held).toBeNull();
@@ -723,7 +735,9 @@ describe('useWellnessDetails', () => {
 
     const { result } = await renderSettled();
 
-    await act(async () => result.current.holdDay(TODAY));
+    await act(async () =>
+      result.current.hold({ section: 'readiness', day: TODAY }),
+    );
 
     expect(result.current.held).toBeNull();
   });

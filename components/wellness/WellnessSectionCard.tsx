@@ -11,6 +11,7 @@ import type { FitnessRange } from '@/lib/fitness';
 import type { LocalDateString } from '@/lib/localDate';
 import {
   type WellnessHeld,
+  type WellnessHold,
   type WellnessSection,
   type WellnessSectionText,
   formatWellnessSection,
@@ -25,14 +26,14 @@ export default function WellnessSectionCard({
   range,
   today,
   held,
-  onHoldDay,
+  onHold,
   onShowInfo,
 }: {
   section: WellnessSection;
   range: FitnessRange;
   today: LocalDateString;
   held: WellnessHeld | null;
-  onHoldDay: (day: LocalDateString | null) => void;
+  onHold: (hold: WellnessHold | null) => void;
   onShowInfo: (subject: WellnessInfoSubject) => void;
 }) {
   const words = useWellnessReadoutWords();
@@ -40,7 +41,7 @@ export default function WellnessSectionCard({
     section,
     today,
     words,
-    held?.readings[section.key] ?? null,
+    held?.reading ?? null,
   );
 
   return (
@@ -64,7 +65,9 @@ export default function WellnessSectionCard({
         range={range}
         today={today}
         heldDay={held?.day ?? null}
-        onHoldDay={onHoldDay}
+        onHoldDay={day =>
+          onHold(day === null ? null : { section: section.key, day })
+        }
       />
     </SheenSurface>
   );

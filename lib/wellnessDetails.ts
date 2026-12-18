@@ -211,38 +211,35 @@ export interface WellnessHeldReading {
   value: number | null;
 }
 
-export interface WellnessHeld {
+export interface WellnessHold {
+  section: WellnessSectionKey;
   day: LocalDateString;
-  readings: Record<WellnessSectionKey, WellnessHeldReading>;
+}
+
+export interface WellnessHeld extends WellnessHold {
+  reading: WellnessHeldReading;
 }
 
 export function wellnessHeld(
   sections: WellnessSection[],
-  day: LocalDateString,
+  { section: key, day }: WellnessHold,
   range: FitnessRange,
   today: LocalDateString,
 ): WellnessHeld {
-  const sectionOf = (key: WellnessSectionKey) =>
-    sections.find(section => section.key === key);
-  const readingOf = (key: WellnessSectionKey): WellnessHeldReading => ({
-    firstDay: day,
-    lastDay: day,
-    value: sectionOf(key)?.days.find(({ date }) => date === day)?.value ?? null,
-  });
-  const sleep = sectionOf('sleep');
+  const section = sections.find(candidate => candidate.key === key);
 
   return {
+    section: key,
     day,
-    readings: {
-      readiness: readingOf('readiness'),
-      sleep:
-        sleep?.key === 'sleep' && sleep.weeks !== null
-          ? weekReading(sleep.weeks, day, fitnessRangeWindow(today, range))
-          : readingOf('sleep'),
-      sleepScore: readingOf('sleepScore'),
-      hrv: readingOf('hrv'),
-      restingHr: readingOf('restingHr'),
-    },
+    reading:
+      section?.key === 'sleep' && section.weeks !== null
+        ? weekReading(section.weeks, day, fitnessRangeWindow(today, range))
+        : {
+            firstDay: day,
+            lastDay: day,
+            value:
+              section?.days.find(({ date }) => date === day)?.value ?? null,
+          },
   };
 }
 
