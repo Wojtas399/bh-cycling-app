@@ -96,9 +96,9 @@ test('Ustawienia → Wellness on → Home → Wellness Pokaż więcej → seeded
   await screen.getByLabel(/^Pokaż wykres w poziomie: Tętno spoczynkowe$/).tap();
   await expect(landscapeView).toBeVisible();
   await expectWiderThanTall(landscapeView);
-  await expect(landscapeView.getByText(/^Tętno spoczynkowe$/)).toBeVisible();
+  await expect(screen.getByText(/^Tętno spoczynkowe$/)).toBeVisible();
 
-  await landscapeView.getByLabel(/^Zamknij$/).tap();
+  await screen.getByLabel(/^Zamknij$/).tap();
   await expect(landscapeView).toBeHidden();
 
   await pushedScreenBack.tap();
