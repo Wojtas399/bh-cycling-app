@@ -100,7 +100,7 @@ export default function HomeScreen() {
       <ScrollView
         {...header.scrollViewProps}
         contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
+          paddingHorizontal: theme.spacing.sm,
           paddingTop: header.scrollInsetTop + theme.spacing.xl,
           paddingBottom: theme.spacing.xl,
         }}
@@ -119,7 +119,7 @@ export default function HomeScreen() {
       </ScrollView>
 
       <GlassHeader onLayout={header.onLayout}>
-        <Box paddingHorizontal="lg" paddingTop="sm" paddingBottom="md">
+        <Box paddingHorizontal="sm" paddingTop="sm" paddingBottom="md">
           <Text variant="h2">{tTabs('home')}</Text>
         </Box>
       </GlassHeader>

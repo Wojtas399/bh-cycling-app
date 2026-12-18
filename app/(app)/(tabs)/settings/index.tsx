@@ -244,7 +244,7 @@ export default function SettingsScreen() {
       </ScrollView>
 
       <GlassHeader onLayout={header.onLayout}>
-        <Box paddingHorizontal="base" paddingTop="sm" paddingBottom="md">
+        <Box paddingHorizontal="sm" paddingTop="sm" paddingBottom="md">
           <Text variant="h2">{t('title')}</Text>
         </Box>
       </GlassHeader>
