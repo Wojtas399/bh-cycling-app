@@ -49,9 +49,9 @@ For reviewers:
 
 ## Reuse the shared UI pieces
 
-Before you draw one of these by hand, use the shared component.
+Draw these with the shared component, never by hand.
 
-| You want to…                          | Use                         | Used by                                                                                                                |
+| You want to…                          | Use                         | Example                                                                                                                |
 | ------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Show a reading with the day it's from | `components/DatedValue.tsx` | `components/home/WeightCard.tsx`, `components/weight/WeightReadout.tsx`, `components/wellness/WellnessSectionCard.tsx` |
 
