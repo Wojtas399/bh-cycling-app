@@ -4,6 +4,7 @@ import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import Button from '@/components/Button';
+import DatedValue from '@/components/DatedValue';
 import GlassIconButton from '@/components/GlassIconButton';
 import SheenSurface from '@/components/SheenSurface';
 import SkeletonBar from '@/components/SkeletonBar';
@@ -74,9 +75,7 @@ export default function WeightCard({
           label={t('home.weight.cardLabel', { weight, date })}
           entry={onEnterWeight && <AddWeightButton onPress={onEnterWeight} />}
         >
-          <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
-            {weight}
-          </Text>
+          <DatedValue value={weight} date={date} />
           {state.trend && <RecentTrend trend={state.trend} />}
         </OpensWeightScreen>
       );
