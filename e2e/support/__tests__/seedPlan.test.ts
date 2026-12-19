@@ -7,6 +7,7 @@ import {
   weightEntryPlaceholder,
   weightEntryPrefill,
 } from '../../../lib/weight';
+import { toWellnessRows } from '../../../lib/wellness';
 import {
   type WellnessReadoutWords,
   formatWellnessSection,
@@ -416,10 +417,29 @@ describe('planSeed wellness', () => {
     ).wellness;
 
     expect(clearedToday.date).toBe('2026-11-08');
-    expect(Object.keys(clearedToday.values).sort()).toEqual(
-      Object.keys(days[0].values).sort(),
+    expect(Object.keys(clearedToday.values)).toEqual(
+      expect.arrayContaining(Object.keys(days[0].values)),
     );
     expect(new Set(Object.values(clearedToday.values))).toEqual(new Set([-1]));
+  });
+
+  it('clears every field the Home Wellness card reads on today, so the card says there is no data for today', () => {
+    const { clearedToday } = planSeed(new Date(2026, 10, 8, 14, 30)).wellness;
+    const everyCardFieldFilled = {
+      readiness: 70,
+      sleepSecs: 27_000,
+      sleepScore: 80,
+      hrv: 55,
+      hrvSDNN: 44,
+      restingHR: 48,
+    };
+    const clearedFields = Object.fromEntries(
+      Object.keys(clearedToday.values).map(field => [field, null]),
+    );
+
+    expect(
+      toWellnessRows({ ...everyCardFieldFilled, ...clearedFields }),
+    ).toEqual([]);
   });
 
   it.each([
