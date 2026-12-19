@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>BH Cycling 0.3.0</title>
+<style>
+  @font-face { font-family: Ionicons; src: url(Ionicons.ttf) format('truetype'); }
+  :root {
+    --bg: #0A0A0A; --t1: #F2F2F7; --t2: #AEAEB2; --t3: #636366; --muted: #8E8E93;
+    --hair: rgba(255,255,255,.08); --accent: #0A84FF; --green: #34C759; --red: #FF3B30; --orange: #FF9F0A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+  body { font-family: -apple-system, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif; color: var(--t1); -webkit-font-smoothing: antialiased; }
+  #stage { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
+  .abs { position: absolute; }
+  .num { font-variant-numeric: tabular-nums; }
+  .ion { font-family: Ionicons; font-style: normal; font-weight: normal; line-height: 1; display: inline-block; }
+
+  .blob { position: absolute; width: 1400px; height: 1400px; border-radius: 50%; opacity: 0; }
+  #blobG { background: radial-gradient(circle, rgba(52,199,89,.20) 0%, rgba(52,199,89,0) 60%); }
+  #blobY { background: radial-gradient(circle, rgba(255,197,61,.17) 0%, rgba(255,197,61,0) 60%); }
+  #blobB { background: radial-gradient(circle, rgba(10,132,255,.14) 0%, rgba(10,132,255,0) 60%); }
+  #blobR { background: radial-gradient(circle, rgba(255,59,48,.15) 0%, rgba(255,59,48,0) 60%); }
+
+  .scene { position: absolute; inset: 0; display: none; }
+  .col { position: absolute; left: 150px; top: 0; bottom: 0; width: 820px; display: flex; flex-direction: column; justify-content: center; }
+  .eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 22px; }
+  .head { font-size: 112px; font-weight: 700; letter-spacing: -3px; line-height: 1.02; }
+  .sub { font-size: 42px; line-height: 1.28; color: var(--t2); margin-top: 28px; max-width: 760px; letter-spacing: -.3px; }
+  .sub b { color: var(--t1); font-weight: 600; }
+
+  #phone { position: absolute; left: 1188px; top: 52px; width: 456px; height: 976px; border-radius: 74px; background: #000; display: none;
+    box-shadow: 0 0 0 2px #2a2a2c, 0 0 0 9px #111113, 0 0 0 10px #3a3a3c, 0 40px 120px rgba(0,0,0,.7); overflow: hidden; transform-origin: 50% 50%; }
+  #screen { position: absolute; left: 0; top: 0; width: 393px; height: 852px; transform: scale(1.1603); transform-origin: 0 0; overflow: hidden; background: var(--bg); }
+  .island { position: absolute; left: 50%; top: 11px; width: 124px; height: 36px; margin-left: -62px; background: #000; border-radius: 20px; z-index: 50; }
+  .statusbar { position: absolute; left: 0; right: 0; top: 0; height: 54px; z-index: 40; }
+  .statusbar .clock { position: absolute; left: 50px; top: 18px; font-size: 17px; font-weight: 600; }
+  .statusbar .icons { position: absolute; right: 34px; top: 20px; display: flex; gap: 6px; align-items: center; }
+  .page { position: absolute; inset: 0; background: var(--bg); }
+
+  .sheen { border-radius: 16px; border: 1px solid var(--hair); background-image: linear-gradient(160deg, #1E1E20, #0A0A0A); background-repeat: no-repeat; }
+  .h2 { font-size: 24px; line-height: 32px; font-weight: 700; }
+  .h3 { font-size: 20px; line-height: 28px; font-weight: 600; }
+  .bl { font-size: 16px; line-height: 24px; }
+  .bls { font-size: 16px; line-height: 24px; font-weight: 600; }
+  .bs { font-size: 14px; line-height: 20px; }
+  .bsm { font-size: 14px; line-height: 20px; font-weight: 500; }
+  .bx { font-size: 12px; line-height: 16px; }
+  .c2 { color: var(--t2); } .c3 { color: var(--t3); } .cm { color: var(--muted); }
+  .dv { display: flex; align-items: baseline; gap: 8px; }
+
+  .glass { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.10); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+  .glassP { background: rgba(236,236,240,.95); border: 1px solid rgba(255,255,255,.5); box-shadow: inset 0 1px 0 #fff; }
+  .gbtn { display: flex; align-items: center; justify-content: center; border-radius: 999px; }
+  .seg { display: flex; border-radius: 999px; padding: 4px; }
+  .seg > div { flex: 1; text-align: center; border-radius: 999px; padding: 6px 0; font-size: 15px; font-weight: 500; color: var(--t2); }
+  .seg > .on { background: rgba(240,240,244,.96); color: #0A0A0A; font-weight: 600; box-shadow: inset 0 1px 0 #fff; }
+
+  .finger { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; display: none;
+    background: rgba(255,255,255,.28); border: 2px solid rgba(255,255,255,.55); box-shadow: 0 6px 24px rgba(0,0,0,.45); z-index: 100; pointer-events: none; }
+  .tile { position: relative; padding: 16px; }
+  .cap { font-size: 13px; letter-spacing: .5px; text-transform: uppercase; color: var(--t2); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+  .key { position: absolute; width: 123px; height: 50px; border-radius: 9px; background: #48484C; box-shadow: 0 1px 0 rgba(0,0,0,.45);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .key .n { font-size: 25px; line-height: 26px; font-weight: 400; }
+  .key .l { font-size: 10px; line-height: 11px; font-weight: 600; letter-spacing: 1.5px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="blob" id="blobG"></div>
+  <div class="blob" id="blobY"></div>
+  <div class="blob" id="blobB"></div>
+  <div class="blob" id="blobR"></div>
+
+  <!-- 1 HOOK -->
+  <div class="scene" id="s1">
+    <div class="abs" id="s1wrap" style="inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div id="s1brand" style="display:flex;align-items:center;gap:20px;">
+        <img src="horse-mark.png" style="width:76px;height:76px;">
+        <div style="font-size:46px;font-weight:600;letter-spacing:-.5px;">BH Cycling</div>
+      </div>
+      <div id="s1ver" class="num" style="display:flex;font-size:300px;font-weight:800;letter-spacing:-10px;line-height:300px;height:300px;margin-top:22px;">
+        <span>0.</span><span style="display:inline-block;height:300px;overflow:hidden;padding:0 30px;margin:0 -30px;"><span id="roll" style="display:flex;flex-direction:column;"><span>2</span><span style="background:linear-gradient(180deg,#fff 30%,#ffd978);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:30px;margin-right:-30px;">3</span></span></span><span>.0</span>
+      </div>
+      <div id="s1tag" style="font-size:48px;color:var(--t2);margin-top:30px;letter-spacing:-.3px;">Nowości w aplikacji treningowej dla kolarzy</div>
+    </div>
+  </div>
+
+  <!-- text columns -->
+  <div class="scene" id="s2"><div class="col">
+    <div class="eyebrow">Nowe w 0.3.0 · 1/5</div>
+    <div class="head">Waga.</div>
+    <div style="position:relative;height:170px;">
+      <div class="sub abs" id="subA" style="left:0;top:0;">Włącz ją w&nbsp;Ustawieniach, w&nbsp;sekcji <b>Funkcje</b>.</div>
+      <div class="sub abs" id="subB" style="left:0;top:0;">Wpisz pomiar w aplikacji. Trafia prosto do&nbsp;<b>Intervals.icu</b>.</div>
+      <div class="sub abs" id="subC" style="left:0;top:0;">Stuknij kafelek, a&nbsp;zobaczysz wykres i&nbsp;średnią.</div>
+    </div>
+  </div></div>
+  <div class="scene" id="s3"><div class="col">
+    <div class="eyebrow">Nowe w 0.3.0 · 2/5</div>
+    <div class="head">Wellness.</div>
+    <div class="sub">Stuknij kafelek, a&nbsp;zobaczysz gotowość, sen, HRV i&nbsp;tętno z&nbsp;historią.</div>
+  </div></div>
+  <div class="scene" id="s4"><div class="col">
+    <div class="eyebrow">Nowe w 0.3.0 · 3/5</div>
+    <div class="head">W poziomie.</div>
+    <div class="sub" style="max-width:640px;">Jedno stuknięcie i&nbsp;wykres zajmuje cały ekran.</div>
+  </div></div>
+
+  <!-- PHONE (scenes 2–4) -->
+  <div id="phone">
+    <div id="screen">
+      <div class="island"></div>
+      <div class="statusbar" id="statusbar">
+        <div class="clock">9:41</div>
+        <div class="icons">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0L8 11.5Zm-4.2-4.3L2.2 5.6a8.2 8.2 0 0 1 11.6 0l-1.6 1.6a5.9 5.9 0 0 0-8.4 0Z" fill="#fff"/></svg>
+          <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="rgba(255,255,255,.4)"/><rect x="2" y="2" width="20" height="9" rx="2" fill="#fff"/><rect x="24.5" y="4.5" width="1.5" height="4" rx=".7" fill="rgba(255,255,255,.4)"/></svg>
+        </div>
+      </div>
+
+      <!-- Home -->
+      <div class="page" id="home">
+        <div class="abs" style="left:12px;top:52px;font-size:26px;line-height:32px;font-weight:700;">Główna</div>
+        <div class="abs" style="left:0;right:0;top:96px;height:1px;background:var(--hair);"></div>
+        <div class="abs sheen" style="left:10px;right:10px;top:118px;height:78px;display:flex;align-items:center;">
+          <div style="flex:1;text-align:center;"><div class="h2 num">52</div><div class="bs c2">Fitness</div></div>
+          <div style="width:1px;height:46px;background:var(--hair);"></div>
+          <div style="flex:1;text-align:center;"><div class="h2 num">47</div><div class="bs c2">Zmęczenie</div></div>
+          <div style="width:1px;height:46px;background:var(--hair);"></div>
+          <div style="flex:1;text-align:center;"><div class="h2 num">5</div><div class="bs c2">Forma</div></div>
+        </div>
+        <div class="abs sheen" id="wellCard" style="left:10px;right:10px;top:206px;height:238px;padding:16px 16px 0;">
+          <div class="h3" style="margin-bottom:6px;">Wellness</div>
+          <div id="wellRows"></div>
+        </div>
+        <div class="abs sheen tile" id="weightCard" style="position:absolute;left:10px;right:10px;top:456px;height:176px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;height:28px;">
+            <div class="h3">Waga</div>
+            <div class="glass gbtn" id="plusBtn" style="width:36px;height:36px;margin-right:-4px;"><span class="ion" style="font-size:22px;">&#61699;</span></div>
+          </div>
+          <div class="dv" id="wVal" style="margin-top:6px;transform-origin:0 70%;"><span class="h2 num" id="wKg" style="font-size:28px;">72,4 kg</span><span class="bsm c2">Dziś</span></div>
+          <div style="margin-top:8px;height:44px;"><svg id="spark" width="341" height="44"></svg></div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px;">
+            <div class="bx c3">6 tyg.</div><div class="bx c3 num" id="sparkAvg"></div>
+          </div>
+        </div>
+        <div class="abs h2" style="left:12px;top:640px;">Dziś i jutro</div>
+        <div class="abs sheen tile" style="position:absolute;left:10px;right:10px;top:690px;">
+          <div style="display:flex;align-items:center;"><div class="dot" style="background:#6C6C70;margin-right:8px;"></div><div class="bls" style="flex:1;">Sweet spot 3×12 min</div><div class="bs c2">Dziś</div></div>
+          <div class="bs c2" style="margin-top:4px;">1h 15m</div>
+          <div id="homeProfile" style="margin-top:12px;"></div>
+        </div>
+        <div class="tabbar" data-sel="home"></div>
+      </div>
+
+
+      <!-- Settings -->
+      <div class="page" id="settings" style="display:none;">
+        <div class="abs" style="left:12px;top:52px;font-size:26px;line-height:32px;font-weight:700;">Ustawienia</div>
+        <div class="abs" style="left:0;right:0;top:96px;height:1px;background:var(--hair);"></div>
+        <div id="setList" class="abs" style="left:10px;right:10px;top:108px;display:flex;flex-direction:column;"><div class="sheen">
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;">
+      <div class="gbtn" style="width:30px;height:30px;border-radius:8px;background:#636366;flex:none;"><span class="ion" style="font-size:17px;">&#62372;</span></div>
+      <div style="flex:1;"><div class="bl" style="">Sposób logowania</div></div><span class="bs c2">E-mail i Google</span></div><div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--hair);">
+      <div class="gbtn" style="width:30px;height:30px;border-radius:8px;background:#636366;flex:none;"><span class="ion" style="font-size:17px;">&#62408;</span></div>
+      <div style="flex:1;"><div class="bl" style="">Zmień hasło</div></div><span class="ion c3" style="font-size:16px;">&#62011;</span></div><div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--hair);">
+      <div class="gbtn" style="width:30px;height:30px;border-radius:8px;background:#FF3B30;flex:none;"><span class="ion" style="font-size:17px;">&#62966;</span></div>
+      <div style="flex:1;"><div class="bl" style="color:#FF453A;">Usuń konto</div></div></div>
+        </div>
+        <div class="cap" style="margin:18px 0 8px 12px;">Integracje</div>
+        <div class="sheen"><div style="display:flex;align-items:center;gap:12px;padding:12px 16px;">
+      <div class="gbtn" style="width:30px;height:30px;border-radius:8px;background:#34C759;flex:none;"><span class="ion" style="font-size:17px;">&#62393;</span></div>
+      <div style="flex:1;"><div class="bl" style="">Intervals.icu</div><div class="bs c2" style="margin-top:2px;">Połączono</div></div><span class="bsm" style="color:#FF453A;">Rozłącz</span></div><div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--hair);">
+      <div class="gbtn" style="width:30px;height:30px;border-radius:8px;background:#FF3B30;flex:none;"><span class="ion" style="font-size:17px;">&#62327;</span></div>
+      <div style="flex:1;"><div class="bl" style="">Dane o zdrowiu</div><div class="bs c2" style="margin-top:2px;">Sen, tętno spoczynkowe, HRV, waga, tętno w aktywnościach oraz Fitness, Zmęczenie i Forma</div></div><div id="tgH" style="flex:none;width:51px;height:31px;border-radius:16px;background:#34C759;position:relative;"><div id="tgHk" style="position:absolute;top:2px;left:22px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);"></div></div></div></div>
+        <div class="cap" style="margin:18px 0 8px 12px;">Funkcje</div>
+        <div class="sheen"><div style="display:flex;align-items:center;gap:12px;padding:12px 16px;">
+      <div class="gbtn" style="width:30px;height:30px;border-radius:8px;background:#34C759;flex:none;"><span class="ion" style="font-size:17px;">&#62711;</span></div>
+      <div style="flex:1;"><div class="bl" style="">Wellness</div><div class="bs c2" style="margin-top:2px;">Sen, tętno spoczynkowe i Readiness z Intervals.icu</div></div><div id="tgWe" style="flex:none;width:51px;height:31px;border-radius:16px;background:#34C759;position:relative;"><div id="tgWek" style="position:absolute;top:2px;left:22px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);"></div></div></div><div id="wagaRow"><div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--hair);">
+      <div class="gbtn" style="width:30px;height:30px;border-radius:8px;background:#0A84FF;flex:none;"><span class="ion" style="font-size:17px;">&#62804;</span></div>
+      <div style="flex:1;"><div class="bl" style="">Waga</div><div class="bs c2" style="margin-top:2px;">Ostatni pomiar i zmiany wagi z Intervals.icu. Możesz też dodać własny pomiar.</div></div><div id="tgW" style="flex:none;width:51px;height:31px;border-radius:16px;background:#39393D;position:relative;"><div id="tgWk" style="position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);"></div></div></div></div></div>
+        <div class="cap" style="margin:18px 0 8px 12px;">O aplikacji</div>
+        <div class="sheen"><div style="display:flex;align-items:center;gap:12px;padding:12px 16px;">
+      <div class="gbtn" style="width:30px;height:30px;border-radius:8px;background:#636366;flex:none;"><span class="ion" style="font-size:17px;">&#62361;</span></div>
+      <div style="flex:1;"><div class="bl" style="">Wersja</div></div><span class="bs c2">0.3.0</span></div></div>
+        </div>
+        <div class="tabbar" data-sel="settings"></div>
+      </div>
+
+      <!-- Waga screen -->
+      <div class="page" id="wagaPage" style="display:none;">
+        <span class="abs ion" style="left:16px;top:58px;font-size:28px;">&#61993;</span>
+        <div class="abs" style="left:0;right:0;top:61px;text-align:center;font-size:18px;font-weight:600;">Waga</div>
+        <span class="abs ion" style="left:306px;top:60px;font-size:24px;">&#62810;</span>
+        <span class="abs ion" style="left:348px;top:56px;font-size:32px;">&#61699;</span>
+        <div class="abs glass seg" style="left:10px;right:10px;top:112px;"><div class="on">6 tygodni</div><div>3 miesiące</div><div>rok</div></div>
+        <div class="abs" style="left:12px;top:166px;">
+          <div class="dv"><span class="h2 num" style="font-size:28px;" id="wpVal">72,1 kg</span><span class="bsm c2" id="wpDate">Dziś</span></div>
+          <div class="bs c2" style="margin-top:4px;">Średnia z okresu: <span class="bsm num" style="color:var(--t1);" id="wpAvg"></span></div>
+        </div>
+        <svg class="abs" id="wpChart" style="left:10px;top:236px;" width="373" height="556"></svg>
+      </div>
+      <!-- Wellness details -->
+      <div class="page" id="well" style="display:none;">
+        <span class="abs ion" style="left:16px;top:58px;font-size:28px;">&#61993;</span>
+        <div class="abs" style="left:0;right:0;top:61px;text-align:center;font-size:18px;font-weight:600;">Wellness</div>
+        <div class="abs glass seg" style="left:10px;right:10px;top:112px;"><div class="on">6 tygodni</div><div>3 miesiące</div><div>rok</div></div>
+        <div class="abs sheen" style="left:10px;right:10px;top:171px;height:292px;padding:16px;">
+          <div class="h3">Gotowość</div>
+          <div class="dv" style="margin-top:2px;"><span class="h2 num" style="font-size:28px;">58</span><span class="bsm c2">Dziś</span></div>
+          <div class="bs c2" style="margin-top:4px;">Średnia z okresu: <span class="bsm num" style="color:var(--t1);" id="rdAvg"></span></div>
+          <div class="abs" style="right:16px;top:20px;display:flex;gap:16px;"><span class="ion c2" style="font-size:22px;">&#62810;</span><span class="ion c2" style="font-size:22px;">&#62361;</span></div>
+          <svg id="rdChart" class="abs" style="left:16px;top:108px;" width="341" height="170"></svg>
+        </div>
+        <div class="abs sheen" style="left:10px;right:10px;top:474px;height:268px;padding:16px;">
+          <div class="h3">Sen</div>
+          <div class="dv" style="margin-top:2px;"><span class="h2 num" style="font-size:28px;" id="slVal"></span><span class="bsm c2" id="slDate">Dziś</span></div>
+          <div class="bs c2" style="margin-top:4px;">Średnia z okresu: <span class="bsm num" style="color:var(--t1);" id="slAvg"></span></div>
+          <div class="abs" style="right:16px;top:20px;display:flex;gap:16px;"><span class="ion c2" id="expandIc" style="font-size:22px;">&#62810;</span><span class="ion c2" style="font-size:22px;">&#62361;</span></div>
+          <svg id="sleepChart" class="abs" style="left:16px;top:108px;" width="341" height="148"></svg>
+        </div>
+        <div class="abs sheen" style="left:10px;right:10px;top:754px;height:140px;padding:16px;">
+          <div class="h3">Ocena snu</div>
+          <div class="dv" style="margin-top:2px;"><span class="h2 num" style="font-size:28px;">84</span><span class="bsm c2">Dziś</span></div>
+        </div>
+      </div>
+
+      <!-- Landscape View (852×393, drawn upright once the phone turns) -->
+      <div class="page" id="land" style="display:none;width:852px;height:393px;transform-origin:0 0;transform:translate(393px,0) rotate(90deg);">
+        <div class="abs" style="left:58px;top:16px;font-size:22px;line-height:28px;font-weight:600;">Sen</div>
+        <div class="abs glass seg" style="left:110px;width:640px;top:10px;"><div class="on">6 tygodni</div><div>3 miesiące</div><div>rok</div></div>
+        <span class="abs ion" style="left:782px;top:16px;font-size:28px;">&#62026;</span>
+        <div class="abs" style="left:58px;top:66px;">
+          <div class="dv"><span class="h2 num" style="font-size:26px;" id="lsVal"></span><span class="bsm c2" id="lsDate">Dziś</span></div>
+          <div class="bs c2" style="margin-top:4px;">Średnia z okresu: <span class="bsm num" style="color:var(--t1);" id="lsAvg"></span></div>
+        </div>
+        <svg class="abs" id="landChart" style="left:58px;top:136px;" width="760" height="244"></svg>
+        <div class="finger" id="fingerL"></div>
+      </div>
+
+      <!-- sheet + keyboard -->
+      <div class="abs" id="backdrop" style="inset:0;background:rgba(0,0,0,.45);opacity:0;display:none;"></div>
+      <div class="abs" id="sheetWrap" style="left:0;right:0;top:125px;height:727px;display:none;">
+        <div class="abs" style="left:3px;right:3px;top:0;height:440px;background:rgba(30,30,32,.96);border-radius:34px 34px 0 0;border:1px solid rgba(255,255,255,.1);border-bottom:0;box-shadow:0 -10px 40px rgba(0,0,0,.4);">
+          <div class="abs" style="left:50%;top:8px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.3);"></div>
+          <div class="abs h3" style="left:22px;top:44px;font-size:21px;">Pomiar wagi</div>
+          <span class="abs ion" style="right:20px;top:45px;font-size:26px;color:var(--t2);">&#62026;</span>
+          <div class="abs bsm" style="left:22px;top:86px;font-size:15px;">Dzień</div>
+          <div class="abs glass gbtn" style="left:22px;top:108px;width:40px;height:40px;"><span class="ion" style="font-size:20px;">&#61993;</span></div>
+          <div class="abs bls" style="left:0;right:0;top:116px;text-align:center;">Dziś</div>
+          <div class="abs glass gbtn" style="right:22px;top:108px;width:40px;height:40px;opacity:.4;"><span class="ion" style="font-size:20px;">&#62011;</span></div>
+          <div class="abs bsm" style="left:22px;top:160px;font-size:15px;">Waga (kg)</div>
+          <div class="abs" style="left:22px;right:22px;top:184px;height:44px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;padding:0 14px;">
+            <span class="bl num" id="typed" style="font-size:17px;"></span><span id="caret" style="width:2px;height:22px;background:var(--accent);margin-left:1px;"></span>
+          </div>
+          <div class="abs bs" style="left:22px;top:240px;color:var(--orange);">Zastąpi 72,4 kg z 19 gru</div>
+          <div class="abs gbtn glassP" id="saveBtn" style="left:22px;right:22px;top:272px;height:48px;"><span class="bls" style="color:#0A0A0A;">Zapisz</span></div>
+          <div class="abs gbtn glass" style="left:22px;right:22px;top:336px;height:48px;gap:8px;"><span class="ion" style="font-size:20px;color:var(--red);">&#62966;</span><span class="bls">Usuń pomiar</span></div>
+        </div>
+        <div class="abs" id="kbd" style="left:0;right:0;top:419px;height:308px;background:#2A2A2D;border-radius:26px 26px 0 0;"></div>
+      </div>
+
+      <div class="abs" id="toast" style="left:50%;top:56px;display:none;z-index:60;">
+        <div style="background:#1C1C1E;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:10px 18px 10px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.5);">
+          <span class="ion" style="font-size:20px;color:var(--green);">&#61982;</span><span class="bsm" style="white-space:nowrap;">Zapisano</span>
+        </div>
+      </div>
+      <div class="finger" id="finger"></div>
+    </div>
+  </div>
+
+  <!-- 5 RACE MARKERS -->
+  <div class="scene" id="s5">
+    <div class="col">
+      <div class="eyebrow">Nowe w 0.3.0 · 4/5</div>
+      <div class="head">Oznaczenia<br>wyścigów.</div>
+      <div class="sub" style="max-width:700px;">Złoto, srebro i&nbsp;brąz. Priorytet wyścigu widać od&nbsp;razu.</div>
+    </div>
+    <div class="abs" id="races" style="left:1080px;top:0;bottom:0;width:353px;display:flex;flex-direction:column;justify-content:center;gap:16px;transform-origin:0 50%;"></div>
+  </div>
+
+  <!-- 6 ACTIVITY STATUSES -->
+  <div class="scene" id="s6">
+    <div class="col">
+      <div class="eyebrow">Nowe w 0.3.0 · 5/5</div>
+      <div class="head">Statusy<br>aktywności.</div>
+      <div class="sub" style="max-width:700px;">Wykonane treningi świecą na zielono, pominięte na&nbsp;czerwono.</div>
+    </div>
+    <div class="abs" id="tiles" style="left:1080px;top:0;bottom:0;width:353px;display:flex;flex-direction:column;justify-content:center;gap:16px;transform-origin:0 50%;"></div>
+  </div>
+
+  <!-- 7 OUTRO -->
+  <div class="scene" id="s7">
+    <div class="abs" id="s7wrap" style="inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <img id="s7logo" src="horse-mark.png" style="width:140px;height:140px;">
+      <div id="s7title" style="font-size:120px;font-weight:800;letter-spacing:-4px;margin-top:16px;">BH Cycling <span class="num" style="color:var(--t2);font-weight:700;">0.3.0</span></div>
+      <div id="s7feat" style="font-size:42px;margin-top:20px;letter-spacing:-.3px;text-align:center;line-height:1.35;">
+        Waga <span style="color:var(--t3);">·</span> Wellness <span style="color:var(--t3);">·</span> Widok poziomy<br>
+        Oznaczenia wyścigów <span style="color:var(--t3);">·</span> Statusy aktywności
+      </div>
+      <div id="s7url" style="font-size:30px;color:var(--muted);margin-top:40px;">Na Intervals.icu · iOS i Android</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function bez(x1, y1, x2, y2) {
+  return function (x) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 8; i++) {
+      const cx = 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3 - x;
+      const d = 3 * x1 * (1 - t) ** 2 + 6 * (x2 - x1) * t * (1 - t) + 3 * (1 - x2) * t * t;
+      if (Math.abs(d) < 1e-6) break; t -= cx / d; t = Math.min(1, Math.max(0, t));
+    }
+    return 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3;
+  };
+}
+const EASE = bez(0.23, 1, 0.32, 1), INOUT = bez(0.65, 0, 0.35, 1), EIN = bez(0.55, 0, 1, 0.45), SHEET = bez(.32, .72, 0, 1);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+const $ = id => document.getElementById(id);
+const comma = v => v.toFixed(1).replace('.', ',');
+const hm = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h ${m % 60}m`; };
+function hash(n) { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); }
+const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const dateOf = d => new Date(2026, 11, 19 - (41 - d)); // index 41 = today, 19 gru 2026
+function dayLabel(d) { if (d === 41) return 'Dziś'; if (d === 40) return 'Wczoraj'; const x = dateOf(d); return `${x.getDate()} ${MONTHS[x.getMonth()]}`; }
+const axisLabel = d => { const x = dateOf(d); return `${x.getDate()}.${x.getMonth() + 1}`; };
+const AXIS_DAYS = [1, 8, 15, 22, 29, 36];
+
+
+const ICON = {
+  homeOn: `<svg width="28" height="26" viewBox="0 0 24 24"><path d="M12 2.6 1.9 11.1a1 1 0 0 0 1.3 1.6L4.6 11.5v8.6c0 1 .8 1.8 1.8 1.8h3.4v-6h4.4v6h3.4c1 0 1.8-.8 1.8-1.8v-8.6l1.4 1.2a1 1 0 0 0 1.3-1.6Z" fill="#fff"/></svg>`,
+  homeOff: `<svg width="28" height="26" viewBox="0 0 24 24"><path d="M3.2 11.9 12 4.4l8.8 7.5M5.6 10v10.1c0 .5.4.9.9.9h3.5v-6h4v6h3.5c.5 0 .9-.4.9-.9V10" fill="none" stroke="#AEAEB2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  cal: c => `<svg width="28" height="26" viewBox="0 0 24 24"><rect x="3" y="3.8" width="18" height="17.2" rx="3.2" fill="none" stroke="${c}" stroke-width="1.7"/><path d="M3.85 8.6h16.3" stroke="${c}" stroke-width="1.7"/><path d="M3 7a3.2 3.2 0 0 1 3.2-3.2h11.6A3.2 3.2 0 0 1 21 7v1.6H3Z" fill="${c}"/><g fill="${c}"><circle cx="8" cy="12.3" r="1.1"/><circle cx="12" cy="12.3" r="1.1"/><circle cx="16" cy="12.3" r="1.1"/><circle cx="8" cy="16.4" r="1.1"/><circle cx="12" cy="16.4" r="1.1"/><circle cx="16" cy="16.4" r="1.1"/></g></svg>`,
+  gearOn: `<svg width="28" height="26" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12.77,4.14 L14.96,2.24 L16.81,3.00 L17.01,5.89 L18.11,6.99 L21.00,7.19 L21.76,9.04 L19.86,11.23 L19.86,12.77 L21.76,14.96 L21.00,16.81 L18.11,17.01 L17.01,18.11 L16.81,21.00 L14.96,21.76 L12.77,19.86 L11.23,19.86 L9.04,21.76 L7.19,21.00 L6.99,18.11 L5.89,17.01 L3.00,16.81 L2.24,14.96 L4.14,12.77 L4.14,11.23 L2.24,9.04 L3.00,7.19 L5.89,6.99 L6.99,5.89 L7.19,3.00 L9.04,2.24 L11.23,4.14Z M15.7 12a3.7 3.7 0 1 0-7.4 0 3.7 3.7 0 1 0 7.4 0Z" fill="#fff"/></svg>`,
+  gearOff: `<svg width="28" height="26" viewBox="0 0 24 24"><path d="M12.77,4.14 L14.96,2.24 L16.81,3.00 L17.01,5.89 L18.11,6.99 L21.00,7.19 L21.76,9.04 L19.86,11.23 L19.86,12.77 L21.76,14.96 L21.00,16.81 L18.11,17.01 L17.01,18.11 L16.81,21.00 L14.96,21.76 L12.77,19.86 L11.23,19.86 L9.04,21.76 L7.19,21.00 L6.99,18.11 L5.89,17.01 L3.00,16.81 L2.24,14.96 L4.14,12.77 L4.14,11.23 L2.24,9.04 L3.00,7.19 L5.89,6.99 L6.99,5.89 L7.19,3.00 L9.04,2.24 L11.23,4.14Z" fill="none" stroke="#AEAEB2" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="#AEAEB2" stroke-width="1.6"/></svg>`,
+};
+function tabbarHtml(sel) {
+  const items = [['home', 'Główna', sel === 'home' ? ICON.homeOn : ICON.homeOff], ['cal', 'Kalendarz', ICON.cal(sel === 'cal' ? '#fff' : '#AEAEB2')], ['settings', 'Ustawienia', sel === 'settings' ? ICON.gearOn : ICON.gearOff]];
+  return `<div class="abs" style="left:70px;width:255px;top:772px;height:60px;border-radius:30px;background:rgba(40,40,42,.78);border:1px solid rgba(255,255,255,.10);display:flex;align-items:center;padding:0 5px;box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18);">` +
+    items.map(([k, label, icon]) => `<div style="flex:1;height:50px;border-radius:25px;${k === sel ? 'background:rgba(255,255,255,.16);' : ''}display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;">${icon}<div style="font-size:11px;${k === sel ? 'font-weight:700;color:#fff;' : 'font-weight:500;color:#AEAEB2;'}">${label}</div></div>`).join('') + `</div>`;
+}
+document.querySelectorAll('.tabbar').forEach(el => { el.outerHTML = tabbarHtml(el.dataset.sel); });
+
+// ---------- Home ----------
+const wellness = [['Gotowość', '58'], ['Sen', '7h 45m'], ['Ocena snu', '84'], ['HRV', '61 ms'], ['Tętno spocz.', '48 bpm']];
+$('wellRows').innerHTML = wellness.map(([k, v], i) =>
+  `<div style="display:flex;justify-content:space-between;padding:8px 0;${i ? 'border-top:1px solid var(--hair);' : ''}"><span class="bs c2">${k}</span><span class="bsm num">${v}</span></div>`).join('');
+
+const W = [[0, 73.5], [2, 73.7], [4, 73.4], [6, 73.6], [8, 73.9], [10, 73.5], [12, 73.0], [14, 73.2], [16, 72.8], [18, 73.1], [20, 73.2], [22, 73.0], [24, 72.7], [26, 72.9], [28, 73.0], [30, 72.6], [32, 72.8], [34, 72.5], [36, 72.9], [38, 72.6], [39, 72.8], [41, 72.4]];
+const NEWV = 72.1;
+const avgOf = a => Math.round(a.reduce((s, [, v]) => s + v, 0) / a.length * 10) / 10;
+const AVG0 = avgOf(W), AVG1 = avgOf([...W.slice(0, -1), [41, NEWV]]);
+function sparkPath(lastV) {
+  const w = 341, h = 44, inset = 4, min = 72.1, span = 73.9 - 72.1;
+  const pts = W.map(([d, v], i) => [d / 41 * w, inset + (1 - ((i === W.length - 1 ? lastV : v) - min) / span) * (h - 2 * inset)]);
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  return { line, area: `${line} L${w},${h} L0,${h} Z`, last: pts[pts.length - 1] };
+}
+$('spark').innerHTML = `<defs><linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A84FF" stop-opacity=".22"/><stop offset="1" stop-color="#0A84FF" stop-opacity="0"/></linearGradient></defs>
+  <path id="sparkA" fill="url(#sf)"/><path id="sparkL" stroke="#0A84FF" stroke-width="2" stroke-linejoin="round" fill="none"/>`;
+
+// Workout profile (zones)
+const ZC = ['', '#6C6C70', '#34C759', '#FFD60A', '#FF9F0A', '#FF6B35', '#FF3B30', '#BF5AF2'];
+const ZH = [0, .32, .5, .66, .8, .9, 1, 1];
+function profile(blocks, width = 321, height = 48) {
+  const total = blocks.reduce((s, b) => s + b[0], 0); const gap = 2;
+  const usable = width - gap * (blocks.length - 1); let x = 0; let s = '';
+  for (const [dur, z] of blocks) {
+    const bw = dur / total * usable, bh = ZH[z] * height, r = Math.min(4, bw / 2);
+    s += `<path d="M${x},${height} L${x},${height - bh + r} Q${x},${height - bh} ${x + r},${height - bh} L${x + bw - r},${height - bh} Q${x + bw},${height - bh} ${x + bw},${height - bh + r} L${x + bw},${height} Z" fill="${ZC[z]}"/>`;
+    x += bw + gap;
+  }
+  return `<svg width="${width}" height="${height}" style="display:block;">${s}</svg>`;
+}
+const SWEET = [[10, 1], [8, 2], [12, 4], [5, 1], [12, 4], [5, 1], [12, 4], [8, 2], [8, 1]];
+$('homeProfile').innerHTML = profile(SWEET, 341);
+
+// keyboard
+(function () {
+  const keys = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], [',', null], ['0', ''], ['⌫', null]];
+  $('kbd').innerHTML = keys.map(([k, l], i) => {
+    const r = Math.floor(i / 3), c = i % 3;
+    const plain = l === null;
+    const inner = k === '⌫' ? `<svg width="26" height="20" viewBox="0 0 26 20"><path d="M8 1.5h15a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H8L1.5 10Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="m12 6 8 8m0-8-8 8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`
+      : `<div class="n">${k}</div>${l ? `<div class="l">${l}</div>` : ''}`;
+    return `<div class="key" id="key${i}" style="left:${6 + c * 129}px;top:${10 + r * 58}px;${plain ? 'background:transparent;box-shadow:none;' : ''}">${inner}</div>`;
+  }).join('');
+})();
+const KEYPOS = i => [6 + (i % 3) * 129 + 61.5, 125 + 419 + 10 + Math.floor(i / 3) * 58 + 25];
+const TAPS = [[5.0, 11, '72,'], [5.25, 0, '72,1']];
+
+// ---------- Wellness data ----------
+const SLEEP = Array.from({ length: 42 }, (_, i) => i === 41 ? 7.75 : i === 21 ? 7.35 : 6.4 + hash(i + 3) * 2.0);
+const SLEEP_AVG = SLEEP.reduce((a, b) => a + b, 0) / 42;
+const READY = Array.from({ length: 42 }, (_, i) => i === 41 ? 58 : Math.round(38 + hash(i + 91) * 52));
+const READY_AVG = Math.round(READY.reduce((a, b) => a + b, 0) / 42);
+$('slAvg').textContent = hm(SLEEP_AVG); $('lsAvg').textContent = hm(SLEEP_AVG); $('rdAvg').textContent = READY_AVG;
+
+function frame(w, h, axis, max, fmt, avg) {
+  const top = 8, bottom = 22, right = 30, plotW = w - right, plotH = h - top - bottom;
+  const Y = v => top + (1 - v / max) * plotH;
+  let s = '';
+  for (const v of axis) {
+    s += `<line x1="0" x2="${plotW}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.07)"/>`;
+    s += `<text x="${w - 2}" y="${Y(v) + 3.5}" fill="#636366" font-size="10" text-anchor="end">${fmt(v)}</text>`;
+  }
+  return { s, Y, top, plotW, plotH, right, w, h };
+}
+function axisDates(f, x) { return AXIS_DAYS.map(d => `<text x="${x(d)}" y="${f.h - 5}" fill="#636366" font-size="10" text-anchor="middle">${axisLabel(d)}</text>`).join(''); }
+function avgLine(f, v) {
+  const y = f.Y(v);
+  return `<line x1="0" x2="${f.plotW}" y1="${y}" y2="${y}" stroke="#AEAEB2" stroke-width="1.2" stroke-dasharray="4 4"/>
+    <rect x="${f.plotW + 2}" y="${y - 7.5}" width="${f.right - 2}" height="15" rx="4" fill="#3A3A3C"/><text x="${f.plotW + 2 + (f.right - 2) / 2}" y="${y + 3.5}" fill="#F2F2F7" font-size="10" font-weight="600" text-anchor="middle">śr.</text>`;
+}
+function barChart(svg, w, h, prefix) {
+  const f = frame(w, h, [0, 3, 6, 9], 9, v => `${v}h`);
+  const step = f.plotW / 42, bw = step * .72, x = i => i * step + step / 2;
+  let s = f.s;
+  s += SLEEP.map((v, i) => `<rect id="${prefix}b${i}" x="${x(i) - bw / 2}" width="${bw}" rx="1.5" fill="#2F7CF6"/>`).join('');
+  s += avgLine(f, SLEEP_AVG) + axisDates(f, x);
+  s += `<line id="${prefix}cur" x1="0" x2="0" y1="${f.top}" y2="${f.top}" stroke="#E5E5EA" stroke-width="1.2" opacity="0"/>`;
+  svg.innerHTML = s;
+  return { x, f };
+}
+const SC = barChart($('sleepChart'), 341, 148, 's');
+const LC = barChart($('landChart'), 760, 244, 'l');
+(function () {
+  const f = frame(341, 170, [0, 25, 50, 75, 100], 100, v => v);
+  const step = f.plotW / 42, x = i => i * step + step / 2;
+  const pts = READY.map((v, i) => [x(i), f.Y(v)]);
+  let s = f.s + avgLine(f, READY_AVG);
+  s += `<defs><clipPath id="rdc"><rect id="rdClip" x="0" y="0" width="0" height="${f.h}"/></clipPath></defs><g clip-path="url(#rdc)">`;
+  s += `<path d="${pts.map(([a, b], i) => `${i ? 'L' : 'M'}${a.toFixed(1)},${b.toFixed(1)}`).join(' ')}" stroke="#2F7CF6" stroke-width="1.8" fill="none" stroke-linejoin="round"/>`;
+  s += pts.map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.6" fill="#2F7CF6"/>`).join('') + '</g>';
+  s += axisDates(f, x);
+  $('rdChart').innerHTML = s;
+})();
+
+// ---------- tiles ----------
+const ic = (code, size, color) => `<span class="ion" style="font-size:${size}px;color:${color};">&#${code};</span>`;
+const RACES = [
+  { id: 'rA', color: '#FFC53D', rgb: '255,197,61', name: 'Wyścig docelowy', race: 'Wielka Pętla Beskidów', day: 'sob., 13 cze', meta: 'MTB · 86 km' },
+  { id: 'rB', color: '#C7CDD6', rgb: '199,205,214', name: 'Wyścig ważny', race: 'Maraton Doliny Bobru', day: 'ndz., 17 maj', meta: 'MTB · 64 km' },
+  { id: 'rC', color: '#C98A4B', rgb: '201,138,75', name: 'Wyścig pomniejszy', race: 'Kryterium Nocne', day: 'sob., 18 kwi', meta: 'Szosa · 40 km' },
+];
+$('races').innerHTML = RACES.map(r => `
+  <div class="sheen tile" id="${r.id}" style="width:353px;border-color:rgba(${r.rgb},.35);">
+    <div style="display:flex;align-items:center;">
+      <span id="${r.id}m" style="margin-right:6px;display:inline-block;">${ic(62534, 16, r.color)}</span>
+      <div class="bs c2" style="flex:1;">${r.name}</div><div class="bs c2">${r.day}</div>
+    </div>
+    <div class="bls" style="margin-top:4px;">${r.race}</div>
+    <div style="display:flex;align-items:center;margin-top:4px;"><span style="margin-right:6px;">${ic(61846, 14, '#AEAEB2')}</span><div class="bs c2">${r.meta}</div></div>
+  </div>`).join('');
+
+const WORKOUTS = [
+  { id: 'tDone', color: '#34C759', glow: '52,199,89', title: 'Sweet spot 3×12 min', day: 'Wt', dur: '1h 15m', blocks: SWEET },
+  { id: 'tMiss', color: '#FF3B30', glow: '255,59,48', title: 'Interwały VO2max 5×4 min', day: 'Śr', dur: '1h 05m',
+    blocks: [[12, 1], [6, 2], [4, 6], [3, 1], [4, 6], [3, 1], [4, 6], [3, 1], [4, 6], [3, 1], [4, 6], [6, 2], [9, 1]] },
+  { id: 'tPlan', color: '#6C6C70', glow: null, title: 'Jazda tlenowa', day: 'Dziś', dur: '2h 00m', blocks: [[10, 1], [40, 2], [10, 3], [50, 2], [10, 1]] },
+];
+$('tiles').innerHTML = WORKOUTS.map(w => `
+  <div class="sheen tile" id="${w.id}" style="width:353px;">
+    <div style="display:flex;align-items:center;"><div class="dot" id="${w.id}d" style="background:#6C6C70;margin-right:8px;"></div><div class="bls" style="flex:1;">${w.title}</div><div class="bs c2">${w.day}</div></div>
+    <div class="bs c2" style="margin-top:4px;">${w.dur}</div>
+    <div style="margin-top:12px;">${profile(w.blocks)}</div>
+  </div>`).join('');
+
+// ---------- per-frame helpers ----------
+function show(id, on) { $(id).style.display = on ? 'block' : 'none'; }
+function colAnim(scene, t, a, b) {
+  const col = $(scene).querySelector('.col');
+  [...col.children].forEach((el, i) => {
+    const p = EASE(prog(t, a + i * .06, a + i * .06 + .45)), o = EIN(prog(t, b - .25, b));
+    el.style.opacity = p * (1 - o); el.style.transform = `translateY(${(1 - p) * 26 - o * 16}px)`;
+  });
+}
+function finger(el, t, keys, appear, vanish, taps = []) {
+  if (t < appear - .2 || t > vanish + .2) { el.style.display = 'none'; return; }
+  let pos = keys[0][1];
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [ta, a] = keys[i], [tb, b] = keys[i + 1];
+    if (t >= ta && t <= tb) { const p = INOUT(prog(t, ta, tb)); pos = [lerp(a[0], b[0], p), lerp(a[1], b[1], p)]; }
+    if (t > tb) pos = b;
+  }
+  const o = EASE(prog(t, appear - .2, appear)) * (1 - prog(t, vanish, vanish + .2));
+  const down = taps.some(([a, b]) => t >= a && t < b);
+  el.style.display = o > 0 ? 'block' : 'none';
+  el.style.left = pos[0] + 'px'; el.style.top = pos[1] + 'px'; el.style.opacity = o; el.style.transform = `scale(${down ? .84 : 1})`;
+}
+const tapWin = a => [a - .08, a + .1];
+function growBars(prefix, chart, t, start, stagger) {
+  const { f } = chart;
+  for (let i = 0; i < 42; i++) {
+    const a = start + i * stagger, p = EASE(prog(t, a, a + .32));
+    const full = f.top + f.plotH - f.Y(SLEEP[i]);
+    const el = $(prefix + 'b' + i); el.setAttribute('height', full * p); el.setAttribute('y', f.top + f.plotH - full * p);
+  }
+}
+function holdBars(prefix, chart, idx, valEl, dateEl) {
+  const cur = $(prefix + 'cur');
+  if (idx === null) { cur.setAttribute('opacity', 0); valEl.textContent = hm(SLEEP[41]); dateEl.textContent = 'Dziś'; return; }
+  const x = chart.x(idx);
+  cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('y2', chart.f.Y(SLEEP[idx])); cur.setAttribute('opacity', 1);
+  valEl.textContent = hm(SLEEP[idx]); dateEl.textContent = dayLabel(idx);
+}
+// background glow mix per scene
+const BLOBS = { G: [[0, 3], [17.5, 25]], Y: [[0, 3], [14, 17.5]], B: [[3, 14]], R: [[17.5, 21]] };
+function blobAmt(list, t) { let v = 0; for (const [a, b] of list) v = Math.max(v, prog(t, a - .2, a + .3) * (1 - prog(t, b - .2, b + .3))); return v; }
+
+function renderOld(t) {
+  setBlobs(t);
+  renderOldBody(t);
+}
+function setBlobs(t) {
+  for (const k of 'GYBR') $('blob' + k).style.opacity = blobAmt(BLOBS[k], t) * (k === 'G' && t > 3 && t < 21 ? .6 : 1);
+  $('blobG').style.transform = `translate(${-500 + Math.sin(t * .5) * 60}px, ${-560 + Math.cos(t * .4) * 40}px)`;
+  $('blobY').style.transform = `translate(${1040 + Math.cos(t * .45) * 60}px, ${180 + Math.sin(t * .5) * 50}px)`;
+  $('blobB').style.transform = `translate(${700 + Math.sin(t * .3) * 80}px, ${-300 + Math.cos(t * .35) * 40}px)`;
+  $('blobR').style.transform = `translate(${1080 + Math.cos(t * .4) * 60}px, ${200 + Math.sin(t * .45) * 50}px)`;
+}
+function renderOldBody(t) {
+
+  show('s1', t < 3); show('s2', t >= 3 && t < 7.5); show('s3', t >= 7.5 && t < 11); show('s4', t >= 11 && t < 14);
+  show('phone', t >= 3 && t < 14); show('s5', t >= 14 && t < 17.5); show('s6', t >= 17.5 && t < 21); show('s7', t >= 21);
+
+  // ---- 1 hook ----
+  if (t < 3) {
+    const b = EASE(prog(t, 0, .5)); $('s1brand').style.opacity = b; $('s1brand').style.transform = `translateY(${(1 - b) * 24}px)`;
+    const vp = EASE(prog(t, 0, .6)); const pulse = t > 1.1 ? Math.exp(-(t - 1.1) * 4) : 0;
+    $('s1ver').style.opacity = vp; $('s1ver').style.transform = `scale(${lerp(.92, 1, vp) * (1 + .03 * pulse)})`;
+    const tg = EASE(prog(t, .35, .85)); $('s1tag').style.opacity = tg; $('s1tag').style.transform = `translateY(${(1 - tg) * 24}px)`;
+    $('roll').style.transform = `translateY(${-300 * INOUT(prog(t, .9, 1.15))}px)`;
+    const out = EIN(prog(t, 2.75, 3)); $('s1wrap').style.opacity = 1 - out; $('s1wrap').style.transform = `scale(${1 + out * .04})`;
+  }
+
+  if (t >= 3 && t < 7.5) colAnim('s2', t, 3.0, 7.5);
+  if (t >= 7.5 && t < 11) colAnim('s3', t, 7.5, 11.0);
+  if (t >= 11 && t < 14) colAnim('s4', t, 11.1, 14.0);
+
+  // ---- phone ----
+  if (t >= 3 && t < 14) {
+    const ph = EASE(prog(t, 3.0, 3.6)), out = EIN(prog(t, 13.75, 14));
+    const rot = INOUT(prog(t, 11.0, 11.6));
+    const dx = lerp(0, -60, rot), dy = lerp(0, 10, rot), sc = lerp(1, .95, rot);
+    $('phone').style.opacity = ph * (1 - out);
+    $('phone').style.transform = `translate(${dx}px, ${dy + (1 - ph) * 80 + out * 30}px) rotate(${-90 * rot}deg) scale(${sc})`;
+
+    const push = SHEET(prog(t, 7.5, 7.9));
+    show(PF, t < 7.9); show('well', t >= 7.5 && t < 11.4);
+    $(PF).style.transform = `translateX(${-118 * push}px)`; $(PF).style.filter = `brightness(${1 - .5 * push})`;
+    $('well').style.transform = `translateX(${393 * (1 - push)}px)`; $('well').style.boxShadow = '-20px 0 40px rgba(0,0,0,.5)';
+    const portraitFade = 1 - prog(t, 11.2, 11.4);
+    $('well').style.opacity = portraitFade; $('statusbar').style.opacity = portraitFade;
+    show('land', t >= 11.3); $('land').style.opacity = EASE(prog(t, 11.3, 11.55));
+
+    // ---- weight entry ----
+    const sIn = SHEET(prog(t, 4.35, 4.7)), sOut = EIN(prog(t, 5.85, 6.1)), sp = sIn * (1 - sOut);
+    show('backdrop', sp > 0); show('sheetWrap', sp > 0);
+    $('backdrop').style.opacity = sp; $('sheetWrap').style.transform = `translateY(${(1 - sp) * 740}px)`;
+    let typed = '72,4'; TAPS.forEach(([a, , s]) => { if (t >= a) typed = s; });
+    $('typed').textContent = typed;
+    $('caret').style.opacity = Math.floor(t * 2.5) % 2 === 0 || (t > 4.9 && t < 5.4) ? 1 : 0;
+    TAPS.forEach(([a, k]) => { const on = t >= a - .06 && t < a + .12; $('key' + k).style.background = on ? '#7C7C80' : (k === 11 ? 'transparent' : '#48484C'); });
+    $('saveBtn').style.background = t >= 5.67 && t < 5.85 ? '#BDBDC2' : '';
+    $('plusBtn').style.background = t >= 4.17 && t < 4.35 ? 'rgba(255,255,255,.28)' : '';
+    const toIn = EASE(prog(t, 6.0, 6.25)), toOut = EIN(prog(t, 6.9, 7.1)), to = toIn * (1 - toOut);
+    show('toast', to > 0); $('toast').style.opacity = to; $('toast').style.transform = `translateX(-50%) translateY(${(1 - toIn) * -24}px)`;
+    const up = EASE(prog(t, 6.15, 6.5)), saved = t >= 6.15;
+    $('wKg').textContent = saved ? '72,1 kg' : '72,4 kg';
+    $('sparkAvg').textContent = `śr. ${comma(saved ? AVG1 : AVG0)} kg`;
+    const sp2 = sparkPath(lerp(72.4, NEWV, up)); $('sparkL').setAttribute('d', sp2.line); $('sparkA').setAttribute('d', sp2.area);
+    const pop = saved ? Math.exp(-(t - 6.15) * 6) * Math.sin(Math.min(Math.PI, (t - 6.15) * 12)) : 0;
+    $('wVal').style.transform = `scale(${1 + .08 * pop})`;
+
+    // ---- wellness ----
+    $('rdClip').setAttribute('width', lerp(0, 343, INOUT(prog(t, 7.85, 8.6))));
+    growBars('s', SC, t, 7.95, .016);
+    let held = null;
+    if (t >= 9.1 && t < 10.25) held = Math.round(lerp(41, 21, INOUT(prog(t, 9.25, 10.1))));
+    holdBars('s', SC, held, $('slVal'), $('slDate'));
+    $('expandIc').style.color = t >= 10.67 && t < 10.87 ? '#F2F2F7' : '';
+
+    const holdPos = i => [10 + 16 + SC.x(i), 474 + 108 + 80];
+    if (t < 6.5) {
+      finger($('finger'), t, [[3.95, [355, 484]], [4.3, [355, 484]], [4.75, KEYPOS(11)], [5.0, KEYPOS(11)], [5.25, KEYPOS(0)], [5.55, [196, 420]], [5.75, [196, 420]]],
+        3.95, 5.85, [tapWin(4.25), ...TAPS.map(([a]) => tapWin(a)), tapWin(5.75)]);
+    } else {
+      finger($('finger'), t, [[8.9, holdPos(41)], [9.25, holdPos(41)], [10.1, holdPos(21)], [10.25, holdPos(21)], [10.6, [326, 494]], [10.75, [326, 494]]],
+        8.9, 10.85, [[9.1, 10.25], tapWin(10.75)]);
+    }
+
+    // landscape
+    growBars('l', LC, t, 11.4, .01);
+    let lheld = null;
+    if (t >= 12.3 && t < 13.45) lheld = Math.round(lerp(41, 17, INOUT(prog(t, 12.45, 13.3))));
+    holdBars('l', LC, lheld, $('lsVal'), $('lsDate'));
+    const lpos = i => [58 + LC.x(i), 136 + 150];
+    finger($('fingerL'), t, [[12.1, lpos(41)], [12.45, lpos(41)], [13.3, lpos(17)]], 12.1, 13.45, [[12.3, 13.45]]);
+  }
+
+  // ---- 5 race markers ----
+  if (t >= 14 && t < 17.5) {
+    colAnim('s5', t, 14.0, 17.5);
+    $('races').style.transform = `scale(${lerp(1.6, 1.68, prog(t, 14, 17.5))})`;
+    RACES.forEach((r, i) => {
+      const el = $(r.id), a = 14.5 + i * .25;
+      const p = EASE(prog(t, a - .3, a + .2)), o = 1 - EIN(prog(t, 17.25, 17.5));
+      el.style.opacity = p * o; el.style.transform = `translateX(${(1 - p) * 40}px)`;
+      const mp = prog(t, a, a + .35); const ms = mp <= 0 ? 0 : 1 + .45 * Math.sin(mp * Math.PI) * (1 - mp);
+      $(r.id + 'm').style.transform = `scale(${ms}) rotate(${(1 - EASE(mp)) * -25}deg)`;
+      const flash = t >= a ? .05 + .14 * Math.exp(-(t - a) * 3) : 0;
+      el.style.backgroundImage = `radial-gradient(ellipse 120% 140% at top left, rgba(${r.rgb},${flash}) 0%, rgba(${r.rgb},0) 55%), linear-gradient(160deg, #1E1E20, #0A0A0A)`;
+    });
+  }
+
+  // ---- 6 activity statuses ----
+  if (t >= 17.5 && t < 21) {
+    colAnim('s6', t, 17.5, 21.0);
+    $('tiles').style.transform = `scale(${lerp(1.6, 1.68, prog(t, 17.5, 21))})`;
+    WORKOUTS.forEach((w, i) => {
+      const el = $(w.id), a = 17.6 + i * .14;
+      const p = EASE(prog(t, a, a + .5)), o = 1 - EIN(prog(t, 20.75, 21));
+      el.style.opacity = p * o; el.style.transform = `translateX(${(1 - p) * 40}px)`;
+      const at = i === 0 ? 18.5 : i === 1 ? 19.0 : null;
+      const g = at === null ? 0 : EASE(prog(t, at, at + .6));
+      $(w.id + 'd').style.background = at !== null && t >= at ? w.color : '#6C6C70';
+      $(w.id + 'd').style.transform = `scale(${at !== null && t >= at ? 1 + .6 * Math.exp(-(t - at) * 6) : 1})`;
+      el.style.backgroundImage = w.glow
+        ? `radial-gradient(ellipse 120% 140% at top left, rgba(${w.glow},${.22 * g}) 0%, rgba(${w.glow},0) 55%), linear-gradient(160deg, #1E1E20, #0A0A0A)`
+        : 'linear-gradient(160deg, #1E1E20, #0A0A0A)';
+    });
+  }
+
+  // ---- 7 outro ----
+  if (t >= 21) {
+    const lp = EASE(prog(t, 21.0, 21.6)); $('s7logo').style.opacity = lp; $('s7logo').style.transform = `scale(${lerp(.8, 1, lp)})`;
+    [['s7title', 21.1, 30], ['s7feat', 21.5, 20], ['s7url', 22.0, 16]].forEach(([id, a, dy]) => {
+      const p = EASE(prog(t, a, a + .55)); $(id).style.opacity = p; $(id).style.transform = `translateY(${(1 - p) * dy}px)`;
+    });
+    $('s7wrap').style.opacity = 1 - prog(t, 24.6, 25);
+  }
+}
+
+
+// ---------- Waga screen chart ----------
+const WP = W.map(([d, v], i) => [d, i === W.length - 1 ? NEWV : v]);
+const WC = (function () {
+  const w = 373, h = 556, top = 8, bottom = 24, right = 30, plotW = w - right, plotH = h - top - bottom;
+  const Y = v => top + (1 - (v - 71) / 4) * plotH, x = d => 6 + d / 41 * (plotW - 12);
+  let s = '';
+  for (const v of [71, 72, 73, 74, 75]) s += `<line x1="0" x2="${plotW}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.07)"/><text x="${w - 4}" y="${Y(v) + 3.5}" fill="#636366" font-size="10" text-anchor="end">${v}</text>`;
+  const av = AVG1, ay = Y(av);
+  s += `<line x1="0" x2="${plotW}" y1="${ay}" y2="${ay}" stroke="#AEAEB2" stroke-width="1.2" stroke-dasharray="4 4"/><rect x="${plotW + 2}" y="${ay - 7.5}" width="${right - 2}" height="15" rx="4" fill="#3A3A3C"/><text x="${plotW + 1 + right / 2}" y="${ay + 3.5}" fill="#F2F2F7" font-size="10" font-weight="600" text-anchor="middle">śr.</text>`;
+  s += `<path d="${WP.map(([d, v], i) => `${i ? 'L' : 'M'}${x(d).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" stroke="#2F7CF6" stroke-width="1.8" fill="none" stroke-linejoin="round"/>`;
+  s += WP.map(([d, v]) => `<circle cx="${x(d)}" cy="${Y(v)}" r="2.8" fill="#2F7CF6"/>`).join('');
+  s += AXIS_DAYS.map(d => `<text x="${x(d)}" y="${h - 6}" fill="#636366" font-size="10" text-anchor="middle">${axisLabel(d)}</text>`).join('');
+  s += `<line id="wpCur" y1="${top}" y2="${top + plotH}" stroke="#E5E5EA" stroke-width="1.2" opacity="0"/><circle id="wpDot" r="5" fill="#2F7CF6" stroke="#fff" stroke-width="2" opacity="0"/>`;
+  $('wpChart').innerHTML = s;
+  return { x, Y };
+})();
+$('wpAvg').textContent = `${comma(AVG1)} kg`;
+
+function mix(a, b, p) {
+  const pa = a.match(/\w\w/g).map(h => parseInt(h, 16)), pb = b.match(/\w\w/g).map(h => parseInt(h, 16));
+  return `rgb(${pa.map((v, i) => Math.round(lerp(v, pb[i], p))).join(',')})`;
+}
+function subAnim(el, t, a, b) {
+  const p = EASE(prog(t, a, a + .45)), o = EIN(prog(t, b, b + .2));
+  el.style.opacity = p * (1 - o); el.style.transform = `translateY(${(1 - p) * 24 - o * 16}px)`;
+}
+let PF = 'home';
+let TOGGLE = null;
+function measureToggle() {
+  let el = $('tgW'), x = 25.5, y = 15.5;
+  while (el && el.id !== 'screen') { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+  return [x, y];
+}
+const TAPS2 = [[6.75, 11, '72,'], [7.0, 0, '72,1']];
+
+function renderWaga(t) {
+  setBlobs(t);
+  ['s1', 's3', 's4', 's5', 's6', 's7'].forEach(id => show(id, false)); show('s2', true); show('phone', true);
+  colAnim('s2', t, 3.0, 11.0);
+  subAnim($('subA'), t, 3.12, 5.5); subAnim($('subB'), t, 5.75, 8.45); subAnim($('subC'), t, 8.75, 99);
+
+  const ph = EASE(prog(t, 3.0, 3.6));
+  $('phone').style.opacity = ph; $('phone').style.transform = `translateY(${(1 - ph) * 80}px)`;
+  $('statusbar').style.opacity = 1; show('well', false); show('land', false); $('fingerL').style.display = 'none';
+
+  // pages
+  show('settings', t < 5.6);
+  const push = SHEET(prog(t, 8.95, 9.35));
+  show('home', t >= 5.55 && t < 9.35); show('wagaPage', t >= 8.95);
+  $('home').style.opacity = EASE(prog(t, 5.55, 5.7));
+  $('home').style.transform = `translateX(${-118 * push}px)`; $('home').style.filter = `brightness(${1 - .5 * push})`;
+  $('wagaPage').style.transform = `translateX(${393 * (1 - push)}px)`; $('wagaPage').style.filter = ''; $('wagaPage').style.boxShadow = '-20px 0 40px rgba(0,0,0,.5)';
+  $('wagaPage').style.opacity = 1;
+
+  if (!TOGGLE && t < 5.6) TOGGLE = measureToggle();
+  // toggle
+  const tg = INOUT(prog(t, 4.5, 4.75));
+  $('tgWk').style.left = lerp(2, 22, tg) + 'px'; $('tgW').style.background = mix('39393D', '34C759', tg);
+  $('wagaRow').style.background = t >= 4.42 && t < 4.65 ? 'rgba(255,255,255,.06)' : '';
+
+  // weight entry
+  const sIn = SHEET(prog(t, 6.1, 6.45)), sOut = EIN(prog(t, 7.6, 7.85)), sp = sIn * (1 - sOut);
+  show('backdrop', sp > 0); show('sheetWrap', sp > 0);
+  $('backdrop').style.opacity = sp; $('sheetWrap').style.transform = `translateY(${(1 - sp) * 740}px)`;
+  let typed = '72,4'; TAPS2.forEach(([a, , v]) => { if (t >= a) typed = v; });
+  $('typed').textContent = typed;
+  $('caret').style.opacity = Math.floor(t * 2.5) % 2 === 0 || (t > 6.65 && t < 7.15) ? 1 : 0;
+  TAPS2.forEach(([a, k]) => { const on = t >= a - .06 && t < a + .12; $('key' + k).style.background = on ? '#7C7C80' : (k === 11 ? 'transparent' : '#48484C'); });
+  $('saveBtn').style.background = t >= 7.42 && t < 7.6 ? '#BDBDC2' : '';
+  $('plusBtn').style.background = t >= 5.92 && t < 6.1 ? 'rgba(255,255,255,.28)' : '';
+  const toIn = EASE(prog(t, 7.75, 8.0)), toOut = EIN(prog(t, 8.5, 8.7)), to = toIn * (1 - toOut);
+  show('toast', to > 0); $('toast').style.opacity = to; $('toast').style.transform = `translateX(-50%) translateY(${(1 - toIn) * -24}px)`;
+  const saved = t >= 7.9, up = EASE(prog(t, 7.9, 8.25));
+  $('wKg').textContent = saved ? '72,1 kg' : '72,4 kg';
+  $('sparkAvg').textContent = `śr. ${comma(saved ? AVG1 : AVG0)} kg`;
+  const spk = sparkPath(lerp(72.4, NEWV, up)); $('sparkL').setAttribute('d', spk.line); $('sparkA').setAttribute('d', spk.area);
+  const pop = saved ? Math.exp(-(t - 7.9) * 6) * Math.sin(Math.min(Math.PI, (t - 7.9) * 12)) : 0;
+  $('wVal').style.transform = `scale(${1 + .08 * pop})`;
+  $('weightCard').style.opacity = t >= 8.77 && t < 8.95 ? .7 : 1;
+
+  // Waga screen hold-to-read
+  let idx = null;
+  if (t >= 9.7 && t < 10.65) {
+    const cx = lerp(WC.x(41), WC.x(16), INOUT(prog(t, 9.8, 10.5)));
+    let best = 0, bd = 1e9; WP.forEach(([d], i) => { const dd = Math.abs(WC.x(d) - cx); if (dd < bd) { bd = dd; best = i; } }); idx = best;
+  }
+  if (idx === null) { $('wpCur').setAttribute('opacity', 0); $('wpDot').setAttribute('opacity', 0); $('wpVal').textContent = '72,1 kg'; $('wpDate').textContent = 'Dziś'; }
+  else {
+    const [d, v] = WP[idx], x = WC.x(d);
+    $('wpCur').setAttribute('x1', x); $('wpCur').setAttribute('x2', x); $('wpCur').setAttribute('opacity', 1);
+    $('wpDot').setAttribute('cx', x); $('wpDot').setAttribute('cy', WC.Y(v)); $('wpDot').setAttribute('opacity', 1);
+    $('wpVal').textContent = `${comma(v)} kg`; $('wpDate').textContent = dayLabel(d);
+  }
+
+  // finger
+  if (t < 9.2) {
+    finger($('finger'), t, [[3.95, TOGGLE || [341, 604]], [4.5, TOGGLE || [341, 604]], [5.2, [116, 802]], [5.5, [116, 802]], [5.85, [355, 484]], [6.0, [355, 484]],
+      [6.5, KEYPOS(11)], [6.75, KEYPOS(11)], [7.0, KEYPOS(0)], [7.3, [196, 420]], [7.5, [196, 420]], [8.5, [196, 575]], [8.85, [196, 575]]],
+      3.95, 8.95, [tapWin(4.5), tapWin(5.5), tapWin(6.0), tapWin(6.75), tapWin(7.0), tapWin(7.5), tapWin(8.85)]);
+  } else {
+    const hp = d => [10 + WC.x(d), 236 + 330];
+    finger($('finger'), t, [[9.5, hp(41)], [9.8, hp(41)], [10.5, hp(16)]], 9.5, 10.65, [[9.7, 10.65]]);
+  }
+}
+
+function renderIntro(t) {
+  setBlobs(t - 4.5);
+  ['s1', 's2', 's4', 's5', 's6', 's7'].forEach(id => show(id, false)); show('s3', true); show('phone', true);
+  colAnim('s3', t, 11.0, 15.5);
+  $('phone').style.opacity = 1; $('phone').style.transform = '';
+  $('statusbar').style.opacity = 1;
+  ['settings', 'well', 'land', 'backdrop', 'sheetWrap', 'toast'].forEach(id => show(id, false)); $('fingerL').style.display = 'none';
+  const pop = SHEET(prog(t, 11.0, 11.35));
+  show('home', true); show('wagaPage', t < 11.35);
+  $('home').style.opacity = 1; $('home').style.transform = `translateX(${-118 * (1 - pop)}px)`; $('home').style.filter = `brightness(${1 - .5 * (1 - pop)})`;
+  $('wagaPage').style.transform = `translateX(${393 * pop}px)`; $('wagaPage').style.filter = ''; $('wagaPage').style.boxShadow = '-20px 0 40px rgba(0,0,0,.5)';
+  $('wpCur').setAttribute('opacity', 0); $('wpDot').setAttribute('opacity', 0); $('wpVal').textContent = '72,1 kg'; $('wpDate').textContent = 'Dziś';
+  $('wKg').textContent = '72,1 kg'; $('sparkAvg').textContent = `śr. ${comma(AVG1)} kg`;
+  const spk = sparkPath(NEWV); $('sparkL').setAttribute('d', spk.line); $('sparkA').setAttribute('d', spk.area);
+  $('wVal').style.transform = ''; $('weightCard').style.opacity = 1;
+  $('wellCard').style.opacity = t >= 11.77 && t < 11.95 ? .7 : 1;
+  finger($('finger'), t, [[11.4, [196, 330]], [11.85, [196, 330]]], 11.45, 11.95, [tapWin(11.85)]);
+}
+
+function render(t) {
+  if (t >= 3 && t < 11) { renderWaga(t); return; }
+  if (t >= 11 && t < 12) { renderIntro(t); return; }
+  PF = 'home';
+  show('settings', false); show('wagaPage', false);
+  $('home').style.opacity = 1; $('wellCard').style.opacity = 1; $('weightCard').style.opacity = 1;
+  renderOld(t >= 12 ? t - 4.5 : t);
+  if (t >= 12 && t < 15.5) colAnim('s3', t, 11.0, 15.5);
+}
+
+window.__ready = (async () => {
+  await document.fonts.load('20px Ionicons');
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(i => i.complete ? 1 : new Promise(r => { i.onload = r; i.onerror = r; })));
+  return true;
+})();
+window.render = render;
+const q = new URLSearchParams(location.search).get('t');
+if (q !== null) window.__ready.then(() => render(parseFloat(q)));
+</script>
+</body>
+</html>
