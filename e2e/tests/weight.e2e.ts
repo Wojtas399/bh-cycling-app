@@ -65,6 +65,7 @@ test('Ustawienia → Waga on → Home shows E2E Weight on the Waga card → Waga
   await expect(screen.getByText(wholeText(weight.shown))).toBeVisible(
     LOAD_TIMEOUT,
   );
+  await expect(screen.getByText(/^Wczoraj$/)).toBeVisible();
 
   await pushedScreenBack.tap();
   await expect(pushedScreenBack).toBeHidden();

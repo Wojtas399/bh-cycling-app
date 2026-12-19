@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
+import DatedValue from '@/components/DatedValue';
 import { ExpandToLandscapeButton } from '@/components/LandscapeView';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
@@ -157,14 +158,7 @@ function Readout({
 
   return (
     <Box gap="xs">
-      <Box flexDirection="row" alignItems="baseline" gap="sm">
-        <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
-          {latest.value}
-        </Text>
-        <Text variant="body-s-medium" color="textSecondary">
-          {latest.date}
-        </Text>
-      </Box>
+      <DatedValue value={latest.value} date={latest.date} />
       {average !== null && (
         <Text variant="body-s-regular" color="textSecondary">
           {t('average')}{' '}

@@ -47,6 +47,18 @@ For reviewers:
 
 - `npm run lint` catches every effect, so don't report those. Report a disguised effect: a ref callback that does more than attach, detach and call its caller's callback on detach, a subscribe function that causes a side effect, or a setter called during render for anything other than following changed data.
 
+## Reuse the shared UI pieces
+
+Before you draw one of these by hand, use the shared component.
+
+| You want to…                          | Use                         | Used by                                                                                                                |
+| ------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Show a reading with the day it's from | `components/DatedValue.tsx` | `components/home/WeightCard.tsx`, `components/weight/WeightReadout.tsx`, `components/wellness/WellnessSectionCard.tsx` |
+
+For reviewers:
+
+- Report a value and its date laid out by hand on one line where `DatedValue` would do.
+
 ## Write no comments
 
 Linted TS and JS has no comments ([ADR 0013](docs/adr/0013-no-comments.md)). That rules out JSDoc, TODO, links, issue numbers and commented-out code. Two forms are allowed, and only with a reason: `// eslint-disable-next-line <rule> -- <reason>` and `// @ts-expect-error: <reason>`. `npm run lint` fails on everything else, in CI too.
