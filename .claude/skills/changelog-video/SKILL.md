@@ -52,7 +52,21 @@ Write `plan.md` and `work/timeline.json` together. The music is 120 BPM (beat 0.
 
 Sum the scenes. Past 25 s, tell the owner the length when you deliver and offer where to cut.
 
-`timeline.json` drives the soundtrack; its fields are documented at the top of `scripts/synth.mjs`. List a touch for every tap, a dyad for every confirm, a bell for every badge pop, and a cut for every scene change.
+`timeline.json` drives the soundtrack (`example-0.3.0/timeline.json` is a full one). Times are in seconds:
+
+| Field      | Shape                   | Sound                                           |
+| ---------- | ----------------------- | ----------------------------------------------- |
+| `duration` | number                  | whole video; the last 1 s fades out             |
+| `hook`     | time                    | bell chime on the version roll                  |
+| `drums`    | `[from, to]`            | kick, hats and bass; claps join 5 s in          |
+| `outro`    | time                    | two kicks and a held bass under the end card    |
+| `cuts`     | times                   | soft swell into a sub hit, one per scene change |
+| `touches`  | `[time, note, gain]`    | quiet pluck, one per tap                        |
+| `dyads`    | `[time, [notes], gain]` | soft confirm: a toast, a glow                   |
+| `bells`    | times                   | rising bell triad: medals, badges               |
+| `swells`   | times                   | filtered noise swell: a rotation, a big move    |
+
+Notes are MIDI in A minor: 64 E, 69 A, 72 C, 74 D, 76 E, 79 G, 81 A.
 
 ## 4. Build
 
@@ -66,7 +80,7 @@ node $S/capture.mjs <out>/work/video.html <out>/work/stills <duration> <times…
 bash $S/sheet.sh <out>/work/sheet.png <out>/work/stills/t_*.png   # up to 9 per sheet
 ```
 
-Take times from the timeline: the middle of every scene, every tap, and both ends of every transition. Look at each still and fix overflow, clipped glyphs, collisions and anything that differs from the screenshots. Done when a sheet of every scene and every transition edge shows nothing to fix.
+`capture.mjs` uses macOS Google Chrome; set `CHROME=<binary>` for another. Take times from the timeline: the middle of every scene, every tap, and both ends of every transition. Look at each still and fix overflow, clipped glyphs, collisions and anything that differs from the screenshots. Done when a sheet of every scene and every transition edge shows nothing to fix.
 
 ## 5. Render
 
