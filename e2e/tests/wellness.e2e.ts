@@ -12,7 +12,7 @@ import { type Screen, expect } from 'e2e';
 
 const { latestSpoken } = planSeed(new Date()).wellness;
 const WELLNESS_CARD_LOADING_OR_SHOWN =
-  /^(Wczytywanie Wellness|Pokaż więcej\. Otwiera ekran Wellness)$/;
+  /^(Wczytywanie Wellness|Wellness: .+\. Otwiera ekran Wellness)$/;
 const SECTIONS_BELOW_READINESS_IN_CARD_ORDER = [
   latestSpoken.sleep,
   latestSpoken.sleepScore,
@@ -36,7 +36,7 @@ async function setWellnessSwitch(
   await screen.getByText(/Główna/).tap();
 }
 
-test('Ustawienia → Wellness on → Home → Wellness Pokaż więcej → seeded sections over rok → Tętno spoczynkowe info → Tętno spoczynkowe sideways → Wellness off: no Wellness card, Fitness stays → Wellness on', async ({
+test('Ustawienia → Wellness on → Home → Wellness card → seeded sections over rok → Tętno spoczynkowe info → Tętno spoczynkowe sideways → Wellness off: no Wellness card, Fitness stays → Wellness on', async ({
   screen,
 }) => {
   await signIn(screen);
@@ -47,14 +47,14 @@ test('Ustawienia → Wellness on → Home → Wellness Pokaż więcej → seeded
     screen,
     WELLNESS_CARD_LOADING_OR_SHOWN,
   );
-  const seeMore = byComposedLabel(
+  const wellnessCard = byComposedLabel(
     screen,
-    /^Pokaż więcej\. Otwiera ekran Wellness$/,
+    /^Wellness: .+\. Otwiera ekran Wellness$/,
   );
 
   await screen.scrollUntilVisible(anyWellnessCard, LOAD_TIMEOUT);
-  await expect(seeMore).toBeVisible(LOAD_TIMEOUT);
-  await tapClearOfTabBar(screen, seeMore);
+  await expect(wellnessCard).toBeVisible(LOAD_TIMEOUT);
+  await tapClearOfTabBar(screen, wellnessCard);
 
   const pushedScreenBack = screen.getByLabel(/^Wstecz$/);
   const readiness = byComposedLabel(

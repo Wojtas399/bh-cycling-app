@@ -78,7 +78,6 @@ export default function WeightCard({
             {weight}
           </Text>
           {state.trend && <RecentTrend trend={state.trend} />}
-          <SeeMore />
         </OpensWeightScreen>
       );
     }
@@ -113,21 +112,6 @@ function OpensWeightScreen({
       </Pressable>
       {entry}
     </SheenSurface>
-  );
-}
-
-function SeeMore() {
-  const { t } = useTranslation();
-
-  return (
-    <Text
-      variant="body-xs-medium"
-      color="textMuted"
-      textAlign="center"
-      marginTop="base"
-    >
-      {t('home.weight.seeMore')}
-    </Text>
   );
 }
 
