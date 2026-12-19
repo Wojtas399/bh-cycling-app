@@ -72,6 +72,11 @@ import {
 } from './weight';
 import { type WellnessRow, toWellnessRows } from './wellness';
 import {
+  WELLNESS_DETAILS_FIELDS,
+  type WellnessDay,
+  toWellnessDays,
+} from './wellnessDetails';
+import {
   type StoredWorkoutDetails,
   type WorkoutDetails,
   buildWorkoutDetails,
@@ -100,14 +105,25 @@ export const intervalsKeys = {
     [...intervalsKeys.athlete(athleteId), 'upcoming', today] as const,
   nextRace: (athleteId: string | undefined, today: LocalDateString) =>
     [...intervalsKeys.athlete(athleteId), 'nextRace', today] as const,
-  wellness: (athleteId: string | undefined, today: LocalDateString) =>
-    [...intervalsKeys.athlete(athleteId), 'wellness', today] as const,
+  wellness: (
+    athleteId: string | undefined,
+    today: LocalDateString,
+    wellness: WellnessSwitch,
+  ) =>
+    [
+      ...intervalsKeys.athlete(athleteId),
+      'wellness',
+      today,
+      { wellness },
+    ] as const,
   fitness: (athleteId: string | undefined, today: LocalDateString) =>
     [...intervalsKeys.athlete(athleteId), 'fitness', today] as const,
   weights: (athleteId: string | undefined) =>
     [...intervalsKeys.athlete(athleteId), 'weight'] as const,
   weight: (athleteId: string | undefined, today: LocalDateString) =>
     [...intervalsKeys.weights(athleteId), today] as const,
+  wellnessDetails: (athleteId: string | undefined, today: LocalDateString) =>
+    [...intervalsKeys.athlete(athleteId), 'wellnessDetails', today] as const,
   calendar: (athleteId: string | undefined) =>
     [...intervalsKeys.athlete(athleteId), 'calendar'] as const,
   month: (athleteId: string | undefined, yearMonth: YearMonth) =>
@@ -164,6 +180,7 @@ const QUERY_KINDS_WITH_HEALTH_DATA: ReadonlySet<unknown> = new Set([
   'wellness',
   'fitness',
   'weight',
+  'wellnessDetails',
   'activity',
   'workout',
 ]);
@@ -264,29 +281,49 @@ export interface TodayEntry {
   wellness: WellnessRow[];
 }
 
+export type WellnessSwitch = 'notYetRead' | 'on' | 'off';
+
 export function todayQueryOptions(
   credentials: IntervalsCredentials | null,
   today: LocalDateString,
+  wellness: WellnessSwitch,
 ) {
   return queryOptions({
-    queryKey: intervalsKeys.wellness(credentials?.athleteId, today),
-    queryFn: credentials
-      ? async ({ signal }): Promise<TodayEntry> => {
-          const entry = await getWellness(
-            credentials.accessToken,
-            credentials.athleteId,
-            today,
-            { signal },
-          );
-
-          return {
-            fitness: toFitnessValues(entry),
-            wellness: toWellnessRows(entry),
-          };
-        }
-      : skipToken,
+    queryKey: intervalsKeys.wellness(credentials?.athleteId, today, wellness),
+    queryFn:
+      credentials && wellness !== 'notYetRead'
+        ? ({ signal }): Promise<TodayEntry> =>
+            wellness === 'on'
+              ? readTodayEntry(credentials, today, signal)
+              : readTodayFitness(credentials, today, signal)
+        : skipToken,
     ...CHANGING_DATA_FRESHNESS,
   });
+}
+
+async function readTodayEntry(
+  { accessToken, athleteId }: IntervalsCredentials,
+  today: LocalDateString,
+  signal: AbortSignal,
+): Promise<TodayEntry> {
+  const entry = await getWellness(accessToken, athleteId, today, { signal });
+
+  return { fitness: toFitnessValues(entry), wellness: toWellnessRows(entry) };
+}
+
+async function readTodayFitness(
+  { accessToken, athleteId }: IntervalsCredentials,
+  today: LocalDateString,
+  signal: AbortSignal,
+): Promise<TodayEntry> {
+  const [entry] = await getWellnessRange(
+    accessToken,
+    athleteId,
+    { oldest: today, newest: today, fields: FITNESS_FIELDS },
+    { signal },
+  );
+
+  return { fitness: entry ? toFitnessValues(entry) : null, wellness: [] };
 }
 
 export function fitnessQueryOptions(
@@ -326,6 +363,32 @@ export function weightQueryOptions(
                 credentials.accessToken,
                 credentials.athleteId,
                 { ...weightReadWindow(today), fields: WEIGHT_FIELDS },
+                { signal },
+              ),
+            )
+        : skipToken,
+    ...CHANGING_DATA_FRESHNESS,
+  });
+}
+
+export function wellnessDetailsQueryOptions(
+  credentials: IntervalsCredentials | null,
+  today: LocalDateString,
+  wellnessEnabled: boolean,
+) {
+  return queryOptions({
+    queryKey: intervalsKeys.wellnessDetails(credentials?.athleteId, today),
+    queryFn:
+      credentials && wellnessEnabled
+        ? async ({ signal }): Promise<WellnessDay[]> =>
+            toWellnessDays(
+              await getWellnessRange(
+                credentials.accessToken,
+                credentials.athleteId,
+                {
+                  ...fitnessHistoryWindow(today),
+                  fields: WELLNESS_DETAILS_FIELDS,
+                },
                 { signal },
               ),
             )

@@ -6,7 +6,7 @@ import type {
 } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import { type LocalDateString, daysBetween } from './localDate';
-import { type NoteDateLabels, formatDayMonth } from './noteDates';
+import { type RelativeDayLabels, formatRelativeDay } from './relativeDay';
 import type { SparklinePoint } from './sparkline';
 import { withPolishDecimalComma } from './withPolishDecimalComma';
 
@@ -122,26 +122,6 @@ export function formatWeight(kilograms: Kilograms): string {
   return `${withPolishDecimalComma(kilograms, 1)} kg`;
 }
 
-export interface WeightDateLabels extends Pick<NoteDateLabels, 'monthsShort'> {
-  today: string;
-  yesterday: string;
-}
-
-export function formatWeightDate(
-  date: LocalDateString,
-  today: LocalDateString,
-  labels: WeightDateLabels,
-): string {
-  switch (daysBetween(date, today)) {
-    case 0:
-      return labels.today;
-    case 1:
-      return labels.yesterday;
-    default:
-      return formatDayMonth(date, today, labels.monthsShort);
-  }
-}
-
 export interface WeightReadoutText {
   date: string;
   weight: string;
@@ -152,10 +132,10 @@ export function formatWeightReadout(
   { date, kilograms }: WeightMeasurement,
   average: Kilograms | null,
   today: LocalDateString,
-  labels: WeightDateLabels,
+  labels: RelativeDayLabels,
 ): WeightReadoutText {
   return {
-    date: formatWeightDate(date, today, labels),
+    date: formatRelativeDay(date, today, labels),
     weight: formatWeight(kilograms),
     average: average === null ? null : formatWeight(average),
   };

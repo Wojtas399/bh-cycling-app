@@ -25,12 +25,12 @@ import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { useLandscapeView } from '@/hooks/useLandscapeView';
+import { useRelativeDayLabels } from '@/hooks/useRelativeDayLabels';
 import { useToday } from '@/hooks/useToday';
 import {
   type WeightChartState,
   useWeightChart,
 } from '@/hooks/weight/useWeightChart';
-import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
 import { useWeightEntry } from '@/hooks/weight/useWeightEntry';
 import type { FitnessRange } from '@/lib/fitness';
 import type { Kilograms } from '@/lib/intervalsApi';
@@ -64,7 +64,7 @@ export default function WeightChartScreen() {
         {...header.scrollViewProps}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: theme.spacing.lg,
+          paddingHorizontal: theme.spacing.sm,
           paddingTop: header.scrollInsetTop + theme.spacing.sm,
           paddingBottom: insets.bottom + theme.spacing.xl,
         }}
@@ -189,7 +189,7 @@ function WeightChartContent({
   range: FitnessRange;
 }) {
   const today = useToday();
-  const dateLabels = useWeightDateLabels();
+  const dateLabels = useRelativeDayLabels();
   const [touched, setTouched] = useState<number | null>(null);
   const readout = formatWeightReadout(
     weightReadout(measurements, touched),

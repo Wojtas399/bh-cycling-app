@@ -102,7 +102,14 @@ describe('query keys', () => {
       ).queryKey,
     ],
     ['the next Race', nextRaceQueryOptions(CREDENTIALS, TODAY).queryKey],
-    ["today's Wellness Entry", todayQueryOptions(CREDENTIALS, TODAY).queryKey],
+    [
+      "today's Wellness Entry",
+      todayQueryOptions(CREDENTIALS, TODAY, 'on').queryKey,
+    ],
+    [
+      "today's Fitness alone",
+      todayQueryOptions(CREDENTIALS, TODAY, 'off').queryKey,
+    ],
     ['the Fitness year', fitnessQueryOptions(CREDENTIALS, TODAY).queryKey],
     [
       'a month',
@@ -216,7 +223,8 @@ describe('freshness', () => {
 
   it.each([
     ['the next Race', nextRaceQueryOptions(CREDENTIALS, TODAY)],
-    ["today's Wellness Entry", todayQueryOptions(CREDENTIALS, TODAY)],
+    ["today's Wellness Entry", todayQueryOptions(CREDENTIALS, TODAY, 'on')],
+    ["today's Fitness alone", todayQueryOptions(CREDENTIALS, TODAY, 'off')],
     [
       "a Workout's details",
       workoutDetailsQueryOptions(CREDENTIALS, 42, true, stored =>
@@ -228,6 +236,14 @@ describe('freshness', () => {
   ])('lets %s go stale after 5 minutes and refetch on focus', (_, options) => {
     expect(options.staleTime).toBe(FIVE_MINUTES);
     expect(options.refetchOnWindowFocus).toBe(true);
+  });
+});
+
+describe('todayQueryOptions', () => {
+  it("is skipped until the athlete's Wellness choice is known", () => {
+    expect(todayQueryOptions(CREDENTIALS, TODAY, 'notYetRead').queryFn).toBe(
+      skipToken,
+    );
   });
 });
 

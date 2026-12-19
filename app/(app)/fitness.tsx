@@ -55,7 +55,7 @@ export default function FitnessChartScreen() {
         {...header.scrollViewProps}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: theme.spacing.lg,
+          paddingHorizontal: theme.spacing.sm,
           paddingTop: header.scrollInsetTop + theme.spacing.sm,
           paddingBottom: insets.bottom + theme.spacing.xl,
         }}

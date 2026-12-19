@@ -11,17 +11,30 @@ import * as v from 'valibot';
 interface StoredPreferences {
   loading: boolean;
   weightEnabled: boolean;
+  wellnessEnabled: boolean;
 }
 
 export interface Preferences extends StoredPreferences {
   setWeightEnabled: (enabled: boolean) => void;
+  setWellnessEnabled: (enabled: boolean) => void;
 }
 
-const LOADING: StoredPreferences = { loading: true, weightEnabled: false };
+const LOADING: StoredPreferences = {
+  loading: true,
+  weightEnabled: false,
+  wellnessEnabled: false,
+};
 
-const NOT_SET: StoredPreferences = { loading: false, weightEnabled: false };
+const NOT_SET: StoredPreferences = {
+  loading: false,
+  weightEnabled: false,
+  wellnessEnabled: true,
+};
 
-const preferencesSchema = v.object({ weightEnabled: v.boolean() });
+const preferencesSchema = v.object({
+  weightEnabled: v.optional(v.boolean(), NOT_SET.weightEnabled),
+  wellnessEnabled: v.optional(v.boolean(), NOT_SET.wellnessEnabled),
+});
 
 interface PreferencesStore {
   subscribe: (onChange: () => void) => () => void;
@@ -44,28 +57,45 @@ function createPreferencesStore(uid: string | undefined): PreferencesStore {
           const parsed = v.safeParse(preferencesSchema, snapshot?.data());
 
           state = parsed.success
-            ? { loading: false, weightEnabled: parsed.output.weightEnabled }
+            ? { loading: false, ...parsed.output }
             : NOT_SET;
           onChange();
         }),
   };
 }
 
+type FeatureSwitches = v.InferOutput<typeof preferencesSchema>;
+
+async function storeFeatureSwitch(
+  uid: string | undefined,
+  change: Partial<FeatureSwitches>,
+): Promise<void> {
+  if (!uid) return;
+
+  await firestore().doc(preferencesDocPath(uid)).set(change, { merge: true });
+}
+
 export function usePreferences(): Preferences {
   const { t } = useTranslation(undefined, {
-    keyPrefix: 'settings.features.weight',
+    keyPrefix: 'settings.features',
   });
   const [uid] = useState(() => auth().currentUser?.uid);
   const [store] = useState(() => createPreferencesStore(uid));
   const stored = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const storeWeightEnabled = useMutation({
-    mutationFn: async (weightEnabled: boolean) => {
-      if (!uid) return;
-
-      await firestore().doc(preferencesDocPath(uid)).set({ weightEnabled });
-    },
-    onError: () => toast.error(t('saveError')),
+    mutationFn: (weightEnabled: boolean) =>
+      storeFeatureSwitch(uid, { weightEnabled }),
+    onError: () => toast.error(t('weight.saveError')),
+  });
+  const storeWellnessEnabled = useMutation({
+    mutationFn: (wellnessEnabled: boolean) =>
+      storeFeatureSwitch(uid, { wellnessEnabled }),
+    onError: () => toast.error(t('wellness.saveError')),
   });
 
-  return { ...stored, setWeightEnabled: storeWeightEnabled.mutate };
+  return {
+    ...stored,
+    setWeightEnabled: storeWeightEnabled.mutate,
+    setWellnessEnabled: storeWellnessEnabled.mutate,
+  };
 }

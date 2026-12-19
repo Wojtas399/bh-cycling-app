@@ -194,6 +194,8 @@ describe('useWeightEntry', () => {
       loading: false,
       weightEnabled: true,
       setWeightEnabled: jest.fn(),
+      wellnessEnabled: true,
+      setWellnessEnabled: jest.fn(),
     });
     jest.mocked(useIntervalsAuth).mockReturnValue({
       handleConnect: mockHandleConnect,
@@ -217,7 +219,7 @@ describe('useWeightEntry', () => {
     expect(hook.result.current).toMatchObject({
       visible: true,
       day: TODAY,
-      dayLabel: 'weight.today',
+      dayLabel: 'relativeDay.today',
       placeholder: '72,4',
       replaces: null,
     });
@@ -248,7 +250,7 @@ describe('useWeightEntry', () => {
 
     expect(hook.result.current).toMatchObject({
       day: YESTERDAY,
-      dayLabel: 'weight.yesterday',
+      dayLabel: 'relativeDay.yesterday',
       replaces: null,
     });
     expect(weightField(hook).value).toBe('');

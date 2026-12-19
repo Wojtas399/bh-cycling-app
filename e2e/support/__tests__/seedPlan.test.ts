@@ -1,3 +1,5 @@
+import pl from '../../../i18n/locales/pl';
+import { toLocalDateString } from '../../../lib/localDate';
 import {
   formatWeight,
   isEnterableWeight,
@@ -5,7 +7,16 @@ import {
   weightEntryPlaceholder,
   weightEntryPrefill,
 } from '../../../lib/weight';
+import {
+  type WellnessReadoutWords,
+  formatWellnessSection,
+  toWellnessDays,
+  wellnessSections,
+} from '../../../lib/wellnessDetails';
+import { firstSentence } from '../locators';
 import { planSeed, rideTcx } from '../seedPlan';
+
+jest.mock('e2e', () => ({}));
 
 describe('planSeed', () => {
   it('plans E2E Sweet Spot today and E2E Endurance on the 15th of next month', () => {
@@ -377,3 +388,94 @@ describe('planSeed ride', () => {
     expect(points.every(point => point.watts > 0)).toBe(true);
   });
 });
+
+describe('planSeed wellness', () => {
+  it.each([
+    [
+      'mid-month',
+      new Date(2026, 10, 8, 14, 30),
+      ['2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'],
+    ],
+    [
+      'on the 2nd of January',
+      new Date(2027, 0, 2, 0, 1),
+      ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'],
+    ],
+  ])(
+    '%s, plans five nights of Wellness on the days before today, oldest first',
+    (_, today, dates) => {
+      expect(planSeed(today).wellness.days.map(({ date }) => date)).toEqual(
+        dates,
+      );
+    },
+  );
+
+  it('clears every field it seeds on today, so no Wellness Entry newer than the seeded nights is left on the athlete', () => {
+    const { days, clearedToday } = planSeed(
+      new Date(2026, 10, 8, 14, 30),
+    ).wellness;
+
+    expect(clearedToday.date).toBe('2026-11-08');
+    expect(Object.keys(clearedToday.values).sort()).toEqual(
+      Object.keys(days[0].values).sort(),
+    );
+    expect(new Set(Object.values(clearedToday.values))).toEqual(new Set([-1]));
+  });
+
+  it.each([
+    ['just after midnight', new Date(2026, 10, 8, 0, 1)],
+    ['just before midnight', new Date(2026, 10, 8, 23, 59)],
+  ])(
+    'is how the Wellness screen opens each section, in card order, for the latest night, yesterday, %s',
+    (_, today) => {
+      const { days, latestSpoken } = planSeed(today).wellness;
+      const sections = wellnessSections(
+        toWellnessDays(
+          days.map(({ date, values }) => ({ id: date, ...values })),
+        ),
+        '6w',
+        toLocalDateString(today),
+      );
+
+      expect(Object.keys(latestSpoken)).toEqual(sections.map(({ key }) => key));
+
+      for (const section of sections) {
+        expect(
+          formatWellnessSection(
+            section,
+            toLocalDateString(today),
+            POLISH_READOUT_WORDS,
+          ).accessibilityLabel,
+        ).toMatch(firstSentence(latestSpoken[section.key]));
+      }
+    },
+  );
+});
+
+function interpolated(
+  template: string,
+  values: Record<string, string | number>,
+): string {
+  return template.replace(/{{(\w+)}}/g, (_, name: string) =>
+    String(values[name]),
+  );
+}
+
+const POLISH_READOUT_WORDS: WellnessReadoutWords = {
+  dates: {
+    today: pl.relativeDay.today,
+    yesterday: pl.relativeDay.yesterday,
+    monthsShort: pl.note.monthsShort,
+  },
+  spokenDuration: {
+    hours: hours => interpolated(pl.wellnessDetails.spoken.hours, { hours }),
+    minutes: minutes =>
+      interpolated(pl.wellnessDetails.spoken.minutes, { minutes }),
+  },
+  sectionTitles: pl.wellnessDetails.sections,
+  noData: pl.wellnessDetails.noData,
+  spokenLatest: latest =>
+    interpolated(pl.wellnessDetails.spoken.latest, latest),
+  spokenAverage: average =>
+    interpolated(pl.wellnessDetails.spoken.average, { average }),
+};

@@ -15,8 +15,8 @@ import { useIntervalsAuth } from '@/hooks/useIntervalsAuth';
 import { useIntervalsAvailability } from '@/hooks/useIntervalsAvailability';
 import { useIntervalsRead } from '@/hooks/useIntervalsRead';
 import { usePreferences } from '@/hooks/usePreferences';
+import { useRelativeDayLabels } from '@/hooks/useRelativeDayLabels';
 import { useToday } from '@/hooks/useToday';
-import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
 import {
   IntervalsAuthError,
   type Kilograms,
@@ -32,11 +32,11 @@ import {
   toLocalDateString,
 } from '@/lib/localDate';
 import { formatDayMonth } from '@/lib/noteDates';
+import { formatRelativeDay } from '@/lib/relativeDay';
 import { toast } from '@/lib/toast';
 import {
   changesStoredWeight,
   formatWeight,
-  formatWeightDate,
   measurementOn,
   weightEntryPlaceholder,
   weightEntryPrefill,
@@ -72,7 +72,7 @@ export function useWeightEntry() {
   const { canWriteWeight } = useHealthDataConsent();
   const { handleConnect, connecting } = useIntervalsAuth();
   const today = useToday();
-  const dateLabels = useWeightDateLabels();
+  const dateLabels = useRelativeDayLabels();
   const { weightEnabled } = usePreferences();
   const read = useIntervalsRead({
     queryOptions: weightQueryOptions,
@@ -248,7 +248,7 @@ export function useWeightEntry() {
     onDismissed,
     form,
     day,
-    dayLabel: formatWeightDate(day, today, dateLabels),
+    dayLabel: formatRelativeDay(day, today, dateLabels),
     canPickEarlierDay,
     canPickLaterDay,
     pickEarlierDay,

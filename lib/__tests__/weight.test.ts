@@ -2,7 +2,6 @@ import {
   averageWeight,
   changesStoredWeight,
   formatWeight,
-  formatWeightDate,
   formatWeightReadout,
   isEnterableWeight,
   latestWeight,
@@ -74,28 +73,6 @@ describe('formatWeight', () => {
 
   it('keeps the decimal place on a whole number of kilograms', () => {
     expect(formatWeight(72)).toBe('72,0 kg');
-  });
-});
-
-describe('formatWeightDate', () => {
-  it('says today for a measurement taken today', () => {
-    expect(formatWeightDate('2026-12-07', TODAY, DATE_LABELS)).toBe('Dziś');
-  });
-
-  it('says yesterday for a measurement taken the day before, across a month', () => {
-    expect(formatWeightDate('2026-11-30', '2026-12-01', DATE_LABELS)).toBe(
-      'Wczoraj',
-    );
-  });
-
-  it('shows the day and short month for an older measurement this year', () => {
-    expect(formatWeightDate('2026-12-03', TODAY, DATE_LABELS)).toBe('3 gru');
-  });
-
-  it('adds the year for a measurement from last year', () => {
-    expect(formatWeightDate('2026-12-20', '2027-01-10', DATE_LABELS)).toBe(
-      '20 gru 2026',
-    );
   });
 });
 

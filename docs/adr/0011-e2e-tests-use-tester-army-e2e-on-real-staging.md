@@ -12,6 +12,8 @@ Amended 2026-11-14: the EAS workflow `.eas/workflows/e2e.yml` is removed, and no
 
 Amended 2026-11-13: [tester-army/e2e#1631](https://github.com/tester-army/e2e/issues/1631) is fixed in agent-device 0.21.37, which @e2e-dev/mobile 0.12.7 pins. The suite moves to @e2e-dev/mobile 0.12.7, and the sign-in helper drops the iOS password workaround: it `fill`s the password field with the password credential, so the runner redacts it.
 
+Amended 2026-12-14 (Spec #549, Spec #587, #592): the seed also writes the athlete's Wellness Entries, which have no `external_id`: the Weight in today's entry, and Readiness, Sleep, Sleep Score, HRV and resting heart rate in the entries of the five days before today. It sets only those fields and clears nothing, so each day keeps the values of the last run that wrote it.
+
 ## Context
 
 Business logic has Jest tests, and `CODING_STANDARDS.md` banned UI tests. So a broken build, a broken sign-in, a Home screen that doesn't load Workouts or a broken navigation only showed up when the dev clicked through the staging app by hand before cutting an `rc/X.Y.Z`. On two platforms that check is slow, easy to skip and never the same twice (Spec #286).

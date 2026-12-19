@@ -122,11 +122,17 @@ const pl = {
     },
     features: {
       title: 'Funkcje',
+      needsIntervals: 'Wymaga połączenia z Intervals.icu',
+      wellness: {
+        label: 'Wellness',
+        description: 'Sen, HRV, tętno spoczynkowe i Readiness z Intervals.icu',
+        saveError:
+          'Nie udało się zapisać ustawienia Wellness. Spróbuj ponownie.',
+      },
       weight: {
         label: 'Waga',
         description:
           'Ostatni pomiar i zmiany wagi z Intervals.icu. Możesz też dodać własny pomiar.',
-        needsIntervals: 'Wymaga połączenia z Intervals.icu',
         saveError: 'Nie udało się zapisać ustawienia Wagi. Spróbuj ponownie.',
       },
     },
@@ -228,10 +234,12 @@ const pl = {
       retry: 'Spróbuj ponownie',
     },
   },
-  weight: {
-    loading: 'Wczytywanie wagi',
+  relativeDay: {
     today: 'Dziś',
     yesterday: 'Wczoraj',
+  },
+  weight: {
+    loading: 'Wczytywanie wagi',
     chart: {
       title: 'Waga',
       average: 'Średnia z okresu:',
@@ -273,6 +281,46 @@ const pl = {
       },
     },
   },
+  wellnessDetails: {
+    title: 'Wellness',
+    loading: 'Wczytywanie Wellness',
+    empty: 'Brak danych Wellness w tym okresie.',
+    error: 'Nie udało się wczytać Wellness.',
+    off: 'Wellness jest wyłączony. Włączysz go w Ustawieniach, w sekcji Funkcje.',
+    openSettings: 'Otwórz Ustawienia',
+    average: 'Średnia z okresu:',
+    averageTag: 'śr.',
+    noData: 'Brak danych w tym okresie',
+    sections: {
+      readiness: 'Gotowość',
+      sleep: 'Sen',
+      sleepScore: 'Ocena snu',
+      hrv: 'HRV',
+      restingHr: 'Tętno spoczynkowe',
+    },
+    expand: 'Pokaż wykres w poziomie: {{section}}',
+    info: {
+      open: 'Informacje: {{section}}',
+      explanations: {
+        readiness:
+          'Gotowość do treningu, którą liczy Twoje urządzenie w skali 0–100. Każde urządzenie liczy ją inaczej, więc wyniki z różnych urządzeń się nie porównują. BH Cycling tylko ją pokazuje.',
+        sleep:
+          'Czas snu w nocy przed danym dniem, według Twojego urządzenia. Intervals.icu nie przechowuje faz snu ani godzin zaśnięcia i pobudki. Na zakresie 1 rok każdy słupek to średnia z tygodnia.',
+        sleepScore:
+          'Ocena nocy w skali 0–100, którą liczy Twoje urządzenie. Każde urządzenie ocenia sen inaczej, więc wyniki z różnych urządzeń się nie porównują.',
+        hrv: 'Zmienność rytmu serca w milisekundach. Wyższa zwykle oznacza lepszą regenerację, ale porównuj ją z własną średnią, nie z innymi. Urządzenia mierzą HRV na dwa sposoby (rMSSD albo SDNN), a wyniki nie są porównywalne. Wykres pokazuje sposób z Twojego ostatniego pomiaru i pomija dni zmierzone drugim.',
+        restingHr:
+          'Najniższe tętno w spoczynku, zwykle mierzone w nocy przez Twoje urządzenie. Wzrost względem średniej może oznaczać zmęczenie, chorobę albo stres.',
+      },
+      hrvKindShown: 'Teraz wykres pokazuje {{kind}}.',
+    },
+    spoken: {
+      latest: '{{section}} {{value}}, {{date}}',
+      average: 'Średnia z okresu {{average}}',
+      hours: '{{hours}} godz.',
+      minutes: '{{minutes}} min',
+    },
+  },
   home: {
     wellness: {
       title: 'Wellness',
@@ -286,6 +334,8 @@ const pl = {
         hrvSdnn: 'HRV (SDNN)',
         restingHr: 'Tętno spocz.',
       },
+      seeMore: 'Pokaż więcej',
+      seeMoreLabel: 'Pokaż więcej. Otwiera ekran Wellness',
     },
     weight: {
       title: 'Waga',

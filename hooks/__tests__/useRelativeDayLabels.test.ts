@@ -1,12 +1,12 @@
-import { useWeightDateLabels } from '../useWeightDateLabels';
+import { useRelativeDayLabels } from '../useRelativeDayLabels';
 import { renderHook } from '@testing-library/react-native';
 
 const mockMonthsShort = ['sty', 'lut', 'mar'];
 
 function mockT(key: string) {
-  if (key === 'weight.today') return 'Dziś';
+  if (key === 'relativeDay.today') return 'Dziś';
 
-  if (key === 'weight.yesterday') return 'Wczoraj';
+  if (key === 'relativeDay.yesterday') return 'Wczoraj';
 
   return key === 'note.monthsShort' ? mockMonthsShort : key;
 }
@@ -15,9 +15,9 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: mockT }),
 }));
 
-describe('useWeightDateLabels', () => {
-  it('names today and yesterday, and the months by their short names, for the Weight card and the Waga screen alike', async () => {
-    const { result } = await renderHook(() => useWeightDateLabels());
+describe('useRelativeDayLabels', () => {
+  it('names today and yesterday, and the months by their short names, for every screen that dates a reading', async () => {
+    const { result } = await renderHook(() => useRelativeDayLabels());
 
     expect(result.current).toEqual({
       today: 'Dziś',
@@ -27,7 +27,7 @@ describe('useWeightDateLabels', () => {
   });
 
   it('gives the same labels on every render', async () => {
-    const { result, rerender } = await renderHook(() => useWeightDateLabels());
+    const { result, rerender } = await renderHook(() => useRelativeDayLabels());
     const first = result.current;
 
     await rerender({});

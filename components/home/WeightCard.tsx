@@ -11,9 +11,10 @@ import Text from '@/components/Text';
 import WeightSparkline from '@/components/weight/WeightSparkline';
 import { useAppTheme } from '@/constants/theme';
 import type { ShownWeightCardState } from '@/hooks/home/useWeightCard';
+import { useRelativeDayLabels } from '@/hooks/useRelativeDayLabels';
 import { useToday } from '@/hooks/useToday';
-import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
-import { type WeightTrend, formatWeight, formatWeightDate } from '@/lib/weight';
+import { formatRelativeDay } from '@/lib/relativeDay';
+import { type WeightTrend, formatWeight } from '@/lib/weight';
 import { useRouter } from 'expo-router';
 
 const ADD_BUTTON_SIZE = 36;
@@ -27,7 +28,7 @@ export default function WeightCard({
 }) {
   const { t } = useTranslation();
   const today = useToday();
-  const dateLabels = useWeightDateLabels();
+  const dateLabels = useRelativeDayLabels();
 
   switch (state.status) {
     case 'loading':
@@ -66,7 +67,7 @@ export default function WeightCard({
       );
     case 'ready': {
       const weight = formatWeight(state.latest.kilograms);
-      const date = formatWeightDate(state.latest.date, today, dateLabels);
+      const date = formatRelativeDay(state.latest.date, today, dateLabels);
 
       return (
         <OpensWeightScreen

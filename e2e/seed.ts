@@ -116,16 +116,31 @@ try {
   const wellnessPath = `/athlete/${athleteId}/wellness`;
 
   await call('PUT', `${wellnessPath}/${weightEntry.date}`, { weight: -1 });
+  await call(
+    'PUT',
+    `${wellnessPath}/${plan.wellness.clearedToday.date}`,
+    plan.wellness.clearedToday.values,
+  );
   await call('PUT', `${wellnessPath}/${weight.date}`, {
     weight: weight.kilograms,
   });
 
+  const wellnessDays = plan.wellness.days;
+
+  for (const { date, values } of wellnessDays) {
+    await call('PUT', `${wellnessPath}/${date}`, values);
+  }
+
   const created = [...Object.values(plan.events), ride]
     .map(item => `"${item.name}" on ${item.date}`)
     .join(', ');
+  const latestWellness = wellnessDays[wellnessDays.length - 1];
+  const latestWellnessValues = Object.entries(latestWellness.values)
+    .map(([field, value]) => `${field} ${value}`)
+    .join(', ');
 
   process.stdout.write(
-    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, wrote the Weight ${weight.shown} on ${weight.date}, and cleared the Weight on ${weightEntry.date}.\n`,
+    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, wrote the Weight ${weight.shown} on ${weight.date}, cleared the Weight on ${weightEntry.date}, wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}, and cleared it on ${plan.wellness.clearedToday.date}.\n`,
   );
 } catch (error) {
   console.error(
