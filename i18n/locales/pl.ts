@@ -216,7 +216,6 @@ const pl = {
     },
     loading: 'Wczytywanie Fitness',
     noValueToday: 'Brak danych na dziś.',
-    seeMore: 'Pokaż więcej',
     cardLabel:
       'Fitness {{fitness}}, Zmęczenie {{fatigue}}, Forma {{form}}. Otwiera ekran Fitness i zmęczenie',
     cardLabelNoValue: 'Brak danych na dziś. Otwiera ekran Fitness i zmęczenie',
@@ -334,13 +333,12 @@ const pl = {
         hrvSdnn: 'HRV (SDNN)',
         restingHr: 'Tętno spocz.',
       },
-      seeMore: 'Pokaż więcej',
-      seeMoreLabel: 'Pokaż więcej. Otwiera ekran Wellness',
+      cardLabel: 'Wellness: {{rows}}. Otwiera ekran Wellness',
+      cardLabelEmpty: 'Brak danych na dziś. Otwiera ekran Wellness',
     },
     weight: {
       title: 'Waga',
       empty: 'Brak pomiarów wagi z ostatniego roku.',
-      seeMore: 'Pokaż więcej',
       recentRange: '6 tyg.',
       recentAverage: 'śr. {{weight}}',
       cardLabel: 'Waga {{weight}}, {{date}}. Otwiera ekran Waga',

@@ -8,8 +8,6 @@ import Text from '@/components/Text';
 import type { ShownTodayCardsState } from '@/hooks/home/useTodayCards';
 import { useRouter } from 'expo-router';
 
-const SEE_MORE_HIT_SLOP = { top: 8, bottom: 12, left: 24, right: 24 };
-
 const SKELETON_ROW_BAR_WIDTHS = [
   { key: 'first', label: 72, value: 48 },
   { key: 'second', label: 56, value: 40 },
@@ -38,48 +36,59 @@ export default function WellnessCard({
 
   if (state.wellness.length === 0) {
     return (
-      <Card>
-        <Text variant="body-s-regular" color="textSecondary">
-          {t('empty')}
-        </Text>
-        <SeeMore />
-      </Card>
+      <OpensWellnessScreen label={t('cardLabelEmpty')}>
+        <Card>
+          <Text variant="body-s-regular" color="textSecondary">
+            {t('empty')}
+          </Text>
+        </Card>
+      </OpensWellnessScreen>
     );
   }
 
+  const rows = state.wellness.map(({ key, value }) => ({
+    key,
+    label: t(`rows.${key}`),
+    value,
+  }));
+
   return (
-    <Card>
-      {state.wellness.map(({ key, value }, index) => (
-        <LabelValueRow key={key} index={index}>
-          <Text variant="body-s-regular" color="textSecondary">
-            {t(`rows.${key}`)}
-          </Text>
-          <Text variant="body-s-medium">{value}</Text>
-        </LabelValueRow>
-      ))}
-      <SeeMore />
-    </Card>
+    <OpensWellnessScreen
+      label={t('cardLabel', {
+        rows: rows.map(({ label, value }) => `${label} ${value}`).join(', '),
+      })}
+    >
+      <Card>
+        {rows.map(({ key, label, value }, index) => (
+          <LabelValueRow key={key} index={index}>
+            <Text variant="body-s-regular" color="textSecondary">
+              {label}
+            </Text>
+            <Text variant="body-s-medium">{value}</Text>
+          </LabelValueRow>
+        ))}
+      </Card>
+    </OpensWellnessScreen>
   );
 }
 
-function SeeMore() {
-  const { t } = useTranslation(undefined, { keyPrefix: 'home.wellness' });
+function OpensWellnessScreen({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   const router = useRouter();
 
   return (
     <Pressable
       onPress={() => router.push('/wellness')}
       accessibilityRole="button"
-      accessibilityLabel={t('seeMoreLabel')}
-      hitSlop={SEE_MORE_HIT_SLOP}
-      style={({ pressed }) => ({
-        alignSelf: 'center',
-        opacity: pressed ? 0.7 : 1,
-      })}
+      accessibilityLabel={label}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
-      <Text variant="body-xs-medium" color="textMuted" marginTop="base">
-        {t('seeMore')}
-      </Text>
+      {children}
     </Pressable>
   );
 }

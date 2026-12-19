@@ -65,9 +65,11 @@ export interface SeedWellnessDay {
   values: SeedWellnessValues;
 }
 
+type HomeWellnessCardField = keyof SeedWellnessValues | 'hrvSDNN';
+
 export interface ClearedWellnessDay {
   date: LocalDateString;
-  values: Record<keyof SeedWellnessValues, number>;
+  values: Record<HomeWellnessCardField, number>;
 }
 
 export interface SeedWellness {
@@ -124,14 +126,15 @@ const RIDE_EFFORTS_THROUGH_SEVERAL_ZONES: RideEffort[] = [
 
 const INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH = -1;
 
-const EVERY_SEEDED_WELLNESS_FIELD_CLEARED: Record<
-  keyof SeedWellnessValues,
+const EVERY_HOME_WELLNESS_CARD_FIELD_CLEARED: Record<
+  HomeWellnessCardField,
   number
 > = {
   readiness: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
   sleepSecs: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
   sleepScore: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
   hrv: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
+  hrvSDNN: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
   restingHR: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
 };
 
@@ -221,7 +224,7 @@ export function planSeed(today: Date): SeedPlan {
       })),
       clearedToday: {
         date: toLocalDate(sweetSpotDay),
-        values: EVERY_SEEDED_WELLNESS_FIELD_CLEARED,
+        values: EVERY_HOME_WELLNESS_CARD_FIELD_CLEARED,
       },
       latestSpoken: {
         readiness: 'Gotowość 74, Wczoraj',

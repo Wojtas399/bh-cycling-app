@@ -70,14 +70,6 @@ export default function FitnessCard({
             ))}
           </Box>
         )}
-        <Text
-          variant="body-xs-medium"
-          color="textMuted"
-          textAlign="center"
-          marginTop="base"
-        >
-          {t('seeMore')}
-        </Text>
       </Card>
     </Pressable>
   );
