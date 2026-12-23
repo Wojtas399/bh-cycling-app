@@ -36,6 +36,7 @@ import {
 import { buildProfileCard } from '@/lib/profileCard';
 import type { Race } from '@/lib/races';
 import { rideSettingsOrCoggan } from '@/lib/rideSettings';
+import { sportLabel } from '@/lib/sportIcon';
 import { useLocalSearchParams } from 'expo-router';
 
 export default function ActivityDetailsScreen() {
@@ -132,7 +133,7 @@ function ActivityDetailsContent({
   loadedPairedRace: Race | undefined;
   onRacePress: (race: Race) => void;
 }) {
-  const { t } = useTranslation(undefined, { keyPrefix: 'activityDetails' });
+  const { t } = useTranslation();
   const settings = useAthleteSettings();
   const profile = buildProfileCard(
     { recorded: details.recorded },
@@ -170,6 +171,7 @@ function ActivityDetailsContent({
           <WorkoutDetailsCard>
             <DetailedProfileCard
               card={profile}
+              title={details.title ?? t(sportLabel(details.type))}
               plotTestID="activity-details-profile"
             />
           </WorkoutDetailsCard>
@@ -177,7 +179,7 @@ function ActivityDetailsContent({
       )}
 
       {details.metrics.length > 0 && (
-        <WorkoutDetailsCard title={t('summary')}>
+        <WorkoutDetailsCard title={t('activityDetails.summary')}>
           <ActivityMetricGrid metrics={details.metrics} />
         </WorkoutDetailsCard>
       )}

@@ -22,7 +22,7 @@ export const intervalsClientId = defineSecret('INTERVALS_CLIENT_ID');
 export const intervalsClientSecret = defineSecret('INTERVALS_CLIENT_SECRET');
 
 const TOKEN_URL = 'https://intervals.icu/api/oauth/token';
-const HEALTH_DATA_SCOPE = 'WELLNESS:READ';
+const SCOPES_THAT_GRANT_HEALTH_DATA = ['WELLNESS:READ', 'WELLNESS:WRITE'];
 const CONSENT_VERSION_OF_APPS_THAT_KEEP_WITHOUT_ONE = 2;
 
 const consentRecordVersionSchema = v.object({ consentVersion: v.number() });
@@ -107,7 +107,9 @@ export async function exchangeIntervalsTokenHandler(
 }
 
 function grantsHealthData(scope: string): boolean {
-  return scope.split(/[\s,]+/).includes(HEALTH_DATA_SCOPE);
+  return scope
+    .split(/[\s,]+/)
+    .some(granted => SCOPES_THAT_GRANT_HEALTH_DATA.includes(granted));
 }
 
 async function applyHealthDataAction(

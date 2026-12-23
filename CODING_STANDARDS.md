@@ -9,7 +9,7 @@ Binding rules for anyone writing or reviewing code in this repo, human or agent.
 - **Jest render tests of components and screens stay banned.** That covers `components/**` and route screens (`index.tsx`, `_layout.tsx`). Don't add new ones. The existing ones (e.g. `components/__tests__/`) can stay, but don't extend them unless asked.
 - **The seam:** if a component has logic worth testing, move it into a `lib/` function or a hook and test that in Jest. What a screen shows is the e2e suite's job.
 - **E2E steps and asserts are locators.** Match visible text with a regex, because merged labels carry icon glyphs on iOS. Reach fields by placeholder. Add a `testID` only when visible text is ambiguous or missing. Use `agent.act` only where no locator can reach an element, and never commit an `agent.assert`.
-- **E2E tests are independent.** Each one starts signed out through the `test` from `e2e/support/fixtures.ts`, signs in through the shared helper, and asserts only on seeded Workouts, Races, Notes, Activities and Weight, never on other data on the test athlete.
+- **E2E tests are independent.** Each one starts signed out through the `test` from `e2e/support/fixtures.ts`, signs in through the shared helper, and asserts only on seeded Workouts, Races, Notes, Activities, Weight and Wellness, never on other data on the test athlete.
 - **No secret reaches an agent step.** Never pass a password, token or API key in an agent step's params.
 
 For reviewers:
@@ -46,6 +46,18 @@ For reviewers:
 For reviewers:
 
 - `npm run lint` catches every effect, so don't report those. Report a disguised effect: a ref callback that does more than attach, detach and call its caller's callback on detach, a subscribe function that causes a side effect, or a setter called during render for anything other than following changed data.
+
+## Reuse the shared UI pieces
+
+Draw these with the shared component, never by hand.
+
+| You want to…                          | Use                         | Example                                                                                                                |
+| ------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Show a reading with the day it's from | `components/DatedValue.tsx` | `components/home/WeightCard.tsx`, `components/weight/WeightReadout.tsx`, `components/wellness/WellnessSectionCard.tsx` |
+
+For reviewers:
+
+- Report a value and its date laid out by hand on one line where `DatedValue` would do.
 
 ## Write no comments
 

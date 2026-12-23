@@ -1,27 +1,31 @@
 import type { RaceItem } from './calendarItems';
 import { formatMetric } from './formatWorkoutMetric';
 import { formatLocalTime } from './localDateTime';
-import { type NoteDateLabels, formatLongDate } from './noteDates';
+import {
+  type NoteDateLabels,
+  formatLongDate,
+  formatShortDate,
+} from './noteDates';
 import type { Race } from './races';
 
 export interface RaceTileLabelParts {
-  priority: string;
+  priorityName: string;
   sport: string;
   completed: string;
 }
 
 export function raceTileLabel(
   { race, activity }: RaceItem,
-  { priority, sport, completed }: RaceTileLabelParts,
+  { priorityName, sport, completed }: RaceTileLabelParts,
 ): string {
   const details = activity
     ? [sport, completed, ...formattedDurationAndDistance(activity)]
     : [sport, ...formattedStartTime(race)];
 
-  return `${priority}: ${race.name}, ${details.join(', ')}`;
+  return `${priorityName}: ${race.name}, ${details.join(', ')}`;
 }
 
-export function raceTileMeta(race: Race, sport: string): string {
+export function raceMeta(race: Race, sport: string): string {
   return mutedLineOrSport(
     [...formattedStartTime(race), ...formattedDurationAndDistance(race)],
     sport,
@@ -32,9 +36,26 @@ export function raceItemMeta(
   { race, activity }: RaceItem,
   sport: string,
 ): string {
-  if (!activity) return raceTileMeta(race, sport);
+  if (!activity) return raceMeta(race, sport);
 
   return mutedLineOrSport(formattedDurationAndDistance(activity), sport);
+}
+
+export interface NextRaceMetaParts {
+  priorityName: string;
+  sport: string;
+  dateLabels: NoteDateLabels;
+}
+
+export function nextRaceMeta(
+  race: Race,
+  { priorityName, sport, dateLabels }: NextRaceMetaParts,
+): string {
+  return [
+    priorityName,
+    formatShortDate(race.date, dateLabels),
+    raceMeta(race, sport),
+  ].join(' · ');
 }
 
 export function formatRaceDate(race: Race, labels: NoteDateLabels): string {

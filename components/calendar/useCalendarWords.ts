@@ -7,6 +7,7 @@ import {
 } from '@/components/calendar/useCalendarLabels';
 import type { MonthWords, WeekWords } from '@/lib/calendarViewModels';
 import { formatDuration, formatSpokenDuration } from '@/lib/formatDuration';
+import { racePriorityMeaning } from '@/lib/racePriorityStyle';
 
 export interface CalendarWords extends CalendarLabels, MonthWords, WeekWords {}
 
@@ -20,13 +21,17 @@ export function useCalendarWords(): CalendarWords {
   });
   const { t: noteWord } = useTranslation(undefined, { keyPrefix: 'note' });
   const { t: commonWord } = useTranslation(undefined, { keyPrefix: 'common' });
+  const { t: raceWord } = useTranslation(undefined, { keyPrefix: 'race' });
 
   return useMemo(
     () => ({
       ...labels,
       dayCounts: {
-        race: priority => dayCount('race', { priority }),
-        races: (count, priorities) => dayCount('races', { count, priorities }),
+        racePriority: priority =>
+          dayCount(`racePriority.${racePriorityMeaning(priority)}`),
+        race: priorityName => dayCount('race', { priorityName }),
+        races: (count, priorityNames) =>
+          dayCount('races', { count, priorityNames }),
         workouts: count => dayCount('workouts', { count }),
         activities: count => dayCount('activities', { count }),
         notes: count => dayCount('notes', { count }),
@@ -49,7 +54,11 @@ export function useCalendarWords(): CalendarWords {
         workout: status => weekWord(`workout.${status}`),
         activity: weekWord('activity'),
         race: (priority, paired) =>
-          weekWord(paired ? 'racePaired' : 'race', { priority }),
+          weekWord(paired ? 'racePaired' : 'race', {
+            priorityName: raceWord(
+              `priorityName.${racePriorityMeaning(priority)}`,
+            ),
+          }),
       },
       figures: {
         shown: {
@@ -66,6 +75,6 @@ export function useCalendarWords(): CalendarWords {
         },
       },
     }),
-    [labels, dayCount, weekWord, noteWord, commonWord],
+    [labels, dayCount, weekWord, noteWord, commonWord, raceWord],
   );
 }

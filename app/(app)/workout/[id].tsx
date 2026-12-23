@@ -137,6 +137,7 @@ function WorkoutDetailsContent({
         <WorkoutDetailsCard>
           <DetailedProfileCard
             card={profile}
+            title={details.title}
             plotTestID="workout-details-profile"
           />
         </WorkoutDetailsCard>

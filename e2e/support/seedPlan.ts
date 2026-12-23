@@ -1,4 +1,5 @@
 import type { LocalDateString } from '../../lib/localDate';
+import type { WellnessSectionKey } from '../../lib/wellnessDetails';
 
 interface SeedEventBase {
   external_id: string;
@@ -37,6 +38,45 @@ export interface SeedWeight {
   day: Date;
   kilograms: number;
   shown: string;
+  inField: string;
+}
+
+export interface EnteredWeight {
+  typed: string;
+  shown: string;
+  inField: string;
+}
+
+export interface WeightEntryPlan {
+  date: LocalDateString;
+  added: EnteredWeight;
+  changed: EnteredWeight;
+}
+
+export interface SeedWellnessValues {
+  readiness: number;
+  sleepSecs: number;
+  sleepScore: number;
+  hrv: number;
+  restingHR: number;
+}
+
+export interface SeedWellnessDay {
+  date: LocalDateString;
+  values: SeedWellnessValues;
+}
+
+type HomeWellnessCardField = keyof SeedWellnessValues | 'hrvSDNN';
+
+export interface ClearedWellnessDay {
+  date: LocalDateString;
+  values: Record<HomeWellnessCardField, number>;
+}
+
+export interface SeedWellness {
+  days: SeedWellnessDay[];
+  clearedToday: ClearedWellnessDay;
+  latestSpoken: Record<WellnessSectionKey, string>;
 }
 
 export interface RideEffort {
@@ -54,6 +94,8 @@ export interface SeedPlan {
   };
   ride: SeedRide;
   weight: SeedWeight;
+  weightEntry: WeightEntryPlan;
+  wellness: SeedWellness;
   deleteWindow: { oldest: LocalDateString; newest: LocalDateString };
   isSeedOwned: (item: { external_id?: string | null }) => boolean;
 }
@@ -83,12 +125,35 @@ const RIDE_EFFORTS_THROUGH_SEVERAL_ZONES: RideEffort[] = [
   { seconds: 5 * 60, watts: 130, heartRate: 124 },
 ];
 
+const INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH = -1;
+
+const EVERY_HOME_WELLNESS_CARD_FIELD_CLEARED: Record<
+  HomeWellnessCardField,
+  number
+> = {
+  readiness: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
+  sleepSecs: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
+  sleepScore: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
+  hrv: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
+  hrvSDNN: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
+  restingHR: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
+};
+
+const WELLNESS_NIGHTS_OLDEST_FIRST: SeedWellnessValues[] = [
+  { readiness: 62, sleepSecs: 24_000, sleepScore: 70, hrv: 52, restingHR: 51 },
+  { readiness: 68, sleepSecs: 26_100, sleepScore: 78, hrv: 55, restingHR: 49 },
+  { readiness: 55, sleepSecs: 21_900, sleepScore: 61, hrv: 47, restingHR: 54 },
+  { readiness: 71, sleepSecs: 29_400, sleepScore: 88, hrv: 61, restingHR: 47 },
+  { readiness: 74, sleepSecs: 27_000, sleepScore: 82, hrv: 58, restingHR: 48 },
+];
+
 export function planSeed(today: Date): SeedPlan {
   const year = today.getFullYear();
   const month = today.getMonth();
   const sweetSpotDay = new Date(year, month, today.getDate());
   const enduranceDay = new Date(year, month + 1, 15);
   const raceDay = new Date(year, month, today.getDate() + 1);
+  const weightDay = new Date(year, month, today.getDate() - 1);
   const rideStartAtLocalNoon = new Date(year, month, today.getDate(), 12);
 
   return {
@@ -137,10 +202,39 @@ export function planSeed(today: Date): SeedPlan {
       tcx: rideTcx(rideStartAtLocalNoon, RIDE_EFFORTS_THROUGH_SEVERAL_ZONES),
     },
     weight: {
-      date: toLocalDate(sweetSpotDay),
-      day: sweetSpotDay,
+      date: toLocalDate(weightDay),
+      day: weightDay,
       kilograms: 71.3,
       shown: '71,3 kg',
+      inField: '71,3',
+    },
+    weightEntry: {
+      date: toLocalDate(sweetSpotDay),
+      added: { typed: '72', shown: '72,0 kg', inField: '72,0' },
+      changed: { typed: '73', shown: '73,0 kg', inField: '73,0' },
+    },
+    wellness: {
+      days: WELLNESS_NIGHTS_OLDEST_FIRST.map((values, index) => ({
+        date: toLocalDate(
+          new Date(
+            year,
+            month,
+            today.getDate() - WELLNESS_NIGHTS_OLDEST_FIRST.length + index,
+          ),
+        ),
+        values,
+      })),
+      clearedToday: {
+        date: toLocalDate(sweetSpotDay),
+        values: EVERY_HOME_WELLNESS_CARD_FIELD_CLEARED,
+      },
+      latestSpoken: {
+        readiness: 'Gotowość 74, Wczoraj',
+        sleep: 'Sen 7 godz. 30 min, Wczoraj',
+        sleepScore: 'Ocena snu 82, Wczoraj',
+        hrv: 'HRV 58 ms, Wczoraj',
+        restingHr: 'Tętno spoczynkowe 48 bpm, Wczoraj',
+      },
     },
     deleteWindow: {
       oldest: toLocalDate(new Date(year, month - 1, 1)),

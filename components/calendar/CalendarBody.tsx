@@ -49,7 +49,7 @@ export default function CalendarBody({
           variant="body-l-regular"
           color="textSecondary"
           textAlign="center"
-          paddingHorizontal="lg"
+          paddingHorizontal="sm"
           style={{ marginTop: belowHeader }}
         >
           {t('error')}
@@ -74,7 +74,7 @@ export default function CalendarBody({
         <ScrollView
           {...header.scrollViewProps}
           contentContainerStyle={{
-            paddingHorizontal: theme.spacing.lg,
+            paddingHorizontal: theme.spacing.sm,
             paddingTop: header.scrollInsetTop + gapUnderHeader,
             paddingBottom: theme.spacing.xl,
           }}

@@ -5,9 +5,11 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
-import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import ChartGrid from '@/components/chart/ChartGrid';
+import ChartTickLabels from '@/components/chart/ChartTickLabels';
 import { chartReadoutGesture } from '@/components/chartReadoutGesture';
 import { FITNESS_SERIES_COLORS } from '@/components/fitness/fitnessSeriesColors';
 import { useAppTheme } from '@/constants/theme';
@@ -17,7 +19,6 @@ import type { FitnessDay, FitnessRange } from '@/lib/fitness';
 import {
   type FitnessChartGeometry,
   type FitnessChartSeries,
-  type FitnessChartTick,
   fitnessChartGeometry,
   fitnessDayIndexAt,
   fitnessSlotCentre,
@@ -35,9 +36,6 @@ const SERIES_STROKE_WIDTHS: Record<FitnessChartSeries, number> = {
 };
 
 const DOT_RADIUS = 3.5;
-const LABEL_SIZE = 10;
-const BASELINE_LIFT_CENTRING_LABEL = 4;
-const Y_LABEL_GAP_TO_PLOT = 6;
 const CURSOR_WIDTH = 1;
 
 export default function FitnessChart({
@@ -166,10 +164,11 @@ function FitnessChartPlot({
   size: Size;
 }) {
   const { colors } = useAppTheme();
+  const yTicks = [...top.ticks, ...bottom.ticks];
 
   return (
     <Svg width={size.width} height={size.height}>
-      <Grid ticks={[...top.ticks, ...bottom.ticks]} width={plotWidth} />
+      <ChartGrid ticks={yTicks} plotWidth={plotWidth} />
       <Line
         x1={0}
         x2={plotWidth}
@@ -191,44 +190,14 @@ function FitnessChartPlot({
           fill={colors[FITNESS_SERIES_COLORS[series]]}
         />
       ))}
-      {[...top.ticks, ...bottom.ticks].map(({ y, label }) => (
-        <ChartLabel
-          key={`${y}`}
-          x={plotWidth + Y_LABEL_GAP_TO_PLOT}
-          y={y + BASELINE_LIFT_CENTRING_LABEL}
-          anchor="start"
-        >
-          {label}
-        </ChartLabel>
-      ))}
-      {xTicks.map(({ x, label }) => (
-        <ChartLabel
-          key={`${x}`}
-          x={x}
-          y={size.height - BASELINE_LIFT_CENTRING_LABEL}
-          anchor="middle"
-        >
-          {label}
-        </ChartLabel>
-      ))}
+      <ChartTickLabels
+        plotWidth={plotWidth}
+        height={size.height}
+        yTicks={yTicks}
+        xTicks={xTicks}
+      />
     </Svg>
   );
-}
-
-function Grid({ ticks, width }: { ticks: FitnessChartTick[]; width: number }) {
-  const { colors } = useAppTheme();
-
-  return ticks.map(({ y }) => (
-    <Line
-      key={`${y}`}
-      x1={0}
-      x2={width}
-      y1={y}
-      y2={y}
-      stroke={colors.borderDefault}
-      strokeWidth={1}
-    />
-  ));
 }
 
 function SeriesLine({ d, series }: { d: string; series: FitnessChartSeries }) {
@@ -241,31 +210,5 @@ function SeriesLine({ d, series }: { d: string; series: FitnessChartSeries }) {
       strokeWidth={SERIES_STROKE_WIDTHS[series]}
       fill="none"
     />
-  );
-}
-
-function ChartLabel({
-  x,
-  y,
-  anchor,
-  children,
-}: {
-  x: number;
-  y: number;
-  anchor: 'start' | 'middle';
-  children: string;
-}) {
-  const { colors } = useAppTheme();
-
-  return (
-    <SvgText
-      x={x}
-      y={y}
-      fill={colors.textTertiary}
-      fontSize={LABEL_SIZE}
-      textAnchor={anchor}
-    >
-      {children}
-    </SvgText>
   );
 }

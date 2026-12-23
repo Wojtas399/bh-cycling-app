@@ -186,13 +186,32 @@ export default function SettingsScreen() {
 
         <SettingsSection title={t('features.title')}>
           <SettingsRow
+            icon="pulse-outline"
+            iconColor="success"
+            label={t('features.wellness.label')}
+            subtitle={
+              connection.isConnected
+                ? t('features.wellness.description')
+                : t('features.needsIntervals')
+            }
+            trailing={
+              <Switch
+                accessibilityLabel={t('features.wellness.label')}
+                value={connection.isConnected && preferences.wellnessEnabled}
+                onValueChange={preferences.setWellnessEnabled}
+                disabled={preferences.loading || !connection.isConnected}
+                trackColor={{ true: theme.colors.success }}
+              />
+            }
+          />
+          <SettingsRow
             icon="scale-outline"
             iconColor="accent"
             label={t('features.weight.label')}
             subtitle={
               connection.isConnected
                 ? t('features.weight.description')
-                : t('features.weight.needsIntervals')
+                : t('features.needsIntervals')
             }
             trailing={
               <Switch
@@ -244,7 +263,7 @@ export default function SettingsScreen() {
       </ScrollView>
 
       <GlassHeader onLayout={header.onLayout}>
-        <Box paddingHorizontal="base" paddingTop="sm" paddingBottom="md">
+        <Box paddingHorizontal="sm" paddingTop="sm" paddingBottom="md">
           <Text variant="h2">{t('title')}</Text>
         </Box>
       </GlassHeader>

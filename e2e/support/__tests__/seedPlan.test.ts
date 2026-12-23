@@ -1,5 +1,23 @@
-import { formatWeight } from '../../../lib/weight';
+import pl from '../../../i18n/locales/pl';
+import { toLocalDateString } from '../../../lib/localDate';
+import {
+  formatWeight,
+  isEnterableWeight,
+  parseEnteredWeight,
+  weightEntryPlaceholder,
+  weightEntryPrefill,
+} from '../../../lib/weight';
+import { toWellnessRows } from '../../../lib/wellness';
+import {
+  type WellnessReadoutWords,
+  formatWellnessSection,
+  toWellnessDays,
+  wellnessSections,
+} from '../../../lib/wellnessDetails';
+import { firstSentence } from '../locators';
 import { planSeed, rideTcx } from '../seedPlan';
+
+jest.mock('e2e', () => ({}));
 
 describe('planSeed', () => {
   it('plans E2E Sweet Spot today and E2E Endurance on the 15th of next month', () => {
@@ -242,21 +260,100 @@ describe('planSeed weight', () => {
     ['just after midnight', new Date(2026, 10, 8, 0, 1)],
     ['just before midnight', new Date(2026, 10, 8, 23, 59)],
   ])(
-    'plans 71.3 kg in the Wellness Entry of the local day, %s, so every run that day writes the same Weight',
+    'plans 71.3 kg in the Wellness Entry of yesterday, %s, so every run that day writes the same Weight and leaves today free to enter',
     (_, today) => {
       expect(planSeed(today).weight).toEqual({
-        date: '2026-11-08',
-        day: new Date(2026, 10, 8),
+        date: '2026-11-07',
+        day: new Date(2026, 10, 7),
         kilograms: 71.3,
         shown: '71,3 kg',
+        inField: '71,3',
       });
     },
   );
+
+  it.each([
+    ['the first day of a month', new Date(2027, 2, 1), '2027-02-28'],
+    ['1 January', new Date(2027, 0, 1), '2026-12-31'],
+  ])('on %s, plans the Weight for the day before', (_, today, date) => {
+    expect(planSeed(today).weight.date).toBe(date);
+  });
 
   it('is shown as the app formats Weight, so the e2e test finds it on the Waga card', () => {
     const { kilograms, shown } = planSeed(new Date(2026, 10, 8)).weight;
 
     expect(formatWeight(kilograms)).toBe(shown);
+  });
+
+  it('is the Weight entry placeholder while today has no measurement, so the e2e test finds the field by it', () => {
+    const today = new Date(2026, 10, 8);
+    const { weight, weightEntry } = planSeed(today);
+
+    expect(
+      weightEntryPlaceholder(
+        [{ date: weight.date, kilograms: weight.kilograms }],
+        weightEntry.date,
+      ),
+    ).toBe(weight.inField);
+  });
+});
+
+describe('planSeed weightEntry', () => {
+  const { weight, weightEntry } = planSeed(new Date(2026, 10, 8, 14, 30));
+  const { added, changed } = weightEntry;
+  const kilogramsOf = (entered: { typed: string }) =>
+    parseEnteredWeight(entered.typed) ?? Number.NaN;
+
+  it('enters on today, the day the Weight entry sheet opens on, apart from the seeded Weight', () => {
+    expect(weightEntry.date).toBe('2026-11-08');
+    expect(weightEntry.date).not.toBe(weight.date);
+  });
+
+  it.each(Object.entries({ added, changed }))(
+    'types the %s Weight in digits alone, so any keyboard the field opens can type it',
+    (_, entered) => {
+      expect(entered.typed).toMatch(/^\d+$/);
+    },
+  );
+
+  it.each(Object.entries({ added, changed }))(
+    'types a %s Weight the app accepts',
+    (_, entered) => {
+      expect(isEnterableWeight(kilogramsOf(entered))).toBe(true);
+    },
+  );
+
+  it.each(Object.entries({ added, changed }))(
+    'shows the %s Weight as the app formats it, on the Waga card and in the field',
+    (_, entered) => {
+      const kilograms = kilogramsOf(entered);
+
+      expect(formatWeight(kilograms)).toBe(entered.shown);
+      expect(
+        weightEntryPrefill(
+          [{ date: weightEntry.date, kilograms }],
+          weightEntry.date,
+        ),
+      ).toBe(entered.inField);
+    },
+  );
+
+  it('adds and then changes to Weights apart from the seeded one, so the Waga card changes at every step', () => {
+    const shown = [weight.shown, added.shown, changed.shown];
+
+    expect(new Set(shown).size).toBe(shown.length);
+  });
+
+  it('makes the added Weight the placeholder once it is saved, so the e2e test finds the field by it to change it', () => {
+    expect(
+      weightEntryPlaceholder(
+        [
+          { date: weight.date, kilograms: weight.kilograms },
+          { date: weightEntry.date, kilograms: kilogramsOf(added) },
+        ],
+        weightEntry.date,
+      ),
+    ).toBe(added.inField);
   });
 });
 
@@ -296,3 +393,113 @@ describe('planSeed ride', () => {
     expect(points.every(point => point.watts > 0)).toBe(true);
   });
 });
+
+describe('planSeed wellness', () => {
+  it.each([
+    [
+      'mid-month',
+      new Date(2026, 10, 8, 14, 30),
+      ['2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'],
+    ],
+    [
+      'on the 2nd of January',
+      new Date(2027, 0, 2, 0, 1),
+      ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'],
+    ],
+  ])(
+    '%s, plans five nights of Wellness on the days before today, oldest first',
+    (_, today, dates) => {
+      expect(planSeed(today).wellness.days.map(({ date }) => date)).toEqual(
+        dates,
+      );
+    },
+  );
+
+  it('clears every field it seeds on today, so no Wellness Entry newer than the seeded nights is left on the athlete', () => {
+    const { days, clearedToday } = planSeed(
+      new Date(2026, 10, 8, 14, 30),
+    ).wellness;
+
+    expect(clearedToday.date).toBe('2026-11-08');
+    expect(Object.keys(clearedToday.values)).toEqual(
+      expect.arrayContaining(Object.keys(days[0].values)),
+    );
+    expect(new Set(Object.values(clearedToday.values))).toEqual(new Set([-1]));
+  });
+
+  it('clears every field the Home Wellness card reads on today, so the card says there is no data for today', () => {
+    const { clearedToday } = planSeed(new Date(2026, 10, 8, 14, 30)).wellness;
+    const everyCardFieldFilled = {
+      readiness: 70,
+      sleepSecs: 27_000,
+      sleepScore: 80,
+      hrv: 55,
+      hrvSDNN: 44,
+      restingHR: 48,
+    };
+    const clearedFields = Object.fromEntries(
+      Object.keys(clearedToday.values).map(field => [field, null]),
+    );
+
+    expect(
+      toWellnessRows({ ...everyCardFieldFilled, ...clearedFields }),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['just after midnight', new Date(2026, 10, 8, 0, 1)],
+    ['just before midnight', new Date(2026, 10, 8, 23, 59)],
+  ])(
+    'is how the Wellness screen opens each section, in card order, for the latest night, yesterday, %s',
+    (_, today) => {
+      const { days, latestSpoken } = planSeed(today).wellness;
+      const sections = wellnessSections(
+        toWellnessDays(
+          days.map(({ date, values }) => ({ id: date, ...values })),
+        ),
+        '6w',
+        toLocalDateString(today),
+      );
+
+      expect(Object.keys(latestSpoken)).toEqual(sections.map(({ key }) => key));
+
+      for (const section of sections) {
+        expect(
+          formatWellnessSection(
+            section,
+            toLocalDateString(today),
+            POLISH_READOUT_WORDS,
+          ).accessibilityLabel,
+        ).toMatch(firstSentence(latestSpoken[section.key]));
+      }
+    },
+  );
+});
+
+function interpolated(
+  template: string,
+  values: Record<string, string | number>,
+): string {
+  return template.replace(/{{(\w+)}}/g, (_, name: string) =>
+    String(values[name]),
+  );
+}
+
+const POLISH_READOUT_WORDS: WellnessReadoutWords = {
+  dates: {
+    today: pl.relativeDay.today,
+    yesterday: pl.relativeDay.yesterday,
+    monthsShort: pl.note.monthsShort,
+  },
+  spokenDuration: {
+    hours: hours => interpolated(pl.wellnessDetails.spoken.hours, { hours }),
+    minutes: minutes =>
+      interpolated(pl.wellnessDetails.spoken.minutes, { minutes }),
+  },
+  sectionTitles: pl.wellnessDetails.sections,
+  noData: pl.wellnessDetails.noData,
+  spokenLatest: latest =>
+    interpolated(pl.wellnessDetails.spoken.latest, latest),
+  spokenAverage: average =>
+    interpolated(pl.wellnessDetails.spoken.average, { average }),
+};

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import GarminAttributionLine from '@/components/GarminAttributionLine';
@@ -7,6 +8,7 @@ import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
 import type { ShownTodayCardsState } from '@/hooks/home/useTodayCards';
 import { useAthleteUsesGarmin } from '@/hooks/useAthleteUsesGarmin';
+import { useRouter } from 'expo-router';
 
 const SKELETON_ROW_BAR_WIDTHS = [
   { key: 'first', label: 72, value: 48 },
@@ -37,25 +39,66 @@ export default function WellnessCard({
 
   if (state.wellness.length === 0) {
     return (
-      <Card>
-        <Text variant="body-s-regular" color="textSecondary">
-          {t('empty')}
-        </Text>
-      </Card>
+      <OpensWellnessScreen label={t('cardLabelEmpty')}>
+        <Card>
+          <Text variant="body-s-regular" color="textSecondary">
+            {t('empty')}
+          </Text>
+        </Card>
+      </OpensWellnessScreen>
     );
   }
 
+  const garminAttribution = usesGarmin ? t('garminAttribution') : null;
+  const rows = state.wellness.map(({ key, value }) => ({
+    key,
+    label: t(`rows.${key}`),
+    value,
+  }));
+
   return (
-    <Card garminAttribution={usesGarmin ? t('garminAttribution') : null}>
-      {state.wellness.map(({ key, value }, index) => (
-        <LabelValueRow key={key} index={index}>
-          <Text variant="body-s-regular" color="textSecondary">
-            {t(`rows.${key}`)}
-          </Text>
-          <Text variant="body-s-medium">{value}</Text>
-        </LabelValueRow>
-      ))}
-    </Card>
+    <OpensWellnessScreen
+      label={t('cardLabel', {
+        rows: [
+          rows.map(({ label, value }) => `${label} ${value}`).join(', '),
+          garminAttribution,
+        ]
+          .filter(part => part !== null)
+          .join('. '),
+      })}
+    >
+      <Card garminAttribution={garminAttribution}>
+        {rows.map(({ key, label, value }, index) => (
+          <LabelValueRow key={key} index={index}>
+            <Text variant="body-s-regular" color="textSecondary">
+              {label}
+            </Text>
+            <Text variant="body-s-medium">{value}</Text>
+          </LabelValueRow>
+        ))}
+      </Card>
+    </OpensWellnessScreen>
+  );
+}
+
+function OpensWellnessScreen({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+
+  return (
+    <Pressable
+      onPress={() => router.push('/wellness')}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      {children}
+    </Pressable>
   );
 }
 

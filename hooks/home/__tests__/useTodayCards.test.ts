@@ -6,14 +6,17 @@ import {
 
 import { useTodayCards } from '../useTodayCards';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
+import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
 import { handleIntervalsAuthError } from '@/lib/handleIntervalsAuthError';
 import {
   IntervalsApiError,
   type IntervalsWellness,
   getWellness,
+  getWellnessRange,
 } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
+import { preferences } from '@/test-utils/preferences';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { settleQueries } from '@/test-utils/settle';
 import { act, waitFor } from '@testing-library/react-native';
@@ -22,13 +25,20 @@ jest.mock('@/hooks/useToday', () => ({
   useToday: jest.fn(),
 }));
 
+jest.mock('@/hooks/usePreferences', () => ({
+  usePreferences: jest.fn(),
+}));
+
 jest.mock('@/lib/intervalsApi', () => ({
   ...jest.requireActual('@/lib/intervalsApi'),
   getWellness: jest.fn(),
+  getWellnessRange: jest.fn(),
 }));
 
 const mockUseToday = jest.mocked(useToday);
+const mockUsePreferences = jest.mocked(usePreferences);
 const mockGetWellness = jest.mocked(getWellness);
+const mockGetWellnessRange = jest.mocked(getWellnessRange);
 
 const TODAY = '2026-11-02';
 
@@ -111,6 +121,116 @@ describe('useTodayCards', () => {
     jest.clearAllMocks();
     setNeedsReconnect(false);
     mockUseToday.mockReturnValue(TODAY);
+    mockUsePreferences.mockReturnValue(preferences());
+  });
+
+  it('shows the Wellness card for an athlete with Wellness on', async () => {
+    connectIntervals();
+    mockGetWellness.mockResolvedValue(FULLY_FILLED_ENTRY);
+
+    const { result } = await renderSettled();
+
+    expect(result.current.showsWellnessCard).toBe(true);
+  });
+
+  it("is loading with the Wellness card's place kept, and asks for nothing, while the athlete's preferences load", async () => {
+    connectIntervals();
+    mockUsePreferences.mockReturnValue(
+      preferences({ loading: true, wellnessEnabled: false }),
+    );
+
+    const { result } = await renderHookWithClient(() => useTodayCards());
+
+    expect(result.current).toEqual({
+      state: { status: 'loading' },
+      showsWellnessCard: true,
+    });
+    expect(mockGetWellness).not.toHaveBeenCalled();
+    expect(mockGetWellnessRange).not.toHaveBeenCalled();
+  });
+
+  describe('with Wellness off', () => {
+    beforeEach(() => {
+      mockUsePreferences.mockReturnValue(
+        preferences({ wellnessEnabled: false }),
+      );
+    });
+
+    it("shows Fitness from today's Fitness fields alone, without the Wellness card or any Wellness field read", async () => {
+      connectIntervals();
+      mockGetWellnessRange.mockResolvedValue([
+        { id: TODAY, ctl: 42.6, atl: 50.4, ctlLoad: 61 },
+      ]);
+
+      const { result } = await renderSettled();
+
+      expect(result.current).toEqual({
+        state: {
+          status: 'ready',
+          fitness: { fitness: 43, fatigue: 50, form: -7 },
+          wellness: [],
+        },
+        showsWellnessCard: false,
+      });
+      expect(mockGetWellness).not.toHaveBeenCalled();
+      expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
+      expect(mockGetWellnessRange).toHaveBeenCalledWith(
+        'token-1',
+        'athlete-1',
+        {
+          oldest: TODAY,
+          newest: TODAY,
+          fields: ['id', 'ctl', 'atl', 'ctlLoad'],
+        },
+        expect.anything(),
+      );
+    });
+
+    it('shows no Fitness values on a day without an entry', async () => {
+      connectIntervals();
+      mockGetWellnessRange.mockResolvedValue([]);
+
+      const { result } = await renderSettled();
+
+      expect(result.current.state).toEqual({
+        status: 'ready',
+        fitness: null,
+        wellness: [],
+      });
+    });
+
+    it('still asks for the Health Data Consent, and asks for nothing, since Fitness needs it too', async () => {
+      connectIntervals({ healthDataConsent: null });
+
+      const { result } = await renderHookWithClient(() => useTodayCards());
+
+      expect(result.current.state).toEqual({
+        status: 'needsScope',
+        prompt: 'needsConsent',
+      });
+      expect(mockGetWellnessRange).not.toHaveBeenCalled();
+    });
+
+    it('reads the full entry for both cards once Wellness is turned back on', async () => {
+      connectIntervals();
+      mockGetWellnessRange.mockResolvedValue([
+        { id: TODAY, ctl: 42.6, atl: 50.4 },
+      ]);
+      mockGetWellness.mockResolvedValue(FULLY_FILLED_ENTRY);
+
+      const { result, rerender } = await renderSettled();
+
+      mockUsePreferences.mockReturnValue(preferences());
+      await rerender({});
+
+      await waitFor(() =>
+        expect(result.current).toEqual({
+          state: FULLY_FILLED_ENTRY_ON_BOTH_CARDS,
+          showsWellnessCard: true,
+        }),
+      );
+      expect(mockGetWellness).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('hides both cards and asks for nothing when not connected', async () => {
@@ -254,7 +374,13 @@ describe('useTodayCards', () => {
       expect.anything(),
     );
     expect(
-      client.getQueryData(['intervals', 'athlete-1', 'wellness', TODAY]),
+      client.getQueryData([
+        'intervals',
+        'athlete-1',
+        'wellness',
+        TODAY,
+        { wellness: 'on' },
+      ]),
     ).toEqual({
       fitness: FULLY_FILLED_ENTRY_ON_BOTH_CARDS.fitness,
       wellness: FULLY_FILLED_ENTRY_WELLNESS_ROWS,

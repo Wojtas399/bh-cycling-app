@@ -11,38 +11,52 @@ import {
 import type { HealthDataConsentPrompt } from '@/lib/healthDataConsent';
 
 export interface TodayCardsView {
-  fitnessAndWellness: ShownTodayCardsState | null;
+  fitness: ShownTodayCardsState | null;
+  wellness: ShownTodayCardsState | null;
   weight: ShownWeightCardState | null;
   consentPrompt: HealthDataConsentPrompt | null;
+  onEnterWeight: (() => void) | null;
 }
 
-export function useTodayCardsView(): { view: TodayCardsView } {
-  const { state: today } = useTodayCards();
-  const { state: weight } = useWeightCard();
+export function useTodayCardsView(enterWeight: () => void): {
+  view: TodayCardsView;
+} {
+  const { state: today, showsWellnessCard } = useTodayCards();
+  const { state: weight, canEnterWeight } = useWeightCard();
+  const shown = toShownCards(today, showsWellnessCard, weight);
 
-  return { view: toView(today, weight) };
+  return {
+    view: {
+      ...shown,
+      onEnterWeight:
+        shown.weight !== null && canEnterWeight ? enterWeight : null,
+    },
+  };
 }
 
-function toView(
+function toShownCards(
   today: TodayCardsState,
+  showsWellnessCard: boolean,
   weight: WeightCardState,
-): TodayCardsView {
+): Omit<TodayCardsView, 'onEnterWeight'> {
   if (today.status === 'needsScope') {
     return {
-      fitnessAndWellness: null,
+      fitness: null,
+      wellness: null,
       weight: null,
       consentPrompt: today.prompt,
     };
   }
 
-  const fitnessAndWellness = today.status === 'hidden' ? null : today;
+  const fitness = today.status === 'hidden' ? null : today;
+  const wellness = showsWellnessCard ? fitness : null;
 
   switch (weight.status) {
     case 'hidden':
-      return { fitnessAndWellness, weight: null, consentPrompt: null };
+      return { fitness, wellness, weight: null, consentPrompt: null };
     case 'needsScope':
-      return { fitnessAndWellness, weight: null, consentPrompt: weight.prompt };
+      return { fitness, wellness, weight: null, consentPrompt: weight.prompt };
     default:
-      return { fitnessAndWellness, weight, consentPrompt: null };
+      return { fitness, wellness, weight, consentPrompt: null };
   }
 }

@@ -16,9 +16,12 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow create, update: if request.auth != null
         && request.auth.uid == userId
-        && request.resource.data.keys().hasAll(['weightEnabled'])
-        && request.resource.data.keys().hasOnly(['weightEnabled'])
-        && request.resource.data.weightEnabled is bool;
+        && request.resource.data.keys().hasAny(['weightEnabled', 'wellnessEnabled'])
+        && request.resource.data.keys().hasOnly(['weightEnabled', 'wellnessEnabled'])
+        && (!('weightEnabled' in request.resource.data)
+          || request.resource.data.weightEnabled is bool)
+        && (!('wellnessEnabled' in request.resource.data)
+          || request.resource.data.wellnessEnabled is bool);
       allow delete: if false;
     }
 

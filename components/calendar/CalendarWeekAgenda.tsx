@@ -12,7 +12,7 @@ import Text from '@/components/Text';
 import WorkoutProfile from '@/components/WorkoutProfile';
 import WorkoutStatusDot from '@/components/WorkoutStatusDot';
 import { useCalendarWords } from '@/components/calendar/useCalendarWords';
-import RaceRankIcon from '@/components/race/RaceRankIcon';
+import RaceMedal from '@/components/race/RaceMedal';
 import { useAppTheme } from '@/constants/theme';
 import { useToday } from '@/hooks/useToday';
 import { bleedHitArea, bleedPastVerticalPadding } from '@/lib/bleed';
@@ -28,7 +28,6 @@ import {
 } from '@/lib/calendarViewModels';
 import { noteFill } from '@/lib/noteColors';
 import type { Note } from '@/lib/notes';
-import type { Race } from '@/lib/races';
 
 const RAIL_WIDTH = 44;
 const DAY_PADDING_VERTICAL = 'md';
@@ -267,7 +266,6 @@ function ItemRowContent({
           />
         </Box>
       )}
-      {display.kind === 'race' && <PriorityTag priority={display.priority} />}
       {figures !== undefined && (
         <Text
           variant="body-xs-regular"
@@ -294,7 +292,7 @@ function RowMarker({ display }: { display: ItemRow['display'] }) {
           {display.paired && (
             <WorkoutStatusDot status="completed" size={MARKER_SIZE} />
           )}
-          <RaceRankIcon priority={display.priority} size={14} />
+          <RaceMedal priority={display.priority} size={14} />
         </Box>
       );
   }
@@ -309,22 +307,6 @@ function ActivityRing() {
       borderColor="textSecondary"
       style={{ borderWidth: 1.5 }}
     />
-  );
-}
-
-function PriorityTag({ priority }: { priority: Race['priority'] }) {
-  return (
-    <Box
-      marginLeft="sm"
-      borderWidth={1}
-      borderColor="race"
-      borderRadius="sm"
-      paddingHorizontal="xs"
-    >
-      <Text variant="body-xs-medium" color="race">
-        {priority}
-      </Text>
-    </Box>
   );
 }
 

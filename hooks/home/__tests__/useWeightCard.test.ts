@@ -11,6 +11,7 @@ import { useToday } from '@/hooks/useToday';
 import { handleIntervalsAuthError } from '@/lib/handleIntervalsAuthError';
 import { IntervalsApiError, getWellnessRange } from '@/lib/intervalsApi';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
+import { preferences } from '@/test-utils/preferences';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { settleQueries } from '@/test-utils/settle';
 import { act, waitFor } from '@testing-library/react-native';
@@ -43,7 +44,7 @@ const NEEDS_REAUTHORIZATION = {
 function mockWeightPreference(loading: boolean, weightEnabled: boolean) {
   jest
     .mocked(usePreferences)
-    .mockReturnValue({ loading, weightEnabled, setWeightEnabled: jest.fn() });
+    .mockReturnValue(preferences({ loading, weightEnabled }));
 }
 
 function turnWeightOn() {
@@ -316,5 +317,104 @@ describe('useWeightCard', () => {
         average: 72.2,
       },
     });
+  });
+
+  it.each([
+    [
+      'ready',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockResolvedValue([
+          { id: '2026-12-03', weight: 72.4 },
+        ]);
+      },
+    ],
+    [
+      'empty',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockResolvedValue([]);
+      },
+    ],
+  ])(
+    'offers to enter a Weight when the card is %s',
+    async (status, arrange) => {
+      arrange();
+
+      const { result } = await renderHookWithClient(() => useWeightCard());
+
+      await waitFor(() => expect(result.current.state.status).toBe(status));
+      expect(result.current.canEnterWeight).toBe(true);
+    },
+  );
+
+  it.each([
+    [
+      'while the year is on its way',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockReturnValue(new Promise(() => {}));
+      },
+    ],
+    [
+      'while the connection itself resolves',
+      () => intervalsConnectionLoading(),
+    ],
+    [
+      'while the consent record resolves',
+      () => connectIntervals({ healthDataConsent: 'loading' }),
+    ],
+    ['when not connected', () => disconnectIntervals()],
+    [
+      'once the token is known to be bad',
+      () => {
+        connectIntervals();
+        setNeedsReconnect(true);
+      },
+    ],
+    [
+      'with Weight off',
+      () => {
+        connectIntervals();
+        turnWeightOff();
+      },
+    ],
+    [
+      'while the Weight preference loads',
+      () => {
+        connectIntervals();
+        preferencesLoading();
+      },
+    ],
+    [
+      'without a consent record',
+      () => connectIntervals({ healthDataConsent: null }),
+    ],
+    [
+      'when the stored scope lacks Wellness',
+      () =>
+        connectIntervals({ scope: SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR }),
+    ],
+    [
+      'when the read is refused for its scope',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(403));
+      },
+    ],
+    [
+      'when the read fails for any other reason',
+      () => {
+        connectIntervals();
+        mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
+      },
+    ],
+  ])('offers no Weight entry %s', async (_name, arrange) => {
+    arrange();
+
+    const { result } = await renderHookWithClient(() => useWeightCard());
+
+    await settleQueries();
+    expect(result.current.canEnterWeight).toBe(false);
   });
 });

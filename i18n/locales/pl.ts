@@ -26,6 +26,9 @@ const pl = {
     },
     retry: 'Spróbuj ponownie',
   },
+  landscapeView: {
+    open: 'Pokaż wykres w poziomie',
+  },
   renderError: {
     title: 'Coś poszło nie tak',
     body: 'Nie udało się wyświetlić tego ekranu.',
@@ -137,10 +140,17 @@ const pl = {
     },
     features: {
       title: 'Funkcje',
+      needsIntervals: 'Wymaga połączenia z Intervals.icu',
+      wellness: {
+        label: 'Wellness',
+        description: 'Sen, HRV, tętno spoczynkowe i Readiness z Intervals.icu',
+        saveError:
+          'Nie udało się zapisać ustawienia Wellness. Spróbuj ponownie.',
+      },
       weight: {
         label: 'Waga',
-        description: 'Ostatni pomiar i zmiany wagi z Intervals.icu',
-        needsIntervals: 'Wymaga połączenia z Intervals.icu',
+        description:
+          'Ostatni pomiar i zmiany wagi z Intervals.icu. Możesz też dodać własny pomiar.',
         saveError: 'Nie udało się zapisać ustawienia Wagi. Spróbuj ponownie.',
       },
     },
@@ -224,13 +234,13 @@ const pl = {
     },
     loading: 'Wczytywanie Fitness',
     noValueToday: 'Brak danych na dziś.',
-    seeMore: 'Pokaż więcej',
     cardLabel: 'Fitness {{fitness}}, Zmęczenie {{fatigue}}, Forma {{form}}',
     cardLabelNoValue: 'Brak danych na dziś',
     cardOpens: 'Otwiera ekran Fitness i zmęczenie',
     garminAttribution: 'Częściowo na podstawie danych z urządzeń Garmin',
     chart: {
       title: 'Fitness i zmęczenie',
+      landscapeTitle: 'Fitness',
       today: 'Dziś',
       ranges: {
         '6w': '6 tygodni',
@@ -242,10 +252,12 @@ const pl = {
       retry: 'Spróbuj ponownie',
     },
   },
-  weight: {
-    loading: 'Wczytywanie wagi',
+  relativeDay: {
     today: 'Dziś',
     yesterday: 'Wczoraj',
+  },
+  weight: {
+    loading: 'Wczytywanie wagi',
     chart: {
       title: 'Waga',
       average: 'Średnia z okresu:',
@@ -253,6 +265,78 @@ const pl = {
       empty: 'Brak pomiarów wagi w tym okresie.',
       error: 'Nie udało się wczytać wagi.',
       off: 'Waga jest wyłączona. Włączysz ją w Ustawieniach, w sekcji Funkcje.',
+    },
+    entry: {
+      add: 'Dodaj pomiar wagi',
+      addMeasurement: 'Dodaj pomiar',
+      title: 'Pomiar wagi',
+      weightLabel: 'Waga (kg)',
+      dayLabel: 'Dzień',
+      earlierDay: 'Poprzedni dzień',
+      laterDay: 'Następny dzień',
+      replaces: 'Zastąpi {{weight}} z {{date}}',
+      save: 'Zapisz',
+      saved: 'Zapisano',
+      saveFailed: 'Nie udało się zapisać wagi. Spróbuj ponownie.',
+      delete: 'Usuń pomiar',
+      deleteConfirm: {
+        title: 'Usunąć {{weight}} z {{date}} z Intervals.icu?',
+        cancel: 'Anuluj',
+        confirm: 'Usuń',
+      },
+      deleted: 'Usunięto',
+      deleteFailed: 'Nie udało się usunąć pomiaru. Spróbuj ponownie.',
+      validation: {
+        required: 'Podaj wagę.',
+        format:
+          'Podaj wagę w kg, z najwyżej jedną cyfrą po przecinku, np. 72,4.',
+        range: 'Podaj wagę od {{minEnteredWeight}} do {{maxEnteredWeight}} kg.',
+      },
+      writeAccess: {
+        message:
+          'Aby zapisać wagę, Intervals.icu musi pozwolić BH Cycling zapisywać Twoje Wellness. Autoryzuj ponownie i wybierz UPDATE przy Wellness.',
+        action: 'Autoryzuj ponownie',
+      },
+    },
+  },
+  wellnessDetails: {
+    title: 'Wellness',
+    loading: 'Wczytywanie Wellness',
+    empty: 'Brak danych Wellness w tym okresie.',
+    error: 'Nie udało się wczytać Wellness.',
+    off: 'Wellness jest wyłączony. Włączysz go w Ustawieniach, w sekcji Funkcje.',
+    openSettings: 'Otwórz Ustawienia',
+    average: 'Średnia z okresu:',
+    averageTag: 'śr.',
+    noData: 'Brak danych w tym okresie',
+    sections: {
+      readiness: 'Gotowość',
+      sleep: 'Sen',
+      sleepScore: 'Ocena snu',
+      hrv: 'HRV',
+      restingHr: 'Tętno spoczynkowe',
+    },
+    expand: 'Pokaż wykres w poziomie: {{section}}',
+    info: {
+      open: 'Informacje: {{section}}',
+      explanations: {
+        readiness:
+          'Gotowość do treningu, którą liczy Twoje urządzenie w skali 0–100. Każde urządzenie liczy ją inaczej, więc wyniki z różnych urządzeń się nie porównują. BH Cycling tylko ją pokazuje.',
+        sleep:
+          'Czas snu w nocy przed danym dniem, według Twojego urządzenia. Intervals.icu nie przechowuje faz snu ani godzin zaśnięcia i pobudki. Na zakresie 1 rok każdy słupek to średnia z tygodnia.',
+        sleepScore:
+          'Ocena nocy w skali 0–100, którą liczy Twoje urządzenie. Każde urządzenie ocenia sen inaczej, więc wyniki z różnych urządzeń się nie porównują.',
+        hrv: 'Zmienność rytmu serca w milisekundach. Wyższa zwykle oznacza lepszą regenerację, ale porównuj ją z własną średnią, nie z innymi. Urządzenia mierzą HRV na dwa sposoby (rMSSD albo SDNN), a wyniki nie są porównywalne. Wykres pokazuje sposób z Twojego ostatniego pomiaru i pomija dni zmierzone drugim.',
+        restingHr:
+          'Najniższe tętno w spoczynku, zwykle mierzone w nocy przez Twoje urządzenie. Wzrost względem średniej może oznaczać zmęczenie, chorobę albo stres.',
+      },
+      hrvKindShown: 'Teraz wykres pokazuje {{kind}}.',
+    },
+    spoken: {
+      latest: '{{section}} {{value}}, {{date}}',
+      average: 'Średnia z okresu {{average}}',
+      hours: '{{hours}} godz.',
+      minutes: '{{minutes}} min',
     },
   },
   home: {
@@ -269,12 +353,12 @@ const pl = {
         hrvSdnn: 'HRV (SDNN)',
         restingHr: 'Tętno spocz.',
       },
+      cardLabel: 'Wellness: {{rows}}. Otwiera ekran Wellness',
+      cardLabelEmpty: 'Brak danych na dziś. Otwiera ekran Wellness',
     },
     weight: {
       title: 'Waga',
-      empty:
-        'Brak pomiarów wagi z ostatniego roku. Pomiary trafiają do Intervals.icu z inteligentnej wagi, Garmin Connect lub z Twojego wpisu.',
-      seeMore: 'Pokaż więcej',
+      empty: 'Brak pomiarów wagi z ostatniego roku.',
       recentRange: '6 tyg.',
       recentAverage: 'śr. {{weight}}',
       cardLabel: 'Waga {{weight}}, {{date}}. Otwiera ekran Waga',
@@ -287,7 +371,7 @@ const pl = {
       tomorrow: 'Jutro',
       days: 'dni',
       accessibilityLabel:
-        'Najbliższy wyścig: {{priority}}, {{name}}, {{when}}. Otwiera szczegóły wyścigu',
+        'Najbliższy wyścig: {{priorityName}}, {{name}}, {{when}}. Otwiera szczegóły wyścigu',
       when: {
         today: 'dziś',
         tomorrow: 'jutro',
@@ -331,7 +415,11 @@ const pl = {
     loading: 'Wczytywanie notatki',
   },
   race: {
-    priority: 'Wyścig {{priority}}',
+    priorityName: {
+      goal: 'Wyścig docelowy',
+      important: 'Wyścig ważny',
+      minor: 'Wyścig pomniejszy',
+    },
     completed: 'ukończony',
     sport: 'Sport',
     date: 'Termin',
@@ -363,10 +451,15 @@ const pl = {
     emptyDay: 'Brak treningów w tym dniu.',
     notes: 'Notatki',
     dayCounts: {
-      race: 'wyścig {{priority}}',
-      races_few: '{{count}} wyścigi: {{priorities}}',
-      races_many: '{{count}} wyścigów: {{priorities}}',
-      races_other: '{{count}} wyścigu: {{priorities}}',
+      racePriority: {
+        goal: 'docelowy',
+        important: 'ważny',
+        minor: 'pomniejszy',
+      },
+      race: 'wyścig {{priorityName}}',
+      races_few: '{{count}} wyścigi: {{priorityNames}}',
+      races_many: '{{count}} wyścigów: {{priorityNames}}',
+      races_other: '{{count}} wyścigu: {{priorityNames}}',
       workouts_one: '{{count}} trening',
       workouts_few: '{{count}} treningi',
       workouts_many: '{{count}} treningów',
@@ -399,8 +492,8 @@ const pl = {
         missed: 'Trening pominięty',
       },
       activity: 'Aktywność',
-      race: 'Wyścig {{priority}}',
-      racePaired: 'Wyścig {{priority}} wykonany',
+      race: '{{priorityName}}',
+      racePaired: '{{priorityName}} wykonany',
       hours: '{{hours}} godz.',
       minutes: '{{minutes}} min',
       loadSpoken: 'obciążenie {{load}}',
@@ -558,7 +651,7 @@ const pl = {
   },
   activityDetails: {
     title: 'Aktywność',
-    raceHeader: '{{priority}}: {{name}}. Otwiera szczegóły wyścigu',
+    raceHeader: '{{priorityName}}: {{name}}. Otwiera szczegóły wyścigu',
     summary: 'Podsumowanie',
     profileLabel:
       'Profil aktywności: {{duration}}, {{segments}}, maks. {{peak}}% FTP. {{power}}',
@@ -604,6 +697,8 @@ const pl = {
       title: 'Zgoda na dane o zdrowiu',
       whatWeRead:
         'Aby pokazać Twój sen, tętno spoczynkowe, HRV i wagę, tętno z Twoich aktywności oraz Fitness, Zmęczenie i Formę, BH Cycling odczyta je z Intervals.icu.',
+      whatWeSave:
+        'Wagę, którą wpiszesz w aplikacji, BH Cycling zapisze w Intervals.icu.',
       notStored: 'Nie przechowujemy tych danych na naszych serwerach.',
       withdraw: 'Zgodę możesz w każdej chwili wycofać w Ustawieniach.',
       privacyPolicy: 'Polityka prywatności',

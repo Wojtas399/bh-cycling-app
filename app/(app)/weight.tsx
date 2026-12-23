@@ -8,21 +8,30 @@ import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
 import MessageWithAction from '@/components/MessageWithAction';
-import ScreenHeader from '@/components/ScreenHeader';
+import {
+  RangeChartLandscapeView,
+  landscapeViewAction,
+} from '@/components/RangeChart';
+import ScreenHeader, {
+  type ScreenHeaderAction,
+} from '@/components/ScreenHeader';
 import Text from '@/components/Text';
 import FitnessRangeSelector from '@/components/fitness/FitnessRangeSelector';
 import WeightChart from '@/components/weight/WeightChart';
 import WeightChartSkeleton from '@/components/weight/WeightChartSkeleton';
+import WeightEntrySheet from '@/components/weight/WeightEntrySheet';
 import WeightReadout from '@/components/weight/WeightReadout';
 import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
+import { useLandscapeView } from '@/hooks/useLandscapeView';
+import { useRelativeDayLabels } from '@/hooks/useRelativeDayLabels';
 import { useToday } from '@/hooks/useToday';
 import {
   type WeightChartState,
   useWeightChart,
 } from '@/hooks/weight/useWeightChart';
-import { useWeightDateLabels } from '@/hooks/weight/useWeightDateLabels';
+import { useWeightEntry } from '@/hooks/weight/useWeightEntry';
 import type { FitnessRange } from '@/lib/fitness';
 import type { Kilograms } from '@/lib/intervalsApi';
 import {
@@ -33,7 +42,17 @@ import {
 
 export default function WeightChartScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
-  const { state, showsChartArea, range, setRange, refetch } = useWeightChart();
+  const { t: tCommon } = useTranslation();
+  const { t: tEntry } = useTranslation(undefined, {
+    keyPrefix: 'weight.entry',
+  });
+  const entry = useWeightEntry();
+  const { state, showsChartArea, onEnterWeight, range, setRange, refetch } =
+    useWeightChart(entry.open);
+  const landscapeView = useLandscapeView();
+  const enterWeightAction: ScreenHeaderAction[] = onEnterWeight
+    ? [{ icon: 'add', label: tEntry('add'), onPress: onEnterWeight }]
+    : [];
   const { refreshing, refresh } = useIntervalsRefresh();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -45,7 +64,7 @@ export default function WeightChartScreen() {
         {...header.scrollViewProps}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: theme.spacing.lg,
+          paddingHorizontal: theme.spacing.sm,
           paddingTop: header.scrollInsetTop + theme.spacing.sm,
           paddingBottom: insets.bottom + theme.spacing.xl,
         }}
@@ -69,13 +88,43 @@ export default function WeightChartScreen() {
               state={state}
               range={range}
               onRetry={() => void refetch()}
+              onEnterWeight={onEnterWeight}
             />
           </Box>
         )}
       </ScrollView>
-      <ScreenHeader title={t('title')} onLayout={header.onLayout}>
+      <ScreenHeader
+        title={t('title')}
+        actions={[
+          ...landscapeViewAction({
+            chart: state,
+            landscapeView,
+            label: tCommon('landscapeView.open'),
+          }),
+          ...enterWeightAction,
+        ]}
+        onLayout={header.onLayout}
+      >
         <IntervalsReconnectBanner />
       </ScreenHeader>
+      <RangeChartLandscapeView
+        chart={state}
+        range={range}
+        onRangeChange={setRange}
+        landscapeView={landscapeView}
+        title={t('title')}
+        lapsedMessage={t('error')}
+      >
+        {chart => (
+          <WeightChartBody
+            state={chart}
+            range={range}
+            onRetry={() => void refetch()}
+            onEnterWeight={null}
+          />
+        )}
+      </RangeChartLandscapeView>
+      <WeightEntrySheet entry={entry} />
     </Box>
   );
 }
@@ -84,10 +133,12 @@ function WeightChartBody({
   state,
   range,
   onRetry,
+  onEnterWeight,
 }: {
   state: WeightChartState;
   range: FitnessRange;
   onRetry: () => void;
+  onEnterWeight: (() => void) | null;
 }) {
   const { t } = useTranslation();
 
@@ -108,7 +159,15 @@ function WeightChartBody({
         />
       );
     case 'empty':
-      return <Message>{t('weight.chart.empty')}</Message>;
+      return onEnterWeight ? (
+        <MessageWithAction
+          message={t('weight.chart.empty')}
+          actionLabel={t('weight.entry.addMeasurement')}
+          onAction={onEnterWeight}
+        />
+      ) : (
+        <Message>{t('weight.chart.empty')}</Message>
+      );
     case 'ready':
       return (
         <WeightChartContent
@@ -130,7 +189,7 @@ function WeightChartContent({
   range: FitnessRange;
 }) {
   const today = useToday();
-  const dateLabels = useWeightDateLabels();
+  const dateLabels = useRelativeDayLabels();
   const [touched, setTouched] = useState<number | null>(null);
   const readout = formatWeightReadout(
     weightReadout(measurements, touched),

@@ -84,14 +84,6 @@ export default function FitnessCard({
             {garminAttribution}
           </GarminAttributionLine>
         )}
-        <Text
-          variant="body-xs-medium"
-          color="textMuted"
-          textAlign="center"
-          marginTop="base"
-        >
-          {t('seeMore')}
-        </Text>
       </Card>
     </Pressable>
   );

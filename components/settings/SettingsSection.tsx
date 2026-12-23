@@ -31,7 +31,7 @@ export default function SettingsSection({
           testID="settings-section-title"
           variant="body-xs-medium"
           color="textTertiary"
-          marginLeft="base"
+          marginLeft="sm"
           marginBottom="xs"
           style={{ textTransform: 'uppercase', letterSpacing: 0.5 }}
         >
@@ -39,7 +39,7 @@ export default function SettingsSection({
         </Text>
       ) : null}
 
-      <SheenSurface marginHorizontal="base" overflow="hidden">
+      <SheenSurface marginHorizontal="sm" overflow="hidden">
         {Children.map(rows, (row, index) => (
           <Fragment>
             {index > 0 ? (
@@ -60,7 +60,7 @@ export default function SettingsSection({
           testID="settings-section-footer"
           variant="body-xs-regular"
           color={footerColor}
-          marginHorizontal="base"
+          marginHorizontal="sm"
           marginTop="xs"
         >
           {footer}
