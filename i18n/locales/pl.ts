@@ -25,6 +25,10 @@ const pl = {
       },
     },
     retry: 'Spróbuj ponownie',
+    compliance: {
+      caption: 'zgodność z planem',
+      label: 'zgodność z planem {{compliance}}',
+    },
   },
   landscapeView: {
     open: 'Pokaż wykres w poziomie',
