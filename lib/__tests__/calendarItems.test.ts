@@ -1053,6 +1053,24 @@ describe('toStoredCalendarItems', () => {
     ]);
   });
 
+  describe('Compliance', () => {
+    it("gives a completed Workout its Activity's Compliance", async () => {
+      const { items } = await listedItems({
+        events: [intervalsEvent({ id: 7 })],
+        activities: [
+          intervalsActivity({ paired_event_id: 7, compliance: 95.4 }),
+        ],
+      });
+
+      expect(items).toEqual([
+        {
+          kind: 'workout',
+          workout: expect.objectContaining({ id: 7, compliance: 95.4 }),
+        },
+      ]);
+    });
+  });
+
   it('drops an Activity metric that is missing or zero', async () => {
     const { items } = await listedItems({
       activities: [
