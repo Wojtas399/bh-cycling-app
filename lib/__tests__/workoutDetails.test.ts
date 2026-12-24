@@ -5,10 +5,12 @@ import type {
 } from '../intervalsApi';
 import type { LocalDateString } from '../localDate';
 import { resolveZoneConfig } from '../powerZones';
+import { buildProfileCard } from '../profileCard';
 import {
   type StoredWorkoutDetails,
   type WorkoutDetails,
   buildWorkoutDetails,
+  workoutCompliance,
   workoutDetailsActivityFields,
 } from '../workoutDetails';
 import { fakeCalendarReads } from '@/test-utils/calendarItems';
@@ -353,5 +355,49 @@ describe('buildWorkoutDetails', () => {
           ?.compliance,
       ).toBeNull();
     });
+  });
+});
+
+describe('workoutCompliance', () => {
+  const rideActivity = { ...pairedActivity, type: 'Ride', compliance: 95.4 };
+
+  function profileCardOf(opened: WorkoutDetails) {
+    return buildProfileCard({ planned: opened.rideSteps }, opened.rideSettings);
+  }
+
+  it('shows at the top of the profile card when the Workout has one', async () => {
+    const opened = await details(ride, rideActivity);
+
+    expect(workoutCompliance(opened, profileCardOf(opened))).toEqual({
+      value: 95.4,
+      shownIn: 'profile',
+    });
+  });
+
+  it('shows at the top of Plan vs wykonanie when the Workout has no profile card, as one planned without steps', async () => {
+    const opened = await details(
+      event({ type: 'Ride', workout_doc: undefined }),
+      rideActivity,
+    );
+
+    expect(workoutCompliance(opened, profileCardOf(opened))).toEqual({
+      value: 95.4,
+      shownIn: 'comparison',
+    });
+  });
+
+  it.each([
+    ["intervals.icu hasn't calculated it, sending null", null],
+    ['the athlete asked intervals.icu to ignore it, sending a negative', -1],
+  ])('shows nowhere when %s', async (_, compliance) => {
+    const opened = await details(ride, { ...rideActivity, compliance });
+
+    expect(workoutCompliance(opened, profileCardOf(opened))).toBeNull();
+  });
+
+  it('shows nowhere on a Workout with no Activity yet', async () => {
+    const opened = await details(ride);
+
+    expect(workoutCompliance(opened, profileCardOf(opened))).toBeNull();
   });
 });

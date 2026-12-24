@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import Box from '@/components/Box';
+import ComplianceIndicator from '@/components/ComplianceIndicator';
 import Text from '@/components/Text';
 import WorkoutDetailsCard from '@/components/workout/WorkoutDetailsCard';
 import {
@@ -11,10 +12,12 @@ import type { WorkoutComparison } from '@/lib/workoutDetails';
 
 export interface WorkoutComparisonCardProps {
   comparison: WorkoutComparison;
+  compliance: number | null;
 }
 
 export default function WorkoutComparisonCard({
   comparison,
+  compliance,
 }: WorkoutComparisonCardProps) {
   const { t } = useTranslation(undefined, {
     keyPrefix: 'workoutDetails.comparison',
@@ -22,15 +25,13 @@ export default function WorkoutComparisonCard({
 
   if (comparison.rows.length === 0) return null;
 
-  const title =
-    comparison.compliance === null
-      ? t('title')
-      : t('titleWithCompliance', {
-          compliance: Math.round(comparison.compliance),
-        });
-
   return (
-    <WorkoutDetailsCard title={title}>
+    <WorkoutDetailsCard title={t('title')}>
+      {compliance !== null && (
+        <Box marginBottom="md">
+          <ComplianceIndicator value={compliance} size="details" />
+        </Box>
+      )}
       <Box flexDirection="row" marginBottom="sm">
         <Box flex={1.3} />
         {[t('planned'), t('actual'), t('difference')].map(header => (
