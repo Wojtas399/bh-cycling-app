@@ -5,7 +5,6 @@ const LINTED_FILE_KINDS = [
   'lib/route.ts',
   'components/Tile.tsx',
   'app/(app)/index.tsx',
-  'e2e/support/locators.ts',
   'scripts/generate-icons.js',
   'eslint.config.js',
 ];
@@ -39,15 +38,47 @@ const SENTRY_IMPORT = [
   '',
 ].join('\n');
 
-async function restrictedImportsIn(source: string, filePath: string) {
+const RENDER_IMPORT = [
+  "import { render, renderHook, screen } from '@testing-library/react-native';",
+  '',
+  'export { render, renderHook, screen };',
+  '',
+].join('\n');
+
+const E2E_TEST_IMPORT = [
+  "import { expect, test } from 'e2e';",
+  '',
+  'export { expect, test };',
+  '',
+].join('\n');
+
+const REPORT_ERROR_IMPORT = [
+  "import { reportError } from './errorReporting';",
+  '',
+  'export { reportError };',
+  '',
+].join('\n');
+
+const AGENT_ASSERT = [
+  'declare const agent: { assert(goal: string): Promise<void> };',
+  '',
+  "export const check = () => agent.assert('the Workout is shown');",
+  '',
+].join('\n');
+
+async function messagesIn(source: string, filePath: string, rule: string) {
   const [result] = await new ESLint({
     overrideConfigFile: true,
     baseConfig: projectConfig,
   }).lintText(source, { filePath });
 
-  return result.messages
-    .filter(({ ruleId }) => ruleId?.endsWith('no-restricted-imports'))
-    .map(({ message }) => message.split(' ')[0]);
+  return result.messages.filter(({ ruleId }) => ruleId?.endsWith(rule));
+}
+
+async function restrictedImportsIn(source: string, filePath: string) {
+  const messages = await messagesIn(source, filePath, 'no-restricted-imports');
+
+  return messages.map(({ message }) => message.split(' ')[0]);
 }
 
 describe('eslint.config.js', () => {
@@ -107,5 +138,76 @@ describe('eslint.config.js', () => {
     expect(
       await restrictedImportsIn(SENTRY_IMPORT, 'lib/errorReporting.ts'),
     ).toEqual([]);
+  });
+
+  it('applies every project ban to e2e/ and adds the agent.assert ban', async () => {
+    const reference = await rulesFor('lib/route.ts');
+    const e2e = await rulesFor('e2e/support/locators.ts');
+
+    expect(e2e['no-empty']).toEqual(reference['no-empty']);
+    expect(e2e['no-restricted-syntax']).toEqual(
+      expect.arrayContaining(reference['no-restricted-syntax']),
+    );
+    expect(
+      await messagesIn(
+        AGENT_ASSERT,
+        'e2e/tests/probe.e2e.ts',
+        'no-restricted-syntax',
+      ),
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    'components/__tests__/Probe.test.tsx',
+    'app/(app)/__tests__/index.test.tsx',
+    'lib/toast/__tests__/Probe.test.tsx',
+  ])('bans render and screen in the new render test %s', async filePath => {
+    expect(await restrictedImportsIn(RENDER_IMPORT, filePath)).toEqual([
+      "'render'",
+      "'screen'",
+    ]);
+  });
+
+  it('lets a hook test import renderHook', async () => {
+    expect(
+      await restrictedImportsIn(
+        RENDER_IMPORT,
+        'hooks/__tests__/useProbe.test.ts',
+      ),
+    ).not.toContain("'renderHook'");
+  });
+
+  it('lets a render test from before the ban keep rendering', async () => {
+    expect(
+      await restrictedImportsIn(
+        RENDER_IMPORT,
+        'components/__tests__/WorkoutTile.test.tsx',
+      ),
+    ).toEqual([]);
+  });
+
+  it('makes e2e tests import test from the fixtures', async () => {
+    expect(
+      await restrictedImportsIn(E2E_TEST_IMPORT, 'e2e/tests/probe.e2e.ts'),
+    ).toEqual(["'test'"]);
+  });
+
+  it.each(['lib/route.ts', 'app/(app)/index.tsx', 'lib/toast/ToastHost.tsx'])(
+    'stops %s from reporting errors',
+    async filePath => {
+      expect(await restrictedImportsIn(REPORT_ERROR_IMPORT, filePath)).toEqual([
+        "'reportError'",
+      ]);
+    },
+  );
+
+  it.each([
+    'lib/queryClient.ts',
+    'lib/renderErrorReport.ts',
+    'lib/__tests__/queryClient.test.ts',
+  ])('lets %s report errors', async filePath => {
+    expect(await restrictedImportsIn(REPORT_ERROR_IMPORT, filePath)).toEqual(
+      [],
+    );
   });
 });

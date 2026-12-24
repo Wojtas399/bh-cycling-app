@@ -100,14 +100,14 @@ npm run e2e:ios
 npm run e2e:android
 ```
 
-Both scripts run the build check (`npm run e2e:check-build -- ios|android`), the cache leak check (`npm run e2e:check-cache`), the seed (`npm run e2e:seed`) and then the suite. The build check fails when app code changed since the last local build, so the suite never tests an old bundle. A plain `npx e2e run` skips all three, so run the build check and the seed first when you run one file, or the tests whose title matches a pattern:
+Both scripts go through `scripts/e2e-run.sh`. It takes a per-platform lock in `.e2e/`, so a second run on the same platform stops at once instead of fighting the first for the device and the test account. Then it runs the build check (`npm run e2e:check-build -- ios|android`), the cache leak check (`npm run e2e:check-cache`), the seed (`npm run e2e:seed`) and the suite. The build check fails when app code changed since the last local build, so the suite never tests an old bundle. Arguments after `--` go to `e2e run`, so run one file, or the tests whose title matches a pattern, the same way:
 
 ```sh
-npm run e2e:check-build -- ios
-npm run e2e:seed
-npx e2e run --target ios e2e/tests/sign-in.e2e.ts
-npx e2e run --target android --grep "sign in"
+npm run e2e:ios -- e2e/tests/sign-in.e2e.ts
+npm run e2e:android -- --grep "sign in"
 ```
+
+A plain `npx e2e run` skips the lock and all three checks. Don't use it.
 
 `--debug` adds phase timings and a table of agent steps with their model calls.
 
