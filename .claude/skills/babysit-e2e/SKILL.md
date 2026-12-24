@@ -47,7 +47,7 @@ Builds take over 10 minutes and a suite several: start them with `run_in_backgro
 
 2. **Prepare** each platform: `npm run e2e:check-build -- <platform>`. Whenever a build check, here or inside a run, reports an old build, run `npm run e2e:build:<platform>` and check again.
 
-3. **Run** the scope on each platform in turn. Whole suite: `npm run e2e:<platform>`. One file: `npm run e2e:check-build -- <platform> && npm run e2e:check-cache && npm run e2e:seed && E2E_TELEMETRY_DISABLED=1 npx e2e run --target <platform> e2e/tests/<name>.e2e.ts`. Read `.e2e/report.json` before the next run overwrites it, and add each failure to the ledger.
+3. **Run** the scope on each platform in turn. Whole suite: `npm run e2e:<platform>`. One file: `npm run e2e:<platform> -- e2e/tests/<name>.e2e.ts`. Read `.e2e/report.json` before the next run overwrites it, and add each failure to the ledger.
 
 4. **Work each failing entry**, one at a time:
    1. Rerun its file unchanged, with the one-file command from step 3. If it passes, mark it `flaky` and move on.
