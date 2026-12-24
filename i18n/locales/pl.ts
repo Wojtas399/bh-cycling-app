@@ -591,7 +591,6 @@ const pl = {
     routeMissing: 'Ten trening nie ma zapisanej trasy.',
     comparison: {
       title: 'Plan vs wykonanie',
-      titleWithCompliance: 'Plan vs wykonanie · zgodność {{compliance}}%',
       planned: 'Plan',
       actual: 'Wykonanie',
       difference: 'Różnica',
