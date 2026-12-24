@@ -10,6 +10,7 @@ import {
   type StoredWorkoutDetails,
   type WorkoutDetails,
   buildWorkoutDetails,
+  comparisonCardContent,
   workoutCompliance,
   workoutDetailsActivityFields,
 } from '../workoutDetails';
@@ -423,5 +424,83 @@ describe('workoutCompliance', () => {
     const opened = await details(ride);
 
     expect(workoutCompliance(opened, profileCardOf(opened))).toBeNull();
+  });
+});
+
+describe('comparisonCardContent', () => {
+  const rideActivity = { ...pairedActivity, type: 'Ride', compliance: 95.4 };
+  const steplessRideWithNothingToCompare = event({
+    type: 'Ride',
+    workout_doc: undefined,
+    moving_time: undefined,
+    joules: undefined,
+  });
+
+  it('shows the Compliance alone when the Workout has no profile card and nothing to compare', async () => {
+    const opened = await details(
+      steplessRideWithNothingToCompare,
+      rideActivity,
+    );
+
+    expect(
+      comparisonCardContent(opened, workoutCompliance(opened, null)),
+    ).toEqual({ rows: [], compliance: 95.4 });
+  });
+
+  it('shows the Compliance above the rows when the Workout has no profile card', async () => {
+    const opened = await details(
+      event({ type: 'Ride', workout_doc: undefined }),
+      rideActivity,
+    );
+
+    expect(
+      comparisonCardContent(opened, workoutCompliance(opened, null)),
+    ).toEqual({ rows: opened.comparison?.rows, compliance: 95.4 });
+    expect(opened.comparison?.rows).not.toHaveLength(0);
+  });
+
+  it('leaves the Compliance to the profile card, so it shows once', async () => {
+    const opened = await details(ride, rideActivity);
+    const profile = buildProfileCard(
+      { planned: opened.rideSteps },
+      opened.rideSettings,
+    );
+
+    expect(
+      comparisonCardContent(opened, workoutCompliance(opened, profile)),
+    ).toEqual({ rows: opened.comparison?.rows, compliance: null });
+  });
+
+  it('leaves the card out when there is nothing to compare and the Compliance shows in the profile card', async () => {
+    const opened = await details(
+      steplessRideWithNothingToCompare,
+      rideActivity,
+    );
+
+    expect(
+      comparisonCardContent(opened, {
+        value: 95.4,
+        shownIn: 'profile',
+      }),
+    ).toBeNull();
+  });
+
+  it('leaves the card out when there is nothing to compare and no Compliance', async () => {
+    const opened = await details(steplessRideWithNothingToCompare, {
+      ...rideActivity,
+      compliance: null,
+    });
+
+    expect(
+      comparisonCardContent(opened, workoutCompliance(opened, null)),
+    ).toBeNull();
+  });
+
+  it('leaves the card out on a Workout with no Activity yet', async () => {
+    const opened = await details(ride);
+
+    expect(
+      comparisonCardContent(opened, workoutCompliance(opened, null)),
+    ).toBeNull();
   });
 });

@@ -28,7 +28,11 @@ import { useWithheldActivitySheet } from '@/hooks/useWithheldActivitySheet';
 import { useProfileCard } from '@/hooks/workout/useProfileCard';
 import { useWorkoutDetails } from '@/hooks/workout/useWorkoutDetails';
 import type { WithheldActivityRef } from '@/lib/withheldActivity';
-import { type WorkoutDetails, workoutCompliance } from '@/lib/workoutDetails';
+import {
+  type WorkoutDetails,
+  comparisonCardContent,
+  workoutCompliance,
+} from '@/lib/workoutDetails';
 import { useLocalSearchParams } from 'expo-router';
 
 export default function WorkoutDetailsScreen() {
@@ -111,6 +115,7 @@ function WorkoutDetailsContent({
 }) {
   const profile = useProfileCard(details);
   const compliance = workoutCompliance(details, profile);
+  const comparison = comparisonCardContent(details, compliance);
   const { withheldActivity } = details;
   const noActivityNumbersToCompare = details.comparison === null;
   const description = details.description !== undefined && (
@@ -161,14 +166,7 @@ function WorkoutDetailsContent({
         <WorkoutPlanCard metrics={details.planMetrics} />
       )}
 
-      {details.comparison && (
-        <WorkoutComparisonCard
-          comparison={details.comparison}
-          compliance={
-            compliance?.shownIn === 'comparison' ? compliance.value : null
-          }
-        />
-      )}
+      {comparison && <WorkoutComparisonCard content={comparison} />}
       {details.activityMetrics && (
         <WorkoutActivityCard metrics={details.activityMetrics} />
       )}

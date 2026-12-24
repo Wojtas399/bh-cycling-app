@@ -127,6 +127,27 @@ export function workoutCompliance(
   return { value, shownIn: profile ? 'profile' : 'comparison' };
 }
 
+export interface ComparisonCardContent {
+  rows: ComparisonRow[];
+  compliance: number | null;
+}
+
+export function comparisonCardContent(
+  details: Pick<WorkoutDetails, 'comparison'>,
+  compliance: WorkoutCompliance | null,
+): ComparisonCardContent | null {
+  if (details.comparison === null) return null;
+
+  const shownCompliance =
+    compliance?.shownIn === 'comparison' ? compliance.value : null;
+
+  if (details.comparison.rows.length === 0 && shownCompliance === null) {
+    return null;
+  }
+
+  return { rows: details.comparison.rows, compliance: shownCompliance };
+}
+
 export function buildWorkoutDetails(
   { paired, rideSettings }: StoredWorkoutDetails,
   eventId: number,
