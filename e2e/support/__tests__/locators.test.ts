@@ -1,4 +1,9 @@
-import { firstSentence, weekRowLabel, wholeText } from '../locators';
+import {
+  COMPLIANCE_INDICATOR_LABEL,
+  firstSentence,
+  weekRowLabel,
+  wholeText,
+} from '../locators';
 
 jest.mock('e2e', () => ({}));
 
@@ -57,6 +62,23 @@ describe('weekRowLabel', () => {
     expect(
       'Trening wykonany, E2E Threshold, zgodność z planem, 20 min',
     ).not.toMatch(readsCompliance);
+  });
+});
+
+describe('COMPLIANCE_INDICATOR_LABEL', () => {
+  it('matches the indicator Workout Details reads on its own, with its percentage', () => {
+    expect('zgodność z planem 105%').toMatch(COMPLIANCE_INDICATOR_LABEL);
+    expect('zgodność z planem 0%').toMatch(COMPLIANCE_INDICATOR_LABEL);
+  });
+
+  it('leaves out the Home tile under the pushed screen, whose label reads the indicator after the name', () => {
+    expect('E2E Threshold, Dziś, 20 min, zgodność z planem 105%').not.toMatch(
+      COMPLIANCE_INDICATOR_LABEL,
+    );
+  });
+
+  it('leaves out the caption alone, with no percentage', () => {
+    expect('zgodność z planem').not.toMatch(COMPLIANCE_INDICATOR_LABEL);
   });
 });
 

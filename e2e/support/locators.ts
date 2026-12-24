@@ -11,6 +11,10 @@ const COMPLIANCE_READ_ALOUD = pl.common.compliance.label.replace(
   '\\d+%',
 );
 
+export const COMPLIANCE_INDICATOR_LABEL = new RegExp(
+  `^${COMPLIANCE_READ_ALOUD}$`,
+);
+
 export function byComposedLabel(
   scope: Pick<Screen, 'getByLabel'>,
   label: RegExp,
