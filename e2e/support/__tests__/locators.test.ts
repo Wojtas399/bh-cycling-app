@@ -28,6 +28,36 @@ describe('weekRowLabel', () => {
       weekRowLabel({ status: 'planned', name: 'E2E Sweet Spot' }),
     );
   });
+
+  it('matches a completed Workout row that reads its Compliance right after the name, before its figures', () => {
+    const readsCompliance = weekRowLabel({
+      status: 'completed',
+      name: 'E2E Threshold',
+      readsCompliance: true,
+    });
+
+    expect(
+      'Trening wykonany, E2E Threshold, zgodność z planem 105%, 20 min, obciążenie 22',
+    ).toMatch(readsCompliance);
+    expect('Trening wykonany, E2E Threshold, zgodność z planem 5%').toMatch(
+      readsCompliance,
+    );
+  });
+
+  it('leaves out a row that reads no Compliance, or the words without a percentage', () => {
+    const readsCompliance = weekRowLabel({
+      status: 'completed',
+      name: 'E2E Threshold',
+      readsCompliance: true,
+    });
+
+    expect(
+      'Trening wykonany, E2E Threshold, 20 min, obciążenie 22',
+    ).not.toMatch(readsCompliance);
+    expect(
+      'Trening wykonany, E2E Threshold, zgodność z planem, 20 min',
+    ).not.toMatch(readsCompliance);
+  });
 });
 
 describe('wholeText', () => {

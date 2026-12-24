@@ -6,6 +6,10 @@ import type { Locator, Screen } from 'e2e';
 type WorkoutStatus = keyof typeof pl.calendar.week.workout;
 
 const SAVE_PASSWORD_NOT_NOW = /^(Nie teraz|Not Now)$/;
+const COMPLIANCE_READ_ALOUD = pl.common.compliance.label.replace(
+  '{{compliance}}',
+  '\\d+%',
+);
 
 export function byComposedLabel(
   scope: Pick<Screen, 'getByLabel'>,
@@ -17,16 +21,19 @@ export function byComposedLabel(
 export function weekRowLabel({
   status,
   name,
+  readsCompliance = false,
 }: {
   status: WorkoutStatus | 'any';
   name: string;
+  readsCompliance?: boolean;
 }): RegExp {
   const statusWords =
     status === 'any'
       ? `(${Object.values(pl.calendar.week.workout).join('|')})`
       : pl.calendar.week.workout[status];
+  const compliance = readsCompliance ? `, ${COMPLIANCE_READ_ALOUD}` : '';
 
-  return new RegExp(`^${statusWords}, ${name}(,|$)`);
+  return new RegExp(`^${statusWords}, ${name}${compliance}(,|$)`);
 }
 
 export function wholeText(text: string): RegExp {
