@@ -60,6 +60,8 @@ export function useCalendarWords(): CalendarWords {
             ),
           }),
       },
+      compliance: percent =>
+        commonWord('compliance.label', { compliance: percent }),
       figures: {
         shown: {
           duration: formatDuration,
