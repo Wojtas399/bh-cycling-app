@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
+import ComplianceIndicator from '@/components/ComplianceIndicator';
 import GarminDeviceLine from '@/components/GarminDeviceLine';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
@@ -20,6 +21,7 @@ export interface WorkoutTileProps {
   durationSeconds?: number;
   blocks?: WorkoutBlock[];
   completedWithWithheldActivity?: CalendarWorkout['completedWithWithheldActivity'];
+  compliance?: CalendarWorkout['compliance'];
   onPress?: () => void;
 }
 
@@ -31,6 +33,7 @@ export default function WorkoutTile({
   durationSeconds,
   blocks = [],
   completedWithWithheldActivity = null,
+  compliance,
   onPress,
 }: WorkoutTileProps) {
   const { t } = useTranslation();
@@ -72,6 +75,16 @@ export default function WorkoutTile({
         >
           {formatDuration(durationSeconds)}
         </Text>
+      )}
+
+      {compliance !== undefined && (
+        <Box marginTop="sm">
+          <ComplianceIndicator
+            value={compliance}
+            size="tile"
+            accessible={onPress === undefined}
+          />
+        </Box>
       )}
 
       {completedWithWithheldActivity && (
