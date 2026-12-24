@@ -1053,6 +1053,90 @@ describe('toStoredCalendarItems', () => {
     ]);
   });
 
+  describe('Compliance', () => {
+    it("gives a completed Workout its Activity's Compliance", async () => {
+      const { items } = await listedItems({
+        events: [intervalsEvent({ id: 7 })],
+        activities: [
+          intervalsActivity({ paired_event_id: 7, compliance: 95.4 }),
+        ],
+      });
+
+      expect(items).toEqual([
+        {
+          kind: 'workout',
+          workout: expect.objectContaining({ id: 7, compliance: 95.4 }),
+        },
+      ]);
+    });
+
+    it.each([
+      ['has not calculated it', null],
+      ['was told to ignore it', -1],
+    ])(
+      'gives a completed Workout none when Intervals.icu %s',
+      async (_, compliance) => {
+        const { items, completedEventIds } = await listedItems({
+          events: [intervalsEvent({ id: 7 })],
+          activities: [intervalsActivity({ paired_event_id: 7, compliance })],
+        });
+
+        expect(completedEventIds).toEqual([7]);
+        expect(items).toEqual([
+          {
+            kind: 'workout',
+            workout: expect.not.objectContaining({
+              compliance: expect.anything(),
+            }),
+          },
+        ]);
+      },
+    );
+
+    it('gives a Workout with no paired Activity none', async () => {
+      const { items } = await listedItems({
+        events: [intervalsEvent({ id: 7 })],
+      });
+
+      expect(items).toEqual([
+        {
+          kind: 'workout',
+          workout: expect.not.objectContaining({
+            compliance: expect.anything(),
+          }),
+        },
+      ]);
+    });
+
+    it('gives a Race and an Unplanned Activity none, though Intervals.icu gave their Activities one', async () => {
+      const { items } = await listedItems({
+        events: [
+          intervalsEvent({
+            id: 3,
+            category: 'RACE_A',
+            start_date_local: '2026-10-14T09:00:00',
+          }),
+        ],
+        activities: [
+          intervalsActivity({
+            id: 'raced',
+            paired_event_id: 3,
+            start_date_local: '2026-10-14T09:02:00',
+            compliance: 95,
+          }),
+          intervalsActivity({
+            id: 'unplanned',
+            start_date_local: '2026-10-15T18:00:00',
+            compliance: 0,
+          }),
+        ],
+      });
+
+      expect(items.map(item => item.kind)).toEqual(['race', 'activity']);
+      expect(JSON.stringify(items)).not.toContain('compliance');
+    });
+  });
+
   it('drops an Activity metric that is missing or zero', async () => {
     const { items } = await listedItems({
       activities: [
