@@ -6,6 +6,14 @@ import type { Locator, Screen } from 'e2e';
 type WorkoutStatus = keyof typeof pl.calendar.week.workout;
 
 const SAVE_PASSWORD_NOT_NOW = /^(Nie teraz|Not Now)$/;
+const COMPLIANCE_READ_ALOUD = pl.common.compliance.label.replace(
+  '{{compliance}}',
+  '\\d+%',
+);
+
+export const COMPLIANCE_INDICATOR_LABEL = new RegExp(
+  `^${COMPLIANCE_READ_ALOUD}$`,
+);
 
 export function byComposedLabel(
   scope: Pick<Screen, 'getByLabel'>,
@@ -17,16 +25,29 @@ export function byComposedLabel(
 export function weekRowLabel({
   status,
   name,
+  readsCompliance = false,
 }: {
   status: WorkoutStatus | 'any';
   name: string;
+  readsCompliance?: boolean;
 }): RegExp {
   const statusWords =
     status === 'any'
       ? `(${Object.values(pl.calendar.week.workout).join('|')})`
       : pl.calendar.week.workout[status];
+  const compliance = readsCompliance ? `, ${COMPLIANCE_READ_ALOUD}` : '';
 
-  return new RegExp(`^${statusWords}, ${name}(,|$)`);
+  return new RegExp(`^${statusWords}, ${name}${compliance}(,|$)`);
+}
+
+export function buttonShowing(
+  scope: Pick<Screen, 'getByRole'>,
+  texts: RegExp[],
+): Locator {
+  return texts.reduce(
+    (buttons, text) => buttons.filter({ hasText: text }),
+    scope.getByRole('button'),
+  );
 }
 
 export function wholeText(text: string): RegExp {
@@ -45,6 +66,15 @@ export async function tapClearOfTabBar(
   target: Locator,
 ): Promise<void> {
   await screen.swipe({ direction: 'down' });
+  await waitUntilScrollSettles(target);
+  await target.tap();
+}
+
+export async function tapAtEndOfSheet(
+  sheet: Locator,
+  target: Locator,
+): Promise<void> {
+  await sheet.swipe({ direction: 'down' });
   await waitUntilScrollSettles(target);
   await target.tap();
 }
