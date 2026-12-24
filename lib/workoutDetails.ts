@@ -17,6 +17,7 @@ import type { IntervalsActivity, IntervalsCalendarEvent } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
 import { plannedDurationSeconds } from './plannedDuration';
+import type { ProfileCard } from './profileCard';
 import type { RideSettings } from './rideSettings';
 import { type RouteSummary, summariseRoute } from './route';
 import { stripNoteHtml } from './stripNoteHtml';
@@ -106,6 +107,24 @@ export interface ComparisonRow {
 export interface WorkoutComparison {
   rows: ComparisonRow[];
   compliance: number | null;
+}
+
+export type ComplianceCard = 'profile' | 'comparison';
+
+export interface WorkoutCompliance {
+  value: number;
+  shownIn: ComplianceCard;
+}
+
+export function workoutCompliance(
+  details: Pick<WorkoutDetails, 'comparison'>,
+  profile: ProfileCard | null,
+): WorkoutCompliance | null {
+  const value = details.comparison?.compliance ?? null;
+
+  if (value === null) return null;
+
+  return { value, shownIn: profile ? 'profile' : 'comparison' };
 }
 
 export function buildWorkoutDetails(
