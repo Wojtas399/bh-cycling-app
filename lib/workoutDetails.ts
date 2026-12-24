@@ -10,6 +10,7 @@ import {
   type PairedCalendarRange,
   findWorkout,
 } from './calendarItems';
+import { activityCompliance } from './compliance';
 import { isCyclingWorkout, rideSteps } from './cyclingWorkout';
 import { garminDevice } from './garminAttribution';
 import type { IntervalsActivity, IntervalsCalendarEvent } from './intervalsApi';
@@ -179,14 +180,8 @@ function compareWithPlan(
 
   return {
     rows,
-    compliance: complianceUnlessUncalculatedOrIgnored(activity.compliance),
+    compliance: activityCompliance(activity),
   };
-}
-
-function complianceUnlessUncalculatedOrIgnored(
-  compliance: IntervalsActivity['compliance'],
-): number | null {
-  return isFiniteNumber(compliance) && compliance >= 0 ? compliance : null;
 }
 
 function descriptionWithoutStepLines(event: IntervalsCalendarEvent): {
