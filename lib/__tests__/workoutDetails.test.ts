@@ -5,7 +5,7 @@ import type {
 } from '../intervalsApi';
 import type { LocalDateString } from '../localDate';
 import { resolveZoneConfig } from '../powerZones';
-import { buildProfileCard } from '../profileCard';
+import { type RecordedProfile, buildProfileCard } from '../profileCard';
 import {
   type StoredWorkoutDetails,
   type WorkoutDetails,
@@ -361,8 +361,11 @@ describe('buildWorkoutDetails', () => {
 describe('workoutCompliance', () => {
   const rideActivity = { ...pairedActivity, type: 'Ride', compliance: 95.4 };
 
-  function profileCardOf(opened: WorkoutDetails) {
-    return buildProfileCard({ planned: opened.rideSteps }, opened.rideSettings);
+  function profileCardOf(opened: WorkoutDetails, recorded?: RecordedProfile) {
+    return buildProfileCard(
+      { planned: opened.rideSteps, ...(recorded && { recorded }) },
+      opened.rideSettings,
+    );
   }
 
   it('shows at the top of the profile card when the Workout has one', async () => {
@@ -383,6 +386,27 @@ describe('workoutCompliance', () => {
     expect(workoutCompliance(opened, profileCardOf(opened))).toEqual({
       value: 95.4,
       shownIn: 'comparison',
+    });
+  });
+
+  it('shows at the top of the profile card when only the recorded ride draws it, on a Workout planned without steps', async () => {
+    const opened = await details(
+      event({ type: 'Ride', workout_doc: undefined }),
+      rideActivity,
+    );
+    const recordedOnly = profileCardOf(opened, {
+      intervals: [
+        { startSeconds: 0, endSeconds: 3500, intensity: 70, zone: 2 },
+      ],
+      endSeconds: 3500,
+      icuFtp: 250,
+      icuZoneTimes: null,
+    });
+
+    expect(recordedOnly?.planned).toBeNull();
+    expect(workoutCompliance(opened, recordedOnly)).toEqual({
+      value: 95.4,
+      shownIn: 'profile',
     });
   });
 
