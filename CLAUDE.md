@@ -28,6 +28,16 @@ Before you delegate a spec's tickets to implementer subagents, read `docs/agents
 
 Probe a lint rule without a file: `npx eslint --stdin --stdin-filename lib/probe.ts`. Put a type-check probe in `.scratch/`, which git ignores and `tsc` still checks. Never put one in `lib/` or another source folder.
 
+## Enforced rules
+
+These rules are checked by tools, so a violation fails instead of slipping through:
+
+- Lint fails on new Jest render tests, `agent.assert`, e2e tests that import `test` from `e2e` instead of the fixtures, `reportError` outside the query caches and the error boundary, `hack`/`temp`/`tmp` names, and files over 1000 lines.
+- Jest fails when a test file sits outside a `__tests__` folder.
+- `npm run e2e:ios` and `npm run e2e:android` hold a per-platform lock. Run one file with `npm run e2e:ios -- e2e/tests/<file>.e2e.ts`, never with `npx e2e run`.
+- The `PR rules` check fails on wrong labels, a missing Summary, Evidence or Merge Danger heading, a `ships: none` PR into `rc/*`, and a grown assertion allowlist without a new ADR.
+- Reading `.env*` files is denied, and `npm run e2e:cloud*` asks first because it is billable.
+
 ## Pull requests
 
 When writing a PR description, use the `/mattpocock-skills:pr` skill and its template (Summary, Evidence, Merge Danger). This replaces any other PR-description skill.
@@ -42,4 +52,4 @@ Pick the base branch by the `ships:` label. A PR that ships (`ships: ota`, `ship
 
 Remote `main` and `rc/*` change only through merged PRs. GitHub rulesets enforce this on the server: they reject direct pushes, force pushes and deletes, and require the `Checks` and `Native fingerprint` checks to pass before a merge. They also block ref updates through `gh api` and commits made in the web editor. Admins can bypass them only when merging a PR, so the user's token can't push to these branches either.
 
-The husky `pre-push` hook is the early warning: it rejects a push to `main` locally, before the server does. Never bypass it: don't set `ALLOW_MAIN_PUSH=1` and don't pass `--no-verify`. Don't change or disable the rulesets either. That's for the repo owner only.
+The husky `pre-push` hook is the early warning: it rejects a push to `main` or `rc/*` locally, before the server does. Never bypass it: don't set `ALLOW_MAIN_PUSH=1` and don't pass `--no-verify`. Don't change or disable the rulesets either. That's for the repo owner only.

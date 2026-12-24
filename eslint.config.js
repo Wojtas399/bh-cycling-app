@@ -29,6 +29,34 @@ const formFieldPaths = [
   message:
     'Screens build forms with FormTextField (ADR 0006). A live, non-form input may disable this inline with a reason.',
 }));
+const renderTestMessage =
+  "Jest render tests of components and screens are banned (CODING_STANDARDS.md). Move the logic into lib/ or a hook and test that; what a screen shows is the e2e suite's job.";
+const renderTestPaths = [
+  { name: 'react-test-renderer', message: renderTestMessage },
+  {
+    name: '@testing-library/react-native',
+    importNames: ['render', 'screen'],
+    message: renderTestMessage,
+  },
+];
+const e2eTestPath = {
+  name: 'e2e',
+  importNames: ['test'],
+  message:
+    "Import test from '../support/fixtures', so each test starts signed out (CODING_STANDARDS.md).",
+};
+// Patterns sit beside the paths in the same rule options, so every block that
+// sets 'no-restricted-imports' lists this too.
+const reportErrorPattern = {
+  regex: '(^|/)errorReporting$',
+  importNames: ['reportError'],
+  message:
+    'Only the query caches (lib/queryClient.ts) and the root ErrorBoundary (lib/renderErrorReport.ts) report errors (CODING_STANDARDS.md). A specific case may disable this inline with its reason, and say why in the PR.',
+};
+const restrictImports = (paths, patterns = [reportErrorPattern]) => [
+  'error',
+  { paths, patterns },
+];
 
 const noEffectsMessage =
   'useEffect and useLayoutEffect are banned, with no exceptions (ADR 0012). Derive during render, act in the event handler, or see "Do this instead of an effect" in CODING_STANDARDS.md.';
@@ -72,6 +100,14 @@ const restrictedSyntax = [
       "Use ignoreFailure(() => work()) from '@/lib/ignoreFailure' instead of .catch(() => {}). To start a mutation whose error shows on mutation.error, call mutate.",
   },
 ];
+// agent.assert calls the model on every run and never replays from the cache
+// (ADR 0011). Assert with a locator instead.
+const agentAssertSyntax = {
+  selector:
+    "CallExpression[callee.object.name='agent'][callee.property.name='assert']",
+  message:
+    'Committed e2e tests have no agent.assert (ADR 0011). Assert with a locator and expect.',
+};
 const assertsFunctionSyntax = {
   selector: 'TSTypePredicate[asserts=true]',
   message:
@@ -98,6 +134,15 @@ module.exports = defineConfig([
         ...restrictedSyntax,
         assertsFunctionSyntax,
       ],
+      // A name says what the code does, not that it's a workaround
+      // (CODING_STANDARDS.md): no hack, temp or tmp word in a declared name.
+      'id-match': [
+        'error',
+        '^(?!(?:hack|temp|tmp|HACK|TEMP|TMP)(?:[A-Z0-9_]|$))(?!.*(?:_(?:hack|temp|tmp|HACK|TEMP|TMP)|Hack|Temp|Tmp)(?:[A-Z0-9_]|$)).*$',
+        { onlyDeclarations: true, properties: false },
+      ],
+      // A file over 1000 lines needs a strong reason (thermo-nuclear review).
+      'max-lines': ['error', { max: 1000 }],
     },
   },
   {
@@ -173,10 +218,11 @@ module.exports = defineConfig([
 
       // Library wrappers (ADR 0004, ADR 0017): only the wrapper module may import the library.
       // Form fields (ADR 0006): only the binding hooks may use useController.
-      'no-restricted-imports': [
-        'error',
-        { paths: [sonnerPath, sentryPath, rhfBindingPath] },
-      ],
+      'no-restricted-imports': restrictImports([
+        sonnerPath,
+        sentryPath,
+        rhfBindingPath,
+      ]),
       // Intervals.icu reads go through useIntervalsRead. This is the
       // typescript-eslint copy of the rule, so the blocks below that replace
       // the core rule's paths don't drop it.
@@ -208,18 +254,18 @@ module.exports = defineConfig([
   {
     files: ['app/**'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [sonnerPath, sentryPath, rhfBindingPath, ...formFieldPaths],
-        },
-      ],
+      'no-restricted-imports': restrictImports([
+        sonnerPath,
+        sentryPath,
+        rhfBindingPath,
+        ...formFieldPaths,
+      ]),
     },
   },
   {
     files: ['hooks/useForm*Field.ts'],
     rules: {
-      'no-restricted-imports': ['error', { paths: [sonnerPath, sentryPath] }],
+      'no-restricted-imports': restrictImports([sonnerPath, sentryPath]),
     },
   },
   {
@@ -247,7 +293,57 @@ module.exports = defineConfig([
   {
     files: ['lib/toast/**'],
     rules: {
-      'no-restricted-imports': 'off',
+      'no-restricted-imports': restrictImports([]),
+    },
+  },
+  {
+    // The two places that report caught errors (CODING_STANDARDS.md).
+    files: ['lib/queryClient.ts', 'lib/renderErrorReport.ts'],
+    rules: {
+      'no-restricted-imports': restrictImports(
+        [sonnerPath, sentryPath, rhfBindingPath],
+        [],
+      ),
+    },
+  },
+  {
+    files: ['**/__tests__/**'],
+    ignores: ['lib/toast/**'],
+    rules: {
+      'no-restricted-imports': restrictImports(
+        [sonnerPath, sentryPath, rhfBindingPath, ...renderTestPaths],
+        [],
+      ),
+    },
+  },
+  {
+    // Render tests from before the ban may stay, but not grow (CODING_STANDARDS.md).
+    // This list is closed: don't add to it.
+    files: [
+      'app/(app)/(tabs)/settings/__tests__/index.test.tsx',
+      'components/__tests__/IntervalsReconnectBanner.test.tsx',
+      'components/__tests__/WorkoutTile.test.tsx',
+      'components/settings/__tests__/SettingsRow.test.tsx',
+      'components/settings/__tests__/SettingsSection.test.tsx',
+    ],
+    rules: {
+      'no-restricted-imports': restrictImports(
+        [sonnerPath, sentryPath, rhfBindingPath],
+        [],
+      ),
+    },
+  },
+  {
+    files: ['lib/toast/__tests__/**'],
+    rules: {
+      'no-restricted-imports': restrictImports(renderTestPaths, []),
+    },
+  },
+  {
+    // Tests hold many cases, and this file is the bundled OpenFreeMap style data.
+    files: ['**/__tests__/**', 'constants/ofmDarkStyle.ts'],
+    rules: {
+      'max-lines': 'off',
     },
   },
   {
@@ -266,6 +362,23 @@ module.exports = defineConfig([
     files: ['e2e/**'],
     rules: {
       'react-hooks/rules-of-hooks': 'off',
+      'no-restricted-syntax': [
+        'error',
+        ...restrictedSyntax,
+        assertsFunctionSyntax,
+        agentAssertSyntax,
+      ],
+    },
+  },
+  {
+    files: ['e2e/tests/**'],
+    rules: {
+      'no-restricted-imports': restrictImports([
+        sonnerPath,
+        sentryPath,
+        rhfBindingPath,
+        e2eTestPath,
+      ]),
     },
   },
 ]);
