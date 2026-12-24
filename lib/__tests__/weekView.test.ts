@@ -196,6 +196,17 @@ describe('weekView', () => {
       ]);
     });
 
+    it('neither shows nor reads a Compliance for a completed Workout that has none', () => {
+      const [row] = rowsOn(WED, [
+        workoutItem({ date: WED, status: 'completed', durationSeconds: 4500 }),
+      ]);
+
+      expect(row).toMatchObject({
+        label: 'completed workout, Sweet spot, 4500 seconds',
+      });
+      expect(row).not.toHaveProperty('display.compliance');
+    });
+
     it('shows an Unplanned Activity’s name, duration and rounded Training Load, reads them, and opens the Activity', () => {
       const ride = unplannedActivity({
         id: 'a1',
