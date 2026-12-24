@@ -40,6 +40,16 @@ export function weekRowLabel({
   return new RegExp(`^${statusWords}, ${name}${compliance}(,|$)`);
 }
 
+export function buttonShowing(
+  scope: Pick<Screen, 'getByRole'>,
+  texts: RegExp[],
+): Locator {
+  return texts.reduce(
+    (buttons, text) => buttons.filter({ hasText: text }),
+    scope.getByRole('button'),
+  );
+}
+
 export function wholeText(text: string): RegExp {
   return new RegExp(`^${text}$`);
 }
@@ -56,6 +66,15 @@ export async function tapClearOfTabBar(
   target: Locator,
 ): Promise<void> {
   await screen.swipe({ direction: 'down' });
+  await waitUntilScrollSettles(target);
+  await target.tap();
+}
+
+export async function tapAtEndOfSheet(
+  sheet: Locator,
+  target: Locator,
+): Promise<void> {
+  await sheet.swipe({ direction: 'down' });
   await waitUntilScrollSettles(target);
   await target.tap();
 }
