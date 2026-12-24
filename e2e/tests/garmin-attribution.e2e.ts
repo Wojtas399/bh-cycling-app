@@ -22,18 +22,18 @@ test('Home → E2E Ride shows its Garmin device on the tile and in Activity Deta
   await expect(screen.getByText(wholeText(deviceName))).toBeVisible();
 });
 
-test('Home → the Fitness card and the Fitness screen credit Garmin for E2E Ride on a Garmin device', async ({
+test('Home → the Fitness card credits no Garmin → the Fitness screen credits Garmin for E2E Ride on a Garmin device', async ({
   screen,
 }) => {
   await signIn(screen);
 
-  const fitnessCardCreditingGarmin = byComposedLabel(
+  const fitnessCardWithoutGarmin = byComposedLabel(
     screen,
-    new RegExp(`${FITNESS_GARMIN_LINE}\\. Otwiera ekran Fitness i zmęczenie$`),
+    /^Fitness [^.]+, Forma [^.]+\. Otwiera ekran Fitness i zmęczenie$/,
   );
 
-  await screen.scrollUntilVisible(fitnessCardCreditingGarmin, LOAD_TIMEOUT);
-  await fitnessCardCreditingGarmin.tap();
+  await screen.scrollUntilVisible(fitnessCardWithoutGarmin, LOAD_TIMEOUT);
+  await fitnessCardWithoutGarmin.tap();
 
   await expect(screen.getByText(wholeText('Fitness i zmęczenie'))).toBeVisible(
     LOAD_TIMEOUT,

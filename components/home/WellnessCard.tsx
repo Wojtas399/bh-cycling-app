@@ -3,11 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
-import GarminAttributionLine from '@/components/GarminAttributionLine';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
 import type { ShownTodayCardsState } from '@/hooks/home/useTodayCards';
-import { useAthleteUsesGarmin } from '@/hooks/useAthleteUsesGarmin';
 import { useRouter } from 'expo-router';
 
 const SKELETON_ROW_BAR_WIDTHS = [
@@ -22,7 +20,6 @@ export default function WellnessCard({
   state: ShownTodayCardsState;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'home.wellness' });
-  const { usesGarmin } = useAthleteUsesGarmin();
 
   if (state.status === 'loading') {
     return (
@@ -49,7 +46,6 @@ export default function WellnessCard({
     );
   }
 
-  const garminAttribution = usesGarmin ? t('garminAttribution') : null;
   const rows = state.wellness.map(({ key, value }) => ({
     key,
     label: t(`rows.${key}`),
@@ -59,15 +55,10 @@ export default function WellnessCard({
   return (
     <OpensWellnessScreen
       label={t('cardLabel', {
-        rows: [
-          rows.map(({ label, value }) => `${label} ${value}`).join(', '),
-          garminAttribution,
-        ]
-          .filter(part => part !== null)
-          .join('. '),
+        rows: rows.map(({ label, value }) => `${label} ${value}`).join(', '),
       })}
     >
-      <Card garminAttribution={garminAttribution}>
+      <Card>
         {rows.map(({ key, label, value }, index) => (
           <LabelValueRow key={key} index={index}>
             <Text variant="body-s-regular" color="textSecondary">
@@ -104,11 +95,9 @@ function OpensWellnessScreen({
 
 function Card({
   loadingLabel,
-  garminAttribution = null,
   children,
 }: {
   loadingLabel?: string;
-  garminAttribution?: string | null;
   children: ReactNode;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'home.wellness' });
@@ -123,11 +112,6 @@ function Card({
       <Text variant="h3" marginBottom="xs">
         {t('title')}
       </Text>
-      {garminAttribution !== null && (
-        <GarminAttributionLine marginBottom="xs">
-          {garminAttribution}
-        </GarminAttributionLine>
-      )}
       {children}
     </SheenSurface>
   );

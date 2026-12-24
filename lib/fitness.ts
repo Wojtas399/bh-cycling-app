@@ -175,38 +175,22 @@ export type ShownFitnessValues = Record<keyof FitnessValues, string>;
 export interface FitnessCardLabels {
   values: (shown: ShownFitnessValues) => string;
   noValue: string;
-  garminAttribution: string;
-  opens: string;
 }
 
 export interface FitnessCardContent {
   values: ShownFitnessValues | null;
   label: string;
-  garminAttribution: string | null;
 }
 
 export function formatFitnessCard(
   values: FitnessValues | null,
   labels: FitnessCardLabels,
-  { usesGarmin }: { usesGarmin: boolean },
 ): FitnessCardContent {
-  if (values === null) {
-    return {
-      values: null,
-      label: `${labels.noValue}. ${labels.opens}`,
-      garminAttribution: null,
-    };
-  }
+  if (values === null) return { values: null, label: labels.noValue };
 
   const shown = formatValues(values);
-  const garminAttribution = usesGarmin ? labels.garminAttribution : null;
-  const said = [labels.values(shown), garminAttribution, labels.opens];
 
-  return {
-    values: shown,
-    label: said.filter(part => part !== null).join('. '),
-    garminAttribution,
-  };
+  return { values: shown, label: labels.values(shown) };
 }
 
 function formatValues({

@@ -234,9 +234,9 @@ const pl = {
     },
     loading: 'Wczytywanie Fitness',
     noValueToday: 'Brak danych na dziś.',
-    cardLabel: 'Fitness {{fitness}}, Zmęczenie {{fatigue}}, Forma {{form}}',
-    cardLabelNoValue: 'Brak danych na dziś',
-    cardOpens: 'Otwiera ekran Fitness i zmęczenie',
+    cardLabel:
+      'Fitness {{fitness}}, Zmęczenie {{fatigue}}, Forma {{form}}. Otwiera ekran Fitness i zmęczenie',
+    cardLabelNoValue: 'Brak danych na dziś. Otwiera ekran Fitness i zmęczenie',
     garminAttribution: 'Częściowo na podstawie danych z urządzeń Garmin',
     chart: {
       title: 'Fitness i zmęczenie',
@@ -301,6 +301,7 @@ const pl = {
   },
   wellnessDetails: {
     title: 'Wellness',
+    garminAttribution: 'Może zawierać dane z urządzeń Garmin',
     loading: 'Wczytywanie Wellness',
     empty: 'Brak danych Wellness w tym okresie.',
     error: 'Nie udało się wczytać Wellness.',
@@ -344,7 +345,6 @@ const pl = {
       title: 'Wellness',
       loading: 'Wczytywanie Wellness',
       empty: 'Brak danych na dziś.',
-      garminAttribution: 'Może zawierać dane z urządzeń Garmin',
       rows: {
         readiness: 'Gotowość',
         sleep: 'Sen',
