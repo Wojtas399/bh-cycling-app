@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": ["Bash(git worktree remove *)", "Bash(git worktree prune)"],
+    "ask": ["Bash(npm run e2e:cloud*)"],
     "deny": [
+      "Read(**/.env*)",
       "Bash(git worktree remove --force *)",
       "Bash(git worktree remove -f *)",
       "Bash(git worktree remove * --force*)",
