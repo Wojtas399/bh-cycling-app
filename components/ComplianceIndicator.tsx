@@ -25,16 +25,19 @@ const NUMBER_VARIANTS = {
 export default function ComplianceIndicator({
   value,
   size,
+  accessible = true,
 }: {
   value: number;
   size: ComplianceIndicatorSize;
+  accessible?: boolean;
 }) {
   const { t } = useTranslation();
   const { text, band } = shownCompliance(value);
 
   return (
     <Box
-      accessible
+      accessible={accessible}
+      collapsable={false}
       accessibilityLabel={t('common.compliance.label', { compliance: text })}
       alignItems={size === 'row' ? undefined : 'center'}
     >
