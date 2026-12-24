@@ -6,6 +6,9 @@ import type { Locator, Screen } from 'e2e';
 type WorkoutStatus = keyof typeof pl.calendar.week.workout;
 
 const SAVE_PASSWORD_NOT_NOW = /^(Nie teraz|Not Now)$/;
+const MATERIAL_DRAG_HANDLE = /^Drag handle$/;
+const DRAG_END_SHARE_OF_HANDLE_Y = 0.2;
+const DRAG_DURATION_MS = 500;
 const COMPLIANCE_READ_ALOUD = pl.common.compliance.label.replace(
   '{{compliance}}',
   '\\d+%',
@@ -65,12 +68,42 @@ export async function tapClearOfTabBar(
 }
 
 export async function tapAtEndOfSheet(
+  screen: Screen,
   sheet: Locator,
   target: Locator,
 ): Promise<void> {
+  await expect(sheet).toBeVisible();
+
+  const dragHandle = screen.getByLabel(MATERIAL_DRAG_HANDLE);
+
+  if (await dragHandle.isVisible()) {
+    await waitUntilScrollSettles(dragHandle);
+    await dragToTopOfScreen(screen, dragHandle);
+    await waitUntilScrollSettles(dragHandle);
+  }
+
   await sheet.swipe({ direction: 'down' });
+  await expect(target).toBeVisible();
   await waitUntilScrollSettles(target);
   await target.tap();
+}
+
+async function dragToTopOfScreen(
+  screen: Screen,
+  handle: Locator,
+): Promise<void> {
+  const box = await handle.boundingBox();
+
+  if (!box) return;
+
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  await screen.swipe({
+    from: { x, y },
+    to: { x, y: y * DRAG_END_SHARE_OF_HANDLE_Y },
+    duration: DRAG_DURATION_MS,
+  });
 }
 
 async function waitUntilScrollSettles(target: Locator): Promise<void> {
