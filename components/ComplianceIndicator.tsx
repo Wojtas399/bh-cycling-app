@@ -37,8 +37,11 @@ export default function ComplianceIndicator({
   return (
     <Box
       accessible={accessible}
-      collapsable={false}
-      accessibilityLabel={t('common.compliance.label', { compliance: text })}
+      accessibilityLabel={
+        accessible
+          ? t('common.compliance.label', { compliance: text })
+          : undefined
+      }
       alignItems={size === 'row' ? undefined : 'center'}
     >
       <Text
