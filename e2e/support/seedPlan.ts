@@ -85,6 +85,13 @@ export interface RideEffort {
   heartRate: number;
 }
 
+export type SeedPairedRide = Omit<SeedRide, 'deviceName'>;
+
+export interface SeedCompletedWorkout {
+  workout: SeedWorkout;
+  ride: SeedPairedRide;
+}
+
 export interface SeedPlan {
   events: {
     sweetSpot: SeedWorkout;
@@ -93,6 +100,7 @@ export interface SeedPlan {
     note: SeedNote;
   };
   ride: SeedRide;
+  completedWorkout: SeedCompletedWorkout;
   weight: SeedWeight;
   weightEntry: WeightEntryPlan;
   wellness: SeedWellness;
@@ -116,6 +124,16 @@ const SWEET_SPOT_IN_WORKOUT_SYNTAX = [
   '- 10m 50%',
 ].join('\n');
 const ENDURANCE_IN_WORKOUT_SYNTAX = ['Endurance', '- 90m 60-70%'].join('\n');
+const THRESHOLD_IN_WORKOUT_SYNTAX = [
+  'Warmup',
+  '- 5m 55%',
+  '',
+  'Threshold',
+  '- 10m 95%',
+  '',
+  'Cooldown',
+  '- 5m 55%',
+].join('\n');
 
 const RIDE_EFFORTS_THROUGH_SEVERAL_ZONES: RideEffort[] = [
   { seconds: 4 * 60, watts: 120, heartRate: 112 },
@@ -123,6 +141,12 @@ const RIDE_EFFORTS_THROUGH_SEVERAL_ZONES: RideEffort[] = [
   { seconds: 3 * 60, watts: 240, heartRate: 146 },
   { seconds: 2 * 60, watts: 320, heartRate: 165 },
   { seconds: 5 * 60, watts: 130, heartRate: 124 },
+];
+
+const RIDE_EFFORTS_FOLLOWING_THE_THRESHOLD_STEPS: RideEffort[] = [
+  { seconds: 5 * 60, watts: 140, heartRate: 115 },
+  { seconds: 10 * 60, watts: 240, heartRate: 150 },
+  { seconds: 5 * 60, watts: 140, heartRate: 120 },
 ];
 
 const INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH = -1;
@@ -155,6 +179,7 @@ export function planSeed(today: Date): SeedPlan {
   const raceDay = new Date(year, month, today.getDate() + 1);
   const weightDay = new Date(year, month, today.getDate() - 1);
   const rideStartAtLocalNoon = new Date(year, month, today.getDate(), 12);
+  const pairedRideStartInTheMorning = new Date(year, month, today.getDate(), 9);
 
   return {
     events: {
@@ -200,6 +225,27 @@ export function planSeed(today: Date): SeedPlan {
       date: toLocalDate(sweetSpotDay),
       day: sweetSpotDay,
       tcx: rideTcx(rideStartAtLocalNoon, RIDE_EFFORTS_THROUGH_SEVERAL_ZONES),
+    },
+    completedWorkout: {
+      workout: {
+        category: 'WORKOUT',
+        external_id: `${SEED_PREFIX}today-completed`,
+        name: 'E2E Threshold',
+        date: toLocalDate(sweetSpotDay),
+        day: sweetSpotDay,
+        type: 'Ride',
+        description: THRESHOLD_IN_WORKOUT_SYNTAX,
+      },
+      ride: {
+        external_id: `${SEED_PREFIX}threshold-ride`,
+        name: 'E2E Threshold Ride',
+        date: toLocalDate(sweetSpotDay),
+        day: sweetSpotDay,
+        tcx: rideTcx(
+          pairedRideStartInTheMorning,
+          RIDE_EFFORTS_FOLLOWING_THE_THRESHOLD_STEPS,
+        ),
+      },
     },
     weight: {
       date: toLocalDate(weightDay),
