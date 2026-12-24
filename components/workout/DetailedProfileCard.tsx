@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -20,21 +20,33 @@ export interface DetailedProfileCardProps {
   card: ProfileCard;
   title: string;
   plotTestID: string;
+  header?: ReactNode;
 }
 
 export default function DetailedProfileCard({
   card,
   title,
   plotTestID,
+  header,
 }: DetailedProfileCardProps) {
   const landscapeView = useLandscapeView();
+  const expand = <ExpandToLandscapeButton onPress={landscapeView.open} />;
 
   return (
     <Box gap="base">
       <Box gap="xs">
-        <Box flexDirection="row" justifyContent="flex-end">
-          <ExpandToLandscapeButton onPress={landscapeView.open} />
-        </Box>
+        {header ? (
+          <Box>
+            {header}
+            <Box position="absolute" top={0} right={0}>
+              {expand}
+            </Box>
+          </Box>
+        ) : (
+          <Box flexDirection="row" justifyContent="flex-end">
+            {expand}
+          </Box>
+        )}
         <ScrubbableProfile card={card} plotTestID={plotTestID} />
       </Box>
       <TimeInZoneRows rows={card.timeInZone} />
