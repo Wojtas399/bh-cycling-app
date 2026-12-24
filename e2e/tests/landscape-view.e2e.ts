@@ -47,7 +47,8 @@ test('Ustawienia → Waga on → Waga → expand the Weight chart sideways → p
   );
 
   await screen.scrollUntilVisible(card, LOAD_TIMEOUT);
-  await tapClearOfTabBar(screen, card);
+  await expect(card).toBeVisible(LOAD_TIMEOUT);
+  await card.tap();
 
   const expand = screen.getByLabel(EXPAND);
   const landscapeView = screen.getByTestId('landscape-view');
