@@ -18,3 +18,14 @@ export function activityCompliance(
 
   return isFiniteNumber(compliance) && compliance >= 0 ? compliance : null;
 }
+
+export interface ShownCompliance {
+  text: string;
+  band: ComplianceBand;
+}
+
+export function shownCompliance(value: number): ShownCompliance {
+  const percent = Math.round(value);
+
+  return { text: `${percent}%`, band: complianceBand(percent) };
+}

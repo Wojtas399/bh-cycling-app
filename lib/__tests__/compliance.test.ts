@@ -1,4 +1,8 @@
-import { activityCompliance, complianceBand } from '../compliance';
+import {
+  activityCompliance,
+  complianceBand,
+  shownCompliance,
+} from '../compliance';
 import { intervalsActivity } from '@/test-utils/calendarItems';
 
 describe('activityCompliance', () => {
@@ -39,4 +43,22 @@ describe('complianceBand', () => {
   ])('grades %d%% as %s, in Intervals.icu bands', (value, band) => {
     expect(complianceBand(value)).toBe(band);
   });
+});
+
+describe('shownCompliance', () => {
+  it('shows the Compliance rounded to a whole percent', () => {
+    expect(shownCompliance(95.4)).toEqual({ text: '95%', band: 'green' });
+  });
+
+  it.each([
+    [79.6, '80%', 'green'],
+    [120.4, '120%', 'green'],
+    [49.5, '50%', 'orange'],
+    [150.4, '150%', 'orange'],
+  ])(
+    'grades %d%% by the %s it shows, so the colour never disagrees with the bands',
+    (value, text, band) => {
+      expect(shownCompliance(value)).toEqual({ text, band });
+    },
+  );
 });
