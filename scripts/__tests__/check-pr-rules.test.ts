@@ -1,0 +1,274 @@
+import {
+  adrGateProblems,
+  assertionAllowlist,
+  baseProblems,
+  bodyProblems,
+  changedLines,
+  labelProblems,
+  neverDisabledRules,
+  sizeLabelFor,
+  sizeProblems,
+  typedExports,
+} from '../check-pr-rules';
+import * as fs from 'fs';
+import * as path from 'path';
+
+const REPO_ROOT = path.join(__dirname, '..', '..');
+
+function repoFile(file: string) {
+  return fs.readFileSync(path.join(REPO_ROOT, file), 'utf8');
+}
+
+const VALID_LABELS = [
+  'type: chore',
+  'size: small',
+  'ships: none',
+  'area: tooling',
+];
+
+const VALID_BODY =
+  '## Summary\n\nx\n\n## Evidence\n\ny\n\n## Merge Danger\n\nz\n';
+
+describe('labelProblems', () => {
+  it('passes one type, one size, a ships and an area label', () => {
+    expect(labelProblems(VALID_LABELS)).toEqual([]);
+  });
+
+  it('allows several ships and area labels', () => {
+    expect(
+      labelProblems([
+        'type: feature',
+        'size: large',
+        'ships: ota',
+        'ships: backend',
+        'area: workout',
+        'area: shared',
+      ]),
+    ).toEqual([]);
+  });
+
+  it('reports every missing group', () => {
+    expect(labelProblems([])).toHaveLength(4);
+  });
+
+  it('reports two type labels', () => {
+    expect(labelProblems([...VALID_LABELS, 'type: docs'])).toEqual([
+      'Needs exactly one type: label, found 2.',
+    ]);
+  });
+
+  it('reports two size labels', () => {
+    expect(labelProblems([...VALID_LABELS, 'size: tiny'])).toEqual([
+      'Needs exactly one size: label, found 2.',
+    ]);
+  });
+
+  it('reports ships: none next to another ships label', () => {
+    expect(labelProblems([...VALID_LABELS, 'ships: ota'])).toEqual([
+      'ships: none must be the only ships: label.',
+    ]);
+  });
+});
+
+describe('size', () => {
+  it.each([
+    [0, 'size: tiny'],
+    [10, 'size: tiny'],
+    [11, 'size: small'],
+    [100, 'size: small'],
+    [101, 'size: medium'],
+    [500, 'size: medium'],
+    [501, 'size: large'],
+    [1000, 'size: large'],
+    [1001, 'size: huge'],
+  ])('labels %i changed lines as %s', (lines, label) => {
+    expect(sizeLabelFor(lines)).toBe(label);
+  });
+
+  it('counts additions and deletions but skips generated files', () => {
+    const numstat = [
+      '10\t5\tlib/a.ts',
+      '300\t200\tpackage-lock.json',
+      '7\t0\tfunctions/package-lock.json',
+      '3\t3\t.idea/workspace.xml',
+      '-\t-\tassets/icon.png',
+      '1\t1\tdocs/x.md',
+    ].join('\n');
+
+    expect(changedLines(numstat)).toBe(17);
+  });
+
+  it('passes a matching size label', () => {
+    expect(sizeProblems(VALID_LABELS, 40)).toEqual([]);
+  });
+
+  it('reports a size label from the wrong tier', () => {
+    expect(sizeProblems(VALID_LABELS, 150)).toEqual([
+      '150 changed lines need "size: medium", not "size: small". See docs/agents/pr-labels.md.',
+    ]);
+  });
+
+  it('leaves a missing size label to labelProblems', () => {
+    expect(sizeProblems(['type: chore'], 150)).toEqual([]);
+  });
+});
+
+describe('baseProblems', () => {
+  it('rejects a ships: none PR into a release branch', () => {
+    expect(baseProblems(VALID_LABELS, 'rc/0.3.0')).toEqual([
+      'A ships: none PR must not target rc/0.3.0. Use main.',
+    ]);
+  });
+
+  it.each(['main', 'feat/stack-bottom'])(
+    'allows a ships: none PR into %s',
+    base => {
+      expect(baseProblems(VALID_LABELS, base)).toEqual([]);
+    },
+  );
+
+  it('allows a shipping PR into a release branch', () => {
+    expect(baseProblems(['ships: ota'], 'rc/0.3.0')).toEqual([]);
+  });
+});
+
+describe('bodyProblems', () => {
+  it('passes a body with all three headings', () => {
+    expect(bodyProblems(VALID_BODY)).toEqual([]);
+  });
+
+  it('accepts CRLF line endings from the web editor', () => {
+    expect(bodyProblems(VALID_BODY.replace(/\n/g, '\r\n'))).toEqual([]);
+  });
+
+  it('reports each missing heading', () => {
+    expect(bodyProblems('## Summary\n\nx\n')).toEqual([
+      'PR body is missing "## Evidence". Write it with the /mattpocock-skills:pr template.',
+      'PR body is missing "## Merge Danger". Write it with the /mattpocock-skills:pr template.',
+    ]);
+  });
+
+  it('does not count a heading of another level', () => {
+    expect(
+      bodyProblems(VALID_BODY.replace('## Evidence', '### Evidence')),
+    ).toHaveLength(1);
+  });
+
+  it('reports all headings for an empty body', () => {
+    expect(bodyProblems(null)).toHaveLength(3);
+  });
+});
+
+describe('the ADR gate parsers read the real files', () => {
+  it('finds the root assertion allowlist', () => {
+    expect(assertionAllowlist(repoFile('eslint.config.js'))).toEqual([
+      'lib/typed.ts',
+      'test-utils/**',
+    ]);
+  });
+
+  it('finds the functions assertion allowlist', () => {
+    expect(assertionAllowlist(repoFile('functions/eslint.config.js'))).toEqual([
+      'test-utils/**',
+    ]);
+  });
+
+  it('finds the lib/typed.ts wrappers', () => {
+    expect(typedExports(repoFile('lib/typed.ts'))).toEqual([
+      'entries',
+      'fromEntries',
+      'pick',
+      'readJson',
+    ]);
+  });
+
+  it('finds the never-disabled rules', () => {
+    expect(
+      neverDisabledRules(repoFile('scripts/check-no-comments.js')),
+    ).toEqual(['@typescript-eslint/consistent-type-assertions']);
+  });
+});
+
+describe('adrGateProblems', () => {
+  const BASE: Record<string, string> = {
+    'eslint.config.js': repoFile('eslint.config.js'),
+    'functions/eslint.config.js': repoFile('functions/eslint.config.js'),
+    'lib/typed.ts': repoFile('lib/typed.ts'),
+    'scripts/check-no-comments.js': repoFile('scripts/check-no-comments.js'),
+  };
+
+  function gate(
+    headChanges: Record<string, string>,
+    addedFiles: string[] = [],
+  ) {
+    const head = { ...BASE, ...headChanges };
+
+    return adrGateProblems(
+      (side: 'base' | 'head', file: string) =>
+        (side === 'base' ? BASE : head)[file] ?? '',
+      addedFiles,
+    );
+  }
+
+  it('passes when nothing guarded changes', () => {
+    expect(gate({})).toEqual([]);
+  });
+
+  it('reports a new path in the root allowlist', () => {
+    const head = BASE['eslint.config.js'].replace(
+      "files: ['lib/typed.ts', 'test-utils/**']",
+      "files: ['lib/typed.ts', 'test-utils/**', 'lib/sneaky.ts']",
+    );
+
+    expect(gate({ 'eslint.config.js': head })).toEqual([
+      'eslint.config.js lets lib/sneaky.ts use type assertions. That needs a new ADR in docs/adr/ (ADR 0014).',
+    ]);
+  });
+
+  it('reports a new block that turns assertions off', () => {
+    const head = BASE['functions/eslint.config.js'].replace(
+      /\]\);\s*$/,
+      "  { files: ['src/x.ts'], rules: { '@typescript-eslint/consistent-type-assertions': 'off' } },\n]);\n",
+    );
+
+    expect(gate({ 'functions/eslint.config.js': head })).toEqual([
+      'functions/eslint.config.js lets src/x.ts use type assertions. That needs a new ADR in docs/adr/ (ADR 0014).',
+    ]);
+  });
+
+  it('reports a new wrapper in lib/typed.ts', () => {
+    const head = `${BASE['lib/typed.ts']}\nexport function cast<T>(value: unknown): T {\n  return value as T;\n}\n`;
+
+    expect(gate({ 'lib/typed.ts': head })).toEqual([
+      'lib/typed.ts gains cast. A new wrapper needs a new ADR in docs/adr/ (ADR 0014).',
+    ]);
+  });
+
+  it('allows a fix inside an existing wrapper', () => {
+    const head = BASE['lib/typed.ts'].replace(
+      'export async function readJson',
+      'export async function  readJson',
+    );
+
+    expect(gate({ 'lib/typed.ts': head })).toEqual([]);
+  });
+
+  it('reports a rule dropped from the never-disabled list', () => {
+    const head = BASE['scripts/check-no-comments.js'].replace(
+      "const NEVER_DISABLED_RULES = ['@typescript-eslint/consistent-type-assertions'];",
+      'const NEVER_DISABLED_RULES = [];',
+    );
+
+    expect(gate({ 'scripts/check-no-comments.js': head })).toEqual([
+      'scripts/check-no-comments.js no longer guards @typescript-eslint/consistent-type-assertions. That needs a new ADR in docs/adr/ (ADR 0014).',
+    ]);
+  });
+
+  it('passes a guarded change that comes with a new ADR', () => {
+    const head = `${BASE['lib/typed.ts']}\nexport const cast = 1;\n`;
+
+    expect(
+      gate({ 'lib/typed.ts': head }, ['docs/adr/0028-typed-may-cast.md']),
+    ).toEqual([]);
+  });
+});
