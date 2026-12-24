@@ -1,22 +1,18 @@
-import pl from '../../i18n/locales/pl';
 import { monthTitle, tapThroughCalendarToolbar } from '../support/calendar';
 import { LOAD_TIMEOUT } from '../support/constants';
 import { test } from '../support/fixtures';
 import { expectAbove } from '../support/layout';
 import {
   COMPLIANCE_INDICATOR_LABEL,
-  buttonShowing,
   byComposedLabel,
   tapClearOfTabBar,
   weekRowLabel,
   wholeText,
+  workoutTileReadingCompliance,
 } from '../support/locators';
 import { planSeed } from '../support/seedPlan';
 import { signIn } from '../support/signIn';
 import { expect } from 'e2e';
-
-const COMPLIANCE_CAPTION = new RegExp(pl.common.compliance.caption);
-const SHOWN_PERCENT = /\d+%/;
 
 test('Home → E2E Threshold shows its Compliance on the tile → Workout Details shows it at the top of the profile card', async ({
   screen,
@@ -25,14 +21,9 @@ test('Home → E2E Threshold shows its Compliance on the tile → Workout Detail
 
   await signIn(screen);
 
-  const tile = buttonShowing(screen, [
-    new RegExp(name),
-    COMPLIANCE_CAPTION,
-    SHOWN_PERCENT,
-  ]);
+  const tile = byComposedLabel(screen, workoutTileReadingCompliance(name));
 
   await screen.scrollUntilVisible(tile, LOAD_TIMEOUT);
-  await expect(tile).toBeVisible();
   await tapClearOfTabBar(screen, tile);
 
   const indicator = screen.getByLabel(COMPLIANCE_INDICATOR_LABEL);

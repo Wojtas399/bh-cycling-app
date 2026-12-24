@@ -411,7 +411,7 @@ describe('planSeed completedWorkout', () => {
   it('plans E2E Threshold, a Ride Workout, today, owned by the seed', () => {
     expect(workout).toMatchObject({
       category: 'WORKOUT',
-      external_id: 'e2e-today-completed',
+      external_id: 'e2e-threshold',
       name: 'E2E Threshold',
       date: '2026-11-08',
       day: new Date(2026, 10, 8),

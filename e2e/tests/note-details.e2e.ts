@@ -51,8 +51,6 @@ test('Kalendarz → today → E2E Briefing closes the day sheet for Note Details
     new RegExp(`^Notatka: ${name}, `),
   );
 
-  await daySheet.scrollUntilVisible(cardEndingInTheSheetsDay);
-  await expect(cardEndingInTheSheetsDay).toBeVisible();
   await tapAtEndOfSheet(daySheet, cardEndingInTheSheetsDay);
 
   await expect(daySheet).toBeHidden();

@@ -174,7 +174,7 @@ const WELLNESS_NIGHTS_OLDEST_FIRST: SeedWellnessValues[] = [
 export function planSeed(today: Date): SeedPlan {
   const year = today.getFullYear();
   const month = today.getMonth();
-  const sweetSpotDay = new Date(year, month, today.getDate());
+  const startOfToday = new Date(year, month, today.getDate());
   const enduranceDay = new Date(year, month + 1, 15);
   const raceDay = new Date(year, month, today.getDate() + 1);
   const weightDay = new Date(year, month, today.getDate() - 1);
@@ -187,8 +187,8 @@ export function planSeed(today: Date): SeedPlan {
         category: 'WORKOUT',
         external_id: `${SEED_PREFIX}today`,
         name: 'E2E Sweet Spot',
-        date: toLocalDate(sweetSpotDay),
-        day: sweetSpotDay,
+        date: toLocalDate(startOfToday),
+        day: startOfToday,
         type: 'Ride',
         description: SWEET_SPOT_IN_WORKOUT_SYNTAX,
       },
@@ -213,8 +213,8 @@ export function planSeed(today: Date): SeedPlan {
         category: 'NOTE',
         external_id: `${SEED_PREFIX}today-note`,
         name: 'E2E Briefing',
-        date: toLocalDate(sweetSpotDay),
-        day: sweetSpotDay,
+        date: toLocalDate(startOfToday),
+        day: startOfToday,
         description: 'Bring a spare tube and two bottles.',
       },
     },
@@ -222,25 +222,25 @@ export function planSeed(today: Date): SeedPlan {
       external_id: `${SEED_PREFIX}ride`,
       name: 'E2E Ride',
       deviceName: 'Garmin Edge 540',
-      date: toLocalDate(sweetSpotDay),
-      day: sweetSpotDay,
+      date: toLocalDate(startOfToday),
+      day: startOfToday,
       tcx: rideTcx(rideStartAtLocalNoon, RIDE_EFFORTS_THROUGH_SEVERAL_ZONES),
     },
     completedWorkout: {
       workout: {
         category: 'WORKOUT',
-        external_id: `${SEED_PREFIX}today-completed`,
+        external_id: `${SEED_PREFIX}threshold`,
         name: 'E2E Threshold',
-        date: toLocalDate(sweetSpotDay),
-        day: sweetSpotDay,
+        date: toLocalDate(startOfToday),
+        day: startOfToday,
         type: 'Ride',
         description: THRESHOLD_IN_WORKOUT_SYNTAX,
       },
       ride: {
         external_id: `${SEED_PREFIX}threshold-ride`,
         name: 'E2E Threshold Ride',
-        date: toLocalDate(sweetSpotDay),
-        day: sweetSpotDay,
+        date: toLocalDate(startOfToday),
+        day: startOfToday,
         tcx: rideTcx(
           pairedRideStartInTheMorning,
           RIDE_EFFORTS_FOLLOWING_THE_THRESHOLD_STEPS,
@@ -255,7 +255,7 @@ export function planSeed(today: Date): SeedPlan {
       inField: '71,3',
     },
     weightEntry: {
-      date: toLocalDate(sweetSpotDay),
+      date: toLocalDate(startOfToday),
       added: { typed: '72', shown: '72,0 kg', inField: '72,0' },
       changed: { typed: '73', shown: '73,0 kg', inField: '73,0' },
     },
@@ -271,7 +271,7 @@ export function planSeed(today: Date): SeedPlan {
         values,
       })),
       clearedToday: {
-        date: toLocalDate(sweetSpotDay),
+        date: toLocalDate(startOfToday),
         values: EVERY_HOME_WELLNESS_CARD_FIELD_CLEARED,
       },
       latestSpoken: {

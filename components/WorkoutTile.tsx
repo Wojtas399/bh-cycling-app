@@ -12,6 +12,7 @@ import { formatDuration } from '@/lib/formatDuration';
 import { statusGlow } from '@/lib/statusGlow';
 import type { WorkoutBlock } from '@/lib/workoutProfile';
 import type { CalendarWorkout, WorkoutStatus } from '@/lib/workoutStatus';
+import { workoutTileLabel } from '@/lib/workoutTile';
 
 export interface WorkoutTileProps {
   title: string;
@@ -109,6 +110,22 @@ export default function WorkoutTile({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={workoutTileLabel(
+        {
+          title,
+          dayLabel,
+          garminDevice,
+          durationSeconds,
+          compliance,
+          completedWithWithheldActivity,
+        },
+        {
+          compliance: percent =>
+            t('common.compliance.label', { compliance: percent }),
+          withheldActivity: source =>
+            t(`common.withheldActivity.title.${source}`),
+        },
+      )}
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       {card}

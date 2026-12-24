@@ -8,30 +8,38 @@ import {
   formatMetric,
   formatMetricDifference,
 } from '@/lib/formatWorkoutMetric';
-import type { WorkoutComparison } from '@/lib/workoutDetails';
+import type { ComparisonCardContent } from '@/lib/workoutDetails';
 
 export interface WorkoutComparisonCardProps {
-  comparison: WorkoutComparison;
-  compliance: number | null;
+  content: ComparisonCardContent;
 }
 
 export default function WorkoutComparisonCard({
-  comparison,
-  compliance,
+  content: { rows, compliance },
 }: WorkoutComparisonCardProps) {
   const { t } = useTranslation(undefined, {
     keyPrefix: 'workoutDetails.comparison',
   });
 
-  if (comparison.rows.length === 0) return null;
-
   return (
     <WorkoutDetailsCard title={t('title')}>
       {compliance !== null && (
-        <Box marginBottom="md">
+        <Box marginBottom={rows.length > 0 ? 'md' : undefined}>
           <ComplianceIndicator value={compliance} size="details" />
         </Box>
       )}
+      {rows.length > 0 && <ComparisonTable rows={rows} />}
+    </WorkoutDetailsCard>
+  );
+}
+
+function ComparisonTable({ rows }: Pick<ComparisonCardContent, 'rows'>) {
+  const { t } = useTranslation(undefined, {
+    keyPrefix: 'workoutDetails.comparison',
+  });
+
+  return (
+    <>
       <Box flexDirection="row" marginBottom="sm">
         <Box flex={1.3} />
         {[t('planned'), t('actual'), t('difference')].map(header => (
@@ -46,7 +54,7 @@ export default function WorkoutComparisonCard({
           </Text>
         ))}
       </Box>
-      {comparison.rows.map(row => (
+      {rows.map(row => (
         <Box
           key={row.metric}
           flexDirection="row"
@@ -78,6 +86,6 @@ export default function WorkoutComparisonCard({
           </Text>
         </Box>
       ))}
-    </WorkoutDetailsCard>
+    </>
   );
 }
