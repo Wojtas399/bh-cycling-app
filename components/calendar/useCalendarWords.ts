@@ -46,7 +46,10 @@ export function useCalendarWords(): CalendarWords {
         shown: count => weekWord('moreNotes', { count }),
         spoken: count => weekWord('moreNotesLabel', { count }),
       },
-      stravaActivity: commonWord('stravaActivity'),
+      withheldActivity: {
+        title: source => commonWord(`withheldActivity.title.${source}`),
+        noData: commonWord('withheldActivity.noData'),
+      },
       itemKind: {
         workout: status => weekWord(`workout.${status}`),
         activity: weekWord('activity'),

@@ -14,6 +14,7 @@ import {
   selectWorkoutDetails,
   todayQueryOptions,
   upcomingQueryOptions,
+  usesGarminQueryOptions,
   workoutDetailsQueryOptions,
 } from '../intervalsQueries';
 import { getUpcomingItems } from '../upcomingWorkouts';
@@ -111,6 +112,10 @@ describe('query keys', () => {
       todayQueryOptions(CREDENTIALS, TODAY, 'off').queryKey,
     ],
     ['the Fitness year', fitnessQueryOptions(CREDENTIALS, TODAY).queryKey],
+    [
+      'whether the athlete uses Garmin',
+      usesGarminQueryOptions(CREDENTIALS, TODAY).queryKey,
+    ],
     [
       'a month',
       monthQueryOptions(CREDENTIALS, '2026-02', stored =>
@@ -233,6 +238,10 @@ describe('freshness', () => {
     ],
     ['a Note', noteDetailsQueryOptions(CREDENTIALS, 42)],
     ['a paired Race', raceQueryOptions(CREDENTIALS, 42)],
+    [
+      'whether the athlete uses Garmin',
+      usesGarminQueryOptions(CREDENTIALS, TODAY),
+    ],
   ])('lets %s go stale after 5 minutes and refetch on focus', (_, options) => {
     expect(options.staleTime).toBe(FIVE_MINUTES);
     expect(options.refetchOnWindowFocus).toBe(true);
@@ -351,6 +360,12 @@ describe('noteDetailsQueryOptions', () => {
 
   it('is skipped without credentials', () => {
     expect(noteDetailsQueryOptions(null, 7).queryFn).toBe(skipToken);
+  });
+});
+
+describe('usesGarminQueryOptions', () => {
+  it('is skipped without credentials', () => {
+    expect(usesGarminQueryOptions(null, TODAY).queryFn).toBe(skipToken);
   });
 });
 

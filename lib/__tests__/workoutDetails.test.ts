@@ -256,10 +256,81 @@ describe('buildWorkoutDetails', () => {
       expect((await details(ride)).recordedActivity).toBeNull();
     });
 
-    it('is null for a Strava Activity, which has no intervals to fetch', async () => {
-      const strava = { ...pairedActivity, name: undefined, type: undefined };
+    it('is null for a Withheld Activity, which has no intervals to fetch', async () => {
+      const withheld = { ...pairedActivity, name: undefined, type: undefined };
 
-      expect((await details(ride, strava)).recordedActivity).toBeNull();
+      expect((await details(ride, withheld)).recordedActivity).toBeNull();
+    });
+  });
+
+  describe('garminDevice', () => {
+    const garminRide: IntervalsActivity = {
+      ...pairedActivity,
+      type: 'Ride',
+      device_name: 'Garmin Edge 540',
+    };
+
+    it('names the Garmin device the paired Activity was recorded on', async () => {
+      expect((await details(ride, garminRide)).garminDevice).toBe(
+        'Garmin Edge 540',
+      );
+    });
+
+    it('is null for a paired Activity recorded on another device', async () => {
+      expect(
+        (await details(ride, { ...garminRide, device_name: 'Wahoo ELEMNT' }))
+          .garminDevice,
+      ).toBeNull();
+    });
+
+    it('is null for a Workout without its Activity', async () => {
+      expect((await details(ride)).garminDevice).toBeNull();
+    });
+  });
+
+  describe('withheldActivity', () => {
+    const withheld = (source?: string): IntervalsActivity => ({
+      ...pairedActivity,
+      id: '20664018356',
+      name: undefined,
+      type: undefined,
+      start_date_local: '2026-10-14T08:05:00',
+      ...(source !== undefined && { source }),
+    });
+
+    it('carries the id, start time and Source of a Strava Activity, which its sheet builds the Strava link from', async () => {
+      expect(
+        (await details(ride, withheld('STRAVA'))).withheldActivity,
+      ).toEqual({
+        isWithheldActivity: true,
+        id: '20664018356',
+        startTime: '8:05',
+        source: 'strava',
+      });
+    });
+
+    it('names Garmin Connect, never Strava, as the Source of a Garmin stub', async () => {
+      expect(
+        (await details(ride, withheld('GARMIN_CONNECT'))).withheldActivity,
+      ).toEqual({
+        isWithheldActivity: true,
+        id: '20664018356',
+        startTime: '8:05',
+        source: 'garminConnect',
+      });
+    });
+
+    it('names another service as the Source of a stub with no source', async () => {
+      expect((await details(ride, withheld())).withheldActivity).toMatchObject({
+        source: 'other',
+      });
+    });
+
+    it('is null for a Workout paired to a shared Activity', async () => {
+      expect(
+        (await details(ride, { ...pairedActivity, type: 'Ride' }))
+          .withheldActivity,
+      ).toBeNull();
     });
   });
 

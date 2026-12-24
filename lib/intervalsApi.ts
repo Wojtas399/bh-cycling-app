@@ -135,6 +135,7 @@ export interface IntervalsActivity {
   trainer?: boolean;
   description?: string | null;
   source?: string;
+  device_name?: string;
   _note?: string;
 }
 

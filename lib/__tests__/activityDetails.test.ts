@@ -7,6 +7,14 @@ import {
   toStoredActivity,
 } from '../activityDetails';
 import type { RouteSummary } from '../route';
+import type { WithheldActivity } from '../withheldActivity';
+
+const WITHHELD: WithheldActivity = {
+  isWithheldActivity: true,
+  id: '17895541',
+  source: 'strava',
+  startTime: '16:42',
+};
 
 const ROUTE: RouteSummary = {
   activityId: 'i196064284',
@@ -21,9 +29,9 @@ function shown({
 }: {
   route?: RouteSummary | null;
   pairedEventId?: number | null;
-} = {}): Extract<ActivityDetails, { isStravaActivity: false }> {
+} = {}): Extract<ActivityDetails, { isWithheldActivity: false }> {
   return {
-    isStravaActivity: false,
+    isWithheldActivity: false,
     title: null,
     type: 'Ride',
     startLocal: '2026-10-23T16:42:00',
@@ -36,6 +44,7 @@ function shown({
     metrics: [],
     route,
     pairedEventId,
+    garminDevice: null,
   };
 }
 
@@ -48,8 +57,8 @@ describe('routeOf', () => {
     expect(routeOf(shown({ route: null }))).toBeNull();
   });
 
-  it('is null for a Strava Activity', () => {
-    expect(routeOf({ isStravaActivity: true })).toBeNull();
+  it('is null for a Withheld Activity', () => {
+    expect(routeOf(WITHHELD)).toBeNull();
   });
 
   it('is undefined while the details are still loading', () => {
@@ -66,8 +75,8 @@ describe('pairedEventIdOf', () => {
     expect(pairedEventIdOf(shown({ pairedEventId: null }))).toBeNull();
   });
 
-  it('is null for a Strava Activity', () => {
-    expect(pairedEventIdOf({ isStravaActivity: true })).toBeNull();
+  it('is null for a Withheld Activity', () => {
+    expect(pairedEventIdOf(WITHHELD)).toBeNull();
   });
 
   it('is null while the details are still loading', () => {
@@ -93,6 +102,8 @@ describe('activityDetailsFields', () => {
       'name',
       'type',
       'start_date_local',
+      'source',
+      'device_name',
       'description',
       'moving_time',
       'distance',
@@ -150,7 +161,7 @@ describe('toStoredActivity', () => {
 describe('buildActivityDetails', () => {
   it('leaves out of the Activity Profile an interval with missing times or one that ends before it starts', () => {
     const details = buildActivityDetails({
-      isStravaActivity: false,
+      isWithheldActivity: false,
       activity: {
         id: 'i42',
         type: 'Ride',
@@ -178,7 +189,7 @@ describe('buildActivityDetails', () => {
 
   it('draws an interval with no intensity or no zone as a gap in the Activity Profile', () => {
     const details = buildActivityDetails({
-      isStravaActivity: false,
+      isWithheldActivity: false,
       activity: {
         id: 'i42',
         type: 'Ride',
@@ -201,5 +212,35 @@ describe('buildActivityDetails', () => {
         endSeconds: 1800,
       },
     });
+  });
+
+  describe('garminDevice', () => {
+    function builtWithDevice(device_name: string | undefined) {
+      return buildActivityDetails({
+        isWithheldActivity: false,
+        activity: {
+          id: 'i42',
+          name: 'Popołudniowa jazda',
+          type: 'Ride',
+          start_date_local: '2026-10-23T16:42:00',
+          moving_time: 600,
+          distance: 5000,
+          ...(device_name !== undefined && { device_name }),
+        },
+      });
+    }
+
+    it('names the Garmin device the Activity was recorded on', () => {
+      expect(builtWithDevice('Garmin Edge 540')).toMatchObject({
+        garminDevice: 'Garmin Edge 540',
+      });
+    });
+
+    it.each([['Wahoo ELEMNT BOLT'], [undefined]])(
+      'is null for the device %p',
+      device => {
+        expect(builtWithDevice(device)).toMatchObject({ garminDevice: null });
+      },
+    );
   });
 });

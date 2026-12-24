@@ -21,9 +21,11 @@ import {
   type FitnessDay,
   type FitnessValues,
   fitnessHistoryWindow,
+  fitnessRangeWindow,
   toFitnessDays,
   toFitnessValues,
 } from './fitness';
+import { GARMIN_USE_FIELDS, usesGarmin } from './garminAttribution';
 import {
   EVENT_CATEGORY,
   IntervalsApiError,
@@ -58,7 +60,6 @@ import {
 } from './races';
 import { type RideSettings, resolveRideSettings } from './rideSettings';
 import { type Route, toRoute } from './route';
-import { isSharedActivity } from './stravaActivity';
 import {
   type StoredUpcoming,
   type UpcomingItem,
@@ -76,6 +77,7 @@ import {
   type WellnessDay,
   toWellnessDays,
 } from './wellnessDetails';
+import { isSharedActivity, toWithheldActivity } from './withheldActivity';
 import {
   type StoredWorkoutDetails,
   type WorkoutDetails,
@@ -124,6 +126,8 @@ export const intervalsKeys = {
     [...intervalsKeys.weights(athleteId), today] as const,
   wellnessDetails: (athleteId: string | undefined, today: LocalDateString) =>
     [...intervalsKeys.athlete(athleteId), 'wellnessDetails', today] as const,
+  usesGarmin: (athleteId: string | undefined, today: LocalDateString) =>
+    [...intervalsKeys.athlete(athleteId), 'usesGarmin', today] as const,
   calendar: (athleteId: string | undefined) =>
     [...intervalsKeys.athlete(athleteId), 'calendar'] as const,
   month: (athleteId: string | undefined, yearMonth: YearMonth) =>
@@ -397,6 +401,27 @@ export function wellnessDetailsQueryOptions(
   });
 }
 
+export function usesGarminQueryOptions(
+  credentials: IntervalsCredentials | null,
+  today: LocalDateString,
+) {
+  return queryOptions({
+    queryKey: intervalsKeys.usesGarmin(credentials?.athleteId, today),
+    queryFn: credentials
+      ? async ({ signal }): Promise<boolean> =>
+          usesGarmin(
+            await getActivities(
+              credentials.accessToken,
+              credentials.athleteId,
+              { ...fitnessRangeWindow(today, '1y'), fields: GARMIN_USE_FIELDS },
+              { signal },
+            ),
+          )
+      : skipToken,
+    ...CHANGING_DATA_FRESHNESS,
+  });
+}
+
 export type MonthSelect = (month: StoredMonth) => CalendarData;
 
 export function selectMonth(
@@ -601,10 +626,10 @@ async function readActivityDetails(
     throw new IntervalsApiError(404, 'The Activity is not listed on its day.');
   }
 
-  if (!isSharedActivity(listed)) return { isStravaActivity: true };
+  if (!isSharedActivity(listed)) return toWithheldActivity(listed);
 
   return {
-    isStravaActivity: false,
+    isWithheldActivity: false,
     activity: toStoredActivity(
       listed,
       fulfilledValue(intervals),

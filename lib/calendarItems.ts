@@ -1,4 +1,5 @@
 import { rideSteps } from './cyclingWorkout';
+import { garminDevice } from './garminAttribution';
 import type {
   IntervalsActivity,
   IntervalsCalendarEvent,
@@ -19,7 +20,12 @@ import { pairWorkouts } from './pairing';
 import { plannedDurationSeconds } from './plannedDuration';
 import type { ZoneConfig } from './powerZones';
 import { type Race, compareRaces, toRace } from './races';
-import { isSharedActivity, isStravaActivity } from './stravaActivity';
+import {
+  type WithheldActivity,
+  isSharedActivity,
+  isWithheldActivity,
+  toWithheldActivity,
+} from './withheldActivity';
 import { buildWorkoutProfile } from './workoutProfile';
 import {
   type CalendarWorkout,
@@ -35,6 +41,7 @@ const PAIRING_ACTIVITY_FIELDS = [
   'type',
   'paired_event_id',
   'name',
+  'source',
 ] as const satisfies readonly IntervalsField<IntervalsActivity>[];
 
 type PairingActivityField = (typeof PAIRING_ACTIVITY_FIELDS)[number];
@@ -50,6 +57,7 @@ export const TILE_ACTIVITY_FIELDS = [
   'moving_time',
   'distance',
   'icu_training_load',
+  'device_name',
 ] as const satisfies readonly ActivityField[];
 
 export type TileActivityField = (typeof TILE_ACTIVITY_FIELDS)[number];
@@ -119,11 +127,12 @@ interface UnplannedActivityBase {
 
 export type UnplannedActivity =
   | (UnplannedActivityBase & {
-      isStravaActivity?: false;
+      isWithheldActivity?: false;
       name: string;
       type: string;
+      garminDevice?: string;
     })
-  | (UnplannedActivityBase & { isStravaActivity: true });
+  | (UnplannedActivityBase & WithheldActivity);
 
 export interface RaceItem {
   kind: 'race';
@@ -292,8 +301,11 @@ function toSortableItem(
             date: toDate(startDateLocal),
             durationSeconds: plannedDurationSeconds(event),
             blocks: buildWorkoutProfile(rideSteps(event), zoneConfig),
-            completedWithStravaActivity:
-              activity != null && isStravaActivity(activity),
+            completedWithWithheldActivity:
+              activity != null && isWithheldActivity(activity)
+                ? toWithheldActivity(activity)
+                : null,
+            ...(activity && garminDeviceField(activity)),
           },
         },
       };
@@ -380,8 +392,21 @@ function toUnplannedActivity(
   };
 
   return isSharedActivity(source)
-    ? { ...activity, name: source.name, type: source.type }
-    : { ...activity, isStravaActivity: true };
+    ? {
+        ...activity,
+        name: source.name,
+        type: source.type,
+        ...garminDeviceField(source),
+      }
+    : { ...activity, ...toWithheldActivity(source) };
+}
+
+function garminDeviceField(activity: IntervalsActivity): {
+  garminDevice?: string;
+} {
+  const device = garminDevice(activity);
+
+  return device === null ? {} : { garminDevice: device };
 }
 
 function positiveOrUndefined(value: number | undefined): number | undefined {

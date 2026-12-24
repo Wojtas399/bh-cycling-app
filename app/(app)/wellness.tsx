@@ -4,6 +4,7 @@ import { RefreshControl, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
+import GarminAttributionLine from '@/components/GarminAttributionLine';
 import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
@@ -18,6 +19,7 @@ import WellnessSectionCard, {
   WellnessSectionLandscape,
 } from '@/components/wellness/WellnessSectionCard';
 import { useAppTheme } from '@/constants/theme';
+import { useAthleteUsesGarmin } from '@/hooks/useAthleteUsesGarmin';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { useLandscapeView } from '@/hooks/useLandscapeView';
@@ -53,6 +55,7 @@ export default function WellnessDetailsScreen() {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const header = useGlassHeader('pushed');
+  const { usesGarmin } = useAthleteUsesGarmin();
 
   return (
     <Box flex={1} backgroundColor="bgPrimary">
@@ -102,6 +105,15 @@ export default function WellnessDetailsScreen() {
         )}
       </ScrollView>
       <ScreenHeader title={t('title')} onLayout={header.onLayout}>
+        {usesGarmin && chartArea?.status === 'ready' && (
+          <GarminAttributionLine
+            textAlign="center"
+            paddingHorizontal="lg"
+            paddingBottom="sm"
+          >
+            {t('garminAttribution')}
+          </GarminAttributionLine>
+        )}
         <IntervalsReconnectBanner />
       </ScreenHeader>
       <LandscapeView

@@ -15,7 +15,7 @@ export function useProfileCard(
     {
       planned: workout.rideSteps,
       ...(activity &&
-        !activity.isStravaActivity && { recorded: activity.recorded }),
+        !activity.isWithheldActivity && { recorded: activity.recorded }),
     },
     workout.rideSettings,
   );

@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 
 import Box from '@/components/Box';
+import GarminDeviceLine from '@/components/GarminDeviceLine';
 import Text from '@/components/Text';
 import WorkoutProfile from '@/components/WorkoutProfile';
 import WorkoutStatusDot from '@/components/WorkoutStatusDot';
@@ -237,21 +238,21 @@ function ItemRowView({ row, onPress }: { row: ItemRow; onPress: OnPress }) {
 }
 
 function ItemRowContent({
-  row: { display, title, figures },
+  row: { display, title, garminDevice, figures },
 }: {
   row: ItemRow;
 }) {
   return (
     <Box flexDirection="row" alignItems="center">
       <RowMarker display={display} />
-      <Text
-        variant="body-s-medium"
-        numberOfLines={1}
-        marginLeft="sm"
-        style={{ flex: 1 }}
-      >
-        {title}
-      </Text>
+      <Box flex={1} marginLeft="sm">
+        <Text variant="body-s-medium" numberOfLines={1}>
+          {title}
+        </Text>
+        {garminDevice !== undefined && (
+          <GarminDeviceLine device={garminDevice} />
+        )}
+      </Box>
       {display.kind === 'workout' && display.blocks.length > 0 && (
         <Box
           width={MINI_PROFILE.width}

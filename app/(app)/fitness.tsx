@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
 import ContentArrival from '@/components/ContentArrival';
+import GarminAttributionLine from '@/components/GarminAttributionLine';
 import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
@@ -25,6 +26,7 @@ import {
   useFitnessChart,
 } from '@/hooks/fitness/useFitnessChart';
 import { useFitnessLabels } from '@/hooks/fitness/useFitnessLabels';
+import { useAthleteUsesGarmin } from '@/hooks/useAthleteUsesGarmin';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { useLandscapeView } from '@/hooks/useLandscapeView';
@@ -42,6 +44,7 @@ export default function FitnessChartScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'fitness.chart' });
   const { t: tCommon } = useTranslation();
   const { state, refetch } = useFitnessChart();
+  const { usesGarmin } = useAthleteUsesGarmin();
   const { refreshing, refresh } = useIntervalsRefresh();
   const [range, setRange] = useState<FitnessRange>(DEFAULT_FITNESS_RANGE);
   const landscapeView = useLandscapeView();
@@ -92,6 +95,15 @@ export default function FitnessChartScreen() {
         })}
         onLayout={header.onLayout}
       >
+        {usesGarmin && state.status === 'ready' && (
+          <GarminAttributionLine
+            textAlign="center"
+            paddingHorizontal="lg"
+            paddingBottom="sm"
+          >
+            {tCommon('fitness.garminAttribution')}
+          </GarminAttributionLine>
+        )}
         <IntervalsReconnectBanner />
       </ScreenHeader>
       <RangeChartLandscapeView
