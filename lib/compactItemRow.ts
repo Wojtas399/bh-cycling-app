@@ -1,4 +1,5 @@
 import type { CalendarItem, UnplannedActivity } from './calendarItems';
+import { shownCompliance } from './compliance';
 import type { Race, RacePriority } from './races';
 import {
   type WithheldActivityRef,
@@ -9,7 +10,12 @@ import type { WorkoutBlock } from './workoutProfile';
 import type { CalendarWorkout, WorkoutStatus } from './workoutStatus';
 
 export type CompactItemDisplay =
-  | { kind: 'workout'; status: WorkoutStatus; blocks: WorkoutBlock[] }
+  | {
+      kind: 'workout';
+      status: WorkoutStatus;
+      blocks: WorkoutBlock[];
+      compliance?: number;
+    }
   | { kind: 'activity' }
   | { kind: 'race'; priority: RacePriority; paired: boolean };
 
@@ -40,6 +46,7 @@ export interface CompactItemRowWords {
     activity: string;
     race: (priority: RacePriority, paired: boolean) => string;
   };
+  compliance: (percent: string) => string;
   figures: { shown: FigureWords; spoken: FigureWords };
 }
 
@@ -62,6 +69,7 @@ export function compactItemRow(
       kindPhrase(display, words.itemKind),
       title,
       ...(garminDevice === undefined ? [] : [garminDevice]),
+      ...spokenCompliance(display, words.compliance),
       ...figures(facts, words.figures.spoken),
     ].join(', '),
     press,
@@ -135,6 +143,9 @@ function itemFacts(
           kind: 'workout',
           status: workout.status,
           blocks: workout.blocks,
+          ...(workout.compliance !== undefined && {
+            compliance: workout.compliance,
+          }),
         },
         title: workout.name,
         garminDevice: workout.garminDevice,
@@ -165,6 +176,15 @@ function figures(
     ...(durationSeconds === undefined ? [] : [words.duration(durationSeconds)]),
     ...(load === undefined ? [] : [words.load(load)]),
   ];
+}
+
+function spokenCompliance(
+  display: CompactItemDisplay,
+  words: CompactItemRowWords['compliance'],
+): string[] {
+  if (display.kind !== 'workout' || display.compliance === undefined) return [];
+
+  return [words(shownCompliance(display.compliance).text)];
 }
 
 function kindPhrase(
