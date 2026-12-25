@@ -5,7 +5,7 @@ import {
   formatForm,
 } from './fitness';
 import { fromLocalDateString } from './localDate';
-import type { ChartDayDot } from './rangeChart';
+import type { ChartDayDot, ChartRect } from './rangeChart';
 
 const Y_LABEL_GUTTER_RIGHT_OF_PLOT_PT = 28;
 const ROOM_FOR_TOP_LABEL_PT = 6;
@@ -48,12 +48,8 @@ export interface FitnessChartDot {
   y: number;
 }
 
-export interface FitnessLoadBar {
+export interface FitnessLoadBar extends ChartRect {
   dayIndex: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 }
 
 export interface FitnessChartTick {
@@ -240,25 +236,20 @@ function loadBarsOnTheirOwnScale(
   );
   const halfWidth =
     Math.max(LOAD_BAR_MIN_WIDTH_PT, slotWidth * LOAD_BAR_SHARE_OF_SLOT) / 2;
-  const bottom = roundToTenthOfPoint(base);
 
   return days.flatMap((day, dayIndex) => {
     if (!day.load) return [];
 
-    const centre = fitnessSlotCentre(dayIndex, slotWidth);
-    const top = roundToTenthOfPoint(
-      base - (day.load / highest) * panelHeight * LOAD_BARS_SHARE_OF_TOP_PANEL,
-    );
-    const left = roundToTenthOfPoint(centre - halfWidth);
-    const right = roundToTenthOfPoint(centre + halfWidth);
+    const height =
+      (day.load / highest) * panelHeight * LOAD_BARS_SHARE_OF_TOP_PANEL;
 
     return [
       {
         dayIndex,
-        x: left,
-        y: top,
-        width: roundToTenthOfPoint(right - left),
-        height: roundToTenthOfPoint(bottom - top),
+        x: fitnessSlotCentre(dayIndex, slotWidth) - halfWidth,
+        y: base - height,
+        width: halfWidth * 2,
+        height,
       },
     ];
   });
