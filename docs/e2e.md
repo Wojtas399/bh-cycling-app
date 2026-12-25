@@ -17,9 +17,9 @@ Run it on both platforms before cutting `rc/X.Y.Z`. Nothing runs it automaticall
 
 ### Tools
 
-- Node 24.8 or newer, and `npm ci` in the repo. In a worktree, also run `npm run worktree:link` to link `.env.local` and `firebase/` from the main checkout.
+- Node 24.8 or newer, and `npm ci` in the repo. In a worktree, run `npm run worktree:setup` instead: it also installs `functions/` and links `.env.local` and `firebase/` from the main checkout.
 - Xcode with the iOS 27 simulator runtime.
-- Android Studio with the Android SDK, and `ANDROID_HOME` exported in your shell (`export ANDROID_HOME=$HOME/Library/Android/sdk`).
+- Android Studio with the Android SDK, and `ANDROID_HOME` exported in your shell (`export ANDROID_HOME=$HOME/Library/Android/sdk`). The e2e scripts fall back to that path when it isn't set.
 - Claude Code, signed in with `claude`. Agent steps run on it through `@e2e-dev/acp`, so the suite needs no API key. A run with only locator steps never calls it.
 
 `npx e2e doctor` checks the setup and says what's missing.
@@ -100,14 +100,14 @@ npm run e2e:ios
 npm run e2e:android
 ```
 
-Both scripts go through `scripts/e2e-run.sh`. It takes a per-platform lock in `.e2e/`, so a second run on the same platform stops at once instead of fighting the first for the device and the test account. Then it runs the build check (`npm run e2e:check-build -- ios|android`), the cache leak check (`npm run e2e:check-cache`), the seed (`npm run e2e:seed`) and the suite. The build check fails when app code changed since the last local build, so the suite never tests an old bundle. Arguments after `--` go to `e2e run`, so run one file, or the tests whose title matches a pattern, the same way:
+Both scripts go through `scripts/e2e-run.sh`. It takes a per-platform lock in `.e2e/`, so a second run on the same platform stops at once instead of fighting the first for the device and the test account. On Android it then checks that the emulator's clock matches the Mac's. Next it runs the build check (`npm run e2e:check-build -- ios|android`), the cache leak check (`npm run e2e:check-cache`), the seed (`npm run e2e:seed`) and the suite. The build check fails when app code changed since the last local build, so the suite never tests an old bundle. Arguments after `--` go to `e2e run`, so run one file, or the tests whose title matches a pattern, the same way:
 
 ```sh
 npm run e2e:ios -- e2e/tests/sign-in.e2e.ts
 npm run e2e:android -- --grep "sign in"
 ```
 
-A plain `npx e2e run` skips the lock and all three checks. Don't use it.
+A plain `npx e2e run` skips the lock and all the checks. Don't use it.
 
 `--debug` adds phase timings and a table of agent steps with their model calls.
 
@@ -177,5 +177,5 @@ The JS is bundled into the build, so reuse one only when the app code hasn't cha
 - **The build ends with "Opening exp+black-horse-cycling-app://expo-development-client/…":** harmless. The Release build launches normally.
 - **`device.setOrientation` fails on Android while the app holds its orientation:** it waits for the display to turn, and Landscape View locks it sideways, so it ends in `ENGINE_FAILURE: … could not confirm the display rotation`. The Landscape View test turns the device upright on iOS only; the device checks cover Android.
 - **A run that crosses midnight may fail.** The seed and the tests take "today" from the Mac's clock, which the simulator and emulator share.
-- **The emulator's clock can fall behind the Mac's** after the emulator resumes from a snapshot. The Weight card then shows a Weight from another day as `Dziś` in place of the seeded `Wczoraj`, and the Weight tests fail with `expect.toBeVisible failed`. Compare `date` with `adb -s emulator-5554 shell date`. If they differ, cold-boot the emulator: `adb -s emulator-5554 emu kill`, wait until the `qemu-system` process exits, then `$ANDROID_HOME/emulator/emulator -avd BH_e2e_Pixel -no-snapshot-load`. Wait about a minute after boot, or the first test fails with `ENGINE_FAILURE: … Can't find service: package`.
-- **`SDK location not found` in the Android build:** `ANDROID_HOME` isn't set in the shell. Run `export ANDROID_HOME=$HOME/Library/Android/sdk` and build again.
+- **The emulator's clock can fall behind the Mac's** after the emulator resumes from a snapshot. `npm run e2e:android` stops when they are more than a minute apart, because the seeded days would not match. Cold-boot the emulator: `adb -s emulator-5554 emu kill`, wait until the `qemu-system` process exits, then `$ANDROID_HOME/emulator/emulator -avd BH_e2e_Pixel -no-snapshot-load`. Wait about a minute after boot, or the first test fails with `ENGINE_FAILURE: … Can't find service: package`.
+- **`SDK location not found` in the Android build:** the SDK isn't at `$HOME/Library/Android/sdk`, the path the e2e scripts fall back to. Export `ANDROID_HOME` with its path and build again.

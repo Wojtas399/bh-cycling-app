@@ -28,6 +28,8 @@ case "$platform" in
       --device "${E2E_IOS_DEVICE:-BH e2e iPhone}"
     ;;
   android)
+    # Agent and editor shells often start without it, and Gradle then fails.
+    export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
     npx expo prebuild --clean --platform android
     npx expo run:android --variant release --no-bundler \
       --device "${E2E_ANDROID_DEVICE:-BH_e2e_Pixel}"
