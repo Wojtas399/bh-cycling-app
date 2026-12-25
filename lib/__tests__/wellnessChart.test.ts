@@ -5,6 +5,8 @@ import { type RangeChartView, rangeDayAt, rangeDayIndex } from '../rangeChart';
 import {
   type WellnessBar,
   type WellnessLineSectionKey,
+  barOnHeldDay,
+  dotOnHeldDay,
   sleepBarChartGeometry,
   sleepWeekBarChartGeometry,
   wellnessChartGeometry,
@@ -369,6 +371,65 @@ describe('the held day’s cursor', () => {
     expect(cursorOn('2026-11-22')).toBe(firstWeek.x + firstWeek.width / 2);
     expect(cursorOn('2026-11-25')).toBe(707);
     expect(cursorOn(TODAY)).toBe(today.x + today.width / 2);
+  });
+});
+
+describe('the Held Day’s lit mark', () => {
+  const sixWeeks = viewOf('6w');
+
+  it('is the held night’s bar', () => {
+    const { bars } = geometryOf(EIGHT_THEN_SEVEN_HOURS);
+
+    expect(barOnHeldDay(bars, rangeDayIndex('2026-12-03', sixWeeks))).toBe(
+      bars[1],
+    );
+  });
+
+  it('is the whole week’s bar on any day of the held week', () => {
+    const { bars } = weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY);
+    const aYear = viewOf('1y');
+
+    expect(barOnHeldDay(bars, rangeDayIndex('2026-11-16', aYear))).toBe(
+      bars[0],
+    );
+    expect(barOnHeldDay(bars, rangeDayIndex('2026-11-19', aYear))).toBe(
+      bars[0],
+    );
+    expect(barOnHeldDay(bars, rangeDayIndex('2026-11-22', aYear))).toBe(
+      bars[0],
+    );
+  });
+
+  it('is no bar on a night or week without Sleep', () => {
+    expect(
+      barOnHeldDay(
+        geometryOf(EIGHT_THEN_SEVEN_HOURS).bars,
+        rangeDayIndex('2026-12-02', sixWeeks),
+      ),
+    ).toBeNull();
+    expect(
+      barOnHeldDay(
+        weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY).bars,
+        rangeDayIndex('2026-11-25', viewOf('1y')),
+      ),
+    ).toBeNull();
+  });
+
+  it('is the held day’s dot', () => {
+    const { dots } = lineGeometryOf('hrv', HRV_WITH_A_GAP);
+
+    expect(dotOnHeldDay(dots, rangeDayIndex('2026-12-02', sixWeeks))).toBe(
+      dots[2],
+    );
+  });
+
+  it('is no dot on a day without a value', () => {
+    expect(
+      dotOnHeldDay(
+        lineGeometryOf('hrv', HRV_WITH_A_GAP).dots,
+        rangeDayIndex('2026-12-01', sixWeeks),
+      ),
+    ).toBeNull();
   });
 });
 

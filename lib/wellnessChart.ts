@@ -249,6 +249,34 @@ export function wellnessLineChartGeometry(
   };
 }
 
+export function barOnHeldDay(
+  bars: readonly WellnessBar[],
+  heldDayIndex: number,
+): WellnessBar | null {
+  'worklet';
+
+  for (const bar of bars) {
+    if (bar.firstDayIndex <= heldDayIndex && heldDayIndex <= bar.lastDayIndex) {
+      return bar;
+    }
+  }
+
+  return null;
+}
+
+export function dotOnHeldDay(
+  dots: readonly ChartDayDot[],
+  heldDayIndex: number,
+): ChartDayDot | null {
+  'worklet';
+
+  for (const dot of dots) {
+    if (dot.dayIndex === heldDayIndex) return dot;
+  }
+
+  return null;
+}
+
 function lineJoiningNeighbouringDays(
   days: WellnessValue[],
   dots: ChartDot[],
