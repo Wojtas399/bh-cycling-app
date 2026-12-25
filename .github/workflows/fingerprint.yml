@@ -5,13 +5,17 @@ name: Fingerprint
 # docs/agents/pr-labels.md.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened]
 
-# Opening a PR with its labels fires one event per label. Only the newest run
-# finishes, and its payload carries the final label set.
+# Label changes don't start a run: the job reads the labels from the API once the
+# fingerprint is known. After fixing a wrong `ships:` label, rerun the failed job.
 concurrency:
   group: fingerprint-${{ github.event.pull_request.number }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
 
 jobs:
   fingerprint:
@@ -32,18 +36,20 @@ jobs:
 
       - name: Compare with the base and check the ships label
         env:
-          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
           status=0
           scripts/fingerprint.sh HEAD^1 || status=$?
           [[ $status == 0 || $status == 3 ]] || exit "$status"
 
-          store=$(jq 'index("ships: store") != null' <<<"$LABELS")
+          store=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels?per_page=100" \
+            --jq 'any(.[]; .name == "ships: store")')
           if [[ $status == 3 && $store == false ]]; then
-            echo "::error::The native fingerprint changed, so this PR needs a new store build. Label it 'ships: store' (it replaces 'ships: ota'), or move the native change into its own PR."
+            echo "::error::The native fingerprint changed, so this PR needs a new store build. Label it 'ships: store' (it replaces 'ships: ota') and rerun this job, or move the native change into its own PR."
             exit 1
           fi
           if [[ $status == 0 && $store == true ]]; then
-            echo "::error::The native fingerprint is unchanged, so this PR ships over the air. Remove 'ships: store'."
+            echo "::error::The native fingerprint is unchanged, so this PR ships over the air. Remove 'ships: store' and rerun this job."
             exit 1
           fi

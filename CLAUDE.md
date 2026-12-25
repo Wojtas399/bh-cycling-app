@@ -22,7 +22,7 @@ Read `CODING_STANDARDS.md` before writing or reviewing code. It covers testing s
 
 ## Subagents
 
-Before you delegate a spec's tickets to implementer subagents, read `docs/agents/delegation.md`.
+Before you delegate a spec's tickets to implementer subagents, read the delegation guide from fresh `main`, because a long-lived worktree can hold an old copy: `git fetch origin && git show origin/main:docs/agents/delegation.md`.
 
 ## Probes
 
@@ -43,7 +43,7 @@ These rules are checked by tools, so a violation fails instead of slipping throu
 
 When writing a PR description, use the `/mattpocock-skills:pr` skill and its template (Summary, Evidence, Merge Danger). This replaces any other PR-description skill.
 
-Every PR gets exactly one `type:` label (`type: feature`, `type: bugfix`, `type: chore`, ...), exactly one `size:` label (`size: tiny`, `size: small`, `size: medium`, `size: large`, `size: huge`), at least one `ships:` label (`ships: ota`, `ships: store`, `ships: backend`, `ships: none`), and at least one `area:` label (`area: calendar`, `area: workout`, `area: shared`, ...). See `docs/agents/pr-labels.md`.
+Every PR gets exactly one `type:` label (`type: feature`, `type: bugfix`, `type: chore`, ...), at least one `ships:` label (`ships: ota`, `ships: store`, `ships: backend`, `ships: none`), and at least one `area:` label (`area: calendar`, `area: workout`, `area: shared`, ...). CI sets the `size:` label. See `docs/agents/pr-labels.md`.
 
 To land or fix a stack of PRs, see `docs/agents/stacked-prs.md`.
 
