@@ -5,6 +5,7 @@ import { daysBetween, daysSinceMonday, fromLocalDateString } from './localDate';
 import {
   type ChartDayDot,
   type ChartDot,
+  type ChartRect,
   type ChartTick,
   MOST_SCALE_STEPS,
   ROOM_FOR_TOP_LABEL_PT,
@@ -33,11 +34,7 @@ const LEAST_LINE_MARGIN = 2;
 const TOP_SCORE = 100;
 const DAYS_PER_WEEK = 7;
 
-export interface WellnessBar {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+export interface WellnessBar extends ChartRect {
   firstDayIndex: number;
   lastDayIndex: number;
 }
@@ -249,34 +246,17 @@ export function wellnessLineChartGeometry(
   };
 }
 
-export function barOnHeldDay(
+export function barOnDay(
   bars: readonly WellnessBar[],
-  heldDayIndex: number,
+  dayIndex: number,
 ): WellnessBar | null {
   'worklet';
 
-  for (let index = 0; index < bars.length; index++) {
-    const bar = bars[index];
-
-    if (bar.firstDayIndex <= heldDayIndex && heldDayIndex <= bar.lastDayIndex) {
-      return bar;
-    }
-  }
-
-  return null;
-}
-
-export function dotOnHeldDay(
-  dots: readonly ChartDayDot[],
-  heldDayIndex: number,
-): ChartDayDot | null {
-  'worklet';
-
-  for (let index = 0; index < dots.length; index++) {
-    if (dots[index].dayIndex === heldDayIndex) return dots[index];
-  }
-
-  return null;
+  return (
+    bars.find(
+      bar => bar.firstDayIndex <= dayIndex && dayIndex <= bar.lastDayIndex,
+    ) ?? null
+  );
 }
 
 function lineJoiningNeighbouringDays(

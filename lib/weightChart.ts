@@ -87,8 +87,10 @@ function yTickLabel(kilograms: Kilograms): string {
 export function nearestWeightIndexAt(
   x: number,
   dotXs: readonly number[],
-): number {
+): number | null {
   'worklet';
+
+  if (dotXs.length === 0) return null;
 
   let nearest = 0;
 

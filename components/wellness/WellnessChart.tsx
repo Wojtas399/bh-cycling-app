@@ -32,6 +32,7 @@ import type { LocalDateString } from '@/lib/localDate';
 import {
   type ChartDayDot,
   type RangeDays,
+  markOnDay,
   rangeDayAt,
   rangeDayIndex,
 } from '@/lib/rangeChart';
@@ -39,8 +40,7 @@ import {
   type WellnessBar,
   type WellnessBarChartGeometry,
   type WellnessChartGeometry,
-  barOnHeldDay,
-  dotOnHeldDay,
+  barOnDay,
   wellnessChartGeometry,
 } from '@/lib/wellnessChart';
 import type { WellnessSection } from '@/lib/wellnessDetails';
@@ -317,7 +317,7 @@ function HeldDayBar({
   const { colors } = useAppTheme();
   const animatedProps = useAnimatedProps(() => {
     const { x, y, width, height } =
-      barOnHeldDay(bars, heldDayIndex.get()) ?? NO_HELD_BAR;
+      barOnDay(bars, heldDayIndex.get()) ?? NO_HELD_BAR;
 
     return { x, y, width, height };
   });
@@ -342,7 +342,7 @@ function HeldDayLineDot({
 }) {
   const { colors } = useAppTheme();
   const animatedProps = useAnimatedProps(() => {
-    const dot = dotOnHeldDay(dots, heldDayIndex.get());
+    const dot = markOnDay(dots, heldDayIndex.get());
 
     return dot === null
       ? { cx: 0, cy: 0, r: 0 }

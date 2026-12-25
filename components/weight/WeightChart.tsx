@@ -116,6 +116,9 @@ function MeasuredWeightChart({
   function moveCursor(x: number) {
     'worklet';
     const index = nearestWeightIndexAt(x, dotXs);
+
+    if (index === null) return;
+
     const dot = dots[index];
 
     cursorX.set(dot.x - CURSOR_WIDTH / 2);

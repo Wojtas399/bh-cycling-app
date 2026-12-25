@@ -169,4 +169,8 @@ describe('nearestWeightIndexAt', () => {
   it('picks the last measurement right of it', () => {
     expect(nearestWeightIndexAt(500, DOT_XS)).toBe(2);
   });
+
+  it('picks no measurement on a chart without any', () => {
+    expect(nearestWeightIndexAt(20, [])).toBeNull();
+  });
 });
