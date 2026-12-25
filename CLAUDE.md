@@ -36,7 +36,8 @@ These rules are checked by tools, so a violation fails instead of slipping throu
 - Jest fails when a test file sits outside a `__tests__` folder.
 - `npm run e2e:ios` and `npm run e2e:android` hold a per-platform lock. Run one file with `npm run e2e:ios -- e2e/tests/<file>.e2e.ts`, never with `npx e2e run`.
 - The `PR rules` check fails on wrong labels, a missing Summary, Evidence or Merge Danger heading, a `ships: none` PR into `rc/*`, and a grown assertion allowlist without a new ADR.
-- Reading `.env*` files is denied, and `npm run e2e:cloud*` asks first because it is billable.
+- Reading or editing `.env*` files is denied.
+- `.claude/settings.json` denies commands that publish, deploy or delete and can't be undone: Firebase deploys and secrets, EAS builds, submits, OTA updates, env and credential changes, `scripts/release.sh`, `npm run e2e:cloud*`, merging PRs, GitHub secrets and variables, releases, and pushing `rc/*`, `hotfix/*` or tags. Ask the owner to run them.
 
 ## Pull requests
 
