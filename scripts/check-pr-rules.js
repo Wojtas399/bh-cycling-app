@@ -36,17 +36,12 @@ function labelProblems(labels) {
   const problems = [];
   const counts = {
     type: withPrefix(labels, 'type:').length,
-    size: withPrefix(labels, 'size:').length,
     ships: withPrefix(labels, 'ships:').length,
     area: withPrefix(labels, 'area:').length,
   };
 
   if (counts.type !== 1) {
     problems.push(`Needs exactly one type: label, found ${counts.type}.`);
-  }
-
-  if (counts.size !== 1) {
-    problems.push(`Needs exactly one size: label, found ${counts.size}.`);
   }
 
   if (counts.ships === 0) {
@@ -81,17 +76,13 @@ function sizeLabelFor(lines) {
   return SIZE_TIERS.find(tier => lines <= tier.max).label;
 }
 
-function sizeProblems(labels, lines) {
+function sizeLabelChange(labels, expected) {
   const sizes = withPrefix(labels, 'size:');
-  const expected = sizeLabelFor(lines);
 
-  if (sizes.length !== 1 || sizes[0] === expected) {
-    return [];
-  }
-
-  return [
-    `${lines} changed lines need "${expected}", not "${sizes[0]}". See docs/agents/pr-labels.md.`,
-  ];
+  return {
+    add: sizes.includes(expected) ? [] : [expected],
+    remove: sizes.filter(size => size !== expected),
+  };
 }
 
 function baseProblems(labels, base) {
@@ -212,7 +203,6 @@ function main() {
   );
   const baseCommit = 'HEAD^1';
   const labels = pr.labels.map(label => label.name);
-  const lines = changedLines(git(['diff', '--numstat', baseCommit, 'HEAD']));
   const addedFiles = git([
     'diff',
     '--name-only',
@@ -227,14 +217,13 @@ function main() {
 
   const problems = [
     ...labelProblems(labels),
-    ...sizeProblems(labels, lines),
     ...baseProblems(labels, pr.base.ref),
     ...bodyProblems(pr.body),
     ...adrGateProblems(read, addedFiles),
   ];
 
   if (problems.length === 0) {
-    console.log(`PR rules pass (${lines} changed lines).`);
+    console.log('PR rules pass.');
     return;
   }
 
@@ -257,7 +246,7 @@ module.exports = {
   changedLines,
   labelProblems,
   neverDisabledRules,
+  sizeLabelChange,
   sizeLabelFor,
-  sizeProblems,
   typedExports,
 };

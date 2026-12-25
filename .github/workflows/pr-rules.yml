@@ -21,6 +21,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   pr-rules:
@@ -34,5 +35,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+
+      # A fork's token is read-only, so there the maintainer sets the label.
+      - name: Set the size label
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/label-pr-size.js
 
       - run: node scripts/check-pr-rules.js

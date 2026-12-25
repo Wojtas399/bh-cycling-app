@@ -6,8 +6,8 @@ import {
   changedLines,
   labelProblems,
   neverDisabledRules,
+  sizeLabelChange,
   sizeLabelFor,
-  sizeProblems,
   typedExports,
 } from '../check-pr-rules';
 import * as fs from 'fs';
@@ -19,18 +19,13 @@ function repoFile(file: string) {
   return fs.readFileSync(path.join(REPO_ROOT, file), 'utf8');
 }
 
-const VALID_LABELS = [
-  'type: chore',
-  'size: small',
-  'ships: none',
-  'area: tooling',
-];
+const VALID_LABELS = ['type: chore', 'ships: none', 'area: tooling'];
 
 const VALID_BODY =
   '## Summary\n\nx\n\n## Evidence\n\ny\n\n## Merge Danger\n\nz\n';
 
 describe('labelProblems', () => {
-  it('passes one type, one size, a ships and an area label', () => {
+  it('passes one type, a ships and an area label', () => {
     expect(labelProblems(VALID_LABELS)).toEqual([]);
   });
 
@@ -38,7 +33,6 @@ describe('labelProblems', () => {
     expect(
       labelProblems([
         'type: feature',
-        'size: large',
         'ships: ota',
         'ships: backend',
         'area: workout',
@@ -48,18 +42,12 @@ describe('labelProblems', () => {
   });
 
   it('reports every missing group', () => {
-    expect(labelProblems([])).toHaveLength(4);
+    expect(labelProblems([])).toHaveLength(3);
   });
 
   it('reports two type labels', () => {
     expect(labelProblems([...VALID_LABELS, 'type: docs'])).toEqual([
       'Needs exactly one type: label, found 2.',
-    ]);
-  });
-
-  it('reports two size labels', () => {
-    expect(labelProblems([...VALID_LABELS, 'size: tiny'])).toEqual([
-      'Needs exactly one size: label, found 2.',
     ]);
   });
 
@@ -98,18 +86,30 @@ describe('size', () => {
     expect(changedLines(numstat)).toBe(17);
   });
 
-  it('passes a matching size label', () => {
-    expect(sizeProblems(VALID_LABELS, 40)).toEqual([]);
+  it('adds the size label to a PR without one', () => {
+    expect(sizeLabelChange(VALID_LABELS, 'size: small')).toEqual({
+      add: ['size: small'],
+      remove: [],
+    });
   });
 
-  it('reports a size label from the wrong tier', () => {
-    expect(sizeProblems(VALID_LABELS, 150)).toEqual([
-      '150 changed lines need "size: medium", not "size: small". See docs/agents/pr-labels.md.',
-    ]);
+  it('swaps a size label from the wrong tier', () => {
+    expect(
+      sizeLabelChange([...VALID_LABELS, 'size: large'], 'size: medium'),
+    ).toEqual({ add: ['size: medium'], remove: ['size: large'] });
   });
 
-  it('leaves a missing size label to labelProblems', () => {
-    expect(sizeProblems(['type: chore'], 150)).toEqual([]);
+  it('keeps the right size label and drops the extra ones', () => {
+    expect(
+      sizeLabelChange(['size: tiny', 'size: small'], 'size: small'),
+    ).toEqual({ add: [], remove: ['size: tiny'] });
+  });
+
+  it('changes nothing when the size label is right', () => {
+    expect(sizeLabelChange(['size: huge'], 'size: huge')).toEqual({
+      add: [],
+      remove: [],
+    });
   });
 });
 
