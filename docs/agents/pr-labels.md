@@ -1,6 +1,6 @@
 # PR Labels
 
-Every pull request gets exactly one `type:` label, exactly one `size:` label, at least one `ships:` label, and at least one `area:` label.
+Every pull request gets exactly one `type:` label, at least one `ships:` label, and at least one `area:` label. CI adds the `size:` label.
 
 ## Type
 
@@ -32,14 +32,7 @@ Size is additions plus deletions across all files, tests included, leaving out g
 | `size: large`  | 501-1000       |
 | `size: huge`   | More than 1000 |
 
-Count the lines right after creating the PR, then add the label:
-
-```sh
-gh pr view <number> --json files --jq '[.files[] | select(.path | test("(^|/)package-lock\\.json$|^\\.idea/") | not) | .additions + .deletions] | add // 0'
-gh pr edit <number> --add-label "size: small"
-```
-
-Count again after pushing more commits. If the PR has moved into a different tier, swap the label: `gh pr edit <number> --remove-label "size: small" --add-label "size: medium"`.
+The PR rules workflow counts the lines and sets this label on every push, so leave it out when you create the PR.
 
 ## Ships
 
@@ -54,7 +47,7 @@ Add a label for each way the PR ships. A PR that changes both the app and a Clou
 | `ships: backend` | Changes `functions/` or `firestore.rules`                           |
 | `ships: none`    | Reaches no user (CI, docs, tests, tooling)                          |
 
-Native config, native dependencies, and app icons change the fingerprint. The Fingerprint workflow compares the PR with its base and fails when `ships: store` doesn't match the result. Check before labelling with:
+Native config, native dependencies, and app icons change the fingerprint. The Fingerprint workflow compares the PR with its base and fails when `ships: store` doesn't match the result. It reads the labels only when it runs, so after you fix `ships:`, rerun the failed job: `gh run rerun <run-id> --failed`. Check before labelling with:
 
 ```sh
 npm run fingerprint -- origin/main
