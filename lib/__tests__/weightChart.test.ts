@@ -82,11 +82,20 @@ describe('weightChartGeometry', () => {
   it('puts a dot on the day of each measurement and joins only those dots', () => {
     const { dots, line } = geometryOf(TWO_WEEKS_DOWN);
 
-    expect(dots).toEqual([
+    expect(dots.map(({ x, y }) => ({ x, y }))).toEqual([
       { x: 245, y: 66 },
       { x: 375, y: 112.7 },
     ]);
     expect(line).toBe('M245 66L375 112.7');
+  });
+
+  it('tags each dot with the day of its measurement in the range', () => {
+    const todayIndexInSixWeeks = 41;
+
+    expect(geometryOf(TWO_WEEKS_DOWN).dots.map(dot => dot.dayIndex)).toEqual([
+      todayIndexInSixWeeks - 17,
+      todayIndexInSixWeeks - 4,
+    ]);
   });
 
   it('puts the average on the scale of the measurements', () => {
