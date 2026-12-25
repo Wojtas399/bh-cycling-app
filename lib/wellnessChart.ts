@@ -255,7 +255,9 @@ export function barOnHeldDay(
 ): WellnessBar | null {
   'worklet';
 
-  for (const bar of bars) {
+  for (let index = 0; index < bars.length; index++) {
+    const bar = bars[index];
+
     if (bar.firstDayIndex <= heldDayIndex && heldDayIndex <= bar.lastDayIndex) {
       return bar;
     }
@@ -270,8 +272,8 @@ export function dotOnHeldDay(
 ): ChartDayDot | null {
   'worklet';
 
-  for (const dot of dots) {
-    if (dot.dayIndex === heldDayIndex) return dot;
+  for (let index = 0; index < dots.length; index++) {
+    if (dots[index].dayIndex === heldDayIndex) return dots[index];
   }
 
   return null;
