@@ -1,36 +1,45 @@
 import { useTranslation } from 'react-i18next';
 
 import Box from '@/components/Box';
+import ComplianceIndicator from '@/components/ComplianceIndicator';
 import Text from '@/components/Text';
 import WorkoutDetailsCard from '@/components/workout/WorkoutDetailsCard';
 import {
   formatMetric,
   formatMetricDifference,
 } from '@/lib/formatWorkoutMetric';
-import type { WorkoutComparison } from '@/lib/workoutDetails';
+import type { ComparisonCardContent } from '@/lib/workoutDetails';
 
 export interface WorkoutComparisonCardProps {
-  comparison: WorkoutComparison;
+  content: ComparisonCardContent;
 }
 
 export default function WorkoutComparisonCard({
-  comparison,
+  content: { rows, compliance },
 }: WorkoutComparisonCardProps) {
   const { t } = useTranslation(undefined, {
     keyPrefix: 'workoutDetails.comparison',
   });
 
-  if (comparison.rows.length === 0) return null;
+  return (
+    <WorkoutDetailsCard title={t('title')}>
+      {compliance !== null && (
+        <Box marginBottom={rows.length > 0 ? 'md' : undefined}>
+          <ComplianceIndicator value={compliance} size="details" />
+        </Box>
+      )}
+      {rows.length > 0 && <ComparisonTable rows={rows} />}
+    </WorkoutDetailsCard>
+  );
+}
 
-  const title =
-    comparison.compliance === null
-      ? t('title')
-      : t('titleWithCompliance', {
-          compliance: Math.round(comparison.compliance),
-        });
+function ComparisonTable({ rows }: Pick<ComparisonCardContent, 'rows'>) {
+  const { t } = useTranslation(undefined, {
+    keyPrefix: 'workoutDetails.comparison',
+  });
 
   return (
-    <WorkoutDetailsCard title={title}>
+    <>
       <Box flexDirection="row" marginBottom="sm">
         <Box flex={1.3} />
         {[t('planned'), t('actual'), t('difference')].map(header => (
@@ -45,7 +54,7 @@ export default function WorkoutComparisonCard({
           </Text>
         ))}
       </Box>
-      {comparison.rows.map(row => (
+      {rows.map(row => (
         <Box
           key={row.metric}
           flexDirection="row"
@@ -77,6 +86,6 @@ export default function WorkoutComparisonCard({
           </Text>
         </Box>
       ))}
-    </WorkoutDetailsCard>
+    </>
   );
 }

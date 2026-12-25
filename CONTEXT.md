@@ -104,7 +104,7 @@ _Avoid_: Weighted average power
 How evenly an Activity was paced: Normalized Power divided by average power, so 1 is perfectly steady. Shown as VI.
 
 **Compliance**:
-How closely an Activity followed its paired Workout, as Intervals.icu's percentage. Workout Details shows it beside Plan vs wykonanie. An Activity has none until Intervals.icu calculates it, or when the athlete asked Intervals.icu to ignore it.
+How closely an Activity followed its paired Workout, as Intervals.icu's percentage: its Load against the Workout's planned Load, so riding more than planned goes over 100%. It is graded in Intervals.icu's three bands, coloured green from 80% to 120%, orange from 50% to 150%, and red outside that, so overdoing a Workout counts as a miss like underdoing it. An Activity has none until Intervals.icu calculates it, or when the athlete asked Intervals.icu to ignore it.
 _Avoid_: Adherence, match
 
 **Elapsed Time**:

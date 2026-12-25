@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 
 import Box from '@/components/Box';
+import ComplianceIndicator from '@/components/ComplianceIndicator';
 import GarminDeviceLine from '@/components/GarminDeviceLine';
 import Text from '@/components/Text';
 import WorkoutProfile from '@/components/WorkoutProfile';
@@ -263,6 +264,15 @@ function ItemRowContent({
           <WorkoutProfile
             blocks={display.blocks}
             height={MINI_PROFILE.height}
+          />
+        </Box>
+      )}
+      {display.kind === 'workout' && display.compliance !== undefined && (
+        <Box marginLeft="sm">
+          <ComplianceIndicator
+            value={display.compliance}
+            size="row"
+            accessible={false}
           />
         </Box>
       )}

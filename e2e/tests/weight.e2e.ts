@@ -3,7 +3,6 @@ import { test } from '../support/fixtures';
 import {
   byComposedLabel,
   tapAlertButton,
-  tapClearOfTabBar,
   wholeText,
 } from '../support/locators';
 import { planSeed } from '../support/seedPlan';
@@ -57,7 +56,7 @@ test('Ustawienia → Waga on → Home shows E2E Weight on the Waga card → Waga
 
   await screen.scrollUntilVisible(anyWeightCard, LOAD_TIMEOUT);
   await expect(card).toBeVisible(LOAD_TIMEOUT);
-  await tapClearOfTabBar(screen, card);
+  await card.tap();
 
   const pushedScreenBack = screen.getByLabel(/^Wstecz$/);
 

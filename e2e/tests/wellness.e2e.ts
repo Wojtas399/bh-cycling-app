@@ -1,11 +1,7 @@
 import { LOAD_TIMEOUT } from '../support/constants';
 import { test } from '../support/fixtures';
 import { expectWiderThanTall } from '../support/landscapeView';
-import {
-  byComposedLabel,
-  firstSentence,
-  tapClearOfTabBar,
-} from '../support/locators';
+import { byComposedLabel, firstSentence } from '../support/locators';
 import { planSeed } from '../support/seedPlan';
 import { signIn } from '../support/signIn';
 import { type Screen, expect } from 'e2e';
@@ -51,7 +47,7 @@ test('Ustawienia → Wellness on → Home → Wellness card → seeded sections 
 
   await screen.scrollUntilVisible(anyWellnessCard, LOAD_TIMEOUT);
   await expect(wellnessCardWithTodayCleared).toBeVisible(LOAD_TIMEOUT);
-  await tapClearOfTabBar(screen, wellnessCardWithTodayCleared);
+  await wellnessCardWithTodayCleared.tap();
 
   const pushedScreenBack = screen.getByLabel(/^Wstecz$/);
   const readiness = byComposedLabel(

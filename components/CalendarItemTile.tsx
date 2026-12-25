@@ -64,6 +64,7 @@ export default function CalendarItemTile({
       durationSeconds={workout.durationSeconds}
       blocks={workout.blocks}
       completedWithWithheldActivity={workout.completedWithWithheldActivity}
+      compliance={workout.compliance}
       onPress={() => onWorkoutPress(workout)}
     />
   );

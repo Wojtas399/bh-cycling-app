@@ -1,3 +1,4 @@
+import { activityCompliance } from './compliance';
 import { rideSteps } from './cyclingWorkout';
 import { garminDevice } from './garminAttribution';
 import type {
@@ -58,6 +59,7 @@ export const TILE_ACTIVITY_FIELDS = [
   'distance',
   'icu_training_load',
   'device_name',
+  'compliance',
 ] as const satisfies readonly ActivityField[];
 
 export type TileActivityField = (typeof TILE_ACTIVITY_FIELDS)[number];
@@ -306,6 +308,7 @@ function toSortableItem(
                 ? toWithheldActivity(activity)
                 : null,
             ...(activity && garminDeviceField(activity)),
+            ...(activity && complianceField(activity)),
           },
         },
       };
@@ -407,6 +410,14 @@ function garminDeviceField(activity: IntervalsActivity): {
   const device = garminDevice(activity);
 
   return device === null ? {} : { garminDevice: device };
+}
+
+function complianceField(activity: Pick<IntervalsActivity, 'compliance'>): {
+  compliance?: number;
+} {
+  const compliance = activityCompliance(activity);
+
+  return compliance === null ? {} : { compliance };
 }
 
 function positiveOrUndefined(value: number | undefined): number | undefined {

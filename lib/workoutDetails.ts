@@ -10,12 +10,14 @@ import {
   type PairedCalendarRange,
   findWorkout,
 } from './calendarItems';
+import { activityCompliance } from './compliance';
 import { isCyclingWorkout, rideSteps } from './cyclingWorkout';
 import { garminDevice } from './garminAttribution';
 import type { IntervalsActivity, IntervalsCalendarEvent } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
 import { plannedDurationSeconds } from './plannedDuration';
+import type { ProfileCard } from './profileCard';
 import type { RideSettings } from './rideSettings';
 import { type RouteSummary, summariseRoute } from './route';
 import { stripNoteHtml } from './stripNoteHtml';
@@ -107,6 +109,45 @@ export interface WorkoutComparison {
   compliance: number | null;
 }
 
+export type ComplianceCard = 'profile' | 'comparison';
+
+export interface WorkoutCompliance {
+  value: number;
+  shownIn: ComplianceCard;
+}
+
+export function workoutCompliance(
+  details: Pick<WorkoutDetails, 'comparison'>,
+  profile: ProfileCard | null,
+): WorkoutCompliance | null {
+  const value = details.comparison?.compliance ?? null;
+
+  if (value === null) return null;
+
+  return { value, shownIn: profile ? 'profile' : 'comparison' };
+}
+
+export interface ComparisonCardContent {
+  rows: ComparisonRow[];
+  compliance: number | null;
+}
+
+export function comparisonCardContent(
+  details: Pick<WorkoutDetails, 'comparison'>,
+  compliance: WorkoutCompliance | null,
+): ComparisonCardContent | null {
+  if (details.comparison === null) return null;
+
+  const shownCompliance =
+    compliance?.shownIn === 'comparison' ? compliance.value : null;
+
+  if (details.comparison.rows.length === 0 && shownCompliance === null) {
+    return null;
+  }
+
+  return { rows: details.comparison.rows, compliance: shownCompliance };
+}
+
 export function buildWorkoutDetails(
   { paired, rideSettings }: StoredWorkoutDetails,
   eventId: number,
@@ -179,14 +220,8 @@ function compareWithPlan(
 
   return {
     rows,
-    compliance: complianceUnlessUncalculatedOrIgnored(activity.compliance),
+    compliance: activityCompliance(activity),
   };
-}
-
-function complianceUnlessUncalculatedOrIgnored(
-  compliance: IntervalsActivity['compliance'],
-): number | null {
-  return isFiniteNumber(compliance) && compliance >= 0 ? compliance : null;
 }
 
 function descriptionWithoutStepLines(event: IntervalsCalendarEvent): {

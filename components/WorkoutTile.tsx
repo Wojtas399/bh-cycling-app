@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
+import ComplianceIndicator from '@/components/ComplianceIndicator';
 import GarminDeviceLine from '@/components/GarminDeviceLine';
 import SheenSurface from '@/components/SheenSurface';
 import Text from '@/components/Text';
@@ -11,6 +12,7 @@ import { formatDuration } from '@/lib/formatDuration';
 import { statusGlow } from '@/lib/statusGlow';
 import type { WorkoutBlock } from '@/lib/workoutProfile';
 import type { CalendarWorkout, WorkoutStatus } from '@/lib/workoutStatus';
+import { workoutTileLabel } from '@/lib/workoutTile';
 
 export interface WorkoutTileProps {
   title: string;
@@ -20,6 +22,7 @@ export interface WorkoutTileProps {
   durationSeconds?: number;
   blocks?: WorkoutBlock[];
   completedWithWithheldActivity?: CalendarWorkout['completedWithWithheldActivity'];
+  compliance?: CalendarWorkout['compliance'];
   onPress?: () => void;
 }
 
@@ -31,6 +34,7 @@ export default function WorkoutTile({
   durationSeconds,
   blocks = [],
   completedWithWithheldActivity = null,
+  compliance,
   onPress,
 }: WorkoutTileProps) {
   const { t } = useTranslation();
@@ -74,6 +78,16 @@ export default function WorkoutTile({
         </Text>
       )}
 
+      {compliance !== undefined && (
+        <Box marginTop="sm">
+          <ComplianceIndicator
+            value={compliance}
+            size="tile"
+            accessible={onPress === undefined}
+          />
+        </Box>
+      )}
+
       {completedWithWithheldActivity && (
         <Text variant="body-s-regular" color="textSecondary" marginTop="xs">
           {t(
@@ -96,6 +110,22 @@ export default function WorkoutTile({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={workoutTileLabel(
+        {
+          title,
+          dayLabel,
+          garminDevice,
+          durationSeconds,
+          compliance,
+          completedWithWithheldActivity,
+        },
+        {
+          compliance: percent =>
+            t('common.compliance.label', { compliance: percent }),
+          withheldActivity: source =>
+            t(`common.withheldActivity.title.${source}`),
+        },
+      )}
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       {card}

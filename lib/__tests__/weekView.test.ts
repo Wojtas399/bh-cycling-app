@@ -68,6 +68,7 @@ const WEEK_WORDS: WeekWords = {
     race: (priority, paired) =>
       paired ? `${priority} race, raced` : `${priority} race`,
   },
+  compliance: percent => `matches the plan ${percent}`,
   figures: {
     shown: {
       duration: seconds => `${seconds}s`,
@@ -174,6 +175,36 @@ describe('weekView', () => {
           press: { kind: 'workout', workout: workout.workout },
         },
       ]);
+    });
+
+    it('shows a completed Workout’s Compliance before its figures, and reads it as a whole percent', () => {
+      const workout = workoutItem({
+        name: 'Sweet spot 3×12',
+        date: WED,
+        status: 'completed',
+        durationSeconds: 4500,
+        compliance: 94.6,
+      });
+
+      expect(rowsOn(WED, [workout])).toMatchObject([
+        {
+          display: { kind: 'workout', compliance: 94.6 },
+          figures: '4500s',
+          label:
+            'completed workout, Sweet spot 3×12, matches the plan 95%, 4500 seconds',
+        },
+      ]);
+    });
+
+    it('neither shows nor reads a Compliance for a completed Workout that has none', () => {
+      const [row] = rowsOn(WED, [
+        workoutItem({ date: WED, status: 'completed', durationSeconds: 4500 }),
+      ]);
+
+      expect(row).toMatchObject({
+        label: 'completed workout, Sweet spot, 4500 seconds',
+      });
+      expect(row).not.toHaveProperty('display.compliance');
     });
 
     it('shows an Unplanned Activity’s name, duration and rounded Training Load, reads them, and opens the Activity', () => {

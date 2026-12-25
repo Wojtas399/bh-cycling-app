@@ -85,6 +85,13 @@ export interface RideEffort {
   heartRate: number;
 }
 
+export type SeedPairedRide = Omit<SeedRide, 'deviceName'>;
+
+export interface SeedCompletedWorkout {
+  workout: SeedWorkout;
+  ride: SeedPairedRide;
+}
+
 export interface SeedPlan {
   events: {
     sweetSpot: SeedWorkout;
@@ -93,6 +100,7 @@ export interface SeedPlan {
     note: SeedNote;
   };
   ride: SeedRide;
+  completedWorkout: SeedCompletedWorkout;
   weight: SeedWeight;
   weightEntry: WeightEntryPlan;
   wellness: SeedWellness;
@@ -116,6 +124,16 @@ const SWEET_SPOT_IN_WORKOUT_SYNTAX = [
   '- 10m 50%',
 ].join('\n');
 const ENDURANCE_IN_WORKOUT_SYNTAX = ['Endurance', '- 90m 60-70%'].join('\n');
+const THRESHOLD_IN_WORKOUT_SYNTAX = [
+  'Warmup',
+  '- 5m 55%',
+  '',
+  'Threshold',
+  '- 10m 95%',
+  '',
+  'Cooldown',
+  '- 5m 55%',
+].join('\n');
 
 const RIDE_EFFORTS_THROUGH_SEVERAL_ZONES: RideEffort[] = [
   { seconds: 4 * 60, watts: 120, heartRate: 112 },
@@ -123,6 +141,12 @@ const RIDE_EFFORTS_THROUGH_SEVERAL_ZONES: RideEffort[] = [
   { seconds: 3 * 60, watts: 240, heartRate: 146 },
   { seconds: 2 * 60, watts: 320, heartRate: 165 },
   { seconds: 5 * 60, watts: 130, heartRate: 124 },
+];
+
+const RIDE_EFFORTS_FOLLOWING_THE_THRESHOLD_STEPS: RideEffort[] = [
+  { seconds: 5 * 60, watts: 140, heartRate: 115 },
+  { seconds: 10 * 60, watts: 240, heartRate: 150 },
+  { seconds: 5 * 60, watts: 140, heartRate: 120 },
 ];
 
 const INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH = -1;
@@ -150,11 +174,12 @@ const WELLNESS_NIGHTS_OLDEST_FIRST: SeedWellnessValues[] = [
 export function planSeed(today: Date): SeedPlan {
   const year = today.getFullYear();
   const month = today.getMonth();
-  const sweetSpotDay = new Date(year, month, today.getDate());
+  const startOfToday = new Date(year, month, today.getDate());
   const enduranceDay = new Date(year, month + 1, 15);
   const raceDay = new Date(year, month, today.getDate() + 1);
   const weightDay = new Date(year, month, today.getDate() - 1);
   const rideStartAtLocalNoon = new Date(year, month, today.getDate(), 12);
+  const pairedRideStartInTheMorning = new Date(year, month, today.getDate(), 9);
 
   return {
     events: {
@@ -162,8 +187,8 @@ export function planSeed(today: Date): SeedPlan {
         category: 'WORKOUT',
         external_id: `${SEED_PREFIX}today`,
         name: 'E2E Sweet Spot',
-        date: toLocalDate(sweetSpotDay),
-        day: sweetSpotDay,
+        date: toLocalDate(startOfToday),
+        day: startOfToday,
         type: 'Ride',
         description: SWEET_SPOT_IN_WORKOUT_SYNTAX,
       },
@@ -188,8 +213,8 @@ export function planSeed(today: Date): SeedPlan {
         category: 'NOTE',
         external_id: `${SEED_PREFIX}today-note`,
         name: 'E2E Briefing',
-        date: toLocalDate(sweetSpotDay),
-        day: sweetSpotDay,
+        date: toLocalDate(startOfToday),
+        day: startOfToday,
         description: 'Bring a spare tube and two bottles.',
       },
     },
@@ -197,9 +222,30 @@ export function planSeed(today: Date): SeedPlan {
       external_id: `${SEED_PREFIX}ride`,
       name: 'E2E Ride',
       deviceName: 'Garmin Edge 540',
-      date: toLocalDate(sweetSpotDay),
-      day: sweetSpotDay,
+      date: toLocalDate(startOfToday),
+      day: startOfToday,
       tcx: rideTcx(rideStartAtLocalNoon, RIDE_EFFORTS_THROUGH_SEVERAL_ZONES),
+    },
+    completedWorkout: {
+      workout: {
+        category: 'WORKOUT',
+        external_id: `${SEED_PREFIX}threshold`,
+        name: 'E2E Threshold',
+        date: toLocalDate(startOfToday),
+        day: startOfToday,
+        type: 'Ride',
+        description: THRESHOLD_IN_WORKOUT_SYNTAX,
+      },
+      ride: {
+        external_id: `${SEED_PREFIX}threshold-ride`,
+        name: 'E2E Threshold Ride',
+        date: toLocalDate(startOfToday),
+        day: startOfToday,
+        tcx: rideTcx(
+          pairedRideStartInTheMorning,
+          RIDE_EFFORTS_FOLLOWING_THE_THRESHOLD_STEPS,
+        ),
+      },
     },
     weight: {
       date: toLocalDate(weightDay),
@@ -209,7 +255,7 @@ export function planSeed(today: Date): SeedPlan {
       inField: '71,3',
     },
     weightEntry: {
-      date: toLocalDate(sweetSpotDay),
+      date: toLocalDate(startOfToday),
       added: { typed: '72', shown: '72,0 kg', inField: '72,0' },
       changed: { typed: '73', shown: '73,0 kg', inField: '73,0' },
     },
@@ -225,7 +271,7 @@ export function planSeed(today: Date): SeedPlan {
         values,
       })),
       clearedToday: {
-        date: toLocalDate(sweetSpotDay),
+        date: toLocalDate(startOfToday),
         values: EVERY_HOME_WELLNESS_CARD_FIELD_CLEARED,
       },
       latestSpoken: {

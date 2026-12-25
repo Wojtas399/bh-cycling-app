@@ -32,7 +32,7 @@ test('Home → the Fitness card credits no Garmin → the Fitness screen credits
     /^Fitness [^.]+, Forma [^.]+\. Otwiera ekran Fitness i zmęczenie$/,
   );
 
-  await screen.scrollUntilVisible(fitnessCardWithoutGarmin, LOAD_TIMEOUT);
+  await expect(fitnessCardWithoutGarmin).toBeVisible(LOAD_TIMEOUT);
   await fitnessCardWithoutGarmin.tap();
 
   await expect(screen.getByText(wholeText('Fitness i zmęczenie'))).toBeVisible(

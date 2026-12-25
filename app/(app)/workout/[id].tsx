@@ -4,6 +4,7 @@ import { RefreshControl, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
+import ComplianceIndicator from '@/components/ComplianceIndicator';
 import ContentArrival from '@/components/ContentArrival';
 import DetailsLoadError from '@/components/DetailsLoadError';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
@@ -27,7 +28,11 @@ import { useWithheldActivitySheet } from '@/hooks/useWithheldActivitySheet';
 import { useProfileCard } from '@/hooks/workout/useProfileCard';
 import { useWorkoutDetails } from '@/hooks/workout/useWorkoutDetails';
 import type { WithheldActivityRef } from '@/lib/withheldActivity';
-import type { WorkoutDetails } from '@/lib/workoutDetails';
+import {
+  type WorkoutDetails,
+  comparisonCardContent,
+  workoutCompliance,
+} from '@/lib/workoutDetails';
 import { useLocalSearchParams } from 'expo-router';
 
 export default function WorkoutDetailsScreen() {
@@ -109,6 +114,8 @@ function WorkoutDetailsContent({
   onShowWithheldActivityHelp: (activity: WithheldActivityRef) => void;
 }) {
   const profile = useProfileCard(details);
+  const compliance = workoutCompliance(details, profile);
+  const comparison = comparisonCardContent(details, compliance);
   const { withheldActivity } = details;
   const noActivityNumbersToCompare = details.comparison === null;
   const description = details.description !== undefined && (
@@ -139,6 +146,11 @@ function WorkoutDetailsContent({
             card={profile}
             title={details.title}
             plotTestID="workout-details-profile"
+            header={
+              compliance?.shownIn === 'profile' && (
+                <ComplianceIndicator value={compliance.value} size="details" />
+              )
+            }
           />
         </WorkoutDetailsCard>
       )}
@@ -154,9 +166,7 @@ function WorkoutDetailsContent({
         <WorkoutPlanCard metrics={details.planMetrics} />
       )}
 
-      {details.comparison && (
-        <WorkoutComparisonCard comparison={details.comparison} />
-      )}
+      {comparison && <WorkoutComparisonCard content={comparison} />}
       {details.activityMetrics && (
         <WorkoutActivityCard metrics={details.activityMetrics} />
       )}

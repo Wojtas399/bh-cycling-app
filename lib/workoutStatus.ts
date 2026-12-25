@@ -13,6 +13,7 @@ export interface CalendarWorkout {
   blocks: WorkoutBlock[];
   completedWithWithheldActivity: WithheldActivity | null;
   garminDevice?: string;
+  compliance?: number;
 }
 
 export type StoredWorkout = Omit<CalendarWorkout, 'status'>;

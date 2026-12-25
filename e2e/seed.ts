@@ -1,6 +1,12 @@
 import { athleteFromEnv, intervalsFromEnv } from './support/athlete.ts';
 import { loadLocalEnv } from './support/env.ts';
-import { planSeed } from './support/seedPlan.ts';
+import {
+  type SeedNote,
+  type SeedPairedRide,
+  type SeedRace,
+  type SeedWorkout,
+  planSeed,
+} from './support/seedPlan.ts';
 import * as v from 'valibot';
 
 const BASE_URL = 'https://intervals.icu/api/v1';
@@ -14,12 +20,37 @@ const existingItemsSchema = v.array(
   }),
 );
 
+const createdEventSchema = v.object({ id: v.number() });
+
 function requireSuiteCredentialsBeforeChangingStaging(): void {
   athleteFromEnv();
 }
 
 function personalApiKeyBasicAuth(apiKey: string): string {
   return `Basic ${Buffer.from(`API_KEY:${apiKey}`).toString('base64')}`;
+}
+
+function eventBody(event: SeedWorkout | SeedRace | SeedNote) {
+  return {
+    category: event.category,
+    start_date_local: `${event.date}T00:00:00`,
+    type: 'type' in event ? event.type : undefined,
+    name: event.name,
+    description: 'description' in event ? event.description : undefined,
+    external_id: event.external_id,
+  };
+}
+
+function rideUpload(ride: SeedPairedRide): FormData {
+  const upload = new FormData();
+
+  upload.append(
+    'file',
+    new Blob([ride.tcx], { type: 'application/xml' }),
+    `${ride.external_id}.tcx`,
+  );
+
+  return upload;
 }
 
 try {
@@ -88,28 +119,27 @@ try {
   }
 
   for (const event of Object.values(plan.events)) {
-    await call('POST', eventsPath, {
-      category: event.category,
-      start_date_local: `${event.date}T00:00:00`,
-      type: 'type' in event ? event.type : undefined,
-      name: event.name,
-      description: 'description' in event ? event.description : undefined,
-      external_id: event.external_id,
-    });
+    await call('POST', eventsPath, eventBody(event));
   }
 
   const { ride } = plan;
-  const unpairedRideUpload = new FormData();
 
-  unpairedRideUpload.append(
-    'file',
-    new Blob([ride.tcx], { type: 'application/xml' }),
-    `${ride.external_id}.tcx`,
-  );
   await call(
     'POST',
     `${activitiesPath}?${new URLSearchParams({ name: ride.name, device_name: ride.deviceName, external_id: ride.external_id })}`,
-    unpairedRideUpload,
+    rideUpload(ride),
+  );
+
+  const { completedWorkout } = plan;
+  const plannedWorkout = v.parse(
+    createdEventSchema,
+    await call('POST', eventsPath, eventBody(completedWorkout.workout)),
+  );
+
+  await call(
+    'POST',
+    `${activitiesPath}?${new URLSearchParams({ name: completedWorkout.ride.name, external_id: completedWorkout.ride.external_id, paired_event_id: String(plannedWorkout.id) })}`,
+    rideUpload(completedWorkout.ride),
   );
 
   const { weight, weightEntry } = plan;
@@ -131,7 +161,11 @@ try {
     await call('PUT', `${wellnessPath}/${date}`, values);
   }
 
-  const created = [...Object.values(plan.events), ride]
+  const created = [
+    ...Object.values(plan.events),
+    ride,
+    completedWorkout.workout,
+  ]
     .map(item => `"${item.name}" on ${item.date}`)
     .join(', ');
   const latestWellness = wellnessDays[wellnessDays.length - 1];
@@ -140,7 +174,7 @@ try {
     .join(', ');
 
   process.stdout.write(
-    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, wrote the Weight ${weight.shown} on ${weight.date}, cleared the Weight on ${weightEntry.date}, wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}, and cleared it on ${plan.wellness.clearedToday.date}.\n`,
+    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, paired "${completedWorkout.ride.name}" to "${completedWorkout.workout.name}", wrote the Weight ${weight.shown} on ${weight.date}, cleared the Weight on ${weightEntry.date}, wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}, and cleared it on ${plan.wellness.clearedToday.date}.\n`,
   );
 } catch (error) {
   console.error(

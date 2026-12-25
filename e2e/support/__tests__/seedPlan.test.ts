@@ -142,9 +142,11 @@ describe('planSeed', () => {
       );
     const minutes = (lines: string[]) =>
       lines.reduce((sum, line) => sum + Number(/^- (\d+)m/.exec(line)?.[1]), 0);
-    const { sweetSpot, endurance } = planSeed(new Date(2026, 10, 8)).events;
+    const plan = planSeed(new Date(2026, 10, 8));
+    const { sweetSpot, endurance } = plan.events;
+    const threshold = plan.completedWorkout.workout;
 
-    it.each(Object.entries({ sweetSpot, endurance }))(
+    it.each(Object.entries({ sweetSpot, endurance, threshold }))(
       '%s is written in Intervals.icu workout syntax',
       (_, workout) => {
         for (const line of stepLines(workout.description)) {
@@ -160,6 +162,13 @@ describe('planSeed', () => {
 
     it('gives E2E Sweet Spot at least three steps, so Workout Details draws a Workout Profile', () => {
       expect(steps(sweetSpot.description).length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('gives E2E Threshold at least three steps at %FTP, so Workout Details shows its Compliance in the profile card', () => {
+      expect(steps(threshold.description).length).toBeGreaterThanOrEqual(3);
+      expect(steps(threshold.description)).toEqual(
+        stepLines(threshold.description),
+      );
     });
 
     it('puts a 10 min heart-rate step between the warm-up and the sweet spot, so the Planned strip has a gap at 10:00–20:00', () => {
@@ -391,6 +400,78 @@ describe('planSeed ride', () => {
     expect(points.length).toBeLessThanOrEqual(30 * 60);
     expect(watts.size).toBeGreaterThanOrEqual(3);
     expect(points.every(point => point.watts > 0)).toBe(true);
+  });
+});
+
+describe('planSeed completedWorkout', () => {
+  const today = new Date(2026, 10, 8, 14, 30);
+  const { completedWorkout, deleteWindow, isSeedOwned } = planSeed(today);
+  const { workout } = completedWorkout;
+
+  it('plans E2E Threshold, a Ride Workout, today, owned by the seed', () => {
+    expect(workout).toMatchObject({
+      category: 'WORKOUT',
+      external_id: 'e2e-threshold',
+      name: 'E2E Threshold',
+      date: '2026-11-08',
+      day: new Date(2026, 10, 8),
+      type: 'Ride',
+    });
+    expect(isSeedOwned(workout)).toBe(true);
+    expect(workout.date >= deleteWindow.oldest).toBe(true);
+    expect(workout.date <= deleteWindow.newest).toBe(true);
+  });
+
+  it('plans E2E Threshold Ride, the ride paired to it, today, owned by the seed', () => {
+    const { ride } = completedWorkout;
+
+    expect(ride).toMatchObject({
+      external_id: 'e2e-threshold-ride',
+      name: 'E2E Threshold Ride',
+      date: '2026-11-08',
+      day: new Date(2026, 10, 8),
+    });
+    expect(isSeedOwned(ride)).toBe(true);
+    expect(ride.date >= deleteWindow.oldest).toBe(true);
+    expect(ride.date <= deleteWindow.newest).toBe(true);
+  });
+
+  it('rides the 20 planned minutes of E2E Threshold with power throughout, so Intervals.icu has a Load to set against the plan', () => {
+    const points = trackpoints(completedWorkout.ride.tcx);
+    const plannedMinutes = [
+      ...workout.description.matchAll(/^- (\d+)m /gm),
+    ].reduce((sum, [, stepMinutes]) => sum + Number(stepMinutes), 0);
+
+    expect(plannedMinutes).toBe(20);
+    expect(points).toHaveLength(20 * 60);
+    expect(points.every(point => point.watts > 0)).toBe(true);
+  });
+
+  it('ends before E2E Ride starts, so the two rides never overlap', () => {
+    const thresholdPoints = trackpoints(completedWorkout.ride.tcx);
+    const ridePoints = trackpoints(planSeed(today).ride.tcx);
+
+    expect(new Date(thresholdPoints[0].time)).toEqual(new Date(2026, 10, 8, 9));
+    expect(
+      new Date(thresholdPoints[thresholdPoints.length - 1].time).getTime(),
+    ).toBeLessThan(new Date(ridePoints[0].time).getTime());
+  });
+
+  it('names no device for E2E Threshold Ride, so the Garmin device shows on E2E Ride alone', () => {
+    expect(completedWorkout.ride).not.toHaveProperty('deviceName');
+  });
+
+  it('names E2E Threshold apart from every other item a test finds by name', () => {
+    const plan = planSeed(today);
+    const names = [
+      ...Object.values(plan.events),
+      plan.ride,
+      plan.completedWorkout.workout,
+    ].map(item => item.name);
+
+    for (const name of names) {
+      expect(names.filter(other => other.includes(name))).toEqual([name]);
+    }
   });
 });
 
