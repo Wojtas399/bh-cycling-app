@@ -21,6 +21,7 @@ import {
   type FitnessChartSeries,
   fitnessChartGeometry,
   fitnessDayIndexAt,
+  fitnessLoadBarsPath,
   fitnessSlotCentre,
 } from '@/lib/fitnessChart';
 
@@ -177,7 +178,7 @@ function FitnessChartPlot({
         stroke={colors.gray600}
         strokeWidth={1}
       />
-      <Path d={top.bars} fill={colors.chartLoad} />
+      <Path d={fitnessLoadBarsPath(top.loadBars)} fill={colors.chartLoad} />
       <SeriesLine d={top.fatigue} series="fatigue" />
       <SeriesLine d={top.fitness} series="fitness" />
       <SeriesLine d={bottom.form} series="form" />

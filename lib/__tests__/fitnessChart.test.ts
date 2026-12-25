@@ -1,4 +1,4 @@
-import type { FitnessDay } from '../fitness';
+import type { FitnessDay, FitnessRange } from '../fitness';
 import { fitnessChartGeometry, fitnessDayIndexAt } from '../fitnessChart';
 import { addDays, fromLocalDateString, toLocalDateString } from '../localDate';
 
@@ -226,21 +226,22 @@ describe('fitnessChartGeometry', () => {
     expect(labels).toEqual(['25', '13', '0']);
   });
 
-  function eachBarCentreTopBottomAndWidth(d: string) {
-    return separateRunsOfPoints(d).map(points => {
-      const xs = points.map(p => p.x);
-      const ys = points.map(p => p.y);
-
-      return {
-        centre: (Math.min(...xs) + Math.max(...xs)) / 2,
-        top: Math.min(...ys),
-        bottom: Math.max(...ys),
-        width: Math.max(...xs) - Math.min(...xs),
-      };
-    });
+  function eachBarCentreTopBottomAndWidth(
+    days: FitnessDay[],
+    range: FitnessRange = '6w',
+  ) {
+    return fitnessChartGeometry(days, range, SIZE, LABELS).top.loadBars.map(
+      ({ dayIndex, x, y, width, height }) => ({
+        dayIndex,
+        centre: x + width / 2,
+        top: y,
+        bottom: y + height,
+        width,
+      }),
+    );
   }
 
-  it('draws a load bar about 60% of its slot wide for each day with load, none for a rest day or no data', () => {
+  it('draws a load bar about 60% of its slot wide for each day with load, tagged with its day, none for a rest day or no data', () => {
     const restDayIndex = 3;
     const dayWithoutValuesIndex = 4;
     const days = daysEndingTodayOverASteadyDay(42, index => {
@@ -251,11 +252,10 @@ describe('fitnessChartGeometry', () => {
       return {};
     });
 
-    const drawn = eachBarCentreTopBottomAndWidth(
-      fitnessChartGeometry(days, '6w', SIZE, LABELS).top.bars,
-    );
+    const drawn = eachBarCentreTopBottomAndWidth(days);
 
     expect(drawn).toHaveLength(40);
+    expect(drawn.slice(0, 4).map(bar => bar.dayIndex)).toEqual([0, 1, 2, 5]);
     expect(drawn[2].centre).toBeCloseTo(25);
     expect(drawn[3].centre).toBeCloseTo(55);
     expect(drawn[0].width).toBeCloseTo(6);
@@ -270,9 +270,7 @@ describe('fitnessChartGeometry', () => {
       return {};
     });
 
-    const drawn = eachBarCentreTopBottomAndWidth(
-      fitnessChartGeometry(days, '6w', SIZE, LABELS).top.bars,
-    );
+    const drawn = eachBarCentreTopBottomAndWidth(days);
     const tallest = drawn[10];
     const half = drawn[11];
 
@@ -288,12 +286,8 @@ describe('fitnessChartGeometry', () => {
 
   it('keeps a load bar at least 1 pt wide on a year, whose slots on 420 pt are about 1.15 pt', () => {
     const drawn = eachBarCentreTopBottomAndWidth(
-      fitnessChartGeometry(
-        daysEndingTodayOverASteadyDay(365),
-        '1y',
-        SIZE,
-        LABELS,
-      ).top.bars,
+      daysEndingTodayOverASteadyDay(365),
+      '1y',
     );
 
     expect(drawn[0].width).toBeCloseTo(1);

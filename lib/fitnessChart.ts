@@ -27,7 +27,7 @@ export interface FitnessChartGeometry {
     fitness: string;
     fatigue: string;
     ticks: FitnessChartTick[];
-    bars: string;
+    loadBars: FitnessLoadBar[];
   };
   bottom: {
     form: string;
@@ -44,6 +44,14 @@ export interface FitnessChartDot {
   series: FitnessChartSeries;
   x: number;
   y: number;
+}
+
+export interface FitnessLoadBar {
+  dayIndex: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface FitnessChartTick {
@@ -114,7 +122,7 @@ export function fitnessChartGeometry(
         y: topY(value),
         label: `${value}`,
       })),
-      bars: loadBarsOnTheirOwnScale(days, slotWidth, topBottom, topHeight),
+      loadBars: loadBarsOnTheirOwnScale(days, slotWidth, topBottom, topHeight),
     },
     bottom: {
       form: lineBrokenAtDaysWithout(days, slotWidth, formY, day => day.form),
@@ -200,26 +208,44 @@ function loadBarsOnTheirOwnScale(
   slotWidth: number,
   base: number,
   panelHeight: number,
-): string {
+): FitnessLoadBar[] {
   const highest = Math.max(
     0,
     ...valuesSkippingDaysWithout(days, day => day.load),
   );
   const halfWidth =
     Math.max(LOAD_BAR_MIN_WIDTH_PT, slotWidth * LOAD_BAR_SHARE_OF_SLOT) / 2;
+  const bottom = roundToTenthOfPoint(base);
 
-  return days
-    .map((day, index) => {
-      if (!day.load) return '';
+  return days.flatMap((day, dayIndex) => {
+    if (!day.load) return [];
 
-      const centre = fitnessSlotCentre(index, slotWidth);
-      const top =
-        base -
-        (day.load / highest) * panelHeight * LOAD_BARS_SHARE_OF_TOP_PANEL;
-      const left = centre - halfWidth;
-      const right = centre + halfWidth;
+    const centre = fitnessSlotCentre(dayIndex, slotWidth);
+    const top = roundToTenthOfPoint(
+      base - (day.load / highest) * panelHeight * LOAD_BARS_SHARE_OF_TOP_PANEL,
+    );
+    const left = roundToTenthOfPoint(centre - halfWidth);
+    const right = roundToTenthOfPoint(centre + halfWidth);
 
-      return `M${point(left, base)}L${point(left, top)}L${point(right, top)}L${point(right, base)}Z`;
+    return [
+      {
+        dayIndex,
+        x: left,
+        y: top,
+        width: roundToTenthOfPoint(right - left),
+        height: roundToTenthOfPoint(bottom - top),
+      },
+    ];
+  });
+}
+
+export function fitnessLoadBarsPath(loadBars: FitnessLoadBar[]): string {
+  return loadBars
+    .map(({ x, y, width, height }) => {
+      const right = x + width;
+      const bottom = y + height;
+
+      return `M${point(x, bottom)}L${point(x, y)}L${point(right, y)}L${point(right, bottom)}Z`;
     })
     .join('');
 }
