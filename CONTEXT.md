@@ -179,6 +179,10 @@ _Avoid_: ATL, acute training load
 The balance between Fitness and Fatigue: how fresh the athlete is relative to their recent training. BH Cycling shows it as Fitness minus Fatigue from Intervals.icu's rounded values, the same way Intervals.icu does, and never models it.
 _Avoid_: TSB, training stress balance
 
+**Held Day**:
+The day the athlete's finger rests on in the Fitness chart, the Weight chart or a Wellness details chart, or the week when Sleep is drawn as weekly bars. The chart's readout shows its values. Its bar and points stay lit while the rest of the chart's data dims, and the chart's grid, labels and average stay as they are. A Held Day with no measurement lights nothing.
+_Avoid_: Selected day, tooltip, highlighted point
+
 **Landscape View**:
 A chart, the Fitness chart, the Weight chart, a Wellness details chart or the large profile card, opened across the whole screen turned sideways from its expand button, whatever the device's rotation lock says. It offers only a chart that has data to show. It keeps the chart's own readout and opens with no pointer on the chart, and for Fitness, Weight and Wellness it keeps the range, which it shares with the screen it came from. It stays sideways, either way round, until the athlete closes it, and the rest of the app stays upright.
 _Avoid_: Full-screen mode, fullscreen chart, landscape mode, which would turn the whole app
