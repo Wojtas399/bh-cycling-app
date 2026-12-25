@@ -170,11 +170,28 @@ function lineGeometryOf(
 
 describe('wellnessLineChartGeometry', () => {
   it('puts a dot on each day’s slot, at its value on the scale', () => {
-    expect(lineGeometryOf('hrv', HRV_WITH_A_GAP).dots).toEqual([
+    expect(
+      lineGeometryOf('hrv', HRV_WITH_A_GAP).dots.map(({ x, y }) => ({ x, y })),
+    ).toEqual([
       { x: 335, y: 156 },
       { x: 345, y: 56 },
       { x: 365, y: 106 },
       { x: 375, y: 156 },
+    ]);
+  });
+
+  it('tags each dot with its day, and leaves a day without a value without one', () => {
+    const todayIndexInSixWeeks = 41;
+
+    expect(
+      lineGeometryOf('hrv', HRV_WITH_A_GAP).dots.map(
+        ({ dayIndex }) => dayIndex,
+      ),
+    ).toEqual([
+      todayIndexInSixWeeks - 8,
+      todayIndexInSixWeeks - 7,
+      todayIndexInSixWeeks - 5,
+      todayIndexInSixWeeks - 4,
     ]);
   });
 
@@ -287,6 +304,20 @@ describe('sleepWeekBarChartGeometry', () => {
       { x: 688.8, y: 6, width: 8.4, height: 200 },
       { x: 716.8, y: 56, width: 8.4, height: 150 },
       { x: 728.4, y: 31, width: 1.2, height: 175 },
+    ]);
+  });
+
+  it('tags each week’s bar with the first and last day of its week', () => {
+    const todayIndexInAYear = 364;
+
+    expect(
+      weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY).bars.map(
+        ({ firstDayIndex, lastDayIndex }) => [firstDayIndex, lastDayIndex],
+      ),
+    ).toEqual([
+      [todayIndexInAYear - 21, todayIndexInAYear - 15],
+      [todayIndexInAYear - 7, todayIndexInAYear - 1],
+      [todayIndexInAYear, todayIndexInAYear],
     ]);
   });
 

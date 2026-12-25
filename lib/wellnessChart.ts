@@ -3,6 +3,7 @@ import { fitnessSlotCentre, point, roundToTenthOfPoint } from './fitnessChart';
 import type { Seconds } from './intervalsApi';
 import { daysBetween, daysSinceMonday, fromLocalDateString } from './localDate';
 import {
+  type ChartDayDot,
   type ChartDot,
   type ChartTick,
   MOST_SCALE_STEPS,
@@ -65,7 +66,7 @@ const HIGHEST_POSSIBLE_VALUE: Record<WellnessLineSectionKey, number> = {
 
 export interface WellnessLineChartGeometry extends WellnessChartFrame {
   line: string;
-  dots: ChartDot[];
+  dots: ChartDayDot[];
   dotRadius: number;
 }
 
@@ -221,10 +222,15 @@ export function wellnessLineChartGeometry(
     },
   );
   const y = fittedScaleY(scale, frame.plotHeight);
-  const dots = days.map(({ date, value }) => ({
-    x: frame.cursorXs[rangeDayIndex(date, view)],
-    y: roundToTenthOfPoint(y(value)),
-  }));
+  const dots = days.map(({ date, value }) => {
+    const dayIndex = rangeDayIndex(date, view);
+
+    return {
+      x: frame.cursorXs[dayIndex],
+      y: roundToTenthOfPoint(y(value)),
+      dayIndex,
+    };
+  });
   const averageY = average === null ? null : roundToTenthOfPoint(y(average));
 
   return {
