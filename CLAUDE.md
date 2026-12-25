@@ -20,6 +20,10 @@ The end-to-end suite runs against real staging, started by hand from the dev's m
 
 Read `CODING_STANDARDS.md` before writing or reviewing code. It covers testing scope (Jest for business logic, e2e for user-facing flows, no Jest render tests of components or screens) and says ADRs are binding.
 
+## Fresh worktree
+
+Run `npm run worktree:setup` before your first commit. The git hooks type-check `functions/` too, and a root `npm ci` alone leaves its dependencies out.
+
 ## Subagents
 
 Before you delegate a spec's tickets to implementer subagents, read `docs/agents/delegation.md`.

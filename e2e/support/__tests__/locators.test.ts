@@ -1,5 +1,6 @@
 import {
   COMPLIANCE_INDICATOR_LABEL,
+  endsAbove,
   firstSentence,
   weekRowLabel,
   wholeText,
@@ -102,6 +103,25 @@ describe('COMPLIANCE_INDICATOR_LABEL', () => {
 
   it('leaves out the caption alone, with no percentage', () => {
     expect('zgodność z planem').not.toMatch(COMPLIANCE_INDICATOR_LABEL);
+  });
+});
+
+describe('endsAbove', () => {
+  const tabBar = { y: 800, height: 80 };
+
+  it('is true for a row that ends at or above the tab bar', () => {
+    expect(endsAbove({ y: 300, height: 120 }, tabBar)).toBe(true);
+    expect(endsAbove({ y: 680, height: 120 }, tabBar)).toBe(true);
+  });
+
+  it('is false for a row the tab bar covers, in part or whole', () => {
+    expect(endsAbove({ y: 700, height: 120 }, tabBar)).toBe(false);
+    expect(endsAbove({ y: 820, height: 40 }, tabBar)).toBe(false);
+  });
+
+  it('is false when either has no box', () => {
+    expect(endsAbove(null, tabBar)).toBe(false);
+    expect(endsAbove({ y: 300, height: 120 }, null)).toBe(false);
   });
 });
 

@@ -13,4 +13,4 @@ fi
 
 npx lint-staged
 npx tsc --noEmit
-npm test
+npm test -- --reporters=summary

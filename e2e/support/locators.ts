@@ -4,9 +4,11 @@ import { expect } from 'e2e';
 import type { Locator, Screen } from 'e2e';
 
 type WorkoutStatus = keyof typeof pl.calendar.week.workout;
+type Box = { y: number; height: number };
 
 const SAVE_PASSWORD_NOT_NOW = /^(Nie teraz|Not Now)$/;
 const MATERIAL_DRAG_HANDLE = /^Drag handle$/;
+const CALENDAR_TAB = new RegExp(`(^|, )${pl.tabs.calendar}`);
 const DRAG_END_SHARE_OF_HANDLE_Y = 0.2;
 const DRAG_DURATION_MS = 500;
 const COMPLIANCE_READ_ALOUD = pl.common.compliance.label.replace(
@@ -62,9 +64,20 @@ export async function tapClearOfTabBar(
   screen: Screen,
   target: Locator,
 ): Promise<void> {
-  await screen.swipe({ direction: 'down' });
   await waitUntilScrollSettles(target);
+
+  const tab = screen.getByLabel(CALENDAR_TAB).first();
+
+  if (!endsAbove(await target.boundingBox(), await tab.boundingBox())) {
+    await screen.swipe({ direction: 'down' });
+    await waitUntilScrollSettles(target);
+  }
+
   await target.tap();
+}
+
+export function endsAbove(upper: Box | null, lower: Box | null): boolean {
+  return upper !== null && lower !== null && upper.y + upper.height <= lower.y;
 }
 
 export async function tapAtEndOfSheet(

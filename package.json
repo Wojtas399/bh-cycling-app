@@ -28,7 +28,8 @@
     "e2e:cloud:android": "bash scripts/e2e-cloud.sh android",
     "icons:generate": "node ./scripts/generate-icons.js",
     "prepare": "husky",
-    "worktree:link": "bash scripts/link-worktree-config.sh"
+    "worktree:link": "bash scripts/link-worktree-config.sh",
+    "worktree:setup": "npm ci && npm --prefix functions ci && npm run worktree:link"
   },
   "jest": {
     "preset": "jest-expo",

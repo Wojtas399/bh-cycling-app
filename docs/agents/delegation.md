@@ -18,11 +18,12 @@ How an orchestrator runs implementer subagents over a spec's tickets. Each imple
 Implement GitHub issue #<n> in Wojtas399/bh-cycling-app (`gh issue view <n> --comments`). Parent spec: #<spec>. Read CLAUDE.md, CODING_STANDARDS.md and <ADRs, research docs> first.
 
 1. Work on your own branch `<integration>-<n>`, based on `origin/<integration>`: `git fetch && git checkout -B <integration>-<n> origin/<integration>`. Never use `git reset --hard`; a hook blocks it.
-2. Build the ticket with the `mattpocock-skills:tdd` skill.
-3. Commit and push your branch after each green step, so an interruption loses nothing.
-4. Before reporting: `git fetch && git merge origin/<integration>`, resolve conflicts, and run `npx tsc --noEmit`, `npm run lint` and `npx jest` (whole suite), all green. Then push.
-5. Run nothing billable: no e2e, simulators, emulators or EAS builds. Say in the report if the ticket needs e2e evidence.
-6. Never push to `main`. Open no PRs, and don't close or comment on issues.
+2. Run `npm run worktree:setup`. It installs the root and `functions/` dependencies, which the git hooks need, and links the local config.
+3. Build the ticket with the `mattpocock-skills:tdd` skill.
+4. Commit and push your branch after each green step, so an interruption loses nothing.
+5. Before reporting: `git fetch && git merge origin/<integration>`, resolve conflicts, and run `npx tsc --noEmit`, `npm run lint` and `npx jest` (whole suite), all green. Then push.
+6. Run nothing billable: no e2e, simulators, emulators or EAS builds. Say in the report if the ticket needs e2e evidence.
+7. Never push to `main`. Open no PRs, and don't close or comment on issues.
 
 Report: branch, head SHA, what changed beyond the ticket, owner calls, and whether e2e evidence is needed.
 ```

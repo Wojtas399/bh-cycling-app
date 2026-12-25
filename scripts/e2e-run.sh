@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs the e2e suite on one platform, one run at a time per platform.
 #   bash scripts/e2e-run.sh ios|android [e2e/tests/<file>.e2e.ts ...]
-# Runs the build check, the cache leak check and the seed first. A second run
+# Runs the build check, the cache leak check and the seed first, and on Android
+# the clock check before them. A second run
 # on the same platform fails fast instead of fighting over the device.
 set -euo pipefail
 
@@ -31,6 +32,14 @@ fi
 
 echo $$ > "$lock_dir/pid"
 trap 'rm -rf "$lock_dir"' EXIT
+
+if [[ "$platform" == android ]]; then
+  export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+
+  if [[ -z "${E2E_ANDROID_BUILD_ID:-}" ]]; then
+    bash scripts/e2e-check-clock.sh
+  fi
+fi
 
 npm run e2e:check-build -- "$platform"
 npm run e2e:check-cache
