@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
+import { Linking, Pressable } from 'react-native';
 
 import BottomSheet from '@/components/BottomSheet';
 import Box from '@/components/Box';
@@ -64,7 +64,7 @@ function StravaLink({ url }: { url: string }) {
 
   return (
     <Pressable
-      onPress={() => WebBrowser.openBrowserAsync(url)}
+      onPress={() => Linking.openURL(url)}
       accessibilityRole="link"
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
