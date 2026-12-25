@@ -1,4 +1,4 @@
-import type { FitnessDay } from '../fitness';
+import type { FitnessDay, FitnessRange } from '../fitness';
 import { fitnessChartGeometry, fitnessDayIndexAt } from '../fitnessChart';
 import { addDays, fromLocalDateString, toLocalDateString } from '../localDate';
 
@@ -226,21 +226,22 @@ describe('fitnessChartGeometry', () => {
     expect(labels).toEqual(['25', '13', '0']);
   });
 
-  function eachBarCentreTopBottomAndWidth(d: string) {
-    return separateRunsOfPoints(d).map(points => {
-      const xs = points.map(p => p.x);
-      const ys = points.map(p => p.y);
-
-      return {
-        centre: (Math.min(...xs) + Math.max(...xs)) / 2,
-        top: Math.min(...ys),
-        bottom: Math.max(...ys),
-        width: Math.max(...xs) - Math.min(...xs),
-      };
-    });
+  function eachBarCentreTopBottomAndWidth(
+    days: FitnessDay[],
+    range: FitnessRange = '6w',
+  ) {
+    return fitnessChartGeometry(days, range, SIZE, LABELS).top.loadBars.map(
+      ({ dayIndex, x, y, width, height }) => ({
+        dayIndex,
+        centre: x + width / 2,
+        top: y,
+        bottom: y + height,
+        width,
+      }),
+    );
   }
 
-  it('draws a load bar about 60% of its slot wide for each day with load, none for a rest day or no data', () => {
+  it('draws a load bar about 60% of its slot wide for each day with load, tagged with its day, none for a rest day or no data', () => {
     const restDayIndex = 3;
     const dayWithoutValuesIndex = 4;
     const days = daysEndingTodayOverASteadyDay(42, index => {
@@ -251,11 +252,10 @@ describe('fitnessChartGeometry', () => {
       return {};
     });
 
-    const drawn = eachBarCentreTopBottomAndWidth(
-      fitnessChartGeometry(days, '6w', SIZE, LABELS).top.bars,
-    );
+    const drawn = eachBarCentreTopBottomAndWidth(days);
 
     expect(drawn).toHaveLength(40);
+    expect(drawn.slice(0, 4).map(bar => bar.dayIndex)).toEqual([0, 1, 2, 5]);
     expect(drawn[2].centre).toBeCloseTo(25);
     expect(drawn[3].centre).toBeCloseTo(55);
     expect(drawn[0].width).toBeCloseTo(6);
@@ -270,9 +270,7 @@ describe('fitnessChartGeometry', () => {
       return {};
     });
 
-    const drawn = eachBarCentreTopBottomAndWidth(
-      fitnessChartGeometry(days, '6w', SIZE, LABELS).top.bars,
-    );
+    const drawn = eachBarCentreTopBottomAndWidth(days);
     const tallest = drawn[10];
     const half = drawn[11];
 
@@ -288,15 +286,50 @@ describe('fitnessChartGeometry', () => {
 
   it('keeps a load bar at least 1 pt wide on a year, whose slots on 420 pt are about 1.15 pt', () => {
     const drawn = eachBarCentreTopBottomAndWidth(
-      fitnessChartGeometry(
-        daysEndingTodayOverASteadyDay(365),
-        '1y',
-        SIZE,
-        LABELS,
-      ).top.bars,
+      daysEndingTodayOverASteadyDay(365),
+      '1y',
     );
 
     expect(drawn[0].width).toBeCloseTo(1);
+  });
+
+  it('puts a point for each series on every day it has a value, tagged with its day, where its line passes', () => {
+    const fatigueMissingDayIndex = 20;
+    const days = daysEndingTodayOverASteadyDay(42, index => {
+      if (index >= 10 && index <= 12) return NO_VALUES;
+
+      if (index === fatigueMissingDayIndex) return { fatigue: null };
+
+      return {};
+    });
+
+    const { top, bottom, points } = fitnessChartGeometry(
+      days,
+      '6w',
+      SIZE,
+      LABELS,
+    );
+    const dayIndexes = (series: keyof typeof points) =>
+      points[series].map(point => point.dayIndex);
+    const withoutDayIndex = (series: keyof typeof points) =>
+      points[series].map(({ x, y }) => ({ x, y }));
+
+    expect(points.fitness[0]).toEqual({ dayIndex: 0, x: 5, y: 18.8 });
+    expect(dayIndexes('fitness')).toHaveLength(39);
+    expect(dayIndexes('fitness').slice(9, 11)).toEqual([9, 13]);
+    expect(dayIndexes('fitness')).toContain(fatigueMissingDayIndex);
+    expect(dayIndexes('fatigue')).toHaveLength(38);
+    expect(dayIndexes('fatigue')).not.toContain(fatigueMissingDayIndex);
+    expect(dayIndexes('form')).toEqual(dayIndexes('fatigue'));
+    expect(withoutDayIndex('fitness')).toEqual(
+      separateRunsOfPoints(top.fitness).flat(),
+    );
+    expect(withoutDayIndex('fatigue')).toEqual(
+      separateRunsOfPoints(top.fatigue).flat(),
+    );
+    expect(withoutDayIndex('form')).toEqual(
+      separateRunsOfPoints(bottom.form).flat(),
+    );
   });
 
   it("dots today's end of each line at the right edge", () => {
