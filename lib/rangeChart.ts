@@ -39,6 +39,10 @@ export interface ChartDot {
   y: number;
 }
 
+export interface ChartDayDot extends ChartDot {
+  dayIndex: number;
+}
+
 export interface ChartTick {
   y: number;
   label: string | null;

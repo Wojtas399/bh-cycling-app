@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
@@ -10,6 +11,15 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import ChartPlotWithAverage from '@/components/chart/ChartPlotWithAverage';
 import LineWithDots from '@/components/chart/LineWithDots';
+import {
+  DimmedWhileHeld,
+  type HeldDayDim,
+  HeldDayDot,
+  LitWhileHeld,
+  dimAroundHeldDay,
+  undimAfterHeldDay,
+  useHeldDayDim,
+} from '@/components/chart/heldDayDim';
 import { chartReadoutGesture } from '@/components/chartReadoutGesture';
 import { useAppTheme } from '@/constants/theme';
 import { useFitnessLabels } from '@/hooks/fitness/useFitnessLabels';
@@ -17,6 +27,7 @@ import { NOTHING_CROSSED, crossesToJs } from '@/lib/crossesToJs';
 import type { FitnessRange } from '@/lib/fitness';
 import type { Kilograms } from '@/lib/intervalsApi';
 import type { LocalDateString } from '@/lib/localDate';
+import type { ChartDot } from '@/lib/rangeChart';
 import type { WeightMeasurement } from '@/lib/weight';
 import {
   type WeightChartGeometry,
@@ -93,17 +104,22 @@ function MeasuredWeightChart({
       weightChartGeometry(measurements, average, range, today, size, labels),
     [measurements, average, range, today, size, labels],
   );
-  const dotXs = useMemo(() => geometry.dots.map(({ x }) => x), [geometry]);
+  const { dots } = geometry;
+  const dotXs = useMemo(() => dots.map(({ x }) => x), [dots]);
 
   const cursorX = useSharedValue(0);
   const cursorOpacity = useSharedValue(0);
   const touched = useSharedValue(NOTHING_CROSSED);
+  const dim = useHeldDayDim();
+  const heldDot = useSharedValue<ChartDot>({ x: 0, y: 0 });
 
   function moveCursor(x: number) {
     'worklet';
     const index = nearestWeightIndexAt(x, dotXs);
+    const dot = dots[index];
 
-    cursorX.set(dotXs[index] - CURSOR_WIDTH / 2);
+    cursorX.set(dot.x - CURSOR_WIDTH / 2);
+    heldDot.set(dot);
 
     if (crossesToJs(index, touched)) {
       scheduleOnRN(onTouchMeasurement, index);
@@ -114,6 +130,7 @@ function MeasuredWeightChart({
     show(x) {
       'worklet';
       cursorOpacity.set(1);
+      dimAroundHeldDay(dim);
       moveCursor(x);
     },
     move(x) {
@@ -123,6 +140,7 @@ function MeasuredWeightChart({
     hide() {
       'worklet';
       cursorOpacity.set(0);
+      undimAfterHeldDay(dim);
 
       if (touched.get() !== NOTHING_CROSSED) {
         touched.set(NOTHING_CROSSED);
@@ -139,7 +157,12 @@ function MeasuredWeightChart({
   return (
     <GestureDetector gesture={pan}>
       <View style={{ flex: 1 }}>
-        <WeightChartPlot geometry={geometry} size={size} />
+        <WeightChartPlot
+          geometry={geometry}
+          size={size}
+          dim={dim}
+          heldDot={heldDot}
+        />
         <Animated.View
           pointerEvents="none"
           style={[
@@ -162,11 +185,16 @@ function MeasuredWeightChart({
 function WeightChartPlot({
   geometry,
   size,
+  dim,
+  heldDot,
 }: {
   geometry: WeightChartGeometry;
   size: Size;
+  dim: HeldDayDim;
+  heldDot: SharedValue<ChartDot>;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'weight.chart' });
+  const { colors } = useAppTheme();
 
   return (
     <ChartPlotWithAverage
@@ -175,11 +203,20 @@ function WeightChartPlot({
       height={size.height}
       averageTag={t('averageTag')}
     >
-      <LineWithDots
-        line={geometry.line}
-        dots={geometry.dots}
-        dotRadius={geometry.dotRadius}
-      />
+      <DimmedWhileHeld dim={dim}>
+        <LineWithDots
+          line={geometry.line}
+          dots={geometry.dots}
+          dotRadius={geometry.dotRadius}
+        />
+      </DimmedWhileHeld>
+      <LitWhileHeld dim={dim}>
+        <HeldDayDot
+          dot={heldDot}
+          radius={geometry.dotRadius}
+          color={colors.accent}
+        />
+      </LitWhileHeld>
     </ChartPlotWithAverage>
   );
 }
