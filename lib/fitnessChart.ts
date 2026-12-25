@@ -5,6 +5,7 @@ import {
   formatForm,
 } from './fitness';
 import { fromLocalDateString } from './localDate';
+import type { ChartDayDot } from './rangeChart';
 
 const Y_LABEL_GUTTER_RIGHT_OF_PLOT_PT = 28;
 const ROOM_FOR_TOP_LABEL_PT = 6;
@@ -35,6 +36,7 @@ export interface FitnessChartGeometry {
     zeroY: number;
   };
   dots: FitnessChartDot[];
+  points: Record<FitnessChartSeries, ChartDayDot[]>;
   xTicks: { x: number; label: string }[];
 }
 
@@ -100,6 +102,7 @@ export function fitnessChartGeometry(
   const topHalfTickRoundedToWhole = Math.round(topMax / 2);
   const formY = (value: number) =>
     bottomTop + ((formMax - value) / (formMax - formMin)) * bottomHeight;
+  const scales = { fitness: topY, fatigue: topY, form: formY };
 
   return {
     plotWidth,
@@ -132,11 +135,12 @@ export function fitnessChartGeometry(
       })),
       zeroY: formY(0),
     },
-    dots: todayDots(days, slotWidth, {
-      fitness: topY,
-      fatigue: topY,
-      form: formY,
-    }),
+    dots: todayDots(days, slotWidth, scales),
+    points: {
+      fitness: pointsOnDaysWithValue(days, slotWidth, scales, 'fitness'),
+      fatigue: pointsOnDaysWithValue(days, slotWidth, scales, 'fatigue'),
+      form: pointsOnDaysWithValue(days, slotWidth, scales, 'form'),
+    },
     xTicks: days.flatMap((day, index) => {
       const label = xTickLabel(fromLocalDateString(day.date), range, labels);
 
@@ -200,6 +204,27 @@ function todayDots(
     return value === null
       ? []
       : [{ series, x, y: roundToTenthOfPoint(scales[series](value)) }];
+  });
+}
+
+function pointsOnDaysWithValue(
+  days: FitnessDay[],
+  slotWidth: number,
+  scales: Record<FitnessChartSeries, (value: number) => number>,
+  series: FitnessChartSeries,
+): ChartDayDot[] {
+  return days.flatMap((day, dayIndex) => {
+    const value = day[series];
+
+    return value === null
+      ? []
+      : [
+          {
+            dayIndex,
+            x: roundToTenthOfPoint(fitnessSlotCentre(dayIndex, slotWidth)),
+            y: roundToTenthOfPoint(scales[series](value)),
+          },
+        ];
   });
 }
 

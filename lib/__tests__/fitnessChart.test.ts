@@ -293,6 +293,45 @@ describe('fitnessChartGeometry', () => {
     expect(drawn[0].width).toBeCloseTo(1);
   });
 
+  it('puts a point for each series on every day it has a value, tagged with its day, where its line passes', () => {
+    const fatigueMissingDayIndex = 20;
+    const days = daysEndingTodayOverASteadyDay(42, index => {
+      if (index >= 10 && index <= 12) return NO_VALUES;
+
+      if (index === fatigueMissingDayIndex) return { fatigue: null };
+
+      return {};
+    });
+
+    const { top, bottom, points } = fitnessChartGeometry(
+      days,
+      '6w',
+      SIZE,
+      LABELS,
+    );
+    const dayIndexes = (series: keyof typeof points) =>
+      points[series].map(point => point.dayIndex);
+    const withoutDayIndex = (series: keyof typeof points) =>
+      points[series].map(({ x, y }) => ({ x, y }));
+
+    expect(points.fitness[0]).toEqual({ dayIndex: 0, x: 5, y: 18.8 });
+    expect(dayIndexes('fitness')).toHaveLength(39);
+    expect(dayIndexes('fitness').slice(9, 11)).toEqual([9, 13]);
+    expect(dayIndexes('fitness')).toContain(fatigueMissingDayIndex);
+    expect(dayIndexes('fatigue')).toHaveLength(38);
+    expect(dayIndexes('fatigue')).not.toContain(fatigueMissingDayIndex);
+    expect(dayIndexes('form')).toEqual(dayIndexes('fatigue'));
+    expect(withoutDayIndex('fitness')).toEqual(
+      separateRunsOfPoints(top.fitness).flat(),
+    );
+    expect(withoutDayIndex('fatigue')).toEqual(
+      separateRunsOfPoints(top.fatigue).flat(),
+    );
+    expect(withoutDayIndex('form')).toEqual(
+      separateRunsOfPoints(bottom.form).flat(),
+    );
+  });
+
   it("dots today's end of each line at the right edge", () => {
     const geometry = fitnessChartGeometry(
       daysEndingTodayOverASteadyDay(42),
