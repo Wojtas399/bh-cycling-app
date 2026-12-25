@@ -37,6 +37,8 @@ export interface WellnessBar {
   y: number;
   width: number;
   height: number;
+  firstDayIndex: number;
+  lastDayIndex: number;
 }
 
 interface WellnessRangeFrame extends RangeChartFrame {
@@ -102,9 +104,9 @@ export function sleepBarChartGeometry(
 ): WellnessBarChartGeometry {
   return sleepBars(
     nights.map(({ date, value }) => {
-      const index = rangeDayIndex(date, view);
+      const dayIndex = rangeDayIndex(date, view);
 
-      return { firstIndex: index, lastIndex: index, value };
+      return { firstDayIndex: dayIndex, lastDayIndex: dayIndex, value };
     }),
     average,
     wellnessRangeFrame(view),
@@ -123,8 +125,8 @@ export function sleepWeekBarChartGeometry(
 
   return sleepBars(
     weeks.map(({ firstDay, lastDay, average: value }) => ({
-      firstIndex: rangeDayIndex(firstDay, view),
-      lastIndex: rangeDayIndex(lastDay, view),
+      firstDayIndex: rangeDayIndex(firstDay, view),
+      lastDayIndex: rangeDayIndex(lastDay, view),
       value,
     })),
     average,
@@ -149,7 +151,7 @@ export function sleepWeekBarChartGeometry(
 }
 
 function sleepBars(
-  spans: { firstIndex: number; lastIndex: number; value: Seconds }[],
+  spans: { firstDayIndex: number; lastDayIndex: number; value: Seconds }[],
   average: Seconds | null,
   frame: WellnessRangeFrame,
 ): WellnessBarChartGeometry {
@@ -163,20 +165,24 @@ function sleepBars(
 
   return {
     ...frame,
-    bars: spans.map(({ firstIndex, lastIndex, value }) => {
+    bars: spans.map(({ firstDayIndex, lastDayIndex, value }) => {
       const top = roundToTenthOfPoint(y(value));
       const width = Math.max(
         BAR_MIN_WIDTH_PT,
-        (lastIndex - firstIndex + 1) * frame.slotWidth * BAR_SHARE_OF_SLOT,
+        (lastDayIndex - firstDayIndex + 1) *
+          frame.slotWidth *
+          BAR_SHARE_OF_SLOT,
       );
 
       return {
         x: roundToTenthOfPoint(
-          spanCentre(firstIndex, lastIndex, frame.slotWidth) - width / 2,
+          spanCentre(firstDayIndex, lastDayIndex, frame.slotWidth) - width / 2,
         ),
         y: top,
         width: roundToTenthOfPoint(width),
         height: roundToTenthOfPoint(baseline - top),
+        firstDayIndex,
+        lastDayIndex,
       };
     }),
     averageY,

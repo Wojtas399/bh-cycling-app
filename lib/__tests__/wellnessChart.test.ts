@@ -3,6 +3,7 @@ import { fitnessDayIndexAt } from '../fitnessChart';
 import type { Seconds } from '../intervalsApi';
 import { type RangeChartView, rangeDayAt, rangeDayIndex } from '../rangeChart';
 import {
+  type WellnessBar,
   type WellnessLineSectionKey,
   sleepBarChartGeometry,
   sleepWeekBarChartGeometry,
@@ -49,6 +50,10 @@ const EIGHT_THEN_SEVEN_HOURS: WellnessValue[] = [
   { date: '2026-12-03', value: 7 * HOUR },
 ];
 
+function placementsOf(bars: readonly WellnessBar[]) {
+  return bars.map(({ x, y, width, height }) => ({ x, y, width, height }));
+}
+
 function viewOf(range: FitnessRange, size = SIZE): RangeChartView {
   return { range, today: TODAY, size, labels: { monthsShort: MONTHS_SHORT } };
 }
@@ -93,9 +98,22 @@ describe('sleepBarChartGeometry', () => {
   });
 
   it('stands one bar on each night’s day, from zero up to its Sleep', () => {
-    expect(geometryOf(EIGHT_THEN_SEVEN_HOURS).bars).toEqual([
+    expect(placementsOf(geometryOf(EIGHT_THEN_SEVEN_HOURS).bars)).toEqual([
       { x: 242, y: 6, width: 6, height: 200 },
       { x: 372, y: 31, width: 6, height: 175 },
+    ]);
+  });
+
+  it('tags each night’s bar with its own day as both its first and last day', () => {
+    const todayIndexInSixWeeks = 41;
+
+    expect(
+      geometryOf(EIGHT_THEN_SEVEN_HOURS).bars.map(
+        ({ firstDayIndex, lastDayIndex }) => [firstDayIndex, lastDayIndex],
+      ),
+    ).toEqual([
+      [todayIndexInSixWeeks - 17, todayIndexInSixWeeks - 17],
+      [todayIndexInSixWeeks - 4, todayIndexInSixWeeks - 4],
     ]);
   });
 
@@ -263,7 +281,9 @@ function weekGeometryOf(weeks: WellnessWeek[], average: Seconds | null = null) {
 
 describe('sleepWeekBarChartGeometry', () => {
   it('stands one bar across each week’s days, from zero up to its average, with none for a week without Sleep', () => {
-    expect(weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY).bars).toEqual([
+    expect(
+      placementsOf(weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY).bars),
+    ).toEqual([
       { x: 688.8, y: 6, width: 8.4, height: 200 },
       { x: 716.8, y: 56, width: 8.4, height: 150 },
       { x: 728.4, y: 31, width: 1.2, height: 175 },
@@ -367,7 +387,7 @@ describe('wellnessChartGeometry', () => {
     );
 
     expect(geometry.marks).toBe('bars');
-    expect(geometry.marks === 'bars' && geometry.bars).toEqual([
+    expect(geometry.marks === 'bars' && placementsOf(geometry.bars)).toEqual([
       { x: 242, y: 6, width: 6, height: 200 },
       { x: 372, y: 31, width: 6, height: 175 },
     ]);
@@ -379,7 +399,7 @@ describe('wellnessChartGeometry', () => {
       viewOf('1y', TWO_DAYS_A_POINT_OVER_A_YEAR),
     );
 
-    expect(geometry.marks === 'bars' && geometry.bars).toEqual([
+    expect(geometry.marks === 'bars' && placementsOf(geometry.bars)).toEqual([
       { x: 688.8, y: 6, width: 8.4, height: 200 },
       { x: 716.8, y: 56, width: 8.4, height: 150 },
       { x: 728.4, y: 31, width: 1.2, height: 175 },
