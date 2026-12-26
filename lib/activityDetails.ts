@@ -111,7 +111,7 @@ export type StoredActivity = Pick<IntervalsActivity, StoredActivityField> & {
 
 export interface StoredGarminMatch {
   pairedEventId: number | null;
-  listedOnDay: GarminMatchableActivity[];
+  listedNearby: GarminMatchableActivity[];
 }
 
 export type StoredWithheldActivity = WithheldActivity & {
@@ -155,7 +155,7 @@ export function toStoredActivity(
 
 export function toStoredWithheldActivity(
   listed: IntervalsActivity,
-  listedOnDay: readonly IntervalsActivity[],
+  listedNearby: readonly IntervalsActivity[],
 ): StoredWithheldActivity {
   const withheld = toWithheldActivity(listed);
 
@@ -165,7 +165,7 @@ export function toStoredWithheldActivity(
     ...withheld,
     garminMatch: {
       pairedEventId: listed.paired_event_id ?? null,
-      listedOnDay: listedOnDay.map(activity =>
+      listedNearby: listedNearby.map(activity =>
         pick(activity, GARMIN_MATCH_FIELDS),
       ),
     },
@@ -209,11 +209,11 @@ function withheldOrFilledFromGarmin(
   { garminMatch, ...withheld }: StoredWithheldActivity,
   garminActivities: readonly GarminActivity[],
 ): ActivityDetails {
-  const listed = garminMatch?.listedOnDay.find(({ id }) => id === withheld.id);
+  const listed = garminMatch?.listedNearby.find(({ id }) => id === withheld.id);
   const garmin =
     garminMatch &&
     matchedGarminActivity(
-      garminMatch.listedOnDay,
+      garminMatch.listedNearby,
       garminActivities,
       withheld.id,
     );

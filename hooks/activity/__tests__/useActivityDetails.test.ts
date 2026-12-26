@@ -75,6 +75,19 @@ function serve(
   mockGetActivityIntervals.mockResolvedValue(intervals);
 }
 
+function serveListedByDay(listed: readonly IntervalsActivity[]): void {
+  mockGetActivities.mockImplementation(async (_token, _athlete, range) =>
+    listed.filter(({ start_date_local }) => {
+      const day = start_date_local.slice(0, 10);
+      const oldest = range?.oldest ?? '';
+      const newest = range?.newest ?? '';
+
+      return day >= oldest && day <= newest;
+    }),
+  );
+  mockGetActivityIntervals.mockResolvedValue({});
+}
+
 function renderDetails() {
   return renderHookWithClient(() =>
     useActivityDetails({ id: ACTIVITY_ID, day: ACTIVITY_DAY }),
@@ -842,7 +855,7 @@ describe('useActivityDetails', () => {
       'icu_intervals.zone',
     ];
 
-    it("lists the activities of the Activity's day and reads its intervals, each with only the fields Activity Details stores", async () => {
+    it("lists the activities from the day before the Activity's day to the day after and reads its intervals, each with only the fields Activity Details stores", async () => {
       connectIntervals();
       serve(activity());
 
@@ -854,8 +867,8 @@ describe('useActivityDetails', () => {
         'token-1',
         'athlete-1',
         {
-          oldest: ACTIVITY_DAY,
-          newest: ACTIVITY_DAY,
+          oldest: '2026-10-22',
+          newest: '2026-10-24',
           fields: expect.arrayContaining([
             'id',
             'name',
@@ -1209,6 +1222,79 @@ describe('useActivityDetails', () => {
       expect(result.current.query.data).toEqual(WITHHELD);
     });
 
+    describe('near midnight, as its tile matches it', () => {
+      const JUST_BEFORE_MIDNIGHT = '2026-10-23T23:59:00';
+
+      it('leaves a Garmin Activity to the Withheld Activity just after midnight that starts nearer to it', async () => {
+        connectIntervals();
+        showGarminActivities([
+          { ...GARMIN_RIDE, startDateLocal: '2026-10-24T00:00:00' },
+        ]);
+        serveListedByDay([
+          withheldGarminConnectActivity(JUST_BEFORE_MIDNIGHT, {
+            id: ACTIVITY_ID,
+          }),
+          withheldGarminConnectActivity('2026-10-24T00:00:30', {
+            id: 'i90002',
+          }),
+        ]);
+
+        const { result } = await renderDetails();
+
+        await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+        expect(result.current.query.data).toEqual({
+          ...WITHHELD,
+          startTime: '23:59',
+        });
+      });
+
+      it('takes a Garmin Activity from just after midnight when no Withheld Activity starts nearer', async () => {
+        connectIntervals();
+        showGarminActivities([
+          { ...GARMIN_RIDE, startDateLocal: '2026-10-24T00:00:00' },
+        ]);
+        serveListedByDay([
+          withheldGarminConnectActivity(JUST_BEFORE_MIDNIGHT, {
+            id: ACTIVITY_ID,
+          }),
+        ]);
+
+        const { result } = await renderDetails();
+
+        await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+        expect(result.current.query.data).toMatchObject({
+          isWithheldActivity: false,
+          title: 'Kampinos gravel',
+        });
+      });
+
+      it('stays a Withheld Activity when the athlete uploaded the same ride by hand just after midnight', async () => {
+        connectIntervals();
+        showGarminActivities([
+          { ...GARMIN_RIDE, startDateLocal: '2026-10-23T23:59:30' },
+        ]);
+        serveListedByDay([
+          withheldGarminConnectActivity(JUST_BEFORE_MIDNIGHT, {
+            id: ACTIVITY_ID,
+          }),
+          activity({
+            id: 'i90002',
+            start_date_local: '2026-10-24T00:00:10',
+            source: 'UPLOAD',
+            device_name: 'Garmin Edge 540',
+          }),
+        ]);
+
+        const { result } = await renderDetails();
+
+        await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+        expect(result.current.query.data).toEqual({
+          ...WITHHELD,
+          startTime: '23:59',
+        });
+      });
+    });
+
     it('turns back into a Withheld Activity when the Garmin Activities go, as when the consent is withdrawn', async () => {
       connectIntervals();
       showGarminActivities([GARMIN_RIDE]);
@@ -1264,7 +1350,7 @@ describe('useActivityDetails', () => {
       expect(awaitingGarminMatch(result.current)).toBe(false);
     });
 
-    it('stores only what matching needs from a Withheld Activity from Garmin Connect and the activities on its day', async () => {
+    it('stores only what matching needs from a Withheld Activity from Garmin Connect and the activities around its day', async () => {
       connectIntervals();
       mockGetActivities.mockResolvedValue([
         withheldFromGarminConnect({
@@ -1286,7 +1372,7 @@ describe('useActivityDetails', () => {
         ...WITHHELD,
         garminMatch: {
           pairedEventId: 4242,
-          listedOnDay: [
+          listedNearby: [
             {
               id: ACTIVITY_ID,
               start_date_local: WITHHELD_START,

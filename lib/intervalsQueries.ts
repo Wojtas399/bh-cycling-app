@@ -26,7 +26,7 @@ import {
   toFitnessValues,
 } from './fitness';
 import { GARMIN_USE_FIELDS, usesGarmin } from './garminAttribution';
-import type { GarminActivity } from './garminMatching';
+import { type GarminActivity, padForGarminMatching } from './garminMatching';
 import { type GarminWellnessDay, fillWellnessDay } from './garminWellness';
 import {
   EVENT_CATEGORY,
@@ -660,13 +660,12 @@ async function readActivityDetails(
   withHeartRate: boolean,
   signal: AbortSignal,
 ): Promise<StoredActivityDetails> {
-  const [listedOnDay, intervals] = await Promise.allSettled([
+  const [listedNearby, intervals] = await Promise.allSettled([
     getActivities(
       accessToken,
       athleteId,
       {
-        oldest: day,
-        newest: day,
+        ...padForGarminMatching({ oldest: day, newest: day }),
         fields: activityDetailsListFields(withHeartRate),
       },
       { signal },
@@ -678,7 +677,7 @@ async function readActivityDetails(
       { signal },
     ),
   ]);
-  const listedActivities = fulfilledValue(listedOnDay);
+  const listedActivities = fulfilledValue(listedNearby);
   const listed = listedActivities.find(activity => activity.id === id);
 
   if (!listed) {

@@ -2,6 +2,12 @@ import { isGarminDeviceName } from './garminAttribution';
 import type { IntervalsActivity } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import {
+  type LocalDateString,
+  addDays,
+  fromLocalDateString,
+  toLocalDateString,
+} from './localDate';
+import {
   type LocalDateTimeString,
   secondsBetweenLocalDateTimes,
 } from './localDateTime';
@@ -41,6 +47,27 @@ export type GarminMatchableActivity = Pick<
 >;
 
 const MATCH_WINDOW_SECONDS = 120;
+
+const MATCHING_REACH_DAYS = 1;
+
+export interface GarminMatchingRange {
+  oldest: LocalDateString;
+  newest: LocalDateString;
+}
+
+export function padForGarminMatching({
+  oldest,
+  newest,
+}: GarminMatchingRange): GarminMatchingRange {
+  return {
+    oldest: shiftDays(oldest, -MATCHING_REACH_DAYS),
+    newest: shiftDays(newest, MATCHING_REACH_DAYS),
+  };
+}
+
+function shiftDays(date: LocalDateString, days: number): LocalDateString {
+  return toLocalDateString(addDays(fromLocalDateString(date), days));
+}
 
 export function withGarminActivities<Activity extends GarminMatchableActivity>(
   activities: readonly Activity[],

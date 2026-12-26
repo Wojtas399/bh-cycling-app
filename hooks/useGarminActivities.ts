@@ -6,7 +6,10 @@ import type { CalendarRange } from '@/lib/calendarItems';
 import { subscribeToNothing } from '@/lib/externalStore';
 import { auth, firestore } from '@/lib/firebase';
 import { garminActivitiesCollectionPath } from '@/lib/firestorePaths';
-import type { GarminActivity } from '@/lib/garminMatching';
+import {
+  type GarminActivity,
+  padForGarminMatching,
+} from '@/lib/garminMatching';
 import {
   type LocalDateString,
   addDays,
@@ -89,6 +92,7 @@ function createGarminActivitiesStore(
     };
   }
 
+  const matched = padForGarminMatching(range);
   let read = FIRST_READ_PENDING;
 
   return {
@@ -96,8 +100,8 @@ function createGarminActivitiesStore(
     subscribe: onChange =>
       firestore()
         .collection(garminActivitiesCollectionPath(uid))
-        .where('startDateLocal', '>=', shiftDays(range.oldest, -1))
-        .where('startDateLocal', '<', shiftDays(range.newest, 2))
+        .where('startDateLocal', '>=', matched.oldest)
+        .where('startDateLocal', '<', shiftDays(matched.newest, 1))
         .onSnapshot(snapshot => {
           read = {
             settled: true,
