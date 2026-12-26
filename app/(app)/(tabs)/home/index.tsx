@@ -13,8 +13,8 @@ import RaceDetailSheet from '@/components/race/RaceDetailSheet';
 import WeightEntrySheet from '@/components/weight/WeightEntrySheet';
 import { useAppTheme } from '@/constants/theme';
 import { useOpenActivityDetails } from '@/hooks/activity/useOpenActivityDetails';
+import { useHomeView } from '@/hooks/home/useHomeView';
 import { useNextRace } from '@/hooks/home/useNextRace';
-import { useTodayCardsView } from '@/hooks/home/useTodayCardsView';
 import { useUpcomingWorkouts } from '@/hooks/home/useUpcomingWorkouts';
 import { useOpenNoteDetails } from '@/hooks/note/useOpenNoteDetails';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
@@ -41,7 +41,7 @@ export default function HomeScreen() {
   const raceSheet = useRaceSheet();
   const withheldSheet = useWithheldActivitySheet();
   const weightEntry = useWeightEntry();
-  const { view: todayCards } = useTodayCardsView(weightEntry.open);
+  const { view: todayCards } = useHomeView(weightEntry.open);
 
   function body() {
     if (availability === 'unavailable') return <IntervalsConnectPrompt />;

@@ -10,7 +10,7 @@ import {
 } from '@/hooks/home/useWeightCard';
 import type { HealthDataConsentPrompt } from '@/lib/healthDataConsent';
 
-export interface TodayCardsView {
+export interface HomeView {
   fitness: ShownTodayCardsState | null;
   wellness: ShownTodayCardsState | null;
   weight: ShownWeightCardState | null;
@@ -18,8 +18,8 @@ export interface TodayCardsView {
   onEnterWeight: (() => void) | null;
 }
 
-export function useTodayCardsView(enterWeight: () => void): {
-  view: TodayCardsView;
+export function useHomeView(enterWeight: () => void): {
+  view: HomeView;
 } {
   const { state: today, showsWellnessCard } = useTodayCards();
   const { state: weight, canEnterWeight } = useWeightCard();
@@ -38,7 +38,7 @@ function toShownCards(
   today: TodayCardsState,
   showsWellnessCard: boolean,
   weight: WeightCardState,
-): Omit<TodayCardsView, 'onEnterWeight'> {
+): Omit<HomeView, 'onEnterWeight'> {
   if (today.status === 'needsScope') {
     return {
       fitness: null,

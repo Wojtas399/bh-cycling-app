@@ -1,4 +1,4 @@
-import { useTodayCardsView } from '../useTodayCardsView';
+import { useHomeView } from '../useHomeView';
 import {
   type TodayCardsState,
   useTodayCards,
@@ -66,12 +66,12 @@ async function renderView(
     .mocked(useWeightCard)
     .mockReturnValue({ state: weight, canEnterWeight: weightCardOffersEntry });
 
-  const { result } = await renderHook(() => useTodayCardsView(enterWeight));
+  const { result } = await renderHook(() => useHomeView(enterWeight));
 
   return result.current.view;
 }
 
-describe('useTodayCardsView', () => {
+describe('useHomeView', () => {
   it.each(Object.entries(WEIGHT_STATES))(
     'shows only the consent prompt from the Fitness and Wellness read, whatever Weight is (%s)',
     async (_, weight) => {

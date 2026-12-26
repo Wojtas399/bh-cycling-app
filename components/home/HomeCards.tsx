@@ -4,8 +4,8 @@ import FitnessCard from '@/components/home/FitnessCard';
 import NextRaceCard from '@/components/home/NextRaceCard';
 import WeightCard from '@/components/home/WeightCard';
 import WellnessCard from '@/components/home/WellnessCard';
+import type { HomeView } from '@/hooks/home/useHomeView';
 import type { NextRace } from '@/hooks/home/useNextRace';
-import type { TodayCardsView } from '@/hooks/home/useTodayCardsView';
 import type { Race } from '@/lib/races';
 
 export default function HomeCards({
@@ -13,7 +13,7 @@ export default function HomeCards({
   nextRace,
   onRacePress,
 }: {
-  view: TodayCardsView;
+  view: HomeView;
   nextRace: NextRace | undefined;
   onRacePress: (race: Race) => void;
 }) {
