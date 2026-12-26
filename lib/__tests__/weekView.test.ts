@@ -52,7 +52,7 @@ const WEEK_WORDS: WeekWords = {
   untitledNote: 'Untitled',
   rest: 'Rest',
   opensDay: 'Opens the day',
-  todayRail: dayLabel => `${dayLabel}, today`,
+  today: dayLabel => `${dayLabel}, today`,
   noteLabel: (title, when) => `Note ${title}, ${when}`,
   moreNotes: {
     shown: count => `+${count} more`,

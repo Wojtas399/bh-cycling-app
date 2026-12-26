@@ -10,7 +10,6 @@ import CalendarDayTile, {
 import { useCalendarWords } from '@/components/calendar/useCalendarWords';
 import RaceMedal from '@/components/race/RaceMedal';
 import { useAppTheme } from '@/constants/theme';
-import { useRacePriorityStyle } from '@/hooks/useRacePriorityStyle';
 import { useToday } from '@/hooks/useToday';
 import { type CalendarItemsByDate, calendarItemKey } from '@/lib/calendarItems';
 import {
@@ -24,12 +23,10 @@ import {
 import { noteBarInsets } from '@/lib/noteBarInsets';
 import { noteFill, noteLabelColor } from '@/lib/noteColors';
 import type { Note } from '@/lib/notes';
-import type { RacePriority } from '@/lib/races';
 
 const DAY_NUMBER_SIZE = 24;
 const TILE_PADDING_AND_BARS_GAP = 'xs';
 const MARKER_SIZE = 6;
-const RACE_RING_WIDTH = 2;
 const RACE_MEDAL_SIZE = 13;
 const BAR_HEIGHT = 14;
 const BAR_GAP = 2;
@@ -64,7 +61,7 @@ export default function CalendarMonthGrid({
   return (
     <Box
       flex={1}
-      paddingHorizontal="sm"
+      paddingHorizontal="md"
       paddingBottom="sm"
       testID="calendar-month-grid"
     >
@@ -201,7 +198,7 @@ interface GridCellProps {
 }
 
 function GridCell({ cell, rowNoteBarsHeight, onPress }: GridCellProps) {
-  const { isToday, races, markers, ringPriority, hiddenNoteCount } = cell;
+  const { isToday, races, markers, hiddenNoteCount } = cell;
 
   return (
     <TouchableOpacity
@@ -277,10 +274,6 @@ function GridCell({ cell, rowNoteBarsHeight, onPress }: GridCellProps) {
             )}
           </Box>
         )}
-
-        {ringPriority !== null && (
-          <RaceRingOverTileEdge priority={ringPriority} />
-        )}
       </CalendarDayTile>
     </TouchableOpacity>
   );
@@ -303,25 +296,6 @@ function MedalsBesideDayNumber({ races }: { races: InMonthCell['races'] }) {
         />
       ))}
     </Box>
-  );
-}
-
-function RaceRingOverTileEdge({ priority }: { priority: RacePriority }) {
-  const { borderColor } = useRacePriorityStyle(priority);
-
-  return (
-    <Box
-      position="absolute"
-      top={0}
-      right={0}
-      bottom={0}
-      left={0}
-      borderRadius="sm"
-      borderWidth={RACE_RING_WIDTH}
-      borderColor={borderColor}
-      {...DECORATION_LEAVING_TAP_AND_LABEL_TO_TILE}
-      testID="calendar-race-ring"
-    />
   );
 }
 

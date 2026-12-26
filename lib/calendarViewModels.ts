@@ -31,22 +31,23 @@ import {
   formatNoteShortRange,
 } from './noteDates';
 import type { Note } from './notes';
-import type { RacePriority } from './races';
 import { type LaneCrossing, type NoteRow, weekNotes } from './weekNotes';
 
 export interface MonthWords {
   day: (day: CalendarDay) => string;
+  today: (dayLabel: string) => string;
   dayCounts: DayCountLabels;
   untitledNote: string;
 }
 
 export interface WeekWords
-  extends Pick<MonthWords, 'day' | 'untitledNote'>, CompactItemRowWords {
+  extends
+    Pick<MonthWords, 'day' | 'today' | 'untitledNote'>,
+    CompactItemRowWords {
   weekdaysShort: WeekdayNamesFromMonday;
   monthNamesGenitive: MonthNamesFromJanuary;
   rest: string;
   opensDay: string;
-  todayRail: (dayLabel: string) => string;
   noteLabel: (title: string, when: string) => string;
   moreNotes: {
     shown: (count: number) => string;
@@ -77,7 +78,6 @@ export interface InMonthCell {
   isToday: boolean;
   races: RaceItem[];
   markers: Exclude<CalendarItem, RaceItem>[];
-  ringPriority: RacePriority | null;
   hiddenNoteCount: number;
   label: string;
   press: DayPressTarget;
@@ -116,15 +116,17 @@ export function monthView(
           return { inMonth, date: day.date, dayOfMonth: day.dayOfMonth };
         }
 
+        const isToday = day.date === today;
+
         return {
           inMonth,
           date: day.date,
           dayOfMonth: day.dayOfMonth,
-          isToday: day.date === today,
+          isToday,
           ...dayMarkers(data.itemsByDate[day.date] ?? []),
           hiddenNoteCount: overflowByDate[day.date] ?? 0,
           label: formatDayLabel(
-            words.day(day),
+            spokenDay(day, isToday, words),
             dayCounts(data, day.date),
             words.dayCounts,
           ),
@@ -138,6 +140,16 @@ export function monthView(
       laneCount: Math.max(0, ...segments.map(segment => segment.lane + 1)),
     };
   });
+}
+
+function spokenDay(
+  day: CalendarDay,
+  isToday: boolean,
+  words: Pick<MonthWords, 'day' | 'today'>,
+): string {
+  const dayLabel = words.day(day);
+
+  return isToday ? words.today(dayLabel) : dayLabel;
 }
 
 function dayPress(day: CalendarDay): DayPressTarget {
@@ -226,7 +238,7 @@ export function weekView(
         dayOfMonth: day.dayOfMonth,
         weekday: words.weekdaysShort[day.weekday].toUpperCase(),
         isToday,
-        railLabel: isToday ? words.todayRail(dayLabel) : dayLabel,
+        railLabel: spokenDay(day, isToday, words),
         railHint: words.opensDay,
         crossings,
         rows: [

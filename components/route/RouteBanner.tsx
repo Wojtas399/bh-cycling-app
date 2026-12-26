@@ -67,8 +67,8 @@ function useBleedPastScrollPadding() {
 
   return {
     height: BANNER_HEIGHT,
-    marginHorizontal: -theme.spacing.sm,
-    marginTop: -theme.spacing.base,
+    marginHorizontal: -theme.spacing.md,
+    marginTop: -theme.spacing.md,
   };
 }
 
