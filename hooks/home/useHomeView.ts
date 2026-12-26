@@ -54,6 +54,10 @@ export function useHomeView(enterWeight: () => void): {
     weight,
   );
 
+  if (list.data === undefined && list.isError) {
+    return { availability, view: { status: 'listFailed' } };
+  }
+
   if (list.data === undefined || !nextRaceSettled) {
     return {
       availability,

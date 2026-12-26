@@ -346,6 +346,29 @@ describe('useHomeView', () => {
     );
   });
 
+  it('shows nothing when the list fails with nothing to show', async () => {
+    expect(
+      await renderView(TODAY_STATES.ready, WEIGHT_READY, {
+        upcoming: fakeIntervalsRead({ isError: true }),
+        nextRace: { next: NEXT_RACE, settled: true },
+      }),
+    ).toEqual({ status: 'listFailed' });
+  });
+
+  it('keeps the list it already has, and the cards, when reading it again fails', async () => {
+    expect(
+      await renderView(TODAY_STATES.ready, WEIGHT_READY, {
+        upcoming: fakeIntervalsRead({ data: UPCOMING_ITEMS, isError: true }),
+      }),
+    ).toEqual(
+      shownHome({
+        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        wellness: FITNESS_AND_WELLNESS_READY,
+        weight: WEIGHT_READY,
+      }),
+    );
+  });
+
   it('offers no Weight entry when the Fitness and Wellness consent prompt leaves out the Weight card', async () => {
     const view = await renderView(TODAY_STATES.needsConsent, WEIGHT_READY, {
       weightCardOffersEntry: true,
