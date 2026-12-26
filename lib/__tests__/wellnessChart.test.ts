@@ -1,9 +1,16 @@
 import type { FitnessRange } from '../fitness';
 import { fitnessDayIndexAt } from '../fitnessChart';
 import type { Seconds } from '../intervalsApi';
-import { type RangeChartView, rangeDayAt, rangeDayIndex } from '../rangeChart';
 import {
+  type RangeChartView,
+  markOnDay,
+  rangeDayAt,
+  rangeDayIndex,
+} from '../rangeChart';
+import {
+  type WellnessBar,
   type WellnessLineSectionKey,
+  barOnDay,
   sleepBarChartGeometry,
   sleepWeekBarChartGeometry,
   wellnessChartGeometry,
@@ -49,6 +56,10 @@ const EIGHT_THEN_SEVEN_HOURS: WellnessValue[] = [
   { date: '2026-12-03', value: 7 * HOUR },
 ];
 
+function placementsOf(bars: readonly WellnessBar[]) {
+  return bars.map(({ x, y, width, height }) => ({ x, y, width, height }));
+}
+
 function viewOf(range: FitnessRange, size = SIZE): RangeChartView {
   return { range, today: TODAY, size, labels: { monthsShort: MONTHS_SHORT } };
 }
@@ -93,9 +104,22 @@ describe('sleepBarChartGeometry', () => {
   });
 
   it('stands one bar on each night’s day, from zero up to its Sleep', () => {
-    expect(geometryOf(EIGHT_THEN_SEVEN_HOURS).bars).toEqual([
+    expect(placementsOf(geometryOf(EIGHT_THEN_SEVEN_HOURS).bars)).toEqual([
       { x: 242, y: 6, width: 6, height: 200 },
       { x: 372, y: 31, width: 6, height: 175 },
+    ]);
+  });
+
+  it('tags each night’s bar with its own day as both its first and last day', () => {
+    const todayIndexInSixWeeks = 41;
+
+    expect(
+      geometryOf(EIGHT_THEN_SEVEN_HOURS).bars.map(
+        ({ firstDayIndex, lastDayIndex }) => [firstDayIndex, lastDayIndex],
+      ),
+    ).toEqual([
+      [todayIndexInSixWeeks - 17, todayIndexInSixWeeks - 17],
+      [todayIndexInSixWeeks - 4, todayIndexInSixWeeks - 4],
     ]);
   });
 
@@ -152,11 +176,28 @@ function lineGeometryOf(
 
 describe('wellnessLineChartGeometry', () => {
   it('puts a dot on each day’s slot, at its value on the scale', () => {
-    expect(lineGeometryOf('hrv', HRV_WITH_A_GAP).dots).toEqual([
+    expect(
+      lineGeometryOf('hrv', HRV_WITH_A_GAP).dots.map(({ x, y }) => ({ x, y })),
+    ).toEqual([
       { x: 335, y: 156 },
       { x: 345, y: 56 },
       { x: 365, y: 106 },
       { x: 375, y: 156 },
+    ]);
+  });
+
+  it('tags each dot with its day, and leaves a day without a value without one', () => {
+    const todayIndexInSixWeeks = 41;
+
+    expect(
+      lineGeometryOf('hrv', HRV_WITH_A_GAP).dots.map(
+        ({ dayIndex }) => dayIndex,
+      ),
+    ).toEqual([
+      todayIndexInSixWeeks - 8,
+      todayIndexInSixWeeks - 7,
+      todayIndexInSixWeeks - 5,
+      todayIndexInSixWeeks - 4,
     ]);
   });
 
@@ -263,10 +304,26 @@ function weekGeometryOf(weeks: WellnessWeek[], average: Seconds | null = null) {
 
 describe('sleepWeekBarChartGeometry', () => {
   it('stands one bar across each week’s days, from zero up to its average, with none for a week without Sleep', () => {
-    expect(weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY).bars).toEqual([
+    expect(
+      placementsOf(weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY).bars),
+    ).toEqual([
       { x: 688.8, y: 6, width: 8.4, height: 200 },
       { x: 716.8, y: 56, width: 8.4, height: 150 },
       { x: 728.4, y: 31, width: 1.2, height: 175 },
+    ]);
+  });
+
+  it('tags each week’s bar with the first and last day of its week', () => {
+    const todayIndexInAYear = 364;
+
+    expect(
+      weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY).bars.map(
+        ({ firstDayIndex, lastDayIndex }) => [firstDayIndex, lastDayIndex],
+      ),
+    ).toEqual([
+      [todayIndexInAYear - 21, todayIndexInAYear - 15],
+      [todayIndexInAYear - 7, todayIndexInAYear - 1],
+      [todayIndexInAYear, todayIndexInAYear],
     ]);
   });
 
@@ -321,6 +378,57 @@ describe('the held day’s cursor', () => {
   });
 });
 
+describe('the Held Day’s lit mark', () => {
+  const sixWeeks = viewOf('6w');
+
+  it('is the held night’s bar', () => {
+    const { bars } = geometryOf(EIGHT_THEN_SEVEN_HOURS);
+
+    expect(barOnDay(bars, rangeDayIndex('2026-12-03', sixWeeks))).toBe(bars[1]);
+  });
+
+  it('is the whole week’s bar on any day of the held week', () => {
+    const { bars } = weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY);
+    const aYear = viewOf('1y');
+
+    expect(barOnDay(bars, rangeDayIndex('2026-11-16', aYear))).toBe(bars[0]);
+    expect(barOnDay(bars, rangeDayIndex('2026-11-19', aYear))).toBe(bars[0]);
+    expect(barOnDay(bars, rangeDayIndex('2026-11-22', aYear))).toBe(bars[0]);
+  });
+
+  it('is no bar on a night or week without Sleep', () => {
+    expect(
+      barOnDay(
+        geometryOf(EIGHT_THEN_SEVEN_HOURS).bars,
+        rangeDayIndex('2026-12-02', sixWeeks),
+      ),
+    ).toBeNull();
+    expect(
+      barOnDay(
+        weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY).bars,
+        rangeDayIndex('2026-11-25', viewOf('1y')),
+      ),
+    ).toBeNull();
+  });
+
+  it('is the held day’s dot', () => {
+    const { dots } = lineGeometryOf('hrv', HRV_WITH_A_GAP);
+
+    expect(markOnDay(dots, rangeDayIndex('2026-12-02', sixWeeks))).toBe(
+      dots[2],
+    );
+  });
+
+  it('is no dot on a day without a value', () => {
+    expect(
+      markOnDay(
+        lineGeometryOf('hrv', HRV_WITH_A_GAP).dots,
+        rangeDayIndex('2026-12-01', sixWeeks),
+      ),
+    ).toBeNull();
+  });
+});
+
 describe('a touch on a chart', () => {
   it('holds the day under it, and the end day past either end of the plot', () => {
     const geometry = lineGeometryOf('hrv', HRV_WITH_A_GAP);
@@ -367,7 +475,7 @@ describe('wellnessChartGeometry', () => {
     );
 
     expect(geometry.marks).toBe('bars');
-    expect(geometry.marks === 'bars' && geometry.bars).toEqual([
+    expect(geometry.marks === 'bars' && placementsOf(geometry.bars)).toEqual([
       { x: 242, y: 6, width: 6, height: 200 },
       { x: 372, y: 31, width: 6, height: 175 },
     ]);
@@ -379,7 +487,7 @@ describe('wellnessChartGeometry', () => {
       viewOf('1y', TWO_DAYS_A_POINT_OVER_A_YEAR),
     );
 
-    expect(geometry.marks === 'bars' && geometry.bars).toEqual([
+    expect(geometry.marks === 'bars' && placementsOf(geometry.bars)).toEqual([
       { x: 688.8, y: 6, width: 8.4, height: 200 },
       { x: 716.8, y: 56, width: 8.4, height: 150 },
       { x: 728.4, y: 31, width: 1.2, height: 175 },

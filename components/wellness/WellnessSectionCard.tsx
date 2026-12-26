@@ -103,7 +103,6 @@ function SectionChart({
   section,
   range,
   today,
-  held,
   onHold,
   fillsHeight,
 }: SectionProps & { fillsHeight?: boolean }) {
@@ -112,7 +111,6 @@ function SectionChart({
       section={section}
       range={range}
       today={today}
-      heldDay={held?.day ?? null}
       onHoldDay={day =>
         onHold(day === null ? null : { section: section.key, day })
       }

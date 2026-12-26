@@ -1,57 +1,68 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import { useSharedValue } from 'react-native-reanimated';
+import { type SharedValue, useSharedValue } from 'react-native-reanimated';
 import { Rect } from 'react-native-svg';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import Box from '@/components/Box';
 import Text from '@/components/Text';
 import ChartPlotWithAverage from '@/components/chart/ChartPlotWithAverage';
 import LineWithDots from '@/components/chart/LineWithDots';
-import { chartReadoutGesture } from '@/components/chartReadoutGesture';
+import {
+  DimmedWhileHeld,
+  type HeldDayDim,
+  HeldDayDot,
+  HeldDayPointer,
+  HeldDayRect,
+  LitWhileHeld,
+  useHeldDay,
+} from '@/components/chart/heldDayDim';
 import { useAppTheme } from '@/constants/theme';
 import { useFitnessLabels } from '@/hooks/fitness/useFitnessLabels';
-import { NOTHING_CROSSED, crossesToJs } from '@/lib/crossesToJs';
 import type { FitnessRange } from '@/lib/fitness';
 import { fitnessDayIndexAt } from '@/lib/fitnessChart';
 import type { LocalDateString } from '@/lib/localDate';
-import { type RangeDays, rangeDayAt, rangeDayIndex } from '@/lib/rangeChart';
+import {
+  type ChartDot,
+  type ChartRect,
+  markOnDay,
+  rangeDayAt,
+} from '@/lib/rangeChart';
 import {
   type WellnessBarChartGeometry,
   type WellnessChartGeometry,
+  barOnDay,
   wellnessChartGeometry,
 } from '@/lib/wellnessChart';
 import type { WellnessSection } from '@/lib/wellnessDetails';
 
 const CHART_HEIGHT = 160;
 const BAR_RADIUS = 1;
-const CURSOR_WIDTH = 1;
 
 interface Size {
   width: number;
   height: number;
 }
 
-interface HeldDayProps {
-  heldDay: LocalDateString | null;
-  onHoldDay: (day: LocalDateString | null) => void;
+interface LitWellnessMarks {
+  bar: SharedValue<ChartRect | null>;
+  dot: SharedValue<ChartDot | null>;
 }
 
 export default function WellnessChart({
   section,
   range,
   today,
-  heldDay,
   onHoldDay,
   fillsHeight = false,
 }: {
   section: WellnessSection;
   range: FitnessRange;
   today: LocalDateString;
+  onHoldDay: (day: LocalDateString | null) => void;
   fillsHeight?: boolean;
-} & HeldDayProps) {
+}) {
   const [size, setSize] = useState<Size | null>(null);
 
   return (
@@ -78,7 +89,6 @@ export default function WellnessChart({
             range={range}
             today={today}
             size={size}
-            heldDay={heldDay}
             onHoldDay={onHoldDay}
           />
         )
@@ -104,14 +114,14 @@ function MeasuredWellnessChart({
   range,
   today,
   size,
-  heldDay,
   onHoldDay,
 }: {
   section: WellnessSection;
   range: FitnessRange;
   today: LocalDateString;
   size: Size;
-} & HeldDayProps) {
+  onHoldDay: (day: LocalDateString | null) => void;
+}) {
   const labels = useFitnessLabels();
   const geometry = useMemo(
     () =>
@@ -123,87 +133,45 @@ function MeasuredWellnessChart({
       }),
     [section, range, today, size, labels],
   );
+  const { slotWidth, dayCount, cursorXs } = geometry;
+  const bars = geometry.marks === 'bars' ? geometry.bars : [];
+  const dots = geometry.marks === 'line' ? geometry.dots : [];
+  const lit: LitWellnessMarks = {
+    bar: useSharedValue<ChartRect | null>(null),
+    dot: useSharedValue<ChartDot | null>(null),
+  };
 
-  return (
-    <HoldableChart
-      geometry={geometry}
-      days={{ range, today }}
-      heldDay={heldDay}
-      onHoldDay={onHoldDay}
-    >
-      <WellnessChartPlot geometry={geometry} size={size} />
-    </HoldableChart>
-  );
-}
-
-function HoldableChart({
-  geometry: { slotWidth, dayCount, cursorXs, plotHeight },
-  days,
-  heldDay,
-  onHoldDay,
-  children,
-}: {
-  geometry: WellnessChartGeometry;
-  days: RangeDays;
-  children: ReactNode;
-} & HeldDayProps) {
-  const { colors } = useAppTheme();
-  const touched = useSharedValue(NOTHING_CROSSED);
-  const heldIndex = heldDay === null ? null : rangeDayIndex(heldDay, days);
-  const cursorX =
-    heldIndex !== null && heldIndex >= 0 && heldIndex < dayCount
-      ? cursorXs[heldIndex]
-      : null;
-
-  function holdDayAt(index: number) {
-    onHoldDay(rangeDayAt(index, days));
-  }
-
-  function hold(x: number) {
-    'worklet';
-    const index = fitnessDayIndexAt(x, slotWidth, dayCount);
-
-    if (crossesToJs(index, touched)) {
-      scheduleOnRN(holdDayAt, index);
-    }
-  }
-
-  const pan = chartReadoutGesture({
-    show(x) {
+  const heldDay = useHeldDay({
+    indexAt(x) {
       'worklet';
-      hold(x);
+
+      return fitnessDayIndexAt(x, slotWidth, dayCount);
     },
-    move(x) {
-      'worklet';
-      hold(x);
-    },
-    hide() {
+    pointerXAt(index) {
       'worklet';
 
-      if (touched.get() !== NOTHING_CROSSED) {
-        touched.set(NOTHING_CROSSED);
-        scheduleOnRN(onHoldDay, null);
-      }
+      return cursorXs[index];
+    },
+    light(index) {
+      'worklet';
+      lit.bar.set(barOnDay(bars, index));
+      lit.dot.set(markOnDay(dots, index));
+    },
+    onHold(index) {
+      onHoldDay(index === null ? null : rangeDayAt(index, { range, today }));
     },
   });
 
   return (
-    <GestureDetector gesture={pan}>
+    <GestureDetector gesture={heldDay.gesture}>
       <View>
-        {children}
-        {cursorX !== null && (
-          <View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              left: cursorX - CURSOR_WIDTH / 2,
-              top: 0,
-              width: CURSOR_WIDTH,
-              height: plotHeight,
-              backgroundColor: colors.gray400,
-            }}
-          />
-        )}
+        <WellnessChartPlot
+          geometry={geometry}
+          size={size}
+          dim={heldDay.dim}
+          lit={lit}
+        />
+        <HeldDayPointer heldDay={heldDay} height={geometry.plotHeight} />
       </View>
     </GestureDetector>
   );
@@ -212,11 +180,16 @@ function HoldableChart({
 function WellnessChartPlot({
   geometry,
   size: { width, height },
+  dim,
+  lit,
 }: {
   geometry: WellnessChartGeometry;
   size: Size;
+  dim: HeldDayDim;
+  lit: LitWellnessMarks;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'wellnessDetails' });
+  const { colors } = useAppTheme();
 
   return (
     <ChartPlotWithAverage
@@ -224,14 +197,40 @@ function WellnessChartPlot({
       width={width}
       height={height}
       averageTag={t('averageTag')}
-      underAverage={geometry.marks === 'bars' && <Bars geometry={geometry} />}
+      underAverage={
+        geometry.marks === 'bars' && (
+          <>
+            <DimmedWhileHeld dim={dim}>
+              <Bars geometry={geometry} />
+            </DimmedWhileHeld>
+            <LitWhileHeld dim={dim}>
+              <HeldDayRect
+                rect={lit.bar}
+                cornerRadius={BAR_RADIUS}
+                color={colors.accent}
+              />
+            </LitWhileHeld>
+          </>
+        )
+      }
     >
       {geometry.marks === 'line' && (
-        <LineWithDots
-          line={geometry.line}
-          dots={geometry.dots}
-          dotRadius={geometry.dotRadius}
-        />
+        <>
+          <DimmedWhileHeld dim={dim}>
+            <LineWithDots
+              line={geometry.line}
+              dots={geometry.dots}
+              dotRadius={geometry.dotRadius}
+            />
+          </DimmedWhileHeld>
+          <LitWhileHeld dim={dim}>
+            <HeldDayDot
+              dot={lit.dot}
+              radius={geometry.dotRadius}
+              color={colors.accent}
+            />
+          </LitWhileHeld>
+        </>
       )}
     </ChartPlotWithAverage>
   );

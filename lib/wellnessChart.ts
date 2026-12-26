@@ -3,7 +3,9 @@ import { fitnessSlotCentre, point, roundToTenthOfPoint } from './fitnessChart';
 import type { Seconds } from './intervalsApi';
 import { daysBetween, daysSinceMonday, fromLocalDateString } from './localDate';
 import {
+  type ChartDayDot,
   type ChartDot,
+  type ChartRect,
   type ChartTick,
   MOST_SCALE_STEPS,
   ROOM_FOR_TOP_LABEL_PT,
@@ -32,11 +34,9 @@ const LEAST_LINE_MARGIN = 2;
 const TOP_SCORE = 100;
 const DAYS_PER_WEEK = 7;
 
-export interface WellnessBar {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+export interface WellnessBar extends ChartRect {
+  firstDayIndex: number;
+  lastDayIndex: number;
 }
 
 interface WellnessRangeFrame extends RangeChartFrame {
@@ -63,7 +63,7 @@ const HIGHEST_POSSIBLE_VALUE: Record<WellnessLineSectionKey, number> = {
 
 export interface WellnessLineChartGeometry extends WellnessChartFrame {
   line: string;
-  dots: ChartDot[];
+  dots: ChartDayDot[];
   dotRadius: number;
 }
 
@@ -102,9 +102,9 @@ export function sleepBarChartGeometry(
 ): WellnessBarChartGeometry {
   return sleepBars(
     nights.map(({ date, value }) => {
-      const index = rangeDayIndex(date, view);
+      const dayIndex = rangeDayIndex(date, view);
 
-      return { firstIndex: index, lastIndex: index, value };
+      return { firstDayIndex: dayIndex, lastDayIndex: dayIndex, value };
     }),
     average,
     wellnessRangeFrame(view),
@@ -123,8 +123,8 @@ export function sleepWeekBarChartGeometry(
 
   return sleepBars(
     weeks.map(({ firstDay, lastDay, average: value }) => ({
-      firstIndex: rangeDayIndex(firstDay, view),
-      lastIndex: rangeDayIndex(lastDay, view),
+      firstDayIndex: rangeDayIndex(firstDay, view),
+      lastDayIndex: rangeDayIndex(lastDay, view),
       value,
     })),
     average,
@@ -149,7 +149,7 @@ export function sleepWeekBarChartGeometry(
 }
 
 function sleepBars(
-  spans: { firstIndex: number; lastIndex: number; value: Seconds }[],
+  spans: { firstDayIndex: number; lastDayIndex: number; value: Seconds }[],
   average: Seconds | null,
   frame: WellnessRangeFrame,
 ): WellnessBarChartGeometry {
@@ -163,20 +163,24 @@ function sleepBars(
 
   return {
     ...frame,
-    bars: spans.map(({ firstIndex, lastIndex, value }) => {
+    bars: spans.map(({ firstDayIndex, lastDayIndex, value }) => {
       const top = roundToTenthOfPoint(y(value));
       const width = Math.max(
         BAR_MIN_WIDTH_PT,
-        (lastIndex - firstIndex + 1) * frame.slotWidth * BAR_SHARE_OF_SLOT,
+        (lastDayIndex - firstDayIndex + 1) *
+          frame.slotWidth *
+          BAR_SHARE_OF_SLOT,
       );
 
       return {
         x: roundToTenthOfPoint(
-          spanCentre(firstIndex, lastIndex, frame.slotWidth) - width / 2,
+          spanCentre(firstDayIndex, lastDayIndex, frame.slotWidth) - width / 2,
         ),
         y: top,
         width: roundToTenthOfPoint(width),
         height: roundToTenthOfPoint(baseline - top),
+        firstDayIndex,
+        lastDayIndex,
       };
     }),
     averageY,
@@ -215,10 +219,15 @@ export function wellnessLineChartGeometry(
     },
   );
   const y = fittedScaleY(scale, frame.plotHeight);
-  const dots = days.map(({ date, value }) => ({
-    x: frame.cursorXs[rangeDayIndex(date, view)],
-    y: roundToTenthOfPoint(y(value)),
-  }));
+  const dots = days.map(({ date, value }) => {
+    const dayIndex = rangeDayIndex(date, view);
+
+    return {
+      x: frame.cursorXs[dayIndex],
+      y: roundToTenthOfPoint(y(value)),
+      dayIndex,
+    };
+  });
   const averageY = average === null ? null : roundToTenthOfPoint(y(average));
 
   return {
@@ -235,6 +244,19 @@ export function wellnessLineChartGeometry(
       averageY,
     ),
   };
+}
+
+export function barOnDay(
+  bars: readonly WellnessBar[],
+  dayIndex: number,
+): WellnessBar | null {
+  'worklet';
+
+  return (
+    bars.find(
+      bar => bar.firstDayIndex <= dayIndex && dayIndex <= bar.lastDayIndex,
+    ) ?? null
+  );
 }
 
 function lineJoiningNeighbouringDays(

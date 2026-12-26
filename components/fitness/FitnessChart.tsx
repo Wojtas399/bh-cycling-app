@@ -1,28 +1,33 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated';
+import { type SharedValue, useSharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import ChartGrid from '@/components/chart/ChartGrid';
 import ChartTickLabels from '@/components/chart/ChartTickLabels';
-import { chartReadoutGesture } from '@/components/chartReadoutGesture';
+import {
+  DimmedWhileHeld,
+  type HeldDayDim,
+  HeldDayDot,
+  HeldDayPointer,
+  HeldDayRect,
+  LitWhileHeld,
+  useHeldDay,
+} from '@/components/chart/heldDayDim';
 import { FITNESS_SERIES_COLORS } from '@/components/fitness/fitnessSeriesColors';
 import { useAppTheme } from '@/constants/theme';
 import { useFitnessLabels } from '@/hooks/fitness/useFitnessLabels';
-import { NOTHING_CROSSED, crossesToJs } from '@/lib/crossesToJs';
 import type { FitnessDay, FitnessRange } from '@/lib/fitness';
 import {
   type FitnessChartGeometry,
   type FitnessChartSeries,
   fitnessChartGeometry,
   fitnessDayIndexAt,
+  fitnessLoadBarsPath,
   fitnessSlotCentre,
 } from '@/lib/fitnessChart';
+import { type ChartDot, type ChartRect, markOnDay } from '@/lib/rangeChart';
 
 interface Size {
   width: number;
@@ -35,8 +40,14 @@ const SERIES_STROKE_WIDTHS: Record<FitnessChartSeries, number> = {
   form: 1.75,
 };
 
+const SERIES_DRAWN_BOTTOM_UP = ['fatigue', 'fitness', 'form'] as const;
+
 const DOT_RADIUS = 3.5;
-const CURSOR_WIDTH = 1;
+
+interface LitFitnessMarks {
+  loadBar: SharedValue<ChartRect | null>;
+  points: Record<FitnessChartSeries, SharedValue<ChartDot | null>>;
+}
 
 export default function FitnessChart({
   days,
@@ -83,74 +94,57 @@ function MeasuredFitnessChart({
   size: Size;
   onTouchDay: (index: number | null) => void;
 }) {
-  const { colors } = useAppTheme();
   const labels = useFitnessLabels();
   const geometry = useMemo(
     () => fitnessChartGeometry(days, range, size, labels),
     [days, range, size, labels],
   );
-  const { slotWidth } = geometry;
+  const {
+    slotWidth,
+    top: { loadBars },
+    points,
+  } = geometry;
   const dayCount = days.length;
-
-  const cursorX = useSharedValue(0);
-  const cursorOpacity = useSharedValue(0);
-  const touched = useSharedValue(NOTHING_CROSSED);
-
-  function moveCursor(x: number) {
-    'worklet';
-    const index = fitnessDayIndexAt(x, slotWidth, dayCount);
-
-    cursorX.set(fitnessSlotCentre(index, slotWidth) - CURSOR_WIDTH / 2);
-
-    if (crossesToJs(index, touched)) {
-      scheduleOnRN(onTouchDay, index);
-    }
-  }
-
-  const pan = chartReadoutGesture({
-    show(x) {
-      'worklet';
-      cursorOpacity.set(1);
-      moveCursor(x);
+  const lit: LitFitnessMarks = {
+    loadBar: useSharedValue<ChartRect | null>(null),
+    points: {
+      fitness: useSharedValue<ChartDot | null>(null),
+      fatigue: useSharedValue<ChartDot | null>(null),
+      form: useSharedValue<ChartDot | null>(null),
     },
-    move(x) {
-      'worklet';
-      moveCursor(x);
-    },
-    hide() {
-      'worklet';
-      cursorOpacity.set(0);
+  };
 
-      if (touched.get() !== NOTHING_CROSSED) {
-        touched.set(NOTHING_CROSSED);
-        scheduleOnRN(onTouchDay, null);
-      }
+  const heldDay = useHeldDay({
+    indexAt(x) {
+      'worklet';
+
+      return fitnessDayIndexAt(x, slotWidth, dayCount);
     },
+    pointerXAt(index) {
+      'worklet';
+
+      return fitnessSlotCentre(index, slotWidth);
+    },
+    light(index) {
+      'worklet';
+      lit.loadBar.set(markOnDay(loadBars, index));
+      lit.points.fitness.set(markOnDay(points.fitness, index));
+      lit.points.fatigue.set(markOnDay(points.fatigue, index));
+      lit.points.form.set(markOnDay(points.form, index));
+    },
+    onHold: onTouchDay,
   });
 
-  const cursorStyle = useAnimatedStyle(() => ({
-    opacity: cursorOpacity.get(),
-    transform: [{ translateX: cursorX.get() }],
-  }));
-
   return (
-    <GestureDetector gesture={pan}>
+    <GestureDetector gesture={heldDay.gesture}>
       <View style={{ flex: 1 }}>
-        <FitnessChartPlot geometry={geometry} size={size} />
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            {
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              width: CURSOR_WIDTH,
-              height: geometry.plotHeight,
-              backgroundColor: colors.gray400,
-            },
-            cursorStyle,
-          ]}
+        <FitnessChartPlot
+          geometry={geometry}
+          size={size}
+          dim={heldDay.dim}
+          lit={lit}
         />
+        <HeldDayPointer heldDay={heldDay} height={geometry.plotHeight} />
       </View>
     </GestureDetector>
   );
@@ -159,9 +153,13 @@ function MeasuredFitnessChart({
 function FitnessChartPlot({
   geometry: { plotWidth, top, bottom, dots, xTicks },
   size,
+  dim,
+  lit,
 }: {
   geometry: FitnessChartGeometry;
   size: Size;
+  dim: HeldDayDim;
+  lit: LitFitnessMarks;
 }) {
   const { colors } = useAppTheme();
   const yTicks = [...top.ticks, ...bottom.ticks];
@@ -177,19 +175,32 @@ function FitnessChartPlot({
         stroke={colors.gray600}
         strokeWidth={1}
       />
-      <Path d={top.bars} fill={colors.chartLoad} />
-      <SeriesLine d={top.fatigue} series="fatigue" />
-      <SeriesLine d={top.fitness} series="fitness" />
-      <SeriesLine d={bottom.form} series="form" />
-      {dots.map(({ series, x, y }) => (
-        <Circle
-          key={series}
-          cx={x}
-          cy={y}
-          r={DOT_RADIUS}
-          fill={colors[FITNESS_SERIES_COLORS[series]]}
-        />
-      ))}
+      <DimmedWhileHeld dim={dim}>
+        <Path d={fitnessLoadBarsPath(top.loadBars)} fill={colors.chartLoad} />
+        <SeriesLine d={top.fatigue} series="fatigue" />
+        <SeriesLine d={top.fitness} series="fitness" />
+        <SeriesLine d={bottom.form} series="form" />
+        {dots.map(({ series, x, y }) => (
+          <Circle
+            key={series}
+            cx={x}
+            cy={y}
+            r={DOT_RADIUS}
+            fill={colors[FITNESS_SERIES_COLORS[series]]}
+          />
+        ))}
+      </DimmedWhileHeld>
+      <LitWhileHeld dim={dim}>
+        <HeldDayRect rect={lit.loadBar} color={colors.chartLoad} />
+        {SERIES_DRAWN_BOTTOM_UP.map(series => (
+          <HeldDayDot
+            key={series}
+            dot={lit.points[series]}
+            radius={DOT_RADIUS}
+            color={colors[FITNESS_SERIES_COLORS[series]]}
+          />
+        ))}
+      </LitWhileHeld>
       <ChartTickLabels
         plotWidth={plotWidth}
         height={size.height}

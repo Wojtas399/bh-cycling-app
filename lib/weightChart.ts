@@ -3,7 +3,7 @@ import { fitnessSlotCentre, point, roundToTenthOfPoint } from './fitnessChart';
 import type { Kilograms } from './intervalsApi';
 import type { LocalDateString } from './localDate';
 import {
-  type ChartDot,
+  type ChartDayDot,
   type ChartTick,
   type ChartXTick,
   dotRadiusInSlot,
@@ -25,7 +25,7 @@ export interface WeightChartGeometry {
   plotWidth: number;
   plotHeight: number;
   line: string;
-  dots: ChartDot[];
+  dots: ChartDayDot[];
   dotRadius: number;
   averageY: number | null;
   yTicks: ChartTick[];
@@ -47,12 +47,15 @@ export function weightChartGeometry(
     WEIGHT_SCALE,
   );
   const y = fittedScaleY(scale, plotHeight);
-  const dots = inDateOrder.map(({ date, kilograms }) => ({
-    x: roundToTenthOfPoint(
-      fitnessSlotCentre(rangeDayIndex(date, view), slotWidth),
-    ),
-    y: roundToTenthOfPoint(y(kilograms)),
-  }));
+  const dots = inDateOrder.map(({ date, kilograms }) => {
+    const dayIndex = rangeDayIndex(date, view);
+
+    return {
+      x: roundToTenthOfPoint(fitnessSlotCentre(dayIndex, slotWidth)),
+      y: roundToTenthOfPoint(y(kilograms)),
+      dayIndex,
+    };
+  });
   const averageY = average === null ? null : roundToTenthOfPoint(y(average));
 
   return {
@@ -84,8 +87,10 @@ function yTickLabel(kilograms: Kilograms): string {
 export function nearestWeightIndexAt(
   x: number,
   dotXs: readonly number[],
-): number {
+): number | null {
   'worklet';
+
+  if (dotXs.length === 0) return null;
 
   let nearest = 0;
 

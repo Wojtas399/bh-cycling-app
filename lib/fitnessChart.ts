@@ -5,6 +5,7 @@ import {
   formatForm,
 } from './fitness';
 import { fromLocalDateString } from './localDate';
+import type { ChartDayDot, ChartRect } from './rangeChart';
 
 const Y_LABEL_GUTTER_RIGHT_OF_PLOT_PT = 28;
 const ROOM_FOR_TOP_LABEL_PT = 6;
@@ -27,7 +28,7 @@ export interface FitnessChartGeometry {
     fitness: string;
     fatigue: string;
     ticks: FitnessChartTick[];
-    bars: string;
+    loadBars: FitnessLoadBar[];
   };
   bottom: {
     form: string;
@@ -35,6 +36,7 @@ export interface FitnessChartGeometry {
     zeroY: number;
   };
   dots: FitnessChartDot[];
+  points: Record<FitnessChartSeries, ChartDayDot[]>;
   xTicks: { x: number; label: string }[];
 }
 
@@ -44,6 +46,10 @@ export interface FitnessChartDot {
   series: FitnessChartSeries;
   x: number;
   y: number;
+}
+
+export interface FitnessLoadBar extends ChartRect {
+  dayIndex: number;
 }
 
 export interface FitnessChartTick {
@@ -92,6 +98,7 @@ export function fitnessChartGeometry(
   const topHalfTickRoundedToWhole = Math.round(topMax / 2);
   const formY = (value: number) =>
     bottomTop + ((formMax - value) / (formMax - formMin)) * bottomHeight;
+  const scales = { fitness: topY, fatigue: topY, form: formY };
 
   return {
     plotWidth,
@@ -114,7 +121,7 @@ export function fitnessChartGeometry(
         y: topY(value),
         label: `${value}`,
       })),
-      bars: loadBarsOnTheirOwnScale(days, slotWidth, topBottom, topHeight),
+      loadBars: loadBarsOnTheirOwnScale(days, slotWidth, topBottom, topHeight),
     },
     bottom: {
       form: lineBrokenAtDaysWithout(days, slotWidth, formY, day => day.form),
@@ -124,11 +131,12 @@ export function fitnessChartGeometry(
       })),
       zeroY: formY(0),
     },
-    dots: todayDots(days, slotWidth, {
-      fitness: topY,
-      fatigue: topY,
-      form: formY,
-    }),
+    dots: todayDots(days, slotWidth, scales),
+    points: {
+      fitness: pointsOnDaysWithValue(days, slotWidth, scales, 'fitness'),
+      fatigue: pointsOnDaysWithValue(days, slotWidth, scales, 'fatigue'),
+      form: pointsOnDaysWithValue(days, slotWidth, scales, 'form'),
+    },
     xTicks: days.flatMap((day, index) => {
       const label = xTickLabel(fromLocalDateString(day.date), range, labels);
 
@@ -195,12 +203,33 @@ function todayDots(
   });
 }
 
+function pointsOnDaysWithValue(
+  days: FitnessDay[],
+  slotWidth: number,
+  scales: Record<FitnessChartSeries, (value: number) => number>,
+  series: FitnessChartSeries,
+): ChartDayDot[] {
+  return days.flatMap((day, dayIndex) => {
+    const value = day[series];
+
+    return value === null
+      ? []
+      : [
+          {
+            dayIndex,
+            x: roundToTenthOfPoint(fitnessSlotCentre(dayIndex, slotWidth)),
+            y: roundToTenthOfPoint(scales[series](value)),
+          },
+        ];
+  });
+}
+
 function loadBarsOnTheirOwnScale(
   days: FitnessDay[],
   slotWidth: number,
   base: number,
   panelHeight: number,
-): string {
+): FitnessLoadBar[] {
   const highest = Math.max(
     0,
     ...valuesSkippingDaysWithout(days, day => day.load),
@@ -208,18 +237,31 @@ function loadBarsOnTheirOwnScale(
   const halfWidth =
     Math.max(LOAD_BAR_MIN_WIDTH_PT, slotWidth * LOAD_BAR_SHARE_OF_SLOT) / 2;
 
-  return days
-    .map((day, index) => {
-      if (!day.load) return '';
+  return days.flatMap((day, dayIndex) => {
+    if (!day.load) return [];
 
-      const centre = fitnessSlotCentre(index, slotWidth);
-      const top =
-        base -
-        (day.load / highest) * panelHeight * LOAD_BARS_SHARE_OF_TOP_PANEL;
-      const left = centre - halfWidth;
-      const right = centre + halfWidth;
+    const height =
+      (day.load / highest) * panelHeight * LOAD_BARS_SHARE_OF_TOP_PANEL;
 
-      return `M${point(left, base)}L${point(left, top)}L${point(right, top)}L${point(right, base)}Z`;
+    return [
+      {
+        dayIndex,
+        x: fitnessSlotCentre(dayIndex, slotWidth) - halfWidth,
+        y: base - height,
+        width: halfWidth * 2,
+        height,
+      },
+    ];
+  });
+}
+
+export function fitnessLoadBarsPath(loadBars: FitnessLoadBar[]): string {
+  return loadBars
+    .map(({ x, y, width, height }) => {
+      const right = x + width;
+      const bottom = y + height;
+
+      return `M${point(x, bottom)}L${point(x, y)}L${point(right, y)}L${point(right, bottom)}Z`;
     })
     .join('');
 }

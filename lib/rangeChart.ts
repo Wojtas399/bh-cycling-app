@@ -39,6 +39,17 @@ export interface ChartDot {
   y: number;
 }
 
+export interface ChartDayDot extends ChartDot {
+  dayIndex: number;
+}
+
+export interface ChartRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface ChartTick {
   y: number;
   label: string | null;
@@ -104,6 +115,15 @@ export function rangeDayAt(
       index,
     ),
   );
+}
+
+export function markOnDay<Mark extends { dayIndex: number }>(
+  marks: readonly Mark[],
+  dayIndex: number,
+): Mark | null {
+  'worklet';
+
+  return marks.find(mark => mark.dayIndex === dayIndex) ?? null;
 }
 
 export interface FittedScale {
