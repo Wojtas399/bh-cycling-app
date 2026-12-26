@@ -15,3 +15,7 @@ export function garminConnectionDocPath(uid: string): string {
 }
 
 export const GARMIN_FEATURE_SWITCH_DOC_PATH = 'config/garminConnection';
+
+export function garminActivitiesCollectionPath(uid: string): string {
+  return `users/${uid}/garminActivities`;
+}

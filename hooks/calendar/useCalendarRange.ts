@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { useGarminActivities } from '@/hooks/useGarminActivities';
 import {
   type IntervalsAvailability,
   useIntervalsAvailability,
@@ -63,8 +64,18 @@ export function useCalendarRange({
     startOf(startDate ?? fromLocalDateString(today)),
   );
 
+  const garminActivities = useGarminActivities({
+    oldest: toLocalDateString(startOf(anchor)),
+    newest: toLocalDateString(endOf(anchor)),
+  });
+
   const combine = useStableSelect(combineRangeMonths, anchor, startOf, endOf);
-  const select = useStableSelect(bindSelectArgs, selectMonth, today);
+  const select = useStableSelect(
+    bindSelectArgs,
+    selectMonth,
+    today,
+    garminActivities,
+  );
 
   const query = useQueries({
     queries: monthsFor(anchor).map(yearMonth =>

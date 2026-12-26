@@ -4,6 +4,11 @@ import {
   intervalsConnectionLoading,
 } from '@/test-utils/intervalsConnection';
 
+import {
+  garminActivityRanges,
+  showGarminActivities,
+} from '@/test-utils/mockGarminActivities';
+
 import { useUpcomingWorkouts } from '../useUpcomingWorkouts';
 import {
   type IntervalsCalendarEvent,
@@ -13,6 +18,10 @@ import {
 } from '@/lib/intervalsApi';
 import { intervalsKeys } from '@/lib/intervalsQueries';
 import { addDays, toLocalDateString } from '@/lib/localDate';
+import {
+  garminActivity,
+  garminConnectStub,
+} from '@/test-utils/garminActivities';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { act, waitFor } from '@testing-library/react-native';
 
@@ -105,7 +114,7 @@ describe('useUpcomingWorkouts', () => {
     expect(result.current.query.isPending).toBe(true);
   });
 
-  it("caches today's items under the athlete and today's date with no Workout Status, which it applies as of today", async () => {
+  it("caches today's read under the athlete and today's date, and applies the Workout Status as of today only when it selects", async () => {
     connectIntervals();
     mockGetCalendarEvents.mockImplementation(
       async (_token, _athlete, params) =>
@@ -136,11 +145,12 @@ describe('useUpcomingWorkouts', () => {
     expect(
       client.getQueryData(['intervals', 'athlete-1', 'upcoming', today]),
     ).toEqual({
-      itemsByDate: {
-        [today]: [{ kind: 'workout', workout }],
-        [toLocalDateString(addDays(new Date(), 1))]: [],
+      read: { events: [workoutScheduledToday()], activities: [] },
+      range: {
+        oldest: today,
+        newest: toLocalDateString(addDays(new Date(), 1)),
       },
-      completedEventIds: [],
+      zoneConfig: expect.any(Object),
       notes: [],
     });
   });
@@ -267,6 +277,72 @@ describe('useUpcomingWorkouts', () => {
     );
   });
 
+  describe('a Withheld Activity matched to a Garmin Activity', () => {
+    const today = toLocalDateString(new Date());
+    const tomorrow = toLocalDateString(addDays(new Date(), 1));
+    const MATCHED_RIDE = {
+      kind: 'activity',
+      dayLabel: 'today',
+      activity: {
+        id: 'i90001',
+        date: today,
+        name: 'Kampinos gravel',
+        type: 'Ride',
+        garminDevice: 'Garmin Edge 540',
+        durationSeconds: 5400,
+        distanceMeters: 48_200,
+      },
+    };
+
+    beforeEach(() => {
+      connectIntervals();
+      mockGetCalendarEvents.mockResolvedValue([]);
+      mockGetActivities.mockResolvedValue([
+        garminConnectStub(`${today}T07:00:00`),
+      ]);
+    });
+
+    it("shows today's as the Garmin ride, reading Garmin Activities for today and tomorrow", async () => {
+      showGarminActivities([
+        garminActivity({ startDateLocal: `${today}T07:00:40` }),
+      ]);
+
+      const { result } = await renderHookWithClient(() =>
+        useUpcomingWorkouts(),
+      );
+
+      await waitFor(() =>
+        expect(result.current.query.data).toEqual([MATCHED_RIDE]),
+      );
+      expect(garminActivityRanges()).toContainEqual({
+        oldest: today,
+        newest: tomorrow,
+      });
+    });
+
+    it('fills the tile when the Garmin Activity arrives, without reading Intervals.icu again', async () => {
+      const { result, rerender } = await renderHookWithClient(() =>
+        useUpcomingWorkouts(),
+      );
+
+      await waitFor(() =>
+        expect(result.current.query.data).toEqual([
+          expect.objectContaining({
+            activity: expect.objectContaining({ isWithheldActivity: true }),
+          }),
+        ]),
+      );
+
+      showGarminActivities([
+        garminActivity({ startDateLocal: `${today}T07:00:40` }),
+      ]);
+      await rerender({});
+
+      expect(result.current.query.data).toEqual([MATCHED_RIDE]);
+      expect(mockGetActivities).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('fails when the Notes call fails', async () => {
     connectIntervals();
     mockGetCalendarEvents.mockImplementation(
@@ -307,11 +383,7 @@ describe('useUpcomingWorkouts', () => {
     await act(() => result.current.refetch());
 
     expect(client.getQueryData(upcomingKey)).toMatchObject({
-      itemsByDate: {
-        [toLocalDateString(new Date())]: [
-          { kind: 'workout', workout: { id: 1 } },
-        ],
-      },
+      read: { events: [{ id: 1 }] },
     });
     expect(client.getQueryState(otherKey)?.dataUpdatedAt).toBe(otherUpdatedAt);
   });

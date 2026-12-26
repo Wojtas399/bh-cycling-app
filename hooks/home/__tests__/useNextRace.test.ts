@@ -1,5 +1,7 @@
 import { connectIntervals } from '@/test-utils/intervalsConnection';
 
+import '@/test-utils/mockGarminActivities';
+
 import { useNextRace } from '../useNextRace';
 import { useUpcomingWorkouts } from '../useUpcomingWorkouts';
 import { useToday } from '@/hooks/useToday';
