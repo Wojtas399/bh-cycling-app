@@ -1,4 +1,5 @@
 import { handleIntervalsAuthError } from '../handleIntervalsAuthError';
+import { getHealthDataConsentWithdrawn } from '../healthDataConsentWithdrawalStore';
 import {
   getNeedsReconnect,
   setNeedsReconnect,
@@ -6,13 +7,16 @@ import {
 import { createQueryClient } from '../queryClient';
 
 const INTERVALS_KEY = ['intervals', 'athlete-1', 'upcoming', '2026-10-11'];
+const GARMIN_STREAMS_KEY = ['garmin', 'user-1', 'streams', '25085818414'];
 
 const mockDelete = jest.fn();
 const mockDoc = jest.fn(() => ({ delete: mockDelete }));
+const mockHttpsCallable = jest.fn();
 
 jest.mock('@/lib/firebase', () => ({
   auth: () => ({ currentUser: { uid: 'user-1' } }),
   firestore: () => ({ doc: mockDoc }),
+  functions: () => ({ httpsCallable: mockHttpsCallable }),
 }));
 
 describe('handleIntervalsAuthError', () => {
@@ -50,6 +54,20 @@ describe('handleIntervalsAuthError', () => {
     expect(client.getQueryData(['other'])).toBe('kept');
     expect(mockDoc).toHaveBeenCalledWith('users/user-1/integrations/intervals');
     expect(mockDelete).toHaveBeenCalled();
+  });
+
+  it('leaves the Health Data Consent and the Garmin Connection alone, since losing access is not a disconnect', async () => {
+    const client = createQueryClient();
+
+    client.setQueryData(GARMIN_STREAMS_KEY, []);
+
+    await handleIntervalsAuthError(client);
+
+    expect(mockDoc).toHaveBeenCalledTimes(1);
+    expect(mockDoc).toHaveBeenCalledWith('users/user-1/integrations/intervals');
+    expect(mockHttpsCallable).not.toHaveBeenCalled();
+    expect(getHealthDataConsentWithdrawn()).toBe(false);
+    expect(client.getQueryData(GARMIN_STREAMS_KEY)).toEqual([]);
   });
 
   it('still flags the reconnect and wipes the Intervals queries when deleting the integration document fails', async () => {
