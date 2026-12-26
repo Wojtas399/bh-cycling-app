@@ -12,6 +12,7 @@ export interface Route {
 
 export interface RouteSummary {
   activityId: string;
+  garminRoutePath?: string;
   distanceMeters?: number;
   startLocal: LocalDateTimeString;
   finishLocal?: LocalDateTimeString;

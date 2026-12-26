@@ -36,6 +36,10 @@ jest.mock('@/hooks/useToday', () => ({
   useToday: jest.fn(),
 }));
 
+jest.mock('@/lib/firebase', () => ({
+  auth: () => ({ currentUser: null }),
+}));
+
 jest.mock('@/lib/intervalsApi', () => ({
   ...jest.requireActual('@/lib/intervalsApi'),
   getActivities: jest.fn(),
@@ -95,7 +99,7 @@ function renderWorkoutDetailsReads() {
 
 function renderRouteWithRefresh() {
   return renderHookWithClient(() => ({
-    route: useActivityRoute(RECORDED_ACTIVITY_ID),
+    route: useActivityRoute({ activityId: RECORDED_ACTIVITY_ID }),
     screen: useIntervalsRefresh(),
   }));
 }
