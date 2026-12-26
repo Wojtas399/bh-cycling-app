@@ -18,13 +18,19 @@ import * as WebBrowser from 'expo-web-browser';
 
 export default function HealthDataConsentPrompt({
   prompt,
+  onDecline = null,
 }: {
   prompt: Prompt;
+  onDecline?: (() => void) | null;
 }) {
-  return prompt === 'needsConsent' ? <ConsentRequest /> : <AuthorizeAgain />;
+  return prompt === 'needsConsent' ? (
+    <ConsentRequest onDecline={onDecline} />
+  ) : (
+    <AuthorizeAgain />
+  );
 }
 
-function ConsentRequest() {
+function ConsentRequest({ onDecline }: { onDecline: (() => void) | null }) {
   const { t } = useTranslation(undefined, {
     keyPrefix: 'intervals.healthDataConsentPrompt',
   });
@@ -68,16 +74,32 @@ function ConsentRequest() {
           <Text variant="body-s-regular">{t('ageStatement')}</Text>
         </Box>
       </TouchableOpacity>
-      <Button
-        variant="primary"
-        placement="content"
-        disabled={!ageConfirmed || connecting}
-        onPress={handleGrantHealthDataConsent}
-      >
-        <Text variant="body-l-semibold" color="textInverse">
-          {t('agree')}
-        </Text>
-      </Button>
+      <Box flexDirection="row" alignSelf="stretch" gap="sm">
+        {onDecline && (
+          <Box flex={1}>
+            <Button
+              variant="secondary"
+              placement="content"
+              disabled={connecting}
+              onPress={onDecline}
+            >
+              <Text variant="body-l-semibold">{t('decline')}</Text>
+            </Button>
+          </Box>
+        )}
+        <Box flex={1}>
+          <Button
+            variant="primary"
+            placement="content"
+            disabled={!ageConfirmed || connecting}
+            onPress={handleGrantHealthDataConsent}
+          >
+            <Text variant="body-l-semibold" color="textInverse">
+              {t('agree')}
+            </Text>
+          </Button>
+        </Box>
+      </Box>
     </SheenSurface>
   );
 }

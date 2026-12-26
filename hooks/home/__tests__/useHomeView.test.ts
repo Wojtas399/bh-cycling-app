@@ -1,4 +1,5 @@
 import { type HomeView, useHomeView } from '../useHomeView';
+import { HEALTH_DATA_CONSENT_VERSION } from '@/constants/legal';
 import { type NextRace, useNextRace } from '@/hooks/home/useNextRace';
 import {
   type TodayCardsState,
@@ -10,9 +11,11 @@ import {
   useWeightCard,
 } from '@/hooks/home/useWeightCard';
 import type { IntervalsRead } from '@/hooks/useIntervalsRead';
+import { type Preferences, usePreferences } from '@/hooks/usePreferences';
 import type { UpcomingItem } from '@/lib/upcomingWorkouts';
 import { workoutItem } from '@/test-utils/calendarItems';
 import { fakeIntervalsRead } from '@/test-utils/intervalsRead';
+import { preferences } from '@/test-utils/preferences';
 import { renderHook } from '@testing-library/react-native';
 
 jest.mock('@/hooks/home/useTodayCards', () => ({
@@ -31,7 +34,25 @@ jest.mock('@/hooks/home/useUpcomingWorkouts', () => ({
   useUpcomingWorkouts: jest.fn(),
 }));
 
+jest.mock('@/hooks/usePreferences', () => ({
+  usePreferences: jest.fn(),
+}));
+
 const enterWeight = jest.fn();
+
+const declineConsent = jest.fn();
+
+const CONSENT_PROMPT = {
+  card: 'consentPrompt',
+  prompt: 'needsConsent',
+  onDecline: declineConsent,
+} as const;
+
+const REAUTHORIZATION_PROMPT = {
+  card: 'consentPrompt',
+  prompt: 'needsReauthorization',
+  onDecline: null,
+} as const;
 
 const FITNESS_AND_WELLNESS_READY = {
   status: 'ready',
@@ -95,11 +116,13 @@ async function renderView(
     weightCardOffersEntry = false,
     upcoming = fakeIntervalsRead({ data: UPCOMING_ITEMS }),
     nextRace = NO_RACE_AHEAD,
+    storedPreferences = {},
   }: {
     showsWellnessCard?: boolean;
     weightCardOffersEntry?: boolean;
     upcoming?: IntervalsRead<UpcomingItem[]>;
     nextRace?: { next: NextRace | undefined; settled: boolean };
+    storedPreferences?: Partial<Preferences>;
   } = {},
 ) {
   jest
@@ -110,6 +133,12 @@ async function renderView(
     .mockReturnValue({ state: weight, canEnterWeight: weightCardOffersEntry });
   jest.mocked(useNextRace).mockReturnValue(nextRace);
   jest.mocked(useUpcomingWorkouts).mockReturnValue(upcoming);
+  jest.mocked(usePreferences).mockReturnValue(
+    preferences({
+      declineHealthDataConsent: declineConsent,
+      ...storedPreferences,
+    }),
+  );
 
   const { result } = await renderHook(() => useHomeView(enterWeight));
 
@@ -133,17 +162,70 @@ function shownHome(
 
 describe('useHomeView', () => {
   it.each(Object.entries(WEIGHT_STATES))(
-    'puts the consent prompt from the Fitness and Wellness read in the Fitness slot and leaves out every card, whatever Weight is (%s)',
+    'puts the consent prompt from the Fitness and Wellness read, which the athlete can decline, in the Fitness slot and leaves out every card, whatever Weight is (%s)',
     async (_, weight) => {
       expect(await renderView(TODAY_STATES.needsConsent, weight)).toEqual(
         shownHome({
-          fitnessSlot: { card: 'consentPrompt', prompt: 'needsConsent' },
+          fitnessSlot: CONSENT_PROMPT,
         }),
       );
     },
   );
 
-  it('asks to authorize again when the Fitness and Wellness read does, even with Weight asking for consent', async () => {
+  it.each([
+    ['Fitness and Wellness', TODAY_STATES.needsConsent, WEIGHT_STATES.hidden],
+    ['Weight', TODAY_STATES.hidden, WEIGHT_STATES.needsConsent],
+  ] as const)(
+    'leaves the Fitness slot empty when the athlete declined the current consent version and the %s read asks for consent',
+    async (_, today, weight) => {
+      expect(
+        await renderView(today, weight, {
+          storedPreferences: {
+            declinedHealthDataConsentVersion: HEALTH_DATA_CONSENT_VERSION,
+          },
+        }),
+      ).toEqual(shownHome({}));
+    },
+  );
+
+  it('asks for the consent again when the athlete declined an older consent version', async () => {
+    expect(
+      await renderView(TODAY_STATES.needsConsent, WEIGHT_STATES.hidden, {
+        storedPreferences: {
+          declinedHealthDataConsentVersion: HEALTH_DATA_CONSENT_VERSION - 1,
+        },
+      }),
+    ).toEqual(shownHome({ fitnessSlot: CONSENT_PROMPT }));
+  });
+
+  it('leaves the Fitness slot empty while the preferences load, so the consent prompt does not flash for an athlete who declined it', async () => {
+    expect(
+      await renderView(TODAY_STATES.needsConsent, WEIGHT_STATES.hidden, {
+        storedPreferences: { loading: true },
+      }),
+    ).toEqual(shownHome({}));
+  });
+
+  it.each([
+    [
+      'declined the current consent version',
+      { declinedHealthDataConsentVersion: HEALTH_DATA_CONSENT_VERSION },
+    ],
+    ['still has the preferences loading', { loading: true }],
+  ] as const)(
+    'asks to authorize again when the athlete %s, since that prompt reports lost access',
+    async (_, storedPreferences) => {
+      expect(
+        await renderView(
+          TODAY_STATES.needsReauthorization,
+          WEIGHT_STATES.needsReauthorization,
+          { storedPreferences },
+        ),
+      ).toEqual(shownHome({ fitnessSlot: REAUTHORIZATION_PROMPT }));
+    },
+  );
+
+  it('asks to authorize again, with no way to decline, when the Fitness and Wellness read does, even with Weight asking for consent', async () => {
     expect(
       await renderView(
         TODAY_STATES.needsReauthorization,
@@ -151,9 +233,15 @@ describe('useHomeView', () => {
       ),
     ).toEqual(
       shownHome({
-        fitnessSlot: { card: 'consentPrompt', prompt: 'needsReauthorization' },
+        fitnessSlot: REAUTHORIZATION_PROMPT,
       }),
     );
+  });
+
+  it('puts the Weight read’s consent prompt, which the athlete can decline, in the Fitness slot when Fitness and Wellness are hidden', async () => {
+    expect(
+      await renderView(TODAY_STATES.hidden, WEIGHT_STATES.needsConsent),
+    ).toEqual(shownHome({ fitnessSlot: CONSENT_PROMPT }));
   });
 
   it.each([
@@ -167,10 +255,7 @@ describe('useHomeView', () => {
         await renderView(today, WEIGHT_STATES.needsReauthorization),
       ).toEqual(
         shownHome({
-          fitnessSlot: {
-            card: 'consentPrompt',
-            prompt: 'needsReauthorization',
-          },
+          fitnessSlot: REAUTHORIZATION_PROMPT,
           wellness,
         }),
       );
@@ -235,7 +320,7 @@ describe('useHomeView', () => {
       }),
     ).toEqual(
       shownHome({
-        fitnessSlot: { card: 'consentPrompt', prompt: 'needsConsent' },
+        fitnessSlot: CONSENT_PROMPT,
       }),
     );
   });
@@ -281,7 +366,7 @@ describe('useHomeView', () => {
       }),
     ).toEqual(
       shownHome({
-        fitnessSlot: { card: 'consentPrompt', prompt: 'needsConsent' },
+        fitnessSlot: CONSENT_PROMPT,
         list: { status: 'loading' },
       }),
     );

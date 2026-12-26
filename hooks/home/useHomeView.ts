@@ -1,3 +1,4 @@
+import { HEALTH_DATA_CONSENT_VERSION } from '@/constants/legal';
 import { type NextRace, useNextRace } from '@/hooks/home/useNextRace';
 import {
   type ShownTodayCardsState,
@@ -11,12 +12,17 @@ import {
   useWeightCard,
 } from '@/hooks/home/useWeightCard';
 import type { IntervalsAvailability } from '@/hooks/useIntervalsAvailability';
+import { type Preferences, usePreferences } from '@/hooks/usePreferences';
 import type { HealthDataConsentPrompt } from '@/lib/healthDataConsent';
 import type { UpcomingItem } from '@/lib/upcomingWorkouts';
 
 export type FitnessSlot =
   | { card: 'fitness'; state: ShownTodayCardsState }
-  | { card: 'consentPrompt'; prompt: HealthDataConsentPrompt };
+  | {
+      card: 'consentPrompt';
+      prompt: HealthDataConsentPrompt;
+      onDecline: (() => void) | null;
+    };
 
 export type UpcomingList =
   | { status: 'loading' }
@@ -48,10 +54,12 @@ export function useHomeView(enterWeight: () => void): {
   const { state: weight, canEnterWeight } = useWeightCard();
   const { next, settled: nextRaceSettled } = useNextRace();
   const { availability, query: list } = useUpcomingWorkouts();
+  const preferences = usePreferences();
   const { fitnessSlot, ...belowList } = toHomeCards(
     today,
     showsWellnessCard,
     weight,
+    prompt => consentPromptSlot(prompt, preferences),
   );
 
   if (list.data === undefined && list.isError) {
@@ -91,10 +99,11 @@ function toHomeCards(
   today: TodayCardsState,
   showsWellnessCard: boolean,
   weight: WeightCardState,
+  consentPrompt: (prompt: HealthDataConsentPrompt) => FitnessSlot | null,
 ): HomeCards {
   if (today.status === 'needsScope') {
     return {
-      fitnessSlot: { card: 'consentPrompt', prompt: today.prompt },
+      fitnessSlot: consentPrompt(today.prompt),
       wellness: null,
       weight: null,
     };
@@ -108,13 +117,35 @@ function toHomeCards(
       return { fitnessSlot: fitnessCard(fitness), wellness, weight: null };
     case 'needsScope':
       return {
-        fitnessSlot: { card: 'consentPrompt', prompt: weight.prompt },
+        fitnessSlot: consentPrompt(weight.prompt),
         wellness,
         weight: null,
       };
     default:
       return { fitnessSlot: fitnessCard(fitness), wellness, weight };
   }
+}
+
+function consentPromptSlot(
+  prompt: HealthDataConsentPrompt,
+  {
+    loading,
+    declinedHealthDataConsentVersion,
+    declineHealthDataConsent,
+  }: Preferences,
+): FitnessSlot | null {
+  if (prompt === 'needsReauthorization') {
+    return { card: 'consentPrompt', prompt, onDecline: null };
+  }
+
+  if (
+    loading ||
+    declinedHealthDataConsentVersion === HEALTH_DATA_CONSENT_VERSION
+  ) {
+    return null;
+  }
+
+  return { card: 'consentPrompt', prompt, onDecline: declineHealthDataConsent };
 }
 
 function fitnessCard(state: ShownTodayCardsState | null): FitnessSlot | null {
