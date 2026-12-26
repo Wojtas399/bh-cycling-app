@@ -147,7 +147,7 @@ Returns `{ authorizationUrl: string }`, Garmin's sign-in page for this athlete. 
 | `failed-precondition` | Intervals.icu isn't connected, there's no current Health Data Consent, or the switch is off. |
 | `resource-exhausted`  | The user cap is reached.                                                                     |
 
-When the athlete finishes on Garmin's page, the backend sends the browser to `https://bh-cycling.web.app/oauth/garmin?result={result}`. That page forwards to `blackhorsecyclingapp://oauth/garmin?result={result}` (#636). `result` is one of `connected`, `denied`, `capReached` or `error`. Settings learns the outcome from the connection document either way.
+When the athlete finishes on Garmin's page, the backend sends the browser to `https://bh-cycling.web.app/oauth/garmin?result={result}`. That page forwards to `blackhorsecyclingapp://oauth/garmin?result={result}` (#636). `result` is one of `connected`, `denied`, `capReached` or `error`. The page forwards any other or missing value as `error`, and passes on no other parameter. Settings learns the outcome from the connection document either way.
 
 ### `disconnectGarmin`
 
