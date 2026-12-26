@@ -26,6 +26,7 @@ import {
 } from './fitness';
 import { GARMIN_USE_FIELDS, usesGarmin } from './garminAttribution';
 import type { GarminActivity } from './garminMatching';
+import { type GarminWellnessDay, fillWellnessDay } from './garminWellness';
 import {
   EVENT_CATEGORY,
   IntervalsApiError,
@@ -75,6 +76,7 @@ import { type WellnessRow, toWellnessRows } from './wellness';
 import {
   WELLNESS_DETAILS_FIELDS,
   type WellnessDay,
+  toWellnessDay,
   toWellnessDays,
 } from './wellnessDetails';
 import { isSharedActivity, toWithheldActivity } from './withheldActivity';
@@ -285,22 +287,48 @@ export interface TodayEntry {
   wellness: WellnessRow[];
 }
 
+export interface StoredTodayEntry {
+  fitness: FitnessValues | null;
+  wellness: WellnessDay | null;
+}
+
 export type WellnessSwitch = 'notYetRead' | 'on' | 'off';
+
+export type TodayEntrySelect = (stored: StoredTodayEntry) => TodayEntry;
+
+export function selectTodayEntry(
+  { fitness, wellness }: StoredTodayEntry,
+  garminWellness: readonly GarminWellnessDay[],
+): TodayEntry {
+  return {
+    fitness,
+    wellness: wellness
+      ? toWellnessRows(
+          fillWellnessDay(
+            wellness,
+            garminWellness.find(({ date }) => date === wellness.date),
+          ),
+        )
+      : [],
+  };
+}
 
 export function todayQueryOptions(
   credentials: IntervalsCredentials | null,
   today: LocalDateString,
   wellness: WellnessSwitch,
+  select: TodayEntrySelect,
 ) {
   return queryOptions({
     queryKey: intervalsKeys.wellness(credentials?.athleteId, today, wellness),
     queryFn:
       credentials && wellness !== 'notYetRead'
-        ? ({ signal }): Promise<TodayEntry> =>
+        ? ({ signal }): Promise<StoredTodayEntry> =>
             wellness === 'on'
               ? readTodayEntry(credentials, today, signal)
               : readTodayFitness(credentials, today, signal)
         : skipToken,
+    select,
     ...CHANGING_DATA_FRESHNESS,
   });
 }
@@ -309,17 +337,20 @@ async function readTodayEntry(
   { accessToken, athleteId }: IntervalsCredentials,
   today: LocalDateString,
   signal: AbortSignal,
-): Promise<TodayEntry> {
+): Promise<StoredTodayEntry> {
   const entry = await getWellness(accessToken, athleteId, today, { signal });
 
-  return { fitness: toFitnessValues(entry), wellness: toWellnessRows(entry) };
+  return {
+    fitness: toFitnessValues(entry),
+    wellness: toWellnessDay(today, entry),
+  };
 }
 
 async function readTodayFitness(
   { accessToken, athleteId }: IntervalsCredentials,
   today: LocalDateString,
   signal: AbortSignal,
-): Promise<TodayEntry> {
+): Promise<StoredTodayEntry> {
   const [entry] = await getWellnessRange(
     accessToken,
     athleteId,
@@ -327,7 +358,7 @@ async function readTodayFitness(
     { signal },
   );
 
-  return { fitness: entry ? toFitnessValues(entry) : null, wellness: [] };
+  return { fitness: entry ? toFitnessValues(entry) : null, wellness: null };
 }
 
 export function fitnessQueryOptions(

@@ -11,6 +11,7 @@ import { toWellnessRows } from '../../../lib/wellness';
 import {
   type WellnessReadoutWords,
   formatWellnessSection,
+  toWellnessDay,
   toWellnessDays,
   wellnessSections,
 } from '../../../lib/wellnessDetails';
@@ -523,7 +524,12 @@ describe('planSeed wellness', () => {
     );
 
     expect(
-      toWellnessRows({ ...everyCardFieldFilled, ...clearedFields }),
+      toWellnessRows(
+        toWellnessDay(clearedToday.date, {
+          ...everyCardFieldFilled,
+          ...clearedFields,
+        }),
+      ),
     ).toEqual([]);
   });
 
