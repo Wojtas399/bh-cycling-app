@@ -10,15 +10,15 @@ import { FITNESS_SERIES_COLORS } from '@/components/fitness/fitnessSeriesColors'
 import { useAppTheme, withAlpha } from '@/constants/theme';
 import type { ShownTodayCardsState } from '@/hooks/home/useTodayCards';
 import { useSurfaceTreatment } from '@/hooks/useSurfaceTreatment';
-import { type ShownFitnessValues, formatFitnessCard } from '@/lib/fitness';
+import { type FitnessCardContent, formatFitnessCard } from '@/lib/fitness';
 import type { FitnessChartSeries } from '@/lib/fitnessChart';
 import { useRouter } from 'expo-router';
 
-type TileStrength = Record<'tint' | 'border' | 'topEdge', number>;
+type TileAlphas = Record<'tint' | 'border' | 'topEdge', number>;
 
-const TILE_STRENGTHS: Record<
+const TILE_ALPHAS: Record<
   FitnessChartSeries,
-  Record<'lit' | 'muted', TileStrength>
+  Record<'lit' | 'muted', TileAlphas>
 > = {
   fitness: {
     lit: { tint: 0.54, border: 0.45, topEdge: 0.8 },
@@ -63,12 +63,12 @@ export default function FitnessCard({
         accessibilityLabel={t('loading')}
         accessibilityState={{ busy: true }}
       >
-        <Tiles values={null} muted />
+        <Tiles content={null} />
       </SheenSurface>
     );
   }
 
-  const { values, hasData, label } = formatFitnessCard(state.fitness, {
+  const content = formatFitnessCard(state.fitness, {
     values: shown => t('cardLabel', shown),
     noValue: t('cardLabelNoValue'),
   });
@@ -77,12 +77,12 @@ export default function FitnessCard({
     <Pressable
       onPress={() => router.push('/fitness')}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={content.label}
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       <SheenSurface padding="sm">
-        <Tiles values={values} muted={!hasData} />
-        {!hasData && (
+        <Tiles content={content} />
+        {!content.hasData && (
           <Text
             variant="body-s-regular"
             color="textSecondary"
@@ -98,29 +98,13 @@ export default function FitnessCard({
   );
 }
 
-function Tiles({
-  values,
-  muted,
-}: {
-  values: ShownFitnessValues | null;
-  muted: boolean;
-}) {
+function Tiles({ content }: { content: FitnessCardContent | null }) {
   return (
     <Box gap="sm">
-      <Tile series="fitness" value={values?.fitness ?? null} muted={muted} />
+      <Tile series="fitness" content={content} />
       <Box flexDirection="row" gap="sm">
-        <Tile
-          series="fatigue"
-          value={values?.fatigue ?? null}
-          muted={muted}
-          flex={1}
-        />
-        <Tile
-          series="form"
-          value={values?.form ?? null}
-          muted={muted}
-          flex={1}
-        />
+        <Tile series="fatigue" content={content} flex={1} />
+        <Tile series="form" content={content} flex={1} />
       </Box>
     </Box>
   );
@@ -128,17 +112,16 @@ function Tiles({
 
 function Tile({
   series,
-  value,
-  muted,
+  content,
   flex,
 }: {
   series: FitnessChartSeries;
-  value: string | null;
-  muted: boolean;
+  content: FitnessCardContent | null;
   flex?: number;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'fitness' });
-  const loading = value === null;
+  const loading = content === null;
+  const muted = !content?.hasData;
 
   return (
     <TileSurface series={series} muted={muted} flex={flex}>
@@ -148,11 +131,11 @@ function Tile({
         color={muted ? 'textSecondary' : 'textPrimary'}
         style={TABULAR_FIGURES}
       >
-        {value ?? NUMBER_PLACEHOLDER}
+        {content?.values[series] ?? NUMBER_PLACEHOLDER}
       </TileText>
       <TileText
         loading={loading}
-        variant="body-xs-medium"
+        variant="body-xs-regular"
         color="textSecondary"
       >
         {t(`labels.${series}`)}
@@ -176,7 +159,7 @@ function TileSurface({
   const { paint, hairlineStrong } = useSurfaceTreatment({ kind: 'sheen' });
   const color = colors[FITNESS_SERIES_COLORS[series]];
   const { tint, border, topEdge } =
-    TILE_STRENGTHS[series][muted ? 'muted' : 'lit'];
+    TILE_ALPHAS[series][muted ? 'muted' : 'lit'];
   const topEdgeColor = withAlpha(color, topEdge);
 
   return (

@@ -8,7 +8,7 @@ import type { NextRace } from '@/hooks/home/useNextRace';
 import type { TodayCardsView } from '@/hooks/home/useTodayCardsView';
 import type { Race } from '@/lib/races';
 
-export default function TodayCards({
+export default function HomeCards({
   view: { fitness, wellness, weight, consentPrompt, onEnterWeight },
   nextRace,
   onRacePress,

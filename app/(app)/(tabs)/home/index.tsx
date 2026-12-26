@@ -8,7 +8,7 @@ import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import NoteCard from '@/components/NoteCard';
 import Text from '@/components/Text';
 import WithheldActivitySheet from '@/components/activity/WithheldActivitySheet';
-import TodayCards from '@/components/home/TodayCards';
+import HomeCards from '@/components/home/HomeCards';
 import RaceDetailSheet from '@/components/race/RaceDetailSheet';
 import WeightEntrySheet from '@/components/weight/WeightEntrySheet';
 import { useAppTheme } from '@/constants/theme';
@@ -52,7 +52,7 @@ export default function HomeScreen() {
 
     return (
       <Box gap="xl">
-        <TodayCards
+        <HomeCards
           view={todayCards}
           nextRace={nextRace}
           onRacePress={raceSheet.open}
