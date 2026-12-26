@@ -721,7 +721,10 @@ const pl = {
         'Aby pokazać Twój sen, tętno spoczynkowe, HRV i wagę, tętno z Twoich aktywności oraz Fitness, Zmęczenie i Formę, BH Cycling odczyta je z Intervals.icu.',
       whatWeSave:
         'Wagę, którą wpiszesz w aplikacji, BH Cycling zapisze w Intervals.icu.',
-      notStored: 'Nie przechowujemy tych danych na naszych serwerach.',
+      notStored:
+        'Tych danych ani Twoich aktywności nie przechowujemy na naszych serwerach, chyba że połączysz Garmin.',
+      garminStored:
+        'Aktywności, sen, tętno spoczynkowe i HRV otrzymane od Garmin przechowujemy w Unii Europejskiej, dopóki połączenie z Garmin trwa. Wycofanie zgody kończy to połączenie i usuwa te dane.',
       withdraw: 'Zgodę możesz w każdej chwili wycofać w Ustawieniach.',
       privacyPolicy: 'Polityka prywatności',
       ageStatement: 'Mam co najmniej 16 lat',

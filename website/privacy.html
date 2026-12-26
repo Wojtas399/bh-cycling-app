@@ -205,9 +205,9 @@
       <p>
         Aplikacja łączy się z Twoim kontem Garmin Connect tylko wtedy, gdy sam
         to zrobisz, przez stronę logowania Garmin. Nigdy nie widzimy Twojego
-        hasła do Garmin. Połączyć się możesz dopiero po udzieleniu zgody na dane
-        o zdrowiu (punkt 5). Od chwili połączenia, bez wcześniejszej historii,
-        Garmin przesyła nam:
+        hasła do Garmin. Połączyć się możesz dopiero po połączeniu Intervals.icu
+        i udzieleniu zgody na dane o zdrowiu (punkt 5). Od chwili połączenia,
+        bez wcześniejszej historii, Garmin przesyła nam:
       </p>
       <ul>
         <li>
@@ -226,16 +226,19 @@
       <p>
         Garmin przesyła te dane tylko raz, dlatego, inaczej niż dane z
         Intervals.icu, przechowujemy je na naszych serwerach: w Google Firebase
-        (Cloud Firestore i Cloud Storage) w Unii Europejskiej. Zapisują je tylko
-        nasze funkcje serwerowe, a odczytać może je tylko Twoje konto. Tokeny
-        dostępu do Garmin nigdy nie opuszczają serwera.
+        (Cloud Firestore i Cloud Storage) w Unii Europejskiej, dopóki połączenie
+        z Garmin trwa. Zapisują je tylko nasze funkcje serwerowe, a odczytać
+        może je tylko Twoje konto. Tokeny dostępu do Garmin nigdy nie opuszczają
+        serwera.
       </p>
       <p>
         Wszystkie dane otrzymane od Garmin usuwamy, gdy odłączysz Garmin w
-        aplikacji, usuniesz BH Cycling w Garmin Connect, wycofasz zgodę na dane
-        o zdrowiu, usuniesz konto albo poprosisz nas o to e-mailem. Sen, tętno
-        spoczynkowe i HRV usuwamy także wtedy, gdy w Garmin Connect przestaniesz
-        udostępniać BH Cycling dane o zdrowiu.
+        aplikacji, odłączysz Intervals.icu, usuniesz BH Cycling w Garmin
+        Connect, wycofasz zgodę na dane o zdrowiu, usuniesz konto albo poprosisz
+        nas o to e-mailem. Odłączenie Intervals.icu kończy też połączenie z
+        Garmin, bo bez Intervals.icu aplikacja nie może pokazać danych od
+        Garmin. Sen, tętno spoczynkowe i HRV usuwamy także wtedy, gdy w Garmin
+        Connect przestaniesz udostępniać BH Cycling dane o zdrowiu.
       </p>
       <p>
         Garmin jest odrębnym administratorem danych na Twoim koncie Garmin
@@ -262,9 +265,10 @@
         Intervals.icu.
       </p>
       <p>
-        Ta zgoda jest potrzebna także do połączenia z Garmin Connect. Jej
-        wycofanie odłącza Garmin i usuwa wszystkie dane otrzymane od Garmin,
-        razem z aktywnościami, bo zawierają tętno.
+        Ta zgoda jest potrzebna także do połączenia z Garmin Connect i obejmuje
+        przechowywanie danych otrzymanych od Garmin w Unii Europejskiej (punkt
+        4). Jej wycofanie odłącza Garmin i usuwa wszystkie te dane, razem z
+        aktywnościami, bo zawierają tętno.
       </p>
 
       <h2 id="s6"><span class="num">6</span>Komu powierzamy dane</h2>
@@ -390,9 +394,10 @@
           usunięcia konta.
         </li>
         <li>
-          Dane z Garmin Connect i token Garmin: do odłączenia Garmin, usunięcia
-          BH Cycling w Garmin Connect, wycofania zgody na dane o zdrowiu,
-          usunięcia konta albo do Twojej prośby o ich usunięcie.
+          Dane z Garmin Connect i token Garmin: do odłączenia Garmin, odłączenia
+          Intervals.icu, usunięcia BH Cycling w Garmin Connect, wycofania zgody
+          na dane o zdrowiu, usunięcia konta albo do Twojej prośby o ich
+          usunięcie.
         </li>
         <li>
           Raporty błędów: przez okres przechowywania w Sentry, nie dłużej niż 90

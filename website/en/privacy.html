@@ -198,8 +198,9 @@
       <p>
         The app connects to your Garmin Connect account only when you choose to,
         through Garmin's own sign-in page. We never see your Garmin password.
-        You can connect only after giving consent to health data (section 5).
-        From the moment you connect, with no earlier history, Garmin sends us:
+        You can connect only after connecting Intervals.icu and giving consent
+        to health data (section 5). From the moment you connect, with no earlier
+        history, Garmin sends us:
       </p>
       <ul>
         <li>
@@ -217,16 +218,18 @@
       <p>
         Garmin sends this data only once, so, unlike data from Intervals.icu, we
         store it on our servers: in Google Firebase (Cloud Firestore and Cloud
-        Storage) in the European Union. Only our server functions write it, and
-        only your account can read it. Garmin access tokens never leave the
-        server.
+        Storage) in the European Union, for as long as the Garmin connection
+        lasts. Only our server functions write it, and only your account can
+        read it. Garmin access tokens never leave the server.
       </p>
       <p>
         We delete all data received from Garmin when you disconnect Garmin in
-        the app, remove BH Cycling in Garmin Connect, withdraw consent to health
-        data, delete your account, or ask us by email. Sleep, resting heart rate
-        and HRV are also deleted when you stop sharing health data with BH
-        Cycling in Garmin Connect.
+        the app, disconnect Intervals.icu, remove BH Cycling in Garmin Connect,
+        withdraw consent to health data, delete your account, or ask us by
+        email. Disconnecting Intervals.icu also ends the Garmin connection,
+        because without Intervals.icu the app cannot show data from Garmin.
+        Sleep, resting heart rate and HRV are also deleted when you stop sharing
+        health data with BH Cycling in Garmin Connect.
       </p>
       <p>
         Garmin is a separate controller of the data in your Garmin Connect
@@ -252,8 +255,9 @@
         permission to write weight. Weight saved earlier stays on Intervals.icu.
       </p>
       <p>
-        Connecting Garmin Connect also requires this consent. Withdrawing it
-        disconnects Garmin and deletes all data received from Garmin, activities
+        Connecting Garmin Connect also requires this consent, which then covers
+        storing the data received from Garmin in the European Union (section 4).
+        Withdrawing it disconnects Garmin and deletes all that data, activities
         included, because they contain heart rate.
       </p>
 
@@ -381,8 +385,9 @@
         </li>
         <li>
           Data from Garmin Connect and the Garmin token: until you disconnect
-          Garmin, remove BH Cycling in Garmin Connect, withdraw consent to
-          health data, delete your account or ask us to delete it.
+          Garmin, disconnect Intervals.icu, remove BH Cycling in Garmin Connect,
+          withdraw consent to health data, delete your account or ask us to
+          delete it.
         </li>
         <li>
           Error reports: for Sentry's retention period, no longer than 90 days.
