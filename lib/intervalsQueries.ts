@@ -3,8 +3,9 @@ import {
   type ActivityDetails,
   type ActivityOnDay,
   type StoredActivityDetails,
-  activityDetailsFields,
+  activityDetailsListFields,
   toStoredActivity,
+  toStoredWithheldActivity,
 } from './activityDetails';
 import {
   type CalendarRange,
@@ -78,7 +79,7 @@ import {
   type WellnessDay,
   toWellnessDays,
 } from './wellnessDetails';
-import { isSharedActivity, toWithheldActivity } from './withheldActivity';
+import { isSharedActivity } from './withheldActivity';
 import {
   type StoredWorkoutDetails,
   type WorkoutDetails,
@@ -637,7 +638,7 @@ async function readActivityDetails(
       {
         oldest: day,
         newest: day,
-        fields: activityDetailsFields(withHeartRate),
+        fields: activityDetailsListFields(withHeartRate),
       },
       { signal },
     ),
@@ -648,15 +649,16 @@ async function readActivityDetails(
       { signal },
     ),
   ]);
-  const listed = fulfilledValue(listedOnDay).find(
-    activity => activity.id === id,
-  );
+  const listedActivities = fulfilledValue(listedOnDay);
+  const listed = listedActivities.find(activity => activity.id === id);
 
   if (!listed) {
     throw new IntervalsApiError(404, 'The Activity is not listed on its day.');
   }
 
-  if (!isSharedActivity(listed)) return toWithheldActivity(listed);
+  if (!isSharedActivity(listed)) {
+    return toStoredWithheldActivity(listed, listedActivities);
+  }
 
   return {
     isWithheldActivity: false,
