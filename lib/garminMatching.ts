@@ -26,6 +26,7 @@ export interface GarminActivity {
   averageHeartRateBpm?: number;
   maxHeartRateBpm?: number;
   averageCadenceRpm?: number;
+  routePath?: string;
 }
 
 export type GarminMatchableActivity = Pick<
@@ -45,27 +46,55 @@ export function withGarminActivities<Activity extends GarminMatchableActivity>(
   activities: readonly Activity[],
   garminActivities: readonly GarminActivity[],
 ): Activity[] {
+  const matches = garminMatches(activities, garminActivities);
+
+  return activities.flatMap(activity => {
+    const match = matches.get(activity.id);
+
+    if (match === undefined) return [activity];
+
+    return match === UPLOADED_BY_HAND
+      ? []
+      : [filledFromGarminActivity(activity, match)];
+  });
+}
+
+export function matchedGarminActivity(
+  activities: readonly GarminMatchableActivity[],
+  garminActivities: readonly GarminActivity[],
+  activityId: string,
+): GarminActivity | null {
+  const match = garminMatches(activities, garminActivities).get(activityId);
+
+  return match === undefined || match === UPLOADED_BY_HAND ? null : match;
+}
+
+const UPLOADED_BY_HAND = 'uploadedByHand';
+
+type GarminMatch = GarminActivity | typeof UPLOADED_BY_HAND;
+
+function garminMatches(
+  activities: readonly GarminMatchableActivity[],
+  garminActivities: readonly GarminActivity[],
+): Map<string, GarminMatch> {
   const matches = matchStubs(
     activities.filter(isGarminConnectStub),
     garminActivities,
   );
-
   const uploadStarts = activities
     .filter(isRecordedOnGarminAndShared)
     .map(({ start_date_local }) => start_date_local);
 
-  return activities.flatMap(activity => {
-    const garmin = matches.get(activity.id);
+  return new Map(
+    [...matches].map(([stubId, garmin]) => {
+      const uploadedByHand = uploadStarts.some(
+        start =>
+          secondsApart(start, garmin.startDateLocal) <= MATCH_WINDOW_SECONDS,
+      );
 
-    if (!garmin) return [activity];
-
-    const uploadedByHand = uploadStarts.some(
-      start =>
-        secondsApart(start, garmin.startDateLocal) <= MATCH_WINDOW_SECONDS,
-    );
-
-    return uploadedByHand ? [] : [filledFrom(activity, garmin)];
-  });
+      return [stubId, uploadedByHand ? UPLOADED_BY_HAND : garmin];
+    }),
+  );
 }
 
 function isRecordedOnGarminAndShared(
@@ -143,7 +172,7 @@ function carriesGarminId(
   return garmin.id === id || garmin.id === external_id;
 }
 
-function filledFrom<Activity extends GarminMatchableActivity>(
+function filledFromGarminActivity<Activity extends GarminMatchableActivity>(
   stub: Activity,
   garmin: GarminActivity,
 ): Activity {
@@ -152,11 +181,11 @@ function filledFrom<Activity extends GarminMatchableActivity>(
     name: garmin.name,
     type: garmin.sport,
     ...(garmin.deviceName !== undefined && { device_name: garmin.deviceName }),
-    ...recordedMetrics(garmin),
+    ...garminActivityMetrics(garmin),
   };
 }
 
-function recordedMetrics(garmin: GarminActivity) {
+export function garminActivityMetrics(garmin: GarminActivity) {
   const metrics = {
     elapsed_time: garmin.elapsedTimeSeconds,
     moving_time: garmin.movingTimeSeconds,

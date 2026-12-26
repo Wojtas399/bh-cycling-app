@@ -14,14 +14,18 @@ import {
 import { activityCompliance } from './compliance';
 import { isCyclingWorkout, rideSteps } from './cyclingWorkout';
 import { garminDevice } from './garminAttribution';
-import type { GarminActivity } from './garminMatching';
+import { type GarminActivity, matchedGarminActivity } from './garminMatching';
 import type { IntervalsActivity, IntervalsCalendarEvent } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
 import { plannedDurationSeconds } from './plannedDuration';
 import type { ProfileCard } from './profileCard';
 import type { RideSettings } from './rideSettings';
-import { type RouteSummary, summariseRoute } from './route';
+import {
+  type RouteSummary,
+  summariseGarminRoute,
+  summariseRoute,
+} from './route';
 import { stripNoteHtml } from './stripNoteHtml';
 import { entries, fromEntries } from './typed';
 import {
@@ -195,13 +199,29 @@ export function buildWorkoutDetails(
     activityMetrics: measured ? summariseActivity(measured) : null,
     planMetrics: buildPlanMetrics(event),
     ...descriptionWithoutStepLines(event),
-    route: measured ? summariseRoute(measured) : null,
+    route: measured ? routeOfMeasured(measured, read, garminActivities) : null,
     garminDevice: measured ? garminDevice(measured) : null,
     withheldActivity: withheld ? toWithheldActivity(withheld) : null,
     recordedActivity: measured
       ? { id: measured.id, day: measured.start_date_local.slice(0, 10) }
       : null,
   };
+}
+
+function routeOfMeasured(
+  measured: IntervalsActivity,
+  { activities }: StoredWorkoutDetails['read'],
+  garminActivities: readonly GarminActivity[],
+): RouteSummary | null {
+  const garmin = matchedGarminActivity(
+    activities,
+    garminActivities,
+    measured.id,
+  );
+
+  return garmin
+    ? summariseGarminRoute(measured, garmin)
+    : summariseRoute(measured);
 }
 
 function toKj(joules: number | undefined): number | undefined {

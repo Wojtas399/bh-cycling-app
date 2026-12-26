@@ -3,7 +3,10 @@ import {
   disconnectIntervals,
 } from '@/test-utils/intervalsConnection';
 
-import { useGarminActivities } from '../useGarminActivities';
+import {
+  useGarminActivities,
+  useGarminActivitiesRead,
+} from '../useGarminActivities';
 import type { CalendarRange } from '@/lib/calendarItems';
 import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
 import { FirestoreTimestamp } from '@/test-utils/firestore';
@@ -186,8 +189,30 @@ describe('useGarminActivities', () => {
     ]);
   });
 
+  it('keeps the path of the Route file, so Activity Details can download it', async () => {
+    const { result } = await renderHook(() =>
+      useGarminActivities(CHRISTMAS_WEEK),
+    );
+
+    await connectGarmin();
+    await emitGarminActivities({
+      '1': {
+        ...RIDE,
+        routePath: 'users/user-1/garminActivities/1/route.json',
+      },
+    });
+
+    expect(result.current).toEqual([
+      expect.objectContaining({
+        id: '1',
+        routePath: 'users/user-1/garminActivities/1/route.json',
+      }),
+    ]);
+  });
+
   it.each([
     ['no name', { ...RIDE, name: undefined }],
+    ['a Route path that is not text', { ...RIDE, routePath: 42 }],
     ['no sport', { ...RIDE, sport: undefined }],
     ['a start with no time', { ...RIDE, startDateLocal: '2026-12-26' }],
     ['a metric that is not a number', { ...RIDE, distanceMeters: '48 km' }],
@@ -371,5 +396,78 @@ describe('useGarminActivities', () => {
     await rerender({ range: { ...CHRISTMAS_WEEK } });
 
     expect(result.current).toBe(first);
+  });
+
+  describe('settled', () => {
+    function renderRead(range: CalendarRange | null = CHRISTMAS_WEEK) {
+      return renderHook(() => useGarminActivitiesRead(range));
+    }
+
+    it('is not settled until the first Garmin Activities arrive', async () => {
+      const { result } = await renderRead();
+
+      expect(result.current.settled).toBe(false);
+
+      await connectGarmin();
+
+      expect(result.current.settled).toBe(false);
+
+      await emitGarminActivities({ '1': RIDE });
+
+      expect(result.current).toEqual({
+        settled: true,
+        activities: [expect.objectContaining({ id: '1' })],
+      });
+    });
+
+    it('is not settled while the consent record loads', async () => {
+      connectIntervals({ healthDataConsent: 'loading' });
+
+      const { result } = await renderRead();
+
+      await connectGarmin();
+
+      expect(result.current.settled).toBe(false);
+    });
+
+    it.each([
+      ['no Garmin Connection', undefined],
+      ['a connection ended in Garmin Connect', { state: 'endedInGarmin' }],
+    ])('is settled with none at once for %s', async (_, connection) => {
+      const { result } = await renderRead();
+
+      await emitConnection(connection);
+
+      expect(result.current).toEqual({ settled: true, activities: [] });
+    });
+
+    it('is settled with none at once without Health Data Consent', async () => {
+      connectIntervals({ healthDataConsent: null });
+
+      const { result } = await renderRead();
+
+      await connectGarmin();
+
+      expect(result.current).toEqual({ settled: true, activities: [] });
+    });
+
+    it('is settled when the read fails', async () => {
+      const { result } = await renderRead();
+
+      await connectGarmin();
+      await act(() => {
+        mockQueryListeners.at(-1)?.(null);
+      });
+
+      expect(result.current).toEqual({ settled: true, activities: [] });
+    });
+
+    it('is settled with none without a range', async () => {
+      const { result } = await renderRead(null);
+
+      await connectGarmin();
+
+      expect(result.current).toEqual({ settled: true, activities: [] });
+    });
   });
 });

@@ -1,5 +1,7 @@
 import { connectIntervals } from '@/test-utils/intervalsConnection';
 
+import '@/test-utils/mockGarminActivities';
+
 import { useProfileCard } from '../useProfileCard';
 import type { ActivityOnDay } from '@/lib/activityDetails';
 import {

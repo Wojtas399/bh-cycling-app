@@ -42,7 +42,7 @@ interface RouteBannerProps {
 }
 
 export default function RouteBanner({ mapHref, summary }: RouteBannerProps) {
-  const { query, refetch } = useActivityRoute(summary.activityId);
+  const { query, refetch } = useActivityRoute(summary);
   const bleed = useBleedPastScrollPadding();
 
   if (query.data) {
