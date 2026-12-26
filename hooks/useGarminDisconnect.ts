@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
 import { functions } from '@/lib/firebase';
+import { markCacheClearDueIfGarminSeen } from '@/lib/garminCacheClear';
 import { removeGarminQueries } from '@/lib/garminQueries';
 import { toast } from '@/lib/toast';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -20,7 +21,11 @@ export function useGarminDisconnect(): GarminDisconnect {
   const queryClient = useQueryClient();
   const disconnect = useMutation({
     mutationFn: disconnectGarmin,
-    onSuccess: () => removeGarminQueries(queryClient),
+    onSuccess: () => {
+      markCacheClearDueIfGarminSeen();
+
+      return removeGarminQueries(queryClient);
+    },
     onError: () => toast.error(t('failed')),
   });
 

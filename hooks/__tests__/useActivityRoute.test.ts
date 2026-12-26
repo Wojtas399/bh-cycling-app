@@ -3,6 +3,12 @@ import {
   disconnectIntervals,
 } from '@/test-utils/intervalsConnection';
 
+import {
+  CACHE_DIRECTORY,
+  filesIn,
+  mockFiles,
+} from '@/test-utils/mockFileSystem';
+
 import { useActivityRoute } from '../useActivityRoute';
 import { removeGarminQueries } from '@/lib/garminQueries';
 import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
@@ -22,8 +28,6 @@ jest.mock('@/lib/intervalsApi', () => ({
 
 const mockGetActivityMap = jest.mocked(getActivityMap);
 
-const CACHE_DIRECTORY = 'file:///data/cache/';
-const mockFiles = new Map<string, string>();
 const mockWriteToFile = jest.fn<Promise<void>, [string, string]>();
 const mockCancelDownload = jest.fn<Promise<boolean>, []>();
 const mockGetDownloadURL = jest.fn();
@@ -42,32 +46,6 @@ jest.mock('expo-crypto', () => ({
     `00000000-0000-4000-8000-${String(++mockUuids).padStart(12, '0')}`,
 }));
 
-jest.mock('expo-file-system', () => ({
-  Paths: { cache: { uri: 'file:///data/cache/' } },
-  File: class {
-    readonly uri: string;
-
-    constructor(directory: { uri: string }, name: string) {
-      this.uri = `${directory.uri}${name}`;
-    }
-
-    get exists() {
-      return mockFiles.has(this.uri);
-    }
-
-    async text() {
-      const text = mockFiles.get(this.uri);
-
-      if (text === undefined) throw new Error('No such file.');
-
-      return text;
-    }
-
-    delete() {
-      if (!mockFiles.delete(this.uri)) throw new Error('No such file.');
-    }
-  },
-}));
 let mockCurrentUser: { uid: string } | null = { uid: 'user-1' };
 
 jest.mock('@/lib/firebase', () => ({
@@ -261,7 +239,6 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
     setHealthDataConsentWithdrawn(false);
     mockCurrentUser = { uid: 'user-1' };
     connectIntervals();
-    mockFiles.clear();
     mockCancelDownload.mockResolvedValue(true);
     serveFile(JSON.stringify(ROUTE_FILE));
     global.fetch = mockFetch;
@@ -305,7 +282,7 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
 
     await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
     expect(downloadedTo()).toHaveLength(1);
-    expect([...mockFiles.keys()]).toEqual([]);
+    expect(filesIn(CACHE_DIRECTORY)).toEqual([]);
   });
 
   it('downloads each time into a file of its own', async () => {
@@ -344,7 +321,7 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
     await unmount();
 
     await waitFor(() => expect(mockCancelDownload).toHaveBeenCalled());
-    await waitFor(() => expect([...mockFiles.keys()]).toEqual([]));
+    await waitFor(() => expect(filesIn(CACHE_DIRECTORY)).toEqual([]));
   });
 
   it('works out the bounds when the file leaves them out', async () => {
@@ -411,7 +388,7 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
       const { result } = await renderGarminRoute();
 
       await waitFor(() => expect(result.current.query.isError).toBe(true));
-      expect([...mockFiles.keys()]).toEqual([]);
+      expect(filesIn(CACHE_DIRECTORY)).toEqual([]);
 
       serveFile(JSON.stringify(ROUTE_FILE));
       await act(() => result.current.refetch());

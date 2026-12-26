@@ -10,6 +10,7 @@ import {
   PRIVACY_POLICY_URL,
 } from '@/constants/legal';
 import { reportError } from '@/lib/errorReporting';
+import { markCacheClearDueIfGarminSeen } from '@/lib/garminCacheClear';
 import type { GarminConnection } from '@/lib/garminConnection';
 import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
 import { IntervalsApiError } from '@/lib/intervalsApi';
@@ -54,6 +55,12 @@ jest.mock('react-i18next', () => ({
 jest.mock('@/lib/firebase', () => ({
   functions: () => ({ httpsCallable: mockHttpsCallable }),
 }));
+
+jest.mock('@/lib/garminCacheClear', () => ({
+  markCacheClearDueIfGarminSeen: jest.fn(),
+}));
+
+const mockMarkCacheClearDue = jest.mocked(markCacheClearDueIfGarminSeen);
 
 jest.mock('@/lib/toast', () => ({
   toast: { success: jest.fn(), warning: jest.fn(), error: jest.fn() },
@@ -1038,6 +1045,21 @@ describe('useIntervalsAuth', () => {
         expect(mockHttpsCallable).not.toHaveBeenCalledWith('disconnectGarmin');
       });
 
+      it('makes the Firestore cache clear due at the next launch once the withdraw succeeds', async () => {
+        mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
+        mockGivenConsent();
+        mockUseGarminConnection.mockReturnValue(GARMIN_CONNECTED);
+        mockPromptAsync.mockResolvedValue({
+          type: 'success',
+          params: { code: 'auth-code' },
+        });
+        const { result } = await renderAuth();
+
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
+
+        await waitFor(() => expect(mockMarkCacheClearDue).toHaveBeenCalled());
+      });
+
       it('asks for the consent at once once the withdraw succeeds, before Firestore drops the consent record, rather than asking to authorize again', async () => {
         mockHttpsCallable.mockReturnValue(
           jest.fn().mockResolvedValue({
@@ -1195,6 +1217,23 @@ describe('useIntervalsAuth', () => {
 
       await waitFor(() => expect(mockDisconnect).toHaveBeenCalled());
       expect(mockHttpsCallable).toHaveBeenCalledWith('disconnectIntervals');
+    });
+
+    it('makes the Firestore cache clear due at the next launch once the disconnect succeeds', async () => {
+      mockHttpsCallable.mockReturnValue(
+        jest.fn().mockResolvedValue({ data: {} }),
+      );
+
+      const { result } = await renderAuth();
+
+      await act(() => {
+        result.current.handleDisconnect();
+      });
+      await act(async () => {
+        await alertButtons()[1].onPress?.();
+      });
+
+      await waitFor(() => expect(mockMarkCacheClearDue).toHaveBeenCalled());
     });
 
     it('asks nothing and disconnects nothing until it knows whether Garmin is connected, so the Garmin warning is never skipped', async () => {

@@ -171,6 +171,8 @@ All Garmin data is deleted, Firestore and Storage, and the connection document w
 
 Losing access to Intervals.icu (a 401) isn't a disconnect, so the consent record and the Garmin Connection stay.
 
+Firestore keeps the documents its listeners read in a cache on the phone. So the app also clears that cache, at its next launch before it first uses Firestore, once Garmin data may have reached it and the athlete signs out, withdraws the consent, disconnects either service, or the app sees the Garmin Connection end. A clear that fails or takes longer than a few seconds never holds the launch, and runs again at the next one. The cache stays while the Garmin Connection does, because an offline launch relies on the cached Intervals.icu connection.
+
 ## Rules
 
 Firestore (`firestore.rules`):
