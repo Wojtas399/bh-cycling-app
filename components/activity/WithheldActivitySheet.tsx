@@ -7,9 +7,14 @@ import Button from '@/components/Button';
 import NumberedStep from '@/components/NumberedStep';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
+import { useGarminConnection } from '@/hooks/useGarminConnection';
+import { useGarminFeatureSwitch } from '@/hooks/useGarminFeatureSwitch';
+import { useIntervalsConnection } from '@/hooks/useIntervalsConnection';
 import type { WithheldActivitySheetController } from '@/hooks/useWithheldActivitySheet';
+import { garminRow } from '@/lib/garminConnection';
 import {
   type WithheldActivityHelp,
+  type WithheldActivityRef,
   withheldActivityHelp,
 } from '@/lib/withheldActivity';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,6 +36,7 @@ export default function WithheldActivitySheet({
     <BottomSheet
       visible={sheet.visible}
       onClose={sheet.close}
+      onDismissed={sheet.onDismissed}
       title={activity ? t(`title.${activity.source}`) : undefined}
       testID="withheld-activity-sheet"
     >
@@ -39,22 +45,66 @@ export default function WithheldActivitySheet({
           <Text variant="body-l-regular" color="textSecondary">
             {t('sheet.why')}
           </Text>
-          {withheldActivityHelp(activity).map(help => (
-            <HelpItem key={help.kind} help={help} />
-          ))}
+          <HelpItems
+            activity={activity}
+            onConnectGarmin={sheet.connectGarmin}
+          />
         </Box>
       )}
     </BottomSheet>
   );
 }
 
-function HelpItem({ help }: { help: WithheldActivityHelp }) {
+function HelpItems({
+  activity,
+  onConnectGarmin,
+}: {
+  activity: WithheldActivityRef;
+  onConnectGarmin: () => void;
+}) {
+  const garmin = garminRow(
+    useGarminConnection(),
+    useIntervalsConnection(),
+    useGarminFeatureSwitch(),
+  );
+
+  return withheldActivityHelp(activity, garmin).map(help => (
+    <HelpItem key={help.kind} help={help} onConnectGarmin={onConnectGarmin} />
+  ));
+}
+
+function HelpItem({
+  help,
+  onConnectGarmin,
+}: {
+  help: WithheldActivityHelp;
+  onConnectGarmin: () => void;
+}) {
   switch (help.kind) {
     case 'viewOnStrava':
       return <StravaLink url={help.url} />;
     case 'uploadOriginalFile':
       return <UploadSteps intervalsUrl={help.intervalsUrl} />;
+    case 'connectGarmin':
+      return <ConnectGarmin onConnect={onConnectGarmin} />;
   }
+}
+
+function ConnectGarmin({ onConnect }: { onConnect: () => void }) {
+  const { t } = useTranslation(undefined, {
+    keyPrefix: 'common.withheldActivity.sheet',
+  });
+
+  return (
+    <Box gap="md">
+      <Text variant="body-l-regular" color="textSecondary">
+        {t('connectGarminWhy')}
+      </Text>
+      <Button variant="secondary" placement="content" onPress={onConnect}>
+        <Text variant="body-l-semibold">{t('connectGarmin')}</Text>
+      </Button>
+    </Box>
+  );
 }
 
 function StravaLink({ url }: { url: string }) {

@@ -1,4 +1,4 @@
-import { garminRow } from '../garminConnection';
+import { canConnectGarmin, garminRow } from '../garminConnection';
 
 const SWITCH_ON = { loading: false, enabled: true };
 const SWITCH_OFF = { loading: false, enabled: false };
@@ -133,5 +133,47 @@ describe('garminRow', () => {
         SWITCH_ON,
       ),
     ).toEqual({ kind: 'hidden' });
+  });
+});
+
+describe('canConnectGarmin', () => {
+  it('lets an unconnected athlete connect while the switch is on', () => {
+    expect(
+      canConnectGarmin(
+        garminRow(NOT_CONNECTED, INTERVALS_CONNECTED, SWITCH_ON),
+      ),
+    ).toBe(true);
+  });
+
+  it('lets an athlete reconnect through the same flow after the connection was ended in Garmin Connect', () => {
+    expect(
+      canConnectGarmin(
+        garminRow(ENDED_IN_GARMIN, INTERVALS_CONNECTED, SWITCH_ON),
+      ),
+    ).toBe(true);
+  });
+
+  it('lets nobody connect while the switch is off', () => {
+    expect(
+      canConnectGarmin(
+        garminRow(NOT_CONNECTED, INTERVALS_CONNECTED, SWITCH_OFF),
+      ),
+    ).toBe(false);
+    expect(
+      canConnectGarmin(
+        garminRow(ENDED_IN_GARMIN, INTERVALS_CONNECTED, SWITCH_OFF),
+      ),
+    ).toBe(false);
+  });
+
+  it('offers no connect to a connected athlete or one without Intervals.icu', () => {
+    expect(
+      canConnectGarmin(garminRow(CONNECTED, INTERVALS_CONNECTED, SWITCH_ON)),
+    ).toBe(false);
+    expect(
+      canConnectGarmin(
+        garminRow(NOT_CONNECTED, INTERVALS_NOT_CONNECTED, SWITCH_ON),
+      ),
+    ).toBe(false);
   });
 });

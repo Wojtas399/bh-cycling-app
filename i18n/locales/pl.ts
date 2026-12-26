@@ -22,6 +22,9 @@ const pl = {
         uploadStep:
           'Wgraj go w Intervals.icu. BH Cycling pokaże wtedy pełne dane aktywności.',
         openIntervals: 'Otwórz Intervals.icu',
+        connectGarminWhy:
+          'Połącz Garmin, a kolejne aktywności z Garmin Connect zobaczysz w całości. Tej aktywności Garmin już nie prześle, więc odzyskasz ją tylko z pliku.',
+        connectGarmin: 'Połącz Garmin',
       },
     },
     retry: 'Spróbuj ponownie',
@@ -686,6 +689,48 @@ const pl = {
       fromNowOn:
         'Garmin wysyła dane od chwili połączenia. Wcześniejszych nie prześle.',
       connectIntervals: 'Połącz Intervals.icu',
+    },
+    connectButton: 'Połącz',
+    reconnectButton: 'Połącz ponownie',
+    connect: {
+      fromNowOn: {
+        title: 'Dane od chwili połączenia',
+        onlyNew:
+          'Garmin wysyła tylko dane zapisane od chwili połączenia. Wcześniejszych nie prześle.',
+        olderActivities:
+          'Starsze aktywności wgraj do Intervals.icu jako pliki FIT.',
+        emptyHistory:
+          'Po rozłączeniu i ponownym połączeniu historia zaczyna się od nowa, bez wcześniejszych danych.',
+      },
+      stored: {
+        title: 'Co przechowuje BH Cycling',
+        whatLabel: 'Co',
+        what: 'Aktywności, sen, tętno spoczynkowe i HRV, które prześle Garmin.',
+        whereLabel: 'Gdzie',
+        where:
+          'Na serwerach BH Cycling w Unii Europejskiej (Google Firebase). Odczytać je może tylko Twoje konto.',
+        howLongLabel: 'Jak długo',
+        howLong: 'Dopóki połączenie z Garmin trwa.',
+        removeLabel: 'Jak usunąć',
+        remove:
+          'Usuwamy je, gdy rozłączysz Garmin, wycofasz zgodę na dane o zdrowiu, rozłączysz Intervals.icu, usuniesz BH Cycling w Garmin Connect albo usuniesz konto.',
+      },
+      privacyPolicy: 'Polityka prywatności',
+      consentFirst:
+        'Najpierw zgoda na dane o zdrowiu. Po niej Intervals.icu poprosi o potwierdzenie dostępu, a potem połączysz Garmin.',
+      giveConsent: 'Wyraź zgodę',
+      goToGarmin: 'Przejdź do Garmin Connect',
+      outcome: {
+        connectedTitle: 'Połączono z Garmin Connect',
+        connected:
+          'Od teraz Garmin będzie przesyłać nowe aktywności, sen, tętno spoczynkowe i HRV.',
+        done: 'Gotowe',
+        denied:
+          'Nic nie połączono, bo na stronie Garmin nie zezwolono na dostęp.',
+        capReached:
+          'Limit połączeń z Garmin jest wyczerpany. Spróbuj później albo wgraj pliki FIT do Intervals.icu.',
+        error: 'Nie udało się połączyć z Garmin Connect. Spróbuj ponownie.',
+      },
     },
   },
   intervals: {

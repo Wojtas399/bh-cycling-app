@@ -58,3 +58,7 @@ export function garminRow(
 
   return { kind: 'notConnected' };
 }
+
+export function canConnectGarmin(row: GarminRow): boolean {
+  return row.kind === 'notConnected' || row.kind === 'endedInGarmin';
+}
