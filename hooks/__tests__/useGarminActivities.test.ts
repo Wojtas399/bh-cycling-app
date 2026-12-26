@@ -186,8 +186,30 @@ describe('useGarminActivities', () => {
     ]);
   });
 
+  it('keeps the path of the Route file, so Activity Details can download it', async () => {
+    const { result } = await renderHook(() =>
+      useGarminActivities(CHRISTMAS_WEEK),
+    );
+
+    await connectGarmin();
+    await emitGarminActivities({
+      '1': {
+        ...RIDE,
+        routePath: 'users/user-1/garminActivities/1/route.json',
+      },
+    });
+
+    expect(result.current).toEqual([
+      expect.objectContaining({
+        id: '1',
+        routePath: 'users/user-1/garminActivities/1/route.json',
+      }),
+    ]);
+  });
+
   it.each([
     ['no name', { ...RIDE, name: undefined }],
+    ['a Route path that is not text', { ...RIDE, routePath: 42 }],
     ['no sport', { ...RIDE, sport: undefined }],
     ['a start with no time', { ...RIDE, startDateLocal: '2026-12-26' }],
     ['a metric that is not a number', { ...RIDE, distanceMeters: '48 km' }],

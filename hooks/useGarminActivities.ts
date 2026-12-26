@@ -34,6 +34,7 @@ const garminActivitySchema = v.object({
   averageHeartRateBpm: metric,
   maxHeartRateBpm: metric,
   averageCadenceRpm: metric,
+  routePath: v.optional(v.string()),
 });
 
 interface GarminActivitiesStore {

@@ -26,6 +26,7 @@ export interface GarminActivity {
   averageHeartRateBpm?: number;
   maxHeartRateBpm?: number;
   averageCadenceRpm?: number;
+  routePath?: string;
 }
 
 export type GarminMatchableActivity = Pick<
