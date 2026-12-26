@@ -7,7 +7,7 @@ export default function SkeletonBar({
   onPage = false,
 }: {
   width: number | `${number}%`;
-  height: number;
+  height: number | `${number}%`;
   marginVertical?: number;
   onPage?: boolean;
 }) {

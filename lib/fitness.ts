@@ -178,7 +178,8 @@ export interface FitnessCardLabels {
 }
 
 export interface FitnessCardContent {
-  values: ShownFitnessValues | null;
+  values: ShownFitnessValues;
+  hasData: boolean;
   label: string;
 }
 
@@ -186,11 +187,17 @@ export function formatFitnessCard(
   values: FitnessValues | null,
   labels: FitnessCardLabels,
 ): FitnessCardContent {
-  if (values === null) return { values: null, label: labels.noValue };
+  if (values === null) {
+    return {
+      values: formatValues({ fitness: null, fatigue: null, form: null }),
+      hasData: false,
+      label: labels.noValue,
+    };
+  }
 
   const shown = formatValues(values);
 
-  return { values: shown, label: labels.values(shown) };
+  return { values: shown, hasData: true, label: labels.values(shown) };
 }
 
 function formatValues({
