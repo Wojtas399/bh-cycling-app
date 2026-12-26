@@ -64,7 +64,7 @@ export function compareRaces(a: Race, b: Race): number {
   );
 }
 
-export const NEXT_RACE_WINDOW_DAYS = 30;
+export const NEXT_RACE_WINDOW_DAYS = 14;
 
 export function nextRace(
   races: Race[],

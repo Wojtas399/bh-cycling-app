@@ -52,7 +52,7 @@ describe('useNextRace', () => {
     connectIntervals();
   });
 
-  it('reads the Races of the next 30 days in one call and counts down to the nearest', async () => {
+  it('reads the Races of the next 14 days in one call and counts down to the nearest', async () => {
     mockGetCalendarEvents.mockResolvedValue([
       liveRaceBody({
         id: 7,
@@ -82,7 +82,7 @@ describe('useNextRace', () => {
       'athlete-1',
       {
         oldest: '2026-11-08',
-        newest: '2026-12-08',
+        newest: '2026-11-22',
         category: ['RACE_A', 'RACE_B', 'RACE_C'],
       },
       expect.anything(),
