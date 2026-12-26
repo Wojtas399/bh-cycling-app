@@ -76,6 +76,12 @@ The app shows a Garmin Activity only when it matches a Withheld Activity (#534, 
 
 Under `users/{uid}/garminActivities/{garminActivityId}/` in the Cloud Storage bucket, readable by their owner. Plain JSON, UTF-8, `Content-Type: application/json`. The app never reads a raw FIT file.
 
+How the app reads them (#639):
+
+- It downloads a file only while a screen shows it, under a current Health Data Consent, through the default bucket's download URL. It keeps the file in memory only while a screen shows it, and drops it when the consent is withdrawn or the Garmin Connection ends.
+- It downloads only a path under `users/{uid}/garminActivities/{garminActivityId}/` for the signed-in athlete. Any other path, a missing file and a file that doesn't parse all count as a failed download, which the athlete can retry.
+- Today it reads `route.json` only. Activity Details draws the Activity Profile from Intervals.icu's detected intervals, which a Garmin Activity doesn't have, so nothing reads `streams.json` yet.
+
 ### Streams: `streams.json`
 
 An array of streams in the shape Intervals.icu's `GET /api/v1/activity/{id}/streams` returns, with only `type` and `data`:

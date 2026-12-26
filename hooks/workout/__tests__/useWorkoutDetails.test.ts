@@ -727,6 +727,45 @@ describe('useWorkoutDetails', () => {
       );
     });
 
+    it("shows the Garmin ride's Route, from the file in the athlete's folder", async () => {
+      showGarminActivities([
+        garminActivity({
+          startDateLocal: '2026-10-16T15:05:40',
+          distanceMeters: 48_200,
+          elapsedTimeSeconds: 6000,
+          routePath: 'users/user-1/garminActivities/25085818414/route.json',
+        }),
+      ]);
+
+      const { result } = await renderDetails();
+
+      await waitFor(() =>
+        expect(result.current.query.data?.route).toEqual({
+          activityId: 'i90001',
+          garminRoutePath:
+            'users/user-1/garminActivities/25085818414/route.json',
+          distanceMeters: 48_200,
+          startLocal: '2026-10-16T15:05:00',
+          finishLocal: '2026-10-16T16:45:00',
+        }),
+      );
+    });
+
+    it('has no Route for a Garmin ride without a Route file, such as one indoors', async () => {
+      showGarminActivities([
+        garminActivity({ startDateLocal: '2026-10-16T15:05:40' }),
+      ]);
+
+      const { result } = await renderDetails();
+
+      await waitFor(() =>
+        expect(result.current.query.data).toMatchObject({
+          garminDevice: 'Garmin Edge 540',
+          route: null,
+        }),
+      );
+    });
+
     it("reads Garmin Activities a pairing window around the Workout's day once the Workout is read", async () => {
       const { result } = await renderDetails();
 
