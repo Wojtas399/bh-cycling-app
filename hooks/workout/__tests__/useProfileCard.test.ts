@@ -123,7 +123,7 @@ describe('useProfileCard', () => {
     expect(mockGetActivities).toHaveBeenCalledWith(
       'token-1',
       'athlete-1',
-      expect.objectContaining({ oldest: '2026-10-23', newest: '2026-10-23' }),
+      expect.objectContaining({ oldest: '2026-10-22', newest: '2026-10-24' }),
       expect.anything(),
     );
     expect(mockGetActivityIntervals).toHaveBeenCalledWith(

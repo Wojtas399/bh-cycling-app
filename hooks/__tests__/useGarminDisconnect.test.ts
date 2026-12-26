@@ -1,6 +1,7 @@
 import { Alert, type AlertButton } from 'react-native';
 
 import { useGarminDisconnect } from '../useGarminDisconnect';
+import { markCacheClearDueIfGarminSeen } from '@/lib/garminCacheClear';
 import { toast } from '@/lib/toast';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { act, waitFor } from '@testing-library/react-native';
@@ -21,6 +22,12 @@ jest.mock('@/lib/firebase', () => ({
 jest.mock('@/lib/toast', () => ({
   toast: { success: jest.fn(), warning: jest.fn(), error: jest.fn() },
 }));
+
+jest.mock('@/lib/garminCacheClear', () => ({
+  markCacheClearDueIfGarminSeen: jest.fn(),
+}));
+
+const mockMarkCacheClearDue = jest.mocked(markCacheClearDueIfGarminSeen);
 
 const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
@@ -108,6 +115,28 @@ describe('useGarminDisconnect', () => {
     await waitFor(() => expect(result.current.disconnecting).toBe(false));
     expect(mockHttpsCallable).toHaveBeenCalledWith('disconnectGarmin');
     expect(mockDisconnectGarmin).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes the Firestore cache clear due at the next launch once the connection has ended', async () => {
+    mockHttpsCallable.mockReturnValue(
+      jest.fn().mockResolvedValue({ data: {} }),
+    );
+    const { result } = await renderDisconnect();
+
+    await confirmDisconnect(result);
+
+    expect(mockMarkCacheClearDue).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes no cache clear due when ending the connection fails', async () => {
+    mockHttpsCallable.mockReturnValue(
+      jest.fn().mockRejectedValue(new Error('internal')),
+    );
+    const { result } = await renderDisconnect();
+
+    await confirmDisconnect(result);
+
+    expect(mockMarkCacheClearDue).not.toHaveBeenCalled();
   });
 
   it('ends the connection once, however often the athlete confirms while it is ending', async () => {

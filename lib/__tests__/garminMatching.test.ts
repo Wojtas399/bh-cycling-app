@@ -3,7 +3,7 @@ import type { IntervalsActivity } from '../intervalsApi';
 import { intervalsActivity } from '@/test-utils/calendarItems';
 import {
   garminActivity,
-  garminConnectStub,
+  withheldGarminConnectActivity,
 } from '@/test-utils/garminActivities';
 
 function filledIds(activities: IntervalsActivity[]): string[] {
@@ -14,13 +14,13 @@ function filledIds(activities: IntervalsActivity[]): string[] {
 
 describe('withGarminActivities', () => {
   it("fills a Garmin Connect Withheld Activity that carries the Garmin Activity's id, keeping its own id and start", () => {
-    const stub = garminConnectStub('2026-12-26T08:30:00', {
+    const withheld = withheldGarminConnectActivity('2026-12-26T08:30:00', {
       external_id: '25085818414',
     });
 
     expect(
       withGarminActivities(
-        [stub],
+        [withheld],
         [
           garminActivity({
             id: '25085818414',
@@ -51,7 +51,7 @@ describe('withGarminActivities', () => {
   describe('by start time, when the Withheld Activity carries no Garmin id', () => {
     it('fills the Withheld Activity starting within 2 minutes of the Garmin Activity', () => {
       const [filled] = withGarminActivities(
-        [garminConnectStub('2026-12-26T08:28:12')],
+        [withheldGarminConnectActivity('2026-12-26T08:28:12')],
         [garminActivity({ startDateLocal: '2026-12-26T08:30:12' })],
       );
 
@@ -63,7 +63,7 @@ describe('withGarminActivities', () => {
 
     it('fills a Withheld Activity starting exactly 2 minutes after the Garmin Activity', () => {
       const activities = withGarminActivities(
-        [garminConnectStub('2026-12-26T08:32:12')],
+        [withheldGarminConnectActivity('2026-12-26T08:32:12')],
         [garminActivity({ startDateLocal: '2026-12-26T08:30:12' })],
       );
 
@@ -76,20 +76,20 @@ describe('withGarminActivities', () => {
     ])(
       'leaves a Withheld Activity starting a second more than 2 minutes %s the Garmin Activity',
       (_, start) => {
-        const stub = garminConnectStub(start);
+        const withheld = withheldGarminConnectActivity(start);
 
         expect(
           withGarminActivities(
-            [stub],
+            [withheld],
             [garminActivity({ startDateLocal: '2026-12-26T08:30:12' })],
           ),
-        ).toEqual([stub]);
+        ).toEqual([withheld]);
       },
     );
 
     it('matches across midnight', () => {
       const activities = withGarminActivities(
-        [garminConnectStub('2026-12-27T00:00:30')],
+        [withheldGarminConnectActivity('2026-12-27T00:00:30')],
         [garminActivity({ startDateLocal: '2026-12-26T23:59:40' })],
       );
 
@@ -99,9 +99,9 @@ describe('withGarminActivities', () => {
     it('fills the nearest of several Withheld Activities in the window', () => {
       const activities = withGarminActivities(
         [
-          garminConnectStub('2026-12-26T08:29:00', { id: 'i1' }),
-          garminConnectStub('2026-12-26T08:30:00', { id: 'i2' }),
-          garminConnectStub('2026-12-26T08:31:00', { id: 'i3' }),
+          withheldGarminConnectActivity('2026-12-26T08:29:00', { id: 'i1' }),
+          withheldGarminConnectActivity('2026-12-26T08:30:00', { id: 'i2' }),
+          withheldGarminConnectActivity('2026-12-26T08:31:00', { id: 'i3' }),
         ],
         [garminActivity({ startDateLocal: '2026-12-26T08:30:12' })],
       );
@@ -112,8 +112,8 @@ describe('withGarminActivities', () => {
     it('fills nothing when two Withheld Activities are equally near', () => {
       const activities = withGarminActivities(
         [
-          garminConnectStub('2026-12-26T08:29:12', { id: 'i1' }),
-          garminConnectStub('2026-12-26T08:31:12', { id: 'i2' }),
+          withheldGarminConnectActivity('2026-12-26T08:29:12', { id: 'i1' }),
+          withheldGarminConnectActivity('2026-12-26T08:31:12', { id: 'i2' }),
         ],
         [garminActivity({ startDateLocal: '2026-12-26T08:30:12' })],
       );
@@ -123,7 +123,7 @@ describe('withGarminActivities', () => {
 
     it('fills a Withheld Activity from the nearer of two Garmin Activities, once', () => {
       const activities = withGarminActivities(
-        [garminConnectStub('2026-12-26T08:30:00')],
+        [withheldGarminConnectActivity('2026-12-26T08:30:00')],
         [
           garminActivity({
             id: '1',
@@ -144,22 +144,26 @@ describe('withGarminActivities', () => {
     });
 
     it('fills nothing when two Garmin Activities are equally near one Withheld Activity', () => {
-      const stub = garminConnectStub('2026-12-26T08:30:00');
+      const withheld = withheldGarminConnectActivity('2026-12-26T08:30:00');
 
       expect(
         withGarminActivities(
-          [stub],
+          [withheld],
           [
             garminActivity({ id: '1', startDateLocal: '2026-12-26T08:29:00' }),
             garminActivity({ id: '2', startDateLocal: '2026-12-26T08:31:00' }),
           ],
         ),
-      ).toEqual([stub]);
+      ).toEqual([withheld]);
     });
 
     it('never fills by start time a Withheld Activity another Garmin Activity fills by id', () => {
       const activities = withGarminActivities(
-        [garminConnectStub('2026-12-26T08:30:00', { external_id: '1' })],
+        [
+          withheldGarminConnectActivity('2026-12-26T08:30:00', {
+            external_id: '1',
+          }),
+        ],
         [
           garminActivity({
             id: '2',
@@ -182,7 +186,11 @@ describe('withGarminActivities', () => {
 
   it('matches a Withheld Activity whose own id is the Garmin id', () => {
     const activities = withGarminActivities(
-      [garminConnectStub('2026-12-25T10:00:00', { id: '25085818414' })],
+      [
+        withheldGarminConnectActivity('2026-12-25T10:00:00', {
+          id: '25085818414',
+        }),
+      ],
       [
         garminActivity({
           id: '25085818414',
@@ -201,13 +209,13 @@ describe('withGarminActivities', () => {
     ])(
       'leaves a Withheld Activity from %s, even with the same start or id',
       (_, source) => {
-        const stub = garminConnectStub('2026-12-26T08:30:12', {
+        const withheld = withheldGarminConnectActivity('2026-12-26T08:30:12', {
           source,
           external_id: '25085818414',
         });
 
-        expect(withGarminActivities([stub], [garminActivity()])).toEqual([
-          stub,
+        expect(withGarminActivities([withheld], [garminActivity()])).toEqual([
+          withheld,
         ]);
       },
     );
@@ -237,7 +245,7 @@ describe('withGarminActivities', () => {
     it('hides the Withheld Activity and the Garmin Activity, keeping the upload', () => {
       expect(
         withGarminActivities(
-          [garminConnectStub('2026-12-26T08:30:00'), upload],
+          [withheldGarminConnectActivity('2026-12-26T08:30:00'), upload],
           [garminActivity({ startDateLocal: '2026-12-26T08:30:12' })],
         ),
       ).toEqual([upload]);
@@ -247,7 +255,7 @@ describe('withGarminActivities', () => {
       expect(
         withGarminActivities(
           [
-            garminConnectStub('2026-12-26T08:30:00', {
+            withheldGarminConnectActivity('2026-12-26T08:30:00', {
               external_id: '25085818414',
             }),
             upload,
@@ -263,7 +271,7 @@ describe('withGarminActivities', () => {
       expect(
         filledIds(
           withGarminActivities(
-            [garminConnectStub('2026-12-26T08:30:00'), laterRide],
+            [withheldGarminConnectActivity('2026-12-26T08:30:00'), laterRide],
             [garminActivity({ startDateLocal: '2026-12-26T08:30:12' })],
           ),
         ),
@@ -276,7 +284,7 @@ describe('withGarminActivities', () => {
       expect(
         filledIds(
           withGarminActivities(
-            [garminConnectStub('2026-12-26T08:30:00'), wahooRide],
+            [withheldGarminConnectActivity('2026-12-26T08:30:00'), wahooRide],
             [garminActivity({ startDateLocal: '2026-12-26T08:30:12' })],
           ),
         ),
@@ -297,7 +305,7 @@ describe('withGarminActivities', () => {
 
   it('leaves the Activities unchanged without Garmin Activities', () => {
     const activities = [
-      garminConnectStub('2026-12-26T08:30:00'),
+      withheldGarminConnectActivity('2026-12-26T08:30:00'),
       intervalsActivity(),
     ];
 
@@ -306,7 +314,7 @@ describe('withGarminActivities', () => {
 
   it("takes every recorded metric the Garmin Activity has, in the Activity's fields", () => {
     const [filled] = withGarminActivities(
-      [garminConnectStub('2026-12-26T08:30:00')],
+      [withheldGarminConnectActivity('2026-12-26T08:30:00')],
       [
         garminActivity({
           startDateLocal: '2026-12-26T08:30:12',
@@ -335,11 +343,11 @@ describe('withGarminActivities', () => {
   });
 
   it('leaves out the metrics the Garmin Activity lacks, and its device when it names none', () => {
-    const stub = garminConnectStub('2026-12-26T08:30:00');
+    const withheld = withheldGarminConnectActivity('2026-12-26T08:30:00');
 
     expect(
       withGarminActivities(
-        [stub],
+        [withheld],
         [
           {
             id: '25085818414',
@@ -349,12 +357,12 @@ describe('withGarminActivities', () => {
           },
         ],
       ),
-    ).toEqual([{ ...stub, name: 'Yoga', type: 'Other' }]);
+    ).toEqual([{ ...withheld, name: 'Yoga', type: 'Other' }]);
   });
 
   it('never fills the values only Intervals.icu computes', () => {
     const [filled] = withGarminActivities(
-      [garminConnectStub('2026-12-26T08:30:00')],
+      [withheldGarminConnectActivity('2026-12-26T08:30:00')],
       [garminActivity({ startDateLocal: '2026-12-26T08:30:12' })],
     );
 

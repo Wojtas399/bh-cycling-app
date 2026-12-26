@@ -13,6 +13,7 @@ import {
   PRIVACY_POLICY_URL,
 } from '@/constants/legal';
 import { functions } from '@/lib/firebase';
+import { markCacheClearDueIfGarminSeen } from '@/lib/garminCacheClear';
 import { removeGarminQueries } from '@/lib/garminQueries';
 import type {
   HealthDataAction,
@@ -116,6 +117,7 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
 
       if (healthData.action === 'withdraw') {
         setHealthDataConsentWithdrawn(true);
+        markCacheClearDueIfGarminSeen();
         await Promise.all([
           removeHealthDataQueries(queryClient),
           removeGarminQueries(queryClient),
@@ -138,11 +140,14 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
 
       await disconnectIntervals();
     },
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: () => {
+      markCacheClearDueIfGarminSeen();
+
+      return Promise.all([
         removeIntervalsQueries(queryClient),
         removeGarminQueries(queryClient),
-      ]),
+      ]);
+    },
     onError: () => toast.error(errorMessage('disconnect')),
   });
 

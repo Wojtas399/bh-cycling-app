@@ -18,7 +18,7 @@ export function garminActivity(
   };
 }
 
-export function garminConnectStub(
+export function withheldGarminConnectActivity(
   startDateLocal: LocalDateTimeString,
   fields: Partial<IntervalsActivity> = {},
 ): IntervalsActivity {

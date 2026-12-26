@@ -5,36 +5,27 @@ import Text from '@/components/Text';
 import GarminHowItWorksSheet from '@/components/settings/GarminHowItWorksSheet';
 import SettingsRow from '@/components/settings/SettingsRow';
 import { useAppTheme } from '@/constants/theme';
-import { useGarminConnection } from '@/hooks/useGarminConnection';
 import { useGarminDisconnect } from '@/hooks/useGarminDisconnect';
-import { useGarminFeatureSwitch } from '@/hooks/useGarminFeatureSwitch';
 import { useGarminHowItWorksSheet } from '@/hooks/useGarminHowItWorksSheet';
+import { useGarminRow } from '@/hooks/useGarminRow';
 import { useNoteDateLabels } from '@/hooks/useNoteDateLabels';
 import { useToday } from '@/hooks/useToday';
 import {
   type GarminRow,
-  type IntervalsConnectionStatus,
   canConnectGarmin,
-  garminRow,
+  garminRowSubtitle,
 } from '@/lib/garminConnection';
-import { formatDayMonth } from '@/lib/noteDates';
 import { useRouter } from 'expo-router';
 
 export interface GarminConnectionRowProps {
-  intervals: IntervalsConnectionStatus;
   onConnectIntervals: () => void;
 }
 
 export default function GarminConnectionRow({
-  intervals,
   onConnectIntervals,
 }: GarminConnectionRowProps) {
   const { t } = useTranslation(undefined, { keyPrefix: 'garmin' });
-  const row = garminRow(
-    useGarminConnection(),
-    intervals,
-    useGarminFeatureSwitch(),
-  );
+  const row = useGarminRow();
   const sheet = useGarminHowItWorksSheet(onConnectIntervals);
   const subtitle = useRowSubtitle(row);
 
@@ -105,23 +96,16 @@ function useRowSubtitle(row: GarminRow): string | undefined {
   const today = useToday();
   const { monthsShort } = useNoteDateLabels();
 
-  switch (row.kind) {
-    case 'hidden':
-      return undefined;
-    case 'needsIntervals':
-      return t('needsIntervals');
-    case 'notConnected':
-      return t('notConnected');
-    case 'connected': {
-      const connected = t('connectedOn', {
-        date: formatDayMonth(row.connectedOn, today, monthsShort),
-      });
-
-      return row.partialPermissions
-        ? `${connected}\n${t('partialPermissions')}`
-        : connected;
-    }
-    case 'endedInGarmin':
-      return t('endedInGarmin');
-  }
+  return garminRowSubtitle(
+    row,
+    {
+      needsIntervals: t('needsIntervals'),
+      notConnected: t('notConnected'),
+      endedInGarmin: t('endedInGarmin'),
+      partialPermissions: t('partialPermissions'),
+      connectedOn: date => t('connectedOn', { date }),
+    },
+    today,
+    monthsShort,
+  );
 }

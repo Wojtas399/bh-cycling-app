@@ -7,11 +7,8 @@ import Button from '@/components/Button';
 import NumberedStep from '@/components/NumberedStep';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
-import { useGarminConnection } from '@/hooks/useGarminConnection';
-import { useGarminFeatureSwitch } from '@/hooks/useGarminFeatureSwitch';
-import { useIntervalsConnection } from '@/hooks/useIntervalsConnection';
+import { useGarminRow } from '@/hooks/useGarminRow';
 import type { WithheldActivitySheetController } from '@/hooks/useWithheldActivitySheet';
-import { garminRow } from '@/lib/garminConnection';
 import {
   type WithheldActivityHelp,
   type WithheldActivityRef,
@@ -62,11 +59,7 @@ function HelpItems({
   activity: WithheldActivityRef;
   onConnectGarmin: () => void;
 }) {
-  const garmin = garminRow(
-    useGarminConnection(),
-    useIntervalsConnection(),
-    useGarminFeatureSwitch(),
-  );
+  const garmin = useGarminRow();
 
   return withheldActivityHelp(activity, garmin).map(help => (
     <HelpItem key={help.kind} help={help} onConnectGarmin={onConnectGarmin} />

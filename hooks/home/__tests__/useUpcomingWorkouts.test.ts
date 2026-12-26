@@ -20,7 +20,7 @@ import { intervalsKeys } from '@/lib/intervalsQueries';
 import { addDays, toLocalDateString } from '@/lib/localDate';
 import {
   garminActivity,
-  garminConnectStub,
+  withheldGarminConnectActivity,
 } from '@/test-utils/garminActivities';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { act, waitFor } from '@testing-library/react-native';
@@ -298,7 +298,7 @@ describe('useUpcomingWorkouts', () => {
       connectIntervals();
       mockGetCalendarEvents.mockResolvedValue([]);
       mockGetActivities.mockResolvedValue([
-        garminConnectStub(`${today}T07:00:00`),
+        withheldGarminConnectActivity(`${today}T07:00:00`),
       ]);
     });
 

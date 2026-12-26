@@ -1,14 +1,14 @@
 import { storage } from './firebase';
 import { garminKeys } from './garminQueries';
+import { ignoreFailure } from './ignoreFailure';
 import type { LatLng } from './intervalsApi';
 import { type Route, toRoute } from './route';
 import { queryOptions, skipToken } from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
+import { File, Paths } from 'expo-file-system';
 import * as v from 'valibot';
 
-export type GarminFileProblem =
-  | 'outsideAthleteFolder'
-  | 'refusedByServer'
-  | 'malformed';
+export type GarminFileProblem = 'outsideAthleteFolder' | 'malformed';
 
 export class GarminFileError extends Error {
   readonly problem: GarminFileProblem;
@@ -35,6 +35,32 @@ export function isInAthleteGarminFolder(path: string, uid: string): boolean {
   );
 }
 
+async function downloadThroughStorageRules(
+  path: string,
+  file: File,
+  signal: AbortSignal,
+): Promise<void> {
+  const download = storage().ref(path).writeToFile(file.uri);
+
+  function cancelDownload() {
+    ignoreFailure(() => download.cancel());
+  }
+
+  signal.addEventListener('abort', cancelDownload, { once: true });
+
+  if (signal.aborted) cancelDownload();
+
+  try {
+    await download;
+  } finally {
+    signal.removeEventListener('abort', cancelDownload);
+  }
+}
+
+function deleteIfWritten(file: File): void {
+  if (file.exists) file.delete();
+}
+
 async function downloadGarminJson(
   uid: string,
   path: string,
@@ -44,15 +70,20 @@ async function downloadGarminJson(
     throw new GarminFileError('outsideAthleteFolder');
   }
 
-  const url = await storage().ref(path).getDownloadURL();
-  const response = await fetch(url, { signal });
-
-  if (!response.ok) throw new GarminFileError('refusedByServer');
+  const file = new File(Paths.cache, `garmin-${randomUUID()}.json`);
 
   try {
-    return await response.json();
-  } catch {
-    throw new GarminFileError('malformed');
+    await downloadThroughStorageRules(path, file, signal);
+
+    const text = await file.text();
+
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new GarminFileError('malformed');
+    }
+  } finally {
+    deleteIfWritten(file);
   }
 }
 

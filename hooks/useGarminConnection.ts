@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { subscribeToNothing } from '@/lib/externalStore';
 import { auth, firestore } from '@/lib/firebase';
 import { garminConnectionDocPath } from '@/lib/firestorePaths';
+import { noteGarminConnection } from '@/lib/garminCacheClear';
 import type { GarminConnection } from '@/lib/garminConnection';
 import { toLocalDateString } from '@/lib/localDate';
 import * as v from 'valibot';
@@ -62,6 +63,7 @@ function createConnectionStore(uid: string | undefined): ConnectionStore {
           state = parsed.success
             ? toGarminConnection(parsed.output)
             : NOT_CONNECTED;
+          noteGarminConnection(state.status === 'connected');
           onChange();
         }),
   };

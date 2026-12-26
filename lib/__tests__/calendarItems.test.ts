@@ -24,7 +24,7 @@ import {
 } from '@/test-utils/calendarItems';
 import {
   garminActivity,
-  garminConnectStub,
+  withheldGarminConnectActivity,
 } from '@/test-utils/garminActivities';
 import { readIntervalsBody } from '@/test-utils/intervalsJson';
 
@@ -1305,7 +1305,7 @@ describe('a Withheld Activity matched to a Garmin Activity', () => {
 
   it('lists an Unplanned one as a shared Activity with its name, sport, metrics and Garmin device, and no load', async () => {
     const { items } = await listedItems({
-      activities: [garminConnectStub('2026-10-20T15:05:00')],
+      activities: [withheldGarminConnectActivity('2026-10-20T15:05:00')],
       garminActivities: [GARMIN_RIDE],
     });
 
@@ -1335,7 +1335,7 @@ describe('a Withheld Activity matched to a Garmin Activity', () => {
           paired_activity_id: 'i90001',
         }),
       ],
-      activities: [garminConnectStub('2026-10-20T15:05:00')],
+      activities: [withheldGarminConnectActivity('2026-10-20T15:05:00')],
       garminActivities: [GARMIN_RIDE],
     });
 
@@ -1367,7 +1367,9 @@ describe('a Withheld Activity matched to a Garmin Activity', () => {
         }),
       ],
       activities: [
-        garminConnectStub('2026-10-20T15:05:00', { paired_event_id: 3 }),
+        withheldGarminConnectActivity('2026-10-20T15:05:00', {
+          paired_event_id: 3,
+        }),
       ],
       garminActivities: [GARMIN_RIDE],
     });
@@ -1407,7 +1409,10 @@ describe('a Withheld Activity matched to a Garmin Activity', () => {
           paired_activity_id: 'i90001',
         }),
       ],
-      activities: [garminConnectStub('2026-10-20T15:05:00'), upload],
+      activities: [
+        withheldGarminConnectActivity('2026-10-20T15:05:00'),
+        upload,
+      ],
       garminActivities: [GARMIN_RIDE],
     });
 
@@ -1433,10 +1438,10 @@ describe('a Withheld Activity matched to a Garmin Activity', () => {
 
   it('lists the Withheld Activity unchanged when no Garmin Activity matches it', async () => {
     const withoutGarmin = await listedItems({
-      activities: [garminConnectStub('2026-10-20T15:05:00')],
+      activities: [withheldGarminConnectActivity('2026-10-20T15:05:00')],
     });
     const withUnmatchedGarmin = await listedItems({
-      activities: [garminConnectStub('2026-10-20T15:05:00')],
+      activities: [withheldGarminConnectActivity('2026-10-20T15:05:00')],
       garminActivities: [
         garminActivity({ startDateLocal: '2026-10-20T18:00:00' }),
       ],

@@ -183,10 +183,7 @@ export default function SettingsScreen() {
               }
             />
           ) : null}
-          <GarminConnectionRow
-            intervals={connection}
-            onConnectIntervals={handleConnect}
-          />
+          <GarminConnectionRow onConnectIntervals={handleConnect} />
         </SettingsSection>
 
         <SettingsSection title={t('features.title')}>

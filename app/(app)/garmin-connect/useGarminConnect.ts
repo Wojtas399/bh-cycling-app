@@ -9,6 +9,11 @@ import {
 import { getErrorCode } from '@/lib/getErrorCode';
 import { GARMIN_REDIRECT_URI } from '@/lib/oauthRedirect';
 import { useMutation } from '@tanstack/react-query';
+import { useNavigation } from 'expo-router';
+import {
+  type NavigationAction,
+  usePreventRemove,
+} from 'expo-router/react-navigation';
 import * as WebBrowser from 'expo-web-browser';
 import * as v from 'valibot';
 
@@ -17,6 +22,8 @@ const startResponseSchema = v.object({
 });
 
 const USER_CAP_REACHED_CODE = 'resource-exhausted';
+
+const GOING_BACK_ACTIONS = ['GO_BACK', 'POP'];
 
 export interface GarminConnectFlow {
   loading: boolean;
@@ -61,11 +68,20 @@ function shownOutcome(
 }
 
 export function useGarminConnect(): GarminConnectFlow {
+  const navigation = useNavigation();
   const consent = useHealthDataConsent();
   const intervalsAuth = useIntervalsAuth();
   const connection = useMutation({ mutationFn: connectGarmin });
   const busy = intervalsAuth.connecting || connection.isPending;
   const needsConsent = !consent.hasCurrentRecord;
+
+  function letThroughAnyRemovalButGoingBack(action: NavigationAction) {
+    if (!GOING_BACK_ACTIONS.includes(action.type)) navigation.dispatch(action);
+  }
+
+  usePreventRemove(busy, ({ data }) =>
+    letThroughAnyRemovalButGoingBack(data.action),
+  );
 
   function proceed() {
     if (busy || consent.loading) return;

@@ -1,4 +1,5 @@
 import { useGarminConnection } from '../useGarminConnection';
+import { noteGarminConnection } from '@/lib/garminCacheClear';
 import { FirestoreTimestamp } from '@/test-utils/firestore';
 import { act, renderHook } from '@testing-library/react-native';
 
@@ -15,6 +16,12 @@ jest.mock('@/lib/firebase', () => ({
   auth: () => ({ currentUser: mockCurrentUser }),
   firestore: () => ({ doc: mockDoc }),
 }));
+
+jest.mock('@/lib/garminCacheClear', () => ({
+  noteGarminConnection: jest.fn(),
+}));
+
+const mockNoteGarminConnection = jest.mocked(noteGarminConnection);
 
 async function emitSnapshot(data: Record<string, unknown> | undefined) {
   const onNext = mockOnSnapshot.mock.calls[0][0];
@@ -140,6 +147,34 @@ describe('useGarminConnection', () => {
 
     expect(result.current).toEqual(NOT_CONNECTED);
   });
+
+  it('notes, for the Firestore cache clear, that Garmin data may be cached once connected', async () => {
+    await renderHook(() => useGarminConnection());
+
+    expect(mockNoteGarminConnection).not.toHaveBeenCalled();
+
+    await emitSnapshot({ state: 'connected', connectedAt: CONNECTED_AT });
+
+    expect(mockNoteGarminConnection).toHaveBeenLastCalledWith(true);
+  });
+
+  it.each([
+    ['the backend deletes the document', undefined],
+    [
+      'the athlete removes BH Cycling in Garmin Connect',
+      { state: 'endedInGarmin' },
+    ],
+  ])(
+    'notes, for the Firestore cache clear, that the connection ended when %s',
+    async (_, data) => {
+      await renderHook(() => useGarminConnection());
+
+      await emitSnapshot({ state: 'connected', connectedAt: CONNECTED_AT });
+      await emitSnapshot(data);
+
+      expect(mockNoteGarminConnection).toHaveBeenLastCalledWith(false);
+    },
+  );
 
   it('is not connected, rather than loading for ever, when the listener errors', async () => {
     const { result } = await renderHook(() => useGarminConnection());

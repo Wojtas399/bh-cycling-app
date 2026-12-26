@@ -1,12 +1,14 @@
 import { useMemo, useSyncExternalStore } from 'react';
 
-import { useGarminConnection } from './useGarminConnection';
-import { useHealthDataConsent } from './useHealthDataConsent';
+import { useGarminReadGate } from './useGarminReadGate';
 import type { CalendarRange } from '@/lib/calendarItems';
 import { subscribeToNothing } from '@/lib/externalStore';
 import { auth, firestore } from '@/lib/firebase';
 import { garminActivitiesCollectionPath } from '@/lib/firestorePaths';
-import type { GarminActivity } from '@/lib/garminMatching';
+import {
+  type GarminActivity,
+  padForGarminMatching,
+} from '@/lib/garminMatching';
 import {
   type LocalDateString,
   addDays,
@@ -89,6 +91,7 @@ function createGarminActivitiesStore(
     };
   }
 
+  const matched = padForGarminMatching(range);
   let read = FIRST_READ_PENDING;
 
   return {
@@ -96,8 +99,8 @@ function createGarminActivitiesStore(
     subscribe: onChange =>
       firestore()
         .collection(garminActivitiesCollectionPath(uid))
-        .where('startDateLocal', '>=', shiftDays(range.oldest, -1))
-        .where('startDateLocal', '<', shiftDays(range.newest, 2))
+        .where('startDateLocal', '>=', matched.oldest)
+        .where('startDateLocal', '<', shiftDays(matched.newest, 1))
         .onSnapshot(snapshot => {
           read = {
             settled: true,
@@ -117,14 +120,9 @@ export function useGarminActivities(
 export function useGarminActivitiesRead(
   range: CalendarRange | null,
 ): GarminActivitiesRead {
-  const consent = useHealthDataConsent();
-  const connection = useGarminConnection();
+  const gate = useGarminReadGate();
   const uid = auth().currentUser?.uid;
-  const readsGarmin =
-    range !== null &&
-    !consent.loading &&
-    consent.hasCurrentRecord &&
-    connection.status === 'connected';
+  const readsGarmin = range !== null && gate === 'open';
   const oldest = readsGarmin ? range.oldest : null;
   const newest = readsGarmin ? range.newest : null;
   const store = useMemo(
@@ -137,9 +135,7 @@ export function useGarminActivitiesRead(
   );
   const read = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const decidingWhetherToRead =
-    range !== null &&
-    uid !== undefined &&
-    (consent.loading || connection.status === 'loading');
+    range !== null && uid !== undefined && gate === 'deciding';
 
   return decidingWhetherToRead ? FIRST_READ_PENDING : read;
 }

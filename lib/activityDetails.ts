@@ -7,6 +7,7 @@ import {
 } from './activitySummary';
 import { garminDevice, isGarminDeviceName } from './garminAttribution';
 import {
+  GARMIN_MATCH_FIELDS,
   type GarminActivity,
   type GarminMatchableActivity,
   garminActivityMetrics,
@@ -68,16 +69,6 @@ export function activityDetailsFields(
   return withHeartRateFields(STORED_ACTIVITY_FIELDS, withHeartRate);
 }
 
-const GARMIN_MATCH_FIELDS = [
-  'id',
-  'start_date_local',
-  'name',
-  'type',
-  'source',
-  'external_id',
-  'device_name',
-] as const satisfies readonly (keyof GarminMatchableActivity)[];
-
 export function activityDetailsListFields(
   withHeartRate: boolean,
 ): readonly (StoredActivityField | (typeof GARMIN_MATCH_FIELDS)[number])[] {
@@ -111,7 +102,7 @@ export type StoredActivity = Pick<IntervalsActivity, StoredActivityField> & {
 
 export interface StoredGarminMatch {
   pairedEventId: number | null;
-  listedOnDay: GarminMatchableActivity[];
+  listedNearby: GarminMatchableActivity[];
 }
 
 export type StoredWithheldActivity = WithheldActivity & {
@@ -155,7 +146,7 @@ export function toStoredActivity(
 
 export function toStoredWithheldActivity(
   listed: IntervalsActivity,
-  listedOnDay: readonly IntervalsActivity[],
+  listedNearby: readonly IntervalsActivity[],
 ): StoredWithheldActivity {
   const withheld = toWithheldActivity(listed);
 
@@ -165,7 +156,7 @@ export function toStoredWithheldActivity(
     ...withheld,
     garminMatch: {
       pairedEventId: listed.paired_event_id ?? null,
-      listedOnDay: listedOnDay.map(activity =>
+      listedNearby: listedNearby.map(activity =>
         pick(activity, GARMIN_MATCH_FIELDS),
       ),
     },
@@ -209,25 +200,25 @@ function withheldOrFilledFromGarmin(
   { garminMatch, ...withheld }: StoredWithheldActivity,
   garminActivities: readonly GarminActivity[],
 ): ActivityDetails {
-  const stub = garminMatch?.listedOnDay.find(({ id }) => id === withheld.id);
+  const listed = garminMatch?.listedNearby.find(({ id }) => id === withheld.id);
   const garmin =
     garminMatch &&
     matchedGarminActivity(
-      garminMatch.listedOnDay,
+      garminMatch.listedNearby,
       garminActivities,
       withheld.id,
     );
 
-  if (!stub || !garmin) return withheld;
+  if (!listed || !garmin) return withheld;
 
   return {
     isWithheldActivity: false,
     title: garmin.name.trim() || null,
     type: garmin.sport,
-    startLocal: stub.start_date_local,
+    startLocal: listed.start_date_local,
     recorded: NO_RECORDED_PROFILE,
     metrics: summariseActivity(garminActivityMetrics(garmin)),
-    route: summariseGarminRoute(stub, garmin),
+    route: summariseGarminRoute(listed, garmin),
     pairedEventId: garminMatch.pairedEventId,
     garminDevice: isGarminDeviceName(garmin.deviceName)
       ? garmin.deviceName

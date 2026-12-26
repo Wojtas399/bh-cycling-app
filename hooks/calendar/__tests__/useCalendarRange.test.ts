@@ -33,7 +33,7 @@ import { resolveZoneConfig } from '@/lib/powerZones';
 import { restoreDefaultFocus } from '@/test-utils/focus';
 import {
   garminActivity,
-  garminConnectStub,
+  withheldGarminConnectActivity,
 } from '@/test-utils/garminActivities';
 import {
   createTestQueryClient,
@@ -179,7 +179,7 @@ describe('useCalendarRange', () => {
   it('shows a Withheld Activity matched to a Garmin Activity as the Garmin ride, reading Garmin Activities for the visible range', async () => {
     connectIntervals();
     mockGetActivities.mockResolvedValue([
-      garminConnectStub(`${today}T07:00:00`),
+      withheldGarminConnectActivity(`${today}T07:00:00`),
     ]);
     showGarminActivities([
       garminActivity({ startDateLocal: `${today}T07:00:40` }),

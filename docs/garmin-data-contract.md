@@ -12,7 +12,7 @@ Change this file in the same PR as any change to the shapes, in either repositor
 - **A missing field means unknown.** The app leaves out a value it doesn't have, and never shows a zero in its place.
 - **The app ignores fields it doesn't know,** so the backend may add one without an app release. Renaming or retyping a field needs an app release first.
 - **A malformed document counts as missing.** The app parses every document and treats one that fails as if it weren't there.
-- **Health data:** Garmin Activities, Garmin Wellness and the processed files are read only under a current Health Data Consent. The connection document and the feature switch hold no health data and are read without it.
+- **Health data:** Garmin Activities, Garmin Wellness and the processed files are read only under a current Health Data Consent, and only while the connection document says `connected`. The connection document and the feature switch hold no health data and are read without it.
 
 ## Feature switch
 
@@ -78,8 +78,10 @@ Under `users/{uid}/garminActivities/{garminActivityId}/` in the Cloud Storage bu
 
 How the app reads them (#639):
 
-- It downloads a file only while a screen shows it, under a current Health Data Consent, through the default bucket's download URL. It keeps the file in memory only while a screen shows it, and drops it when the consent is withdrawn or the Garmin Connection ends.
-- It downloads only a path under `users/{uid}/garminActivities/{garminActivityId}/` for the signed-in athlete. Any other path, a missing file and a file that doesn't parse all count as a failed download, which the athlete can retry.
+- It downloads a file only while a screen shows it, under a current Health Data Consent and while Garmin is connected, through the Storage SDK as the signed-in athlete, so the Storage rules check every download. It never asks for a download URL, which would carry a token that skips the rules.
+- Each download goes to a file of its own in the app's cache directory. The app reads it and deletes it straight away, also when the download fails, the file doesn't parse or the screen leaves first, which cancels the download.
+- It keeps the parsed file in memory only while a screen shows it, and drops it when the consent is withdrawn or the Garmin Connection ends.
+- It downloads only a path under `users/{uid}/garminActivities/{garminActivityId}/` for the signed-in athlete. Any other path, a missing file, a download the rules refuse and a file that doesn't parse all count as a failed download, which the athlete can retry.
 - Today it reads `route.json` only. Activity Details draws the Activity Profile from Intervals.icu's detected intervals, which a Garmin Activity doesn't have, so nothing reads `streams.json` yet.
 
 ### Streams: `streams.json`
@@ -168,6 +170,8 @@ All Garmin data is deleted, Firestore and Storage, and the connection document w
 - removes BH Cycling in Garmin Connect: the backend deletes the data and leaves `{ state: 'endedInGarmin' }`.
 
 Losing access to Intervals.icu (a 401) isn't a disconnect, so the consent record and the Garmin Connection stay.
+
+Firestore keeps the documents its listeners read in a cache on the phone. So the app also clears that cache, at its next launch before it first uses Firestore, once Garmin data may have reached it and the athlete signs out, withdraws the consent, disconnects either service, or the app sees the Garmin Connection end. A clear that fails or takes longer than a few seconds never holds the launch, and runs again at the next one. The cache stays while the Garmin Connection does, because an offline launch relies on the cached Intervals.icu connection.
 
 ## Rules
 
