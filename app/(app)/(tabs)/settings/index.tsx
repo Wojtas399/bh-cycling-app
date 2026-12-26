@@ -89,7 +89,8 @@ export default function SettingsScreen() {
       <ScrollView
         {...header.scrollViewProps}
         contentContainerStyle={{
-          paddingTop: header.scrollInsetTop,
+          gap: theme.spacing.lg,
+          paddingTop: header.scrollInsetTop + theme.spacing.md,
           paddingBottom: theme.spacing['2xl'],
         }}
       >
@@ -263,7 +264,7 @@ export default function SettingsScreen() {
       </ScrollView>
 
       <GlassHeader onLayout={header.onLayout}>
-        <Box paddingHorizontal="sm" paddingTop="sm" paddingBottom="md">
+        <Box paddingHorizontal="md" paddingTop="sm" paddingBottom="md">
           <Text variant="h2">{t('title')}</Text>
         </Box>
       </GlassHeader>

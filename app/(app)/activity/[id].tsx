@@ -98,8 +98,8 @@ export default function ActivityDetailsScreen() {
       <ScrollView
         {...header.scrollViewProps}
         contentContainerStyle={{
-          paddingHorizontal: theme.spacing.sm,
-          paddingTop: header.scrollInsetTop + theme.spacing.base,
+          paddingHorizontal: theme.spacing.md,
+          paddingTop: header.scrollInsetTop + theme.spacing.md,
           paddingBottom: insets.bottom + theme.spacing.xl,
         }}
         refreshControl={
