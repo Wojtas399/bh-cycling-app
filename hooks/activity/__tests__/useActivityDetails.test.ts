@@ -5,11 +5,13 @@ import {
 } from '@/test-utils/intervalsConnection';
 
 import {
+  garminActivitiesNotSettled,
   garminActivityRanges,
   showGarminActivities,
 } from '@/test-utils/mockGarminActivities';
 
 import { useActivityDetails } from '../useActivityDetails';
+import { awaitsGarminMatch } from '@/lib/activityDetails';
 import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
 import {
   type IntervalsActivity,
@@ -1047,6 +1049,13 @@ describe('useActivityDetails', () => {
       return garminConnectStub(STUB_START, { id: ACTIVITY_ID, ...fields });
     }
 
+    function awaitingGarminMatch({
+      query,
+      garminSettled,
+    }: ReturnType<typeof useActivityDetails>) {
+      return awaitsGarminMatch(query.data, garminSettled);
+    }
+
     const WITHHELD = {
       isWithheldActivity: true,
       id: ACTIVITY_ID,
@@ -1204,6 +1213,39 @@ describe('useActivityDetails', () => {
       await rerender({});
 
       expect(result.current.query.data).toEqual(WITHHELD);
+    });
+
+    it('awaits the Garmin Activities before showing a Garmin Connect stub as withheld, so the screen does not flash it', async () => {
+      connectIntervals();
+      garminActivitiesNotSettled();
+      serve(stub());
+
+      const { result, rerender } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+      expect(awaitingGarminMatch(result.current)).toBe(true);
+
+      showGarminActivities([GARMIN_RIDE]);
+      await rerender({});
+
+      expect(awaitingGarminMatch(result.current)).toBe(false);
+      expect(result.current.query.data).toMatchObject({
+        isWithheldActivity: false,
+      });
+    });
+
+    it.each([
+      ['an Activity Intervals.icu shares', activity()],
+      ['a Strava stub', garminConnectStub(STUB_START, { source: 'STRAVA' })],
+    ])('never awaits Garmin for %s', async (_, listed) => {
+      connectIntervals();
+      garminActivitiesNotSettled();
+      serve({ ...listed, id: ACTIVITY_ID });
+
+      const { result } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+      expect(awaitingGarminMatch(result.current)).toBe(false);
     });
 
     it('stores only what matching needs from a Garmin Connect stub and the activities on its day', async () => {

@@ -17,6 +17,21 @@ import * as v from 'valibot';
 
 const NO_GARMIN_ACTIVITIES: readonly GarminActivity[] = [];
 
+export interface GarminActivitiesRead {
+  settled: boolean;
+  activities: readonly GarminActivity[];
+}
+
+const NOTHING_TO_READ: GarminActivitiesRead = {
+  settled: true,
+  activities: NO_GARMIN_ACTIVITIES,
+};
+
+const FIRST_READ_PENDING: GarminActivitiesRead = {
+  settled: false,
+  activities: NO_GARMIN_ACTIVITIES,
+};
+
 const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
 
 const metric = v.optional(v.pipe(v.number(), v.finite()));
@@ -39,7 +54,7 @@ const garminActivitySchema = v.object({
 
 interface GarminActivitiesStore {
   subscribe: (onChange: () => void) => () => void;
-  getSnapshot: () => readonly GarminActivity[];
+  getSnapshot: () => GarminActivitiesRead;
 }
 
 interface GarminActivityDoc {
@@ -70,21 +85,24 @@ function createGarminActivitiesStore(
   if (!uid || !range) {
     return {
       subscribe: subscribeToNothing,
-      getSnapshot: () => NO_GARMIN_ACTIVITIES,
+      getSnapshot: () => NOTHING_TO_READ,
     };
   }
 
-  let activities = NO_GARMIN_ACTIVITIES;
+  let read = FIRST_READ_PENDING;
 
   return {
-    getSnapshot: () => activities,
+    getSnapshot: () => read,
     subscribe: onChange =>
       firestore()
         .collection(garminActivitiesCollectionPath(uid))
         .where('startDateLocal', '>=', shiftDays(range.oldest, -1))
         .where('startDateLocal', '<', shiftDays(range.newest, 2))
         .onSnapshot(snapshot => {
-          activities = toGarminActivities(snapshot?.docs ?? []);
+          read = {
+            settled: true,
+            activities: toGarminActivities(snapshot?.docs ?? []),
+          };
           onChange();
         }),
   };
@@ -93,6 +111,12 @@ function createGarminActivitiesStore(
 export function useGarminActivities(
   range: CalendarRange | null,
 ): readonly GarminActivity[] {
+  return useGarminActivitiesRead(range).activities;
+}
+
+export function useGarminActivitiesRead(
+  range: CalendarRange | null,
+): GarminActivitiesRead {
   const consent = useHealthDataConsent();
   const connection = useGarminConnection();
   const uid = auth().currentUser?.uid;
@@ -111,6 +135,11 @@ export function useGarminActivities(
       ),
     [uid, oldest, newest],
   );
+  const read = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const decidingWhetherToRead =
+    range !== null &&
+    uid !== undefined &&
+    (consent.loading || connection.status === 'loading');
 
-  return useSyncExternalStore(store.subscribe, store.getSnapshot);
+  return decidingWhetherToRead ? FIRST_READ_PENDING : read;
 }

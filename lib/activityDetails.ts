@@ -235,6 +235,17 @@ function withheldOrFilledFromGarmin(
   };
 }
 
+export function awaitsGarminMatch(
+  details: ActivityDetails | undefined,
+  garminSettled: boolean,
+): boolean {
+  return (
+    !garminSettled &&
+    details?.isWithheldActivity === true &&
+    details.source === 'garminConnect'
+  );
+}
+
 export function routeOf(
   details: ActivityDetails | undefined,
 ): RouteSummary | null | undefined {
