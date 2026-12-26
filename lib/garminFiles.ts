@@ -35,12 +35,17 @@ export function isInAthleteGarminFolder(path: string, uid: string): boolean {
   );
 }
 
+function rethrow(error: unknown): never {
+  throw error;
+}
+
 async function downloadThroughStorageRules(
   path: string,
   file: File,
   signal: AbortSignal,
 ): Promise<void> {
   const download = storage().ref(path).writeToFile(file.uri);
+  const finished = download.catch(rethrow);
 
   function cancelDownload() {
     ignoreFailure(() => download.cancel());
@@ -51,7 +56,7 @@ async function downloadThroughStorageRules(
   if (signal.aborted) cancelDownload();
 
   try {
-    await download;
+    await finished;
   } finally {
     signal.removeEventListener('abort', cancelDownload);
   }

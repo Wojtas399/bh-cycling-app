@@ -33,11 +33,32 @@ const mockGetActivityMap = jest.mocked(getActivityMap);
 const mockWriteToFile = jest.fn<Promise<void>, [string, string]>();
 const mockCancelDownload = jest.fn<Promise<boolean>, []>();
 const mockGetDownloadURL = jest.fn();
+const mockUnhandledPromiseMadeByThen = jest.fn();
+
+function mockDownloadTask(begin: () => Promise<void>) {
+  let started: Promise<void> | undefined;
+  const start = () => (started ??= begin());
+
+  return {
+    cancel: mockCancelDownload,
+    get then() {
+      const task = start();
+
+      mockUnhandledPromiseMadeByThen();
+
+      return task.then.bind(task);
+    },
+    get catch() {
+      const task = start();
+
+      return task.catch.bind(task);
+    },
+  };
+}
+
 const mockStorageRef = jest.fn((path: string) => ({
   writeToFile: (localUri: string) =>
-    Object.assign(mockWriteToFile(path, localUri), {
-      cancel: mockCancelDownload,
-    }),
+    mockDownloadTask(() => mockWriteToFile(path, localUri)),
   getDownloadURL: mockGetDownloadURL,
 }));
 
@@ -308,6 +329,15 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
 
     expect(second).toBeDefined();
     expect(second).not.toBe(first);
+  });
+
+  it('leaves no unhandled rejection behind when the download fails', async () => {
+    mockWriteToFile.mockRejectedValue(new Error('No object exists.'));
+
+    const { result } = await renderGarminRoute();
+
+    await waitFor(() => expect(result.current.query.isError).toBe(true));
+    expect(mockUnhandledPromiseMadeByThen).not.toHaveBeenCalled();
   });
 
   it('cancels the download and deletes the file when the screen leaves before it finishes', async () => {
