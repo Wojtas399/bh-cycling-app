@@ -47,7 +47,7 @@ export default function GarminConnectScreen() {
             title={t('connect.outcome.connectedTitle')}
             message={t('connect.outcome.connected')}
             actionLabel={t('connect.outcome.done')}
-            onAction={router.back}
+            onAction={() => router.back()}
           />
         ) : (
           <PreConnect flow={flow} />

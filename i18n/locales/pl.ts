@@ -693,7 +693,6 @@ const pl = {
     connectButton: 'Połącz',
     reconnectButton: 'Połącz ponownie',
     connect: {
-      title: 'Połącz Garmin',
       fromNowOn: {
         title: 'Dane od chwili połączenia',
         onlyNew:
