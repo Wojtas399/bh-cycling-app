@@ -692,6 +692,14 @@ const pl = {
     },
     connectButton: 'Połącz',
     reconnectButton: 'Połącz ponownie',
+    disconnectButton: 'Rozłącz',
+    disconnect: {
+      title: 'Rozłączyć Garmin Connect?',
+      body: 'Bezpowrotnie usuniemy wszystkie aktywności, sen, tętno spoczynkowe i HRV otrzymane od Garmin. Garmin nie prześle ich ponownie.',
+      confirm: 'Rozłącz',
+      cancel: 'Anuluj',
+      failed: 'Nie udało się rozłączyć Garmin Connect. Spróbuj ponownie.',
+    },
     connect: {
       fromNowOn: {
         title: 'Dane od chwili połączenia',
