@@ -112,7 +112,9 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
       if (outcome === 'cancelled') return;
 
       if (healthData.action === 'withdraw') {
-        await storeDeclinedHealthDataConsent(auth().currentUser?.uid);
+        void ignoreFailure(() =>
+          storeDeclinedHealthDataConsent(auth().currentUser?.uid),
+        );
         setHealthDataConsentWithdrawn(true);
         await removeHealthDataQueries(queryClient);
       } else if (outcome === 'connectedWithHealthDataConsent') {

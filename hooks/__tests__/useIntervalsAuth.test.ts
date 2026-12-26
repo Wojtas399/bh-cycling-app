@@ -1056,6 +1056,57 @@ describe('useIntervalsAuth', () => {
         );
       });
 
+      it('finishes the withdraw without waiting for Firestore to confirm the refusal, since that waits for the server and never comes offline', async () => {
+        mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
+        mockSetDoc.mockReturnValue(new Promise(() => {}));
+        mockGivenConsent();
+        mockPromptAsync.mockResolvedValue({
+          type: 'success',
+          params: { code: 'auth-code' },
+        });
+        const { result, client } = await renderAuth();
+
+        client.setQueryData(INTERVALS_KEY, []);
+        client.setQueryData(WELLNESS_KEY, { fitness: null, wellness: [] });
+
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
+
+        await waitFor(() =>
+          expect(mockToast.success).toHaveBeenCalledWith(
+            'intervals.healthDataConsentSwitch.withdrawn',
+          ),
+        );
+        expect(client.getQueryData(WELLNESS_KEY)).toBeUndefined();
+        expect(client.getQueryState(INTERVALS_KEY)?.isInvalidated).toBe(true);
+        expect(result.current.healthDataConsentGiven).toBe(false);
+        await waitFor(() => expect(result.current.connecting).toBe(false));
+      });
+
+      it('keeps the withdraw and shows no error when storing the refusal fails, so Home asks for the consent again', async () => {
+        mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
+        mockSetDoc.mockRejectedValue(new Error('permission-denied'));
+        mockGivenConsent();
+        mockPromptAsync.mockResolvedValue({
+          type: 'success',
+          params: { code: 'auth-code' },
+        });
+        const { result, client } = await renderAuth();
+
+        client.setQueryData(WELLNESS_KEY, { fitness: null, wellness: [] });
+
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
+
+        await waitFor(() =>
+          expect(mockToast.success).toHaveBeenCalledWith(
+            'intervals.healthDataConsentSwitch.withdrawn',
+          ),
+        );
+        expect(mockToast.error).not.toHaveBeenCalled();
+        expect(mockReportError).not.toHaveBeenCalled();
+        expect(client.getQueryData(WELLNESS_KEY)).toBeUndefined();
+        expect(result.current.healthDataConsentGiven).toBe(false);
+      });
+
       it('says the consent was withdrawn once the withdraw succeeds, not that Intervals.icu connected', async () => {
         mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
         mockGivenConsent();
