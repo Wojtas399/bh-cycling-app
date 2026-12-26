@@ -198,6 +198,22 @@ describe('useHomeView', () => {
     ).toEqual(shownHome({ fitnessSlot: CONSENT_PROMPT }));
   });
 
+  it('brings the cards back once the athlete gives the consent in Settings after declining it', async () => {
+    expect(
+      await renderView(FITNESS_AND_WELLNESS_READY, WEIGHT_READY, {
+        storedPreferences: {
+          declinedHealthDataConsentVersion: HEALTH_DATA_CONSENT_VERSION,
+        },
+      }),
+    ).toEqual(
+      shownHome({
+        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        wellness: FITNESS_AND_WELLNESS_READY,
+        weight: WEIGHT_READY,
+      }),
+    );
+  });
+
   it('leaves the Fitness slot empty while the preferences load, so the consent prompt does not flash for an athlete who declined it', async () => {
     expect(
       await renderView(TODAY_STATES.needsConsent, WEIGHT_STATES.hidden, {
