@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { TouchableOpacity } from 'react-native';
+import { ActivityIndicator, TouchableOpacity } from 'react-native';
 
 import Text from '@/components/Text';
 import GarminHowItWorksSheet from '@/components/settings/GarminHowItWorksSheet';
 import SettingsRow from '@/components/settings/SettingsRow';
+import { useAppTheme } from '@/constants/theme';
 import { useGarminConnection } from '@/hooks/useGarminConnection';
+import { useGarminDisconnect } from '@/hooks/useGarminDisconnect';
 import { useGarminFeatureSwitch } from '@/hooks/useGarminFeatureSwitch';
 import { useGarminHowItWorksSheet } from '@/hooks/useGarminHowItWorksSheet';
 import { useNoteDateLabels } from '@/hooks/useNoteDateLabels';
@@ -52,6 +54,7 @@ export default function GarminConnectionRow({
         {...(canConnectGarmin(row) && {
           trailing: <ConnectButton reconnect={row.kind === 'endedInGarmin'} />,
         })}
+        {...(row.kind === 'connected' && { trailing: <DisconnectButton /> })}
       />
       <GarminHowItWorksSheet sheet={sheet} />
     </>
@@ -70,6 +73,28 @@ function ConnectButton({ reconnect }: { reconnect: boolean }) {
       <Text variant="body-s-medium" color="accent">
         {reconnect ? t('reconnectButton') : t('connectButton')}
       </Text>
+    </TouchableOpacity>
+  );
+}
+
+function DisconnectButton() {
+  const { t } = useTranslation(undefined, { keyPrefix: 'garmin' });
+  const theme = useAppTheme();
+  const { handleDisconnect, disconnecting } = useGarminDisconnect();
+
+  return (
+    <TouchableOpacity
+      onPress={handleDisconnect}
+      disabled={disconnecting}
+      hitSlop={8}
+    >
+      {disconnecting ? (
+        <ActivityIndicator color={theme.colors.textPrimary} />
+      ) : (
+        <Text variant="body-s-medium" color="danger">
+          {t('disconnectButton')}
+        </Text>
+      )}
     </TouchableOpacity>
   );
 }

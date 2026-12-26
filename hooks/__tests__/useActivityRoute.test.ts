@@ -8,11 +8,7 @@ import { removeGarminQueries } from '@/lib/garminQueries';
 import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
 import { IntervalsApiError, getActivityMap } from '@/lib/intervalsApi';
 import type { IntervalsActivityMap } from '@/lib/intervalsApi';
-import {
-  intervalsKeys,
-  removeHealthDataQueries,
-  removeIntervalsQueries,
-} from '@/lib/intervalsQueries';
+import { intervalsKeys, removeIntervalsQueries } from '@/lib/intervalsQueries';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { restoreDefaultFocus } from '@/test-utils/focus';
 import { renderHookWithClient } from '@/test-utils/queryClient';
@@ -350,17 +346,21 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it('drops the downloaded Route the moment the athlete withdraws it', async () => {
-      const { result, client } = await renderGarminRoute();
+    it('drops the downloaded Route from memory once the athlete withdraws it', async () => {
+      const { result, client, rerender } = await renderGarminRoute();
 
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-      await act(async () => {
+      await act(() => {
         setHealthDataConsentWithdrawn(true);
-        await removeHealthDataQueries(client);
       });
+      await rerender({});
 
-      expect(garminQueries(client)).toEqual([]);
       expect(result.current.query.data).toBeUndefined();
+      await waitFor(() =>
+        expect(
+          garminQueries(client).filter(({ state }) => state.data !== undefined),
+        ).toEqual([]),
+      );
     });
   });
 

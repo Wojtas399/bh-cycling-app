@@ -27,7 +27,6 @@ import {
 } from './fitness';
 import { GARMIN_USE_FIELDS, usesGarmin } from './garminAttribution';
 import type { GarminActivity } from './garminMatching';
-import { removeGarminQueries } from './garminQueries';
 import {
   EVENT_CATEGORY,
   IntervalsApiError,
@@ -205,7 +204,6 @@ export async function removeHealthDataQueries(
 ): Promise<void> {
   await client.cancelQueries(HEALTH_DATA_QUERIES);
   client.removeQueries(HEALTH_DATA_QUERIES);
-  await removeGarminQueries(client);
 }
 
 const CHANGING_DATA_FRESHNESS = {
