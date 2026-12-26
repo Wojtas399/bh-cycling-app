@@ -46,7 +46,7 @@ export function useHomeView(enterWeight: () => void): {
 } {
   const { state: today, showsWellnessCard } = useTodayCards();
   const { state: weight, canEnterWeight } = useWeightCard();
-  const { next } = useNextRace();
+  const { next, settled: nextRaceSettled } = useNextRace();
   const { availability, query: list } = useUpcomingWorkouts();
   const { fitnessSlot, ...belowList } = toHomeCards(
     today,
@@ -54,7 +54,7 @@ export function useHomeView(enterWeight: () => void): {
     weight,
   );
 
-  if (list.data === undefined) {
+  if (list.data === undefined || !nextRaceSettled) {
     return {
       availability,
       view: {

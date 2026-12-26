@@ -74,6 +74,19 @@ const UPCOMING_ITEMS: UpcomingItem[] = [
 
 const NO_RACE_AHEAD = { next: undefined, settled: true };
 
+const RACE_UNSETTLED = { next: undefined, settled: false };
+
+const NEXT_RACE: NextRace = {
+  race: {
+    id: 7,
+    name: 'Mazovia Maraton',
+    priority: 'A',
+    date: '2026-12-30',
+    sport: 'Ride',
+  },
+  countdown: 4,
+};
+
 async function renderView(
   today: TodayCardsState,
   weight: WeightCardState,
@@ -285,6 +298,50 @@ describe('useHomeView', () => {
         list: { status: 'ready', items: [] },
         wellness: FITNESS_AND_WELLNESS_READY,
         weight: WEIGHT_READY,
+      }),
+    );
+  });
+
+  it('keeps the list loading, and Wellness and Weight back, until the Next Race read has settled', async () => {
+    expect(
+      await renderView(TODAY_STATES.ready, WEIGHT_READY, {
+        weightCardOffersEntry: true,
+        nextRace: RACE_UNSETTLED,
+      }),
+    ).toEqual(
+      shownHome({
+        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        list: { status: 'loading' },
+      }),
+    );
+  });
+
+  it('shows the Next Race card between the Fitness slot and the list', async () => {
+    expect(
+      await renderView(TODAY_STATES.ready, WEIGHT_READY, {
+        nextRace: { next: NEXT_RACE, settled: true },
+      }),
+    ).toEqual(
+      shownHome({
+        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        nextRace: NEXT_RACE,
+        wellness: FITNESS_AND_WELLNESS_READY,
+        weight: WEIGHT_READY,
+      }),
+    );
+  });
+
+  it('shows the Next Race card while the list still loads', async () => {
+    expect(
+      await renderView(TODAY_STATES.ready, WEIGHT_READY, {
+        upcoming: fakeIntervalsRead({}),
+        nextRace: { next: NEXT_RACE, settled: true },
+      }),
+    ).toEqual(
+      shownHome({
+        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        nextRace: NEXT_RACE,
+        list: { status: 'loading' },
       }),
     );
   });
