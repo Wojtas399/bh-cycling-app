@@ -11,7 +11,8 @@ import {
   HEALTH_DATA_CONSENT_PARAGRAPHS,
   PRIVACY_POLICY_URL,
 } from '@/constants/legal';
-import { functions } from '@/lib/firebase';
+import { storeDeclinedHealthDataConsent } from '@/lib/featurePreferences';
+import { auth, functions } from '@/lib/firebase';
 import type {
   HealthDataAction,
   IntervalsAuthorization,
@@ -111,6 +112,7 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
       if (outcome === 'cancelled') return;
 
       if (healthData.action === 'withdraw') {
+        await storeDeclinedHealthDataConsent(auth().currentUser?.uid);
         setHealthDataConsentWithdrawn(true);
         await removeHealthDataQueries(queryClient);
       } else if (outcome === 'connectedWithHealthDataConsent') {
