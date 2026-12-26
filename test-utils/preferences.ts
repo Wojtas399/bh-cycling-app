@@ -8,6 +8,7 @@ export function preferences(overrides: Partial<Preferences> = {}): Preferences {
     declinedHealthDataConsentVersion: null,
     setWeightEnabled: jest.fn(),
     setWellnessEnabled: jest.fn(),
+    declineHealthDataConsent: jest.fn(),
     ...overrides,
   };
 }
