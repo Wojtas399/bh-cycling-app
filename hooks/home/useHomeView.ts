@@ -1,3 +1,4 @@
+import { HEALTH_DATA_CONSENT_VERSION } from '@/constants/legal';
 import { type NextRace, useNextRace } from '@/hooks/home/useNextRace';
 import {
   type ShownTodayCardsState,
@@ -127,13 +128,24 @@ function toHomeCards(
 
 function consentPromptSlot(
   prompt: HealthDataConsentPrompt,
-  { declineHealthDataConsent }: Preferences,
-): FitnessSlot {
-  return {
-    card: 'consentPrompt',
-    prompt,
-    onDecline: prompt === 'needsConsent' ? declineHealthDataConsent : null,
-  };
+  {
+    loading,
+    declinedHealthDataConsentVersion,
+    declineHealthDataConsent,
+  }: Preferences,
+): FitnessSlot | null {
+  if (prompt === 'needsReauthorization') {
+    return { card: 'consentPrompt', prompt, onDecline: null };
+  }
+
+  if (
+    loading ||
+    declinedHealthDataConsentVersion === HEALTH_DATA_CONSENT_VERSION
+  ) {
+    return null;
+  }
+
+  return { card: 'consentPrompt', prompt, onDecline: declineHealthDataConsent };
 }
 
 function fitnessCard(state: ShownTodayCardsState | null): FitnessSlot | null {

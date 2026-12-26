@@ -1,4 +1,5 @@
 import { type HomeView, useHomeView } from '../useHomeView';
+import { HEALTH_DATA_CONSENT_VERSION } from '@/constants/legal';
 import { type NextRace, useNextRace } from '@/hooks/home/useNextRace';
 import {
   type TodayCardsState,
@@ -168,6 +169,59 @@ describe('useHomeView', () => {
           fitnessSlot: CONSENT_PROMPT,
         }),
       );
+    },
+  );
+
+  it.each([
+    ['Fitness and Wellness', TODAY_STATES.needsConsent, WEIGHT_STATES.hidden],
+    ['Weight', TODAY_STATES.hidden, WEIGHT_STATES.needsConsent],
+  ] as const)(
+    'leaves the Fitness slot empty when the athlete declined the current consent version and the %s read asks for consent',
+    async (_, today, weight) => {
+      expect(
+        await renderView(today, weight, {
+          storedPreferences: {
+            declinedHealthDataConsentVersion: HEALTH_DATA_CONSENT_VERSION,
+          },
+        }),
+      ).toEqual(shownHome({}));
+    },
+  );
+
+  it('asks for the consent again when the athlete declined an older consent version', async () => {
+    expect(
+      await renderView(TODAY_STATES.needsConsent, WEIGHT_STATES.hidden, {
+        storedPreferences: {
+          declinedHealthDataConsentVersion: HEALTH_DATA_CONSENT_VERSION - 1,
+        },
+      }),
+    ).toEqual(shownHome({ fitnessSlot: CONSENT_PROMPT }));
+  });
+
+  it('leaves the Fitness slot empty while the preferences load, so the consent prompt does not flash for an athlete who declined it', async () => {
+    expect(
+      await renderView(TODAY_STATES.needsConsent, WEIGHT_STATES.hidden, {
+        storedPreferences: { loading: true },
+      }),
+    ).toEqual(shownHome({}));
+  });
+
+  it.each([
+    [
+      'declined the current consent version',
+      { declinedHealthDataConsentVersion: HEALTH_DATA_CONSENT_VERSION },
+    ],
+    ['still has the preferences loading', { loading: true }],
+  ] as const)(
+    'asks to authorize again when the athlete %s, since that prompt reports lost access',
+    async (_, storedPreferences) => {
+      expect(
+        await renderView(
+          TODAY_STATES.needsReauthorization,
+          WEIGHT_STATES.needsReauthorization,
+          { storedPreferences },
+        ),
+      ).toEqual(shownHome({ fitnessSlot: REAUTHORIZATION_PROMPT }));
     },
   );
 
