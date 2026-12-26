@@ -23,7 +23,10 @@ export default function HomeCardsAboveList({
         <FitnessCard state={fitnessSlot.state} />
       )}
       {fitnessSlot?.card === 'consentPrompt' && (
-        <HealthDataConsentPrompt prompt={fitnessSlot.prompt} />
+        <HealthDataConsentPrompt
+          prompt={fitnessSlot.prompt}
+          onDecline={fitnessSlot.onDecline}
+        />
       )}
       {nextRace && <NextRaceCard next={nextRace} onPress={onRacePress} />}
     </Box>
