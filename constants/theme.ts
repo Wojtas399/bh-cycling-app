@@ -162,8 +162,8 @@ const theme = createTheme({
   textVariants: {
     'display-xl': {
       fontFamily: 'Inter-Bold',
-      fontSize: 72,
-      lineHeight: 80,
+      fontSize: 48,
+      lineHeight: 56,
       fontWeight: '700',
       color: 'textPrimary',
     },

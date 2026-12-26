@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 
@@ -36,12 +36,17 @@ const TILE_ALPHAS: Record<
 
 const NUMBER_TYPE = {
   fitness: { variant: 'display-xl', maxFontSizeMultiplier: 1.2 },
-  fatigue: { variant: 'h2', maxFontSizeMultiplier: 2 },
-  form: { variant: 'h2', maxFontSizeMultiplier: 2 },
+  fatigue: { variant: 'h3', maxFontSizeMultiplier: 2 },
+  form: { variant: 'h3', maxFontSizeMultiplier: 2 },
 } as const satisfies Record<
   FitnessChartSeries,
   Pick<ComponentProps<typeof Text>, 'variant' | 'maxFontSizeMultiplier'>
 >;
+
+type TileProps = {
+  series: FitnessChartSeries;
+  content: FitnessCardContent | null;
+};
 
 const NUMBER_PLACEHOLDER = '00';
 
@@ -100,60 +105,86 @@ export default function FitnessCard({
 
 function Tiles({ content }: { content: FitnessCardContent | null }) {
   return (
-    <Box gap="sm">
-      <Tile series="fitness" content={content} />
-      <Box flexDirection="row" gap="sm">
-        <Tile series="fatigue" content={content} flex={1} />
-        <Tile series="form" content={content} flex={1} />
+    <Box flexDirection="row" gap="sm">
+      <LeadTile content={content} />
+      <Box flex={1} gap="sm">
+        <SideTile series="fatigue" content={content} />
+        <SideTile series="form" content={content} />
       </Box>
     </Box>
   );
 }
 
-function Tile({
-  series,
-  content,
-  flex,
-}: {
-  series: FitnessChartSeries;
-  content: FitnessCardContent | null;
-  flex?: number;
-}) {
+function LeadTile({ content }: { content: FitnessCardContent | null }) {
+  return (
+    <TileSurface
+      series="fitness"
+      muted={!content?.hasData}
+      flex={1}
+      alignItems="center"
+      justifyContent="center"
+      padding="sm"
+    >
+      <TileNumber series="fitness" content={content} />
+      <TileLabel series="fitness" content={content} />
+    </TileSurface>
+  );
+}
+
+function SideTile({ series, content }: TileProps) {
+  return (
+    <TileSurface
+      series={series}
+      muted={!content?.hasData}
+      flexGrow={1}
+      flexDirection="row"
+      flexWrap="wrap"
+      alignItems="center"
+      justifyContent="space-between"
+      columnGap="sm"
+      paddingVertical="xs"
+      paddingHorizontal="md"
+    >
+      <TileLabel series={series} content={content} />
+      <TileNumber series={series} content={content} />
+    </TileSurface>
+  );
+}
+
+function TileNumber({ series, content }: TileProps) {
+  return (
+    <TileText
+      loading={content === null}
+      {...NUMBER_TYPE[series]}
+      color={content?.hasData ? 'textPrimary' : 'textSecondary'}
+      style={TABULAR_FIGURES}
+    >
+      {content?.values[series] ?? NUMBER_PLACEHOLDER}
+    </TileText>
+  );
+}
+
+function TileLabel({ series, content }: TileProps) {
   const { t } = useTranslation(undefined, { keyPrefix: 'fitness' });
-  const loading = content === null;
-  const muted = !content?.hasData;
 
   return (
-    <TileSurface series={series} muted={muted} flex={flex}>
-      <TileText
-        loading={loading}
-        {...NUMBER_TYPE[series]}
-        color={muted ? 'textSecondary' : 'textPrimary'}
-        style={TABULAR_FIGURES}
-      >
-        {content?.values[series] ?? NUMBER_PLACEHOLDER}
-      </TileText>
-      <TileText
-        loading={loading}
-        variant="body-xs-regular"
-        color="textSecondary"
-      >
-        {t(`labels.${series}`)}
-      </TileText>
-    </TileSurface>
+    <TileText
+      loading={content === null}
+      variant="body-xs-regular"
+      color="textSecondary"
+    >
+      {t(`labels.${series}`)}
+    </TileText>
   );
 }
 
 function TileSurface({
   series,
   muted,
-  flex,
-  children,
-}: {
+  ...props
+}: Omit<ComponentProps<typeof Box>, 'style'> & {
   series: FitnessChartSeries;
   muted: boolean;
-  flex?: number;
-  children: ReactNode;
 }) {
   const { colors } = useAppTheme();
   const { paint, hairlineStrong } = useSurfaceTreatment({ kind: 'sheen' });
@@ -164,11 +195,7 @@ function TileSurface({
 
   return (
     <Box
-      flex={flex}
-      alignItems="center"
-      justifyContent="center"
-      paddingVertical="md"
-      paddingHorizontal="sm"
+      {...props}
       borderRadius="md"
       borderWidth={1}
       backgroundColor="bgPrimary"
@@ -182,9 +209,7 @@ function TileSurface({
           experimental_backgroundRepeat: 'no-repeat',
         },
       ]}
-    >
-      {children}
-    </Box>
+    />
   );
 }
 
