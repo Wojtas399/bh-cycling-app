@@ -5,13 +5,15 @@ export type SharedActivity = IntervalsActivity & { name: string; type: string };
 
 export type SourceKind = 'strava' | 'garminConnect' | 'other';
 
-export function isWithheldActivity(activity: IntervalsActivity): boolean {
+type NamedActivityFields = Pick<IntervalsActivity, 'name' | 'type'>;
+
+export function isWithheldActivity(activity: NamedActivityFields): boolean {
   return !isSharedActivity(activity);
 }
 
-export function isSharedActivity(
-  activity: IntervalsActivity,
-): activity is SharedActivity {
+export function isSharedActivity<Activity extends NamedActivityFields>(
+  activity: Activity,
+): activity is Activity & { name: string; type: string } {
   return activity.name != null && activity.type != null;
 }
 
