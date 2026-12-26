@@ -1,3 +1,4 @@
+import { type GarminRow, canConnectGarmin } from './garminConnection';
 import type { IntervalsActivity } from './intervalsApi';
 import { type LocalTimeString, formatLocalTime } from './localDateTime';
 
@@ -80,23 +81,34 @@ export function withheldActivityText(
 
 export type WithheldActivityHelp =
   | { kind: 'viewOnStrava'; url: string }
-  | { kind: 'uploadOriginalFile'; intervalsUrl: string };
+  | { kind: 'uploadOriginalFile'; intervalsUrl: string }
+  | { kind: 'connectGarmin' };
 
 const INTERVALS_URL = 'https://intervals.icu';
 
-export function withheldActivityHelp({
-  id,
-  source,
-}: WithheldActivityRef): WithheldActivityHelp[] {
+export function withheldActivityHelp(
+  { id, source }: WithheldActivityRef,
+  garmin: GarminRow,
+): WithheldActivityHelp[] {
   const upload: WithheldActivityHelp = {
     kind: 'uploadOriginalFile',
     intervalsUrl: INTERVALS_URL,
   };
 
-  if (source !== 'strava') return [upload];
-
-  return [
-    { kind: 'viewOnStrava', url: `https://www.strava.com/activities/${id}` },
-    upload,
-  ];
+  switch (source) {
+    case 'strava':
+      return [
+        {
+          kind: 'viewOnStrava',
+          url: `https://www.strava.com/activities/${id}`,
+        },
+        upload,
+      ];
+    case 'garminConnect':
+      return canConnectGarmin(garmin)
+        ? [upload, { kind: 'connectGarmin' }]
+        : [upload];
+    case 'other':
+      return [upload];
+  }
 }

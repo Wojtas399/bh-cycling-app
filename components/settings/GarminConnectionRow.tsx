@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { TouchableOpacity } from 'react-native';
 
+import Text from '@/components/Text';
 import GarminHowItWorksSheet from '@/components/settings/GarminHowItWorksSheet';
 import SettingsRow from '@/components/settings/SettingsRow';
 import { useGarminConnection } from '@/hooks/useGarminConnection';
@@ -10,9 +12,11 @@ import { useToday } from '@/hooks/useToday';
 import {
   type GarminRow,
   type IntervalsConnectionStatus,
+  canConnectGarmin,
   garminRow,
 } from '@/lib/garminConnection';
 import { formatDayMonth } from '@/lib/noteDates';
+import { useRouter } from 'expo-router';
 
 export interface GarminConnectionRowProps {
   intervals: IntervalsConnectionStatus;
@@ -45,9 +49,28 @@ export default function GarminConnectionRow({
           trailing: 'chevron',
           onPress: sheet.open,
         })}
+        {...(canConnectGarmin(row) && {
+          trailing: <ConnectButton reconnect={row.kind === 'endedInGarmin'} />,
+        })}
       />
       <GarminHowItWorksSheet sheet={sheet} />
     </>
+  );
+}
+
+function ConnectButton({ reconnect }: { reconnect: boolean }) {
+  const { t } = useTranslation(undefined, { keyPrefix: 'garmin' });
+  const router = useRouter();
+
+  return (
+    <TouchableOpacity
+      onPress={() => router.push('/garmin-connect')}
+      hitSlop={8}
+    >
+      <Text variant="body-s-medium" color="accent">
+        {reconnect ? t('reconnectButton') : t('connectButton')}
+      </Text>
+    </TouchableOpacity>
   );
 }
 

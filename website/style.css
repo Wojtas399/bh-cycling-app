@@ -330,6 +330,21 @@ tr:last-child td {
   font-size: 1.15rem;
 }
 
+a.button {
+  display: inline-block;
+  margin-top: 24px;
+  padding: 14px 28px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.button:hover {
+  opacity: 0.85;
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
