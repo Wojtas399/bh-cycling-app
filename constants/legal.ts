@@ -5,5 +5,6 @@ export const HEALTH_DATA_CONSENT_PARAGRAPHS = [
   'whatWeRead',
   'whatWeSave',
   'notStored',
+  'garminStored',
   'withdraw',
 ] as const;
