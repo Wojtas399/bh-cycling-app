@@ -910,6 +910,19 @@ describe('useIntervalsAuth', () => {
         },
       );
 
+      it('asks nothing and withdraws nothing until it knows whether Garmin is connected, so the Garmin warning is never skipped', async () => {
+        mockGivenConsent();
+        mockUseGarminConnection.mockReturnValue({ status: 'loading' });
+        const { result } = await renderAuth();
+
+        await act(() => {
+          result.current.handleHealthDataConsentSwitch(false);
+        });
+
+        expect(mockAlert).not.toHaveBeenCalled();
+        expect(mockPromptAsync).not.toHaveBeenCalled();
+      });
+
       it('withdraws nothing when the athlete cancels the dialog, so the consent stays', async () => {
         mockGivenConsent();
         const { result } = await renderAuth();
@@ -1182,6 +1195,18 @@ describe('useIntervalsAuth', () => {
 
       await waitFor(() => expect(mockDisconnect).toHaveBeenCalled());
       expect(mockHttpsCallable).toHaveBeenCalledWith('disconnectIntervals');
+    });
+
+    it('asks nothing and disconnects nothing until it knows whether Garmin is connected, so the Garmin warning is never skipped', async () => {
+      mockUseGarminConnection.mockReturnValue({ status: 'loading' });
+      const { result } = await renderAuth();
+
+      await act(() => {
+        result.current.handleDisconnect();
+      });
+
+      expect(mockAlert).not.toHaveBeenCalled();
+      expect(mockHttpsCallable).not.toHaveBeenCalled();
     });
 
     it('warns that disconnecting also ends the Garmin Connection and deletes its data for good, while Garmin is connected', async () => {

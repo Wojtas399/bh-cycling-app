@@ -70,7 +70,8 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
   const { t } = useTranslation(undefined, { keyPrefix: 'intervals' });
   const connection = useIntervalsConnection();
   const consent = useHealthDataConsent();
-  const garminConnected = useGarminConnection().status === 'connected';
+  const garmin = useGarminConnection().status;
+  const garminConnected = garmin === 'connected';
   const queryClient = useQueryClient();
 
   const connect = useMutation({
@@ -186,6 +187,8 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
   }
 
   function confirmWithdraw() {
+    if (garmin === 'loading') return;
+
     Alert.alert(
       t('healthDataConsentSwitch.withdrawTitle'),
       garminConnected
@@ -227,7 +230,7 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
   }
 
   function handleDisconnect() {
-    if (!connection.isConnected) return;
+    if (!connection.isConnected || garmin === 'loading') return;
 
     Alert.alert(
       t('disconnectConfirmTitle'),
