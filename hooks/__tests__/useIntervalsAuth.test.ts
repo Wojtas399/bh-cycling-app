@@ -633,6 +633,22 @@ describe('useIntervalsAuth', () => {
         );
       });
 
+      it('names storing Garmin data in the consent dialog, after what stays off the servers and before how to withdraw', async () => {
+        const { result } = await renderAuth();
+
+        await act(() => {
+          result.current.handleHealthDataConsentSwitch(true);
+        });
+
+        expect(mockAlert).toHaveBeenCalledWith(
+          'intervals.healthDataConsentPrompt.title',
+          expect.stringMatching(
+            /healthDataConsentPrompt\.notStored\n\n.*healthDataConsentPrompt\.garminStored\n\n.*healthDataConsentPrompt\.withdraw$/,
+          ),
+          expect.any(Array),
+        );
+      });
+
       it('asks for the consent with the age statement first, and grants it with Wellness write access once the athlete agrees', async () => {
         const mockExchange = jest.fn().mockResolvedValue({ data: {} });
 
