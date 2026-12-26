@@ -106,7 +106,9 @@ export default function FitnessCard({
 function Tiles({ content }: { content: FitnessCardContent | null }) {
   return (
     <Box flexDirection="row" gap="sm">
-      <LeadTile content={content} />
+      <Box flex={1}>
+        <LeadTile content={content} />
+      </Box>
       <Box flex={1} gap="sm">
         <SideTile series="fatigue" content={content} />
         <SideTile series="form" content={content} />
@@ -120,10 +122,11 @@ function LeadTile({ content }: { content: FitnessCardContent | null }) {
     <TileSurface
       series="fitness"
       muted={!content?.hasData}
-      flex={1}
+      flexGrow={1}
       alignItems="center"
       justifyContent="center"
-      padding="sm"
+      paddingVertical="lg"
+      paddingHorizontal="sm"
     >
       <TileNumber series="fitness" content={content} />
       <TileLabel series="fitness" content={content} />
