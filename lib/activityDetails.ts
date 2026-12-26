@@ -7,6 +7,7 @@ import {
 } from './activitySummary';
 import { garminDevice, isGarminDeviceName } from './garminAttribution';
 import {
+  GARMIN_MATCH_FIELDS,
   type GarminActivity,
   type GarminMatchableActivity,
   garminActivityMetrics,
@@ -67,16 +68,6 @@ export function activityDetailsFields(
 ): readonly StoredActivityField[] {
   return withHeartRateFields(STORED_ACTIVITY_FIELDS, withHeartRate);
 }
-
-const GARMIN_MATCH_FIELDS = [
-  'id',
-  'start_date_local',
-  'name',
-  'type',
-  'source',
-  'external_id',
-  'device_name',
-] as const satisfies readonly (keyof GarminMatchableActivity)[];
 
 export function activityDetailsListFields(
   withHeartRate: boolean,

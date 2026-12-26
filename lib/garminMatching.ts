@@ -1,5 +1,12 @@
 import { isGarminDeviceName } from './garminAttribution';
-import type { IntervalsActivity } from './intervalsApi';
+import type {
+  Bpm,
+  IntervalsActivity,
+  Meters,
+  Rpm,
+  Seconds,
+  Watts,
+} from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import {
   type LocalDateString,
@@ -24,26 +31,30 @@ export interface GarminActivity {
   sport: string;
   name: string;
   deviceName?: string;
-  elapsedTimeSeconds?: number;
-  movingTimeSeconds?: number;
-  distanceMeters?: number;
-  elevationGainMeters?: number;
-  averagePowerWatts?: number;
-  averageHeartRateBpm?: number;
-  maxHeartRateBpm?: number;
-  averageCadenceRpm?: number;
+  elapsedTimeSeconds?: Seconds;
+  movingTimeSeconds?: Seconds;
+  distanceMeters?: Meters;
+  elevationGainMeters?: Meters;
+  averagePowerWatts?: Watts;
+  averageHeartRateBpm?: Bpm;
+  maxHeartRateBpm?: Bpm;
+  averageCadenceRpm?: Rpm;
   routePath?: string;
 }
 
+export const GARMIN_MATCH_FIELDS = [
+  'id',
+  'start_date_local',
+  'name',
+  'type',
+  'source',
+  'external_id',
+  'device_name',
+] as const satisfies readonly (keyof IntervalsActivity)[];
+
 export type GarminMatchableActivity = Pick<
   IntervalsActivity,
-  | 'id'
-  | 'start_date_local'
-  | 'name'
-  | 'type'
-  | 'source'
-  | 'external_id'
-  | 'device_name'
+  (typeof GARMIN_MATCH_FIELDS)[number]
 >;
 
 const MATCH_WINDOW_SECONDS = 120;

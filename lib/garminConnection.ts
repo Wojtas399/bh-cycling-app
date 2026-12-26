@@ -1,4 +1,5 @@
 import type { LocalDateString } from './localDate';
+import { type MonthNamesFromJanuary, formatDayMonth } from './noteDates';
 
 export type GarminConnection =
   | { status: 'loading' }
@@ -79,4 +80,39 @@ export function garminReadGate(
   return consent.hasCurrentRecord && connection.status === 'connected'
     ? 'open'
     : 'closed';
+}
+
+export interface GarminRowSubtitleText {
+  needsIntervals: string;
+  notConnected: string;
+  endedInGarmin: string;
+  partialPermissions: string;
+  connectedOn: (date: string) => string;
+}
+
+export function garminRowSubtitle(
+  row: GarminRow,
+  text: GarminRowSubtitleText,
+  today: LocalDateString,
+  monthsShort: MonthNamesFromJanuary,
+): string | undefined {
+  switch (row.kind) {
+    case 'hidden':
+      return undefined;
+    case 'needsIntervals':
+      return text.needsIntervals;
+    case 'notConnected':
+      return text.notConnected;
+    case 'endedInGarmin':
+      return text.endedInGarmin;
+    case 'connected': {
+      const connected = text.connectedOn(
+        formatDayMonth(row.connectedOn, today, monthsShort),
+      );
+
+      return row.partialPermissions
+        ? `${connected}\n${text.partialPermissions}`
+        : connected;
+    }
+  }
 }

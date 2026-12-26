@@ -3,6 +3,7 @@ import {
   canConnectGarmin,
   garminReadGate,
   garminRow,
+  garminRowSubtitle,
 } from '../garminConnection';
 
 const SWITCH_ON = { loading: false, enabled: true };
@@ -217,5 +218,76 @@ describe('garminReadGate', () => {
     expect(
       garminReadGate({ loading: false, hasCurrentRecord: false }, CONNECTED),
     ).toBe('closed');
+  });
+});
+
+describe('garminRowSubtitle', () => {
+  const MONTHS_SHORT = [
+    'sty',
+    'lut',
+    'mar',
+    'kwi',
+    'maj',
+    'cze',
+    'lip',
+    'sie',
+    'wrz',
+    'paź',
+    'lis',
+    'gru',
+  ] as const;
+  const TEXT = {
+    needsIntervals: 'Najpierw połącz Intervals.icu',
+    notConnected: 'Nie połączono',
+    endedInGarmin: 'Rozłączono w Garmin Connect',
+    partialPermissions: 'Część danych wyłączona w Garmin Connect',
+    connectedOn: (date: string) => `Połączono ${date}`,
+  };
+  const TODAY = '2026-12-26';
+
+  function subtitleOf(row: Parameters<typeof garminRowSubtitle>[0]) {
+    return garminRowSubtitle(row, TEXT, TODAY, MONTHS_SHORT);
+  }
+
+  it('has none while the row is hidden', () => {
+    expect(subtitleOf({ kind: 'hidden' })).toBeUndefined();
+  });
+
+  it.each([
+    ['needsIntervals', 'Najpierw połącz Intervals.icu'],
+    ['notConnected', 'Nie połączono'],
+    ['endedInGarmin', 'Rozłączono w Garmin Connect'],
+  ] as const)('says what the %s row means', (kind, subtitle) => {
+    expect(subtitleOf({ kind })).toBe(subtitle);
+  });
+
+  it('names the day the athlete connected, without the year in the current year', () => {
+    expect(
+      subtitleOf({
+        kind: 'connected',
+        connectedOn: '2026-12-01',
+        partialPermissions: false,
+      }),
+    ).toBe('Połączono 1 gru');
+  });
+
+  it('adds the year to a day in an earlier year', () => {
+    expect(
+      subtitleOf({
+        kind: 'connected',
+        connectedOn: '2025-11-30',
+        partialPermissions: false,
+      }),
+    ).toBe('Połączono 30 lis 2025');
+  });
+
+  it('says on a second line that some data is off in Garmin Connect', () => {
+    expect(
+      subtitleOf({
+        kind: 'connected',
+        connectedOn: '2026-12-01',
+        partialPermissions: true,
+      }),
+    ).toBe('Połączono 1 gru\nCzęść danych wyłączona w Garmin Connect');
   });
 });
