@@ -10,6 +10,7 @@
     "^react",
     "^react-native$",
     "^@/test-utils/intervalsConnection$",
+    "^@/test-utils/mockGarminActivities$",
     "<THIRD_PARTY_MODULES>"
   ],
   "importOrderSeparation": true,

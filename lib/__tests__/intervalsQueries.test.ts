@@ -15,9 +15,11 @@ import {
   todayQueryOptions,
   upcomingQueryOptions,
   usesGarminQueryOptions,
+  workoutDayQueryOptions,
   workoutDetailsQueryOptions,
 } from '../intervalsQueries';
 import { getUpcomingItems } from '../upcomingWorkouts';
+import { workoutDay } from '../workoutDetails';
 import { type QueryKey, skipToken } from '@tanstack/react-query';
 
 const TODAY = '2026-02-11';
@@ -99,7 +101,7 @@ describe('query keys', () => {
     [
       'the upcoming items',
       upcomingQueryOptions(CREDENTIALS, TODAY, stored =>
-        getUpcomingItems(stored, TODAY),
+        getUpcomingItems(stored, TODAY, []),
       ).queryKey,
     ],
     ['the next Race', nextRaceQueryOptions(CREDENTIALS, TODAY).queryKey],
@@ -119,13 +121,13 @@ describe('query keys', () => {
     [
       'a month',
       monthQueryOptions(CREDENTIALS, '2026-02', stored =>
-        selectMonth(stored, TODAY),
+        selectMonth(stored, TODAY, []),
       ).queryKey,
     ],
     [
       "a Workout's details",
       workoutDetailsQueryOptions(CREDENTIALS, 42, true, stored =>
-        selectWorkoutDetails(stored, 42, TODAY),
+        selectWorkoutDetails(stored, 42, TODAY, []),
       ).queryKey,
     ],
     ['a Note', noteDetailsQueryOptions(CREDENTIALS, 42).queryKey],
@@ -191,7 +193,7 @@ describe('freshness', () => {
 
   it('lets the upcoming workouts go stale after 5 minutes and refetch on focus', () => {
     const options = upcomingQueryOptions(CREDENTIALS, '2026-10-11', stored =>
-      getUpcomingItems(stored, '2026-10-11'),
+      getUpcomingItems(stored, '2026-10-11', []),
     );
 
     expect(options.staleTime).toBe(FIVE_MINUTES);
@@ -200,7 +202,7 @@ describe('freshness', () => {
 
   it('lets a month go stale after 5 minutes and refetch on focus', () => {
     const options = monthQueryOptions(CREDENTIALS, '2026-06', stored =>
-      selectMonth(stored, '2026-06-15'),
+      selectMonth(stored, '2026-06-15', []),
     );
 
     expect(options.staleTime).toBe(FIVE_MINUTES);
@@ -233,7 +235,7 @@ describe('freshness', () => {
     [
       "a Workout's details",
       workoutDetailsQueryOptions(CREDENTIALS, 42, true, stored =>
-        selectWorkoutDetails(stored, 42, TODAY),
+        selectWorkoutDetails(stored, 42, TODAY, []),
       ),
     ],
     ['a Note', noteDetailsQueryOptions(CREDENTIALS, 42)],
@@ -309,11 +311,25 @@ describe('activityDetailsQueryOptions', () => {
   });
 });
 
+describe('workoutDayQueryOptions', () => {
+  it("shares the Workout details' key, so reading the day fetches nothing more", () => {
+    expect(
+      workoutDayQueryOptions(CREDENTIALS, 42, true, stored =>
+        workoutDay(stored, 42),
+      ).queryKey,
+    ).toEqual(
+      workoutDetailsQueryOptions(CREDENTIALS, 42, true, stored =>
+        selectWorkoutDetails(stored, 42, TODAY, []),
+      ).queryKey,
+    );
+  });
+});
+
 describe('workoutDetailsQueryOptions', () => {
   it('keys the Workout by its event id and by whether its Activity holds heart rate', () => {
     expect(
       workoutDetailsQueryOptions(CREDENTIALS, 42, false, stored =>
-        selectWorkoutDetails(stored, 42, TODAY),
+        selectWorkoutDetails(stored, 42, TODAY, []),
       ).queryKey,
     ).toEqual([
       'intervals',

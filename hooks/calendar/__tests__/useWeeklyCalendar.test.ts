@@ -1,5 +1,7 @@
 import { connectIntervals } from '@/test-utils/intervalsConnection';
 
+import '@/test-utils/mockGarminActivities';
+
 import { useWeeklyCalendar } from '../useWeeklyCalendar';
 import {
   getActivities,
@@ -195,7 +197,7 @@ describe('useWeeklyCalendar', () => {
     for (const day of [startOfWeek(now), endOfWeek(now)]) {
       await client.fetchQuery(
         monthQueryOptions(CREDENTIALS, toYearMonth(day), stored =>
-          selectMonth(stored, toLocalDateString(now)),
+          selectMonth(stored, toLocalDateString(now), []),
         ),
       );
     }

@@ -9,11 +9,10 @@ import {
 import {
   type CalendarRange,
   type CalendarReads,
-  type StoredCalendarItems,
+  type StoredCalendarRange,
   TILE_ACTIVITY_FIELDS,
+  calendarItemsByDate,
   readCalendarRange,
-  toStoredCalendarItems,
-  withItemStatuses,
 } from './calendarItems';
 import { type CalendarData, type StoredMonth } from './calendarMonth';
 import {
@@ -26,6 +25,7 @@ import {
   toFitnessValues,
 } from './fitness';
 import { GARMIN_USE_FIELDS, usesGarmin } from './garminAttribution';
+import type { GarminActivity } from './garminMatching';
 import {
   EVENT_CATEGORY,
   IntervalsApiError,
@@ -427,9 +427,10 @@ export type MonthSelect = (month: StoredMonth) => CalendarData;
 export function selectMonth(
   month: StoredMonth,
   today: LocalDateString,
+  garminActivities: readonly GarminActivity[],
 ): CalendarData {
   return {
-    itemsByDate: withItemStatuses(month, today),
+    itemsByDate: calendarItemsByDate(month, today, garminActivities),
     notes: month.notes,
   };
 }
@@ -470,12 +471,17 @@ export type WorkoutDetailsSelect = (
   stored: StoredWorkoutDetails,
 ) => WorkoutDetails;
 
+export type WorkoutDaySelect = (
+  stored: StoredWorkoutDetails,
+) => LocalDateString | null;
+
 export function selectWorkoutDetails(
   stored: StoredWorkoutDetails,
   eventId: number,
   today: LocalDateString,
+  garminActivities: readonly GarminActivity[],
 ): WorkoutDetails {
-  const details = buildWorkoutDetails(stored, eventId, today);
+  const details = buildWorkoutDetails(stored, eventId, today, garminActivities);
 
   if (!details) {
     throw new IntervalsApiError(404, 'The event is not a Workout.');
@@ -489,6 +495,29 @@ export function workoutDetailsQueryOptions(
   eventId: number,
   withHeartRate: boolean,
   select: WorkoutDetailsSelect,
+) {
+  return queryOptions({
+    ...storedWorkoutDetailsQuery(credentials, eventId, withHeartRate),
+    select,
+  });
+}
+
+export function workoutDayQueryOptions(
+  credentials: IntervalsCredentials | null,
+  eventId: number,
+  withHeartRate: boolean,
+  select: WorkoutDaySelect,
+) {
+  return queryOptions({
+    ...storedWorkoutDetailsQuery(credentials, eventId, withHeartRate),
+    select,
+  });
+}
+
+function storedWorkoutDetailsQuery(
+  credentials: IntervalsCredentials | null,
+  eventId: number,
+  withHeartRate: boolean,
 ) {
   return queryOptions({
     queryKey: intervalsKeys.workout(
@@ -511,7 +540,7 @@ export function workoutDetailsQueryOptions(
           );
           const day = eventRead.start_date_local.slice(0, 10);
           const reads = intervalsCalendarReads(credentials, signal);
-          const [paired, rideSettings] = await Promise.all([
+          const [read, rideSettings] = await Promise.all([
             readCalendarRange(
               {
                 ...reads,
@@ -533,10 +562,9 @@ export function workoutDetailsQueryOptions(
             rideSettingsPromise,
           ]);
 
-          return { paired, rideSettings };
+          return { read, rideSettings };
         }
       : skipToken,
-    select,
     ...CHANGING_DATA_FRESHNESS,
   });
 }
@@ -714,8 +742,8 @@ async function readStoredCalendarRange(
   range: CalendarRange,
   signal: AbortSignal,
   client: QueryClient,
-): Promise<StoredCalendarItems & { notes: Note[] }> {
-  const [paired, zoneConfig, notes] = await Promise.all([
+): Promise<StoredCalendarRange & { notes: Note[] }> {
+  const [read, zoneConfig, notes] = await Promise.all([
     readCalendarRange(intervalsCalendarReads(credentials, signal), range, {
       activityFields: TILE_ACTIVITY_FIELDS,
     }),
@@ -723,7 +751,7 @@ async function readStoredCalendarRange(
     fetchNotes(credentials, range, signal),
   ]);
 
-  return { ...toStoredCalendarItems(paired, range, zoneConfig), notes };
+  return { read, range, zoneConfig, notes };
 }
 
 async function fetchNotes(

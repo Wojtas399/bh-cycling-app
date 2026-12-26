@@ -1,6 +1,7 @@
 import { activityCompliance } from './compliance';
 import { rideSteps } from './cyclingWorkout';
 import { garminDevice } from './garminAttribution';
+import { type GarminActivity, withGarminActivities } from './garminMatching';
 import type {
   IntervalsActivity,
   IntervalsCalendarEvent,
@@ -43,6 +44,8 @@ const PAIRING_ACTIVITY_FIELDS = [
   'paired_event_id',
   'name',
   'source',
+  'external_id',
+  'device_name',
 ] as const satisfies readonly IntervalsField<IntervalsActivity>[];
 
 type PairingActivityField = (typeof PAIRING_ACTIVITY_FIELDS)[number];
@@ -114,6 +117,11 @@ export type PairedCalendarItem<Field extends ActivityField> =
   | PairedRace<Field>
   | PairedUnplannedActivity<Field>;
 
+export interface CalendarRangeRead<in out Field extends ActivityField> {
+  events: IntervalsCalendarEvent[];
+  activities: PairedActivity<Field>[];
+}
+
 export interface PairedCalendarRange<in out Field extends ActivityField> {
   items: PairedCalendarItem<Field>[];
   completedEventIds: number[];
@@ -154,6 +162,12 @@ export type StoredCalendarItem =
 
 export type CalendarItemsByDate = Record<LocalDateString, CalendarItem[]>;
 
+export interface StoredCalendarRange {
+  read: CalendarRangeRead<TileActivityField>;
+  range: CalendarRange;
+  zoneConfig: ZoneConfig;
+}
+
 export interface StoredCalendarItems {
   itemsByDate: Record<LocalDateString, StoredCalendarItem[]>;
   completedEventIds: number[];
@@ -168,7 +182,7 @@ export async function readCalendarRange<Field extends ActivityField>(
   reads: CalendarReads,
   range: CalendarRange,
   { activityFields, eventOptions = {} }: CalendarRangeReadOptions<Field>,
-): Promise<PairedCalendarRange<Field>> {
+): Promise<CalendarRangeRead<Field>> {
   const padded = padByPairingWindow(range);
   const [events, activities] = await Promise.all([
     reads.events(padded, eventOptions),
@@ -177,7 +191,17 @@ export async function readCalendarRange<Field extends ActivityField>(
     ]),
   ]);
 
-  return pairCalendarItems(events, activities);
+  return { events, activities };
+}
+
+export function pairCalendarRange<Field extends ActivityField>(
+  { events, activities }: CalendarRangeRead<Field>,
+  garminActivities: readonly GarminActivity[],
+): PairedCalendarRange<Field> {
+  return pairCalendarItems(
+    events,
+    withGarminActivities(activities, garminActivities),
+  );
 }
 
 export function findWorkout<Field extends ActivityField>(
@@ -210,7 +234,10 @@ export function toStoredCalendarItems(
   return { itemsByDate, completedEventIds };
 }
 
-function padByPairingWindow({ oldest, newest }: CalendarRange): CalendarRange {
+export function padByPairingWindow({
+  oldest,
+  newest,
+}: CalendarRange): CalendarRange {
   return {
     oldest: shiftDays(oldest, -PAIRING_WINDOW_DAYS),
     newest: shiftDays(newest, PAIRING_WINDOW_DAYS),
@@ -452,6 +479,21 @@ export function withItemStatuses(
   }
 
   return result;
+}
+
+export function calendarItemsByDate(
+  { read, range, zoneConfig }: StoredCalendarRange,
+  today: LocalDateString,
+  garminActivities: readonly GarminActivity[],
+): CalendarItemsByDate {
+  return withItemStatuses(
+    toStoredCalendarItems(
+      pairCalendarRange(read, garminActivities),
+      range,
+      zoneConfig,
+    ),
+    today,
+  );
 }
 
 export interface ActivityMetric {

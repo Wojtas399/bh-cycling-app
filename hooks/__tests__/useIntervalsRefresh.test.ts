@@ -4,6 +4,8 @@ import {
   intervalsConnectionLoading,
 } from '@/test-utils/intervalsConnection';
 
+import '@/test-utils/mockGarminActivities';
+
 import { useActivityRoute } from '../useActivityRoute';
 import { useAthleteSettings } from '../useAthleteSettings';
 import { useIntervalsRefresh } from '../useIntervalsRefresh';
