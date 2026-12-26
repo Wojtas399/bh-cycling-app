@@ -1,12 +1,18 @@
-import { useHomeView } from '../useHomeView';
+import { type HomeView, useHomeView } from '../useHomeView';
+import { type NextRace, useNextRace } from '@/hooks/home/useNextRace';
 import {
   type TodayCardsState,
   useTodayCards,
 } from '@/hooks/home/useTodayCards';
+import { useUpcomingWorkouts } from '@/hooks/home/useUpcomingWorkouts';
 import {
   type WeightCardState,
   useWeightCard,
 } from '@/hooks/home/useWeightCard';
+import type { IntervalsRead } from '@/hooks/useIntervalsRead';
+import type { UpcomingItem } from '@/lib/upcomingWorkouts';
+import { workoutItem } from '@/test-utils/calendarItems';
+import { fakeIntervalsRead } from '@/test-utils/intervalsRead';
 import { renderHook } from '@testing-library/react-native';
 
 jest.mock('@/hooks/home/useTodayCards', () => ({
@@ -15,6 +21,14 @@ jest.mock('@/hooks/home/useTodayCards', () => ({
 
 jest.mock('@/hooks/home/useWeightCard', () => ({
   useWeightCard: jest.fn(),
+}));
+
+jest.mock('@/hooks/home/useNextRace', () => ({
+  useNextRace: jest.fn(),
+}));
+
+jest.mock('@/hooks/home/useUpcomingWorkouts', () => ({
+  useUpcomingWorkouts: jest.fn(),
 }));
 
 const enterWeight = jest.fn();
@@ -54,10 +68,26 @@ const WEIGHT_STATES = {
   ready: WEIGHT_READY,
 } satisfies Record<string, WeightCardState>;
 
+const UPCOMING_ITEMS: UpcomingItem[] = [
+  { ...workoutItem(), dayLabel: 'today' },
+];
+
+const NO_RACE_AHEAD = { next: undefined, settled: true };
+
 async function renderView(
   today: TodayCardsState,
   weight: WeightCardState,
-  { showsWellnessCard = true, weightCardOffersEntry = false } = {},
+  {
+    showsWellnessCard = true,
+    weightCardOffersEntry = false,
+    upcoming = fakeIntervalsRead({ data: UPCOMING_ITEMS }),
+    nextRace = NO_RACE_AHEAD,
+  }: {
+    showsWellnessCard?: boolean;
+    weightCardOffersEntry?: boolean;
+    upcoming?: IntervalsRead<UpcomingItem[]>;
+    nextRace?: { next: NextRace | undefined; settled: boolean };
+  } = {},
 ) {
   jest
     .mocked(useTodayCards)
@@ -65,23 +95,38 @@ async function renderView(
   jest
     .mocked(useWeightCard)
     .mockReturnValue({ state: weight, canEnterWeight: weightCardOffersEntry });
+  jest.mocked(useNextRace).mockReturnValue(nextRace);
+  jest.mocked(useUpcomingWorkouts).mockReturnValue(upcoming);
 
   const { result } = await renderHook(() => useHomeView(enterWeight));
 
   return result.current.view;
 }
 
+function shownHome(
+  parts: Partial<Extract<HomeView, { status: 'shown' }>>,
+): HomeView {
+  return {
+    status: 'shown',
+    fitnessSlot: null,
+    nextRace: null,
+    list: { status: 'ready', items: UPCOMING_ITEMS },
+    wellness: null,
+    weight: null,
+    onEnterWeight: null,
+    ...parts,
+  };
+}
+
 describe('useHomeView', () => {
   it.each(Object.entries(WEIGHT_STATES))(
-    'shows only the consent prompt from the Fitness and Wellness read, whatever Weight is (%s)',
+    'puts the consent prompt from the Fitness and Wellness read in the Fitness slot and leaves out every card, whatever Weight is (%s)',
     async (_, weight) => {
-      expect(await renderView(TODAY_STATES.needsConsent, weight)).toEqual({
-        fitness: null,
-        wellness: null,
-        weight: null,
-        consentPrompt: 'needsConsent',
-        onEnterWeight: null,
-      });
+      expect(await renderView(TODAY_STATES.needsConsent, weight)).toEqual(
+        shownHome({
+          fitnessSlot: { card: 'consentPrompt', prompt: 'needsConsent' },
+        }),
+      );
     },
   );
 
@@ -91,13 +136,11 @@ describe('useHomeView', () => {
         TODAY_STATES.needsReauthorization,
         WEIGHT_STATES.needsConsent,
       ),
-    ).toEqual({
-      fitness: null,
-      wellness: null,
-      weight: null,
-      consentPrompt: 'needsReauthorization',
-      onEnterWeight: null,
-    });
+    ).toEqual(
+      shownHome({
+        fitnessSlot: { card: 'consentPrompt', prompt: 'needsReauthorization' },
+      }),
+    );
   });
 
   it.each([
@@ -105,17 +148,19 @@ describe('useHomeView', () => {
     ['ready', TODAY_STATES.ready, FITNESS_AND_WELLNESS_READY],
     ['hidden', TODAY_STATES.hidden, null],
   ] as const)(
-    'puts the Weight read’s consent prompt in place of the Weight card, after Fitness and Wellness that are %s',
-    async (_, today, fitnessAndWellness) => {
+    'puts the Weight read’s consent prompt in the Fitness slot, with Wellness that is %s below the list',
+    async (_, today, wellness) => {
       expect(
         await renderView(today, WEIGHT_STATES.needsReauthorization),
-      ).toEqual({
-        fitness: fitnessAndWellness,
-        wellness: fitnessAndWellness,
-        weight: null,
-        consentPrompt: 'needsReauthorization',
-        onEnterWeight: null,
-      });
+      ).toEqual(
+        shownHome({
+          fitnessSlot: {
+            card: 'consentPrompt',
+            prompt: 'needsReauthorization',
+          },
+          wellness,
+        }),
+      );
     },
   );
 
@@ -124,38 +169,33 @@ describe('useHomeView', () => {
     ['empty', WEIGHT_STATES.empty],
     ['ready', WEIGHT_READY],
   ] as const)(
-    'shows Fitness, Wellness and the %s Weight card with no consent prompt',
+    'shows the Fitness card in its slot, and Wellness and the %s Weight card below the list',
     async (_, weight) => {
-      expect(await renderView(TODAY_STATES.ready, weight)).toEqual({
-        fitness: FITNESS_AND_WELLNESS_READY,
-        wellness: FITNESS_AND_WELLNESS_READY,
-        weight,
-        consentPrompt: null,
-        onEnterWeight: null,
-      });
+      expect(await renderView(TODAY_STATES.ready, weight)).toEqual(
+        shownHome({
+          fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+          wellness: FITNESS_AND_WELLNESS_READY,
+          weight,
+        }),
+      );
     },
   );
 
-  it('shows the Weight card alone when Fitness and Wellness are hidden', async () => {
-    expect(await renderView(TODAY_STATES.hidden, WEIGHT_READY)).toEqual({
-      fitness: null,
-      wellness: null,
-      weight: WEIGHT_READY,
-      consentPrompt: null,
-      onEnterWeight: null,
-    });
+  it('leaves the Fitness slot empty and shows the Weight card alone when Fitness and Wellness are hidden', async () => {
+    expect(await renderView(TODAY_STATES.hidden, WEIGHT_READY)).toEqual(
+      shownHome({ weight: WEIGHT_READY }),
+    );
   });
 
   it('shows Fitness and Wellness alone when Weight is hidden', async () => {
     expect(
       await renderView(TODAY_STATES.loading, WEIGHT_STATES.hidden),
-    ).toEqual({
-      fitness: { status: 'loading' },
-      wellness: { status: 'loading' },
-      weight: null,
-      consentPrompt: null,
-      onEnterWeight: null,
-    });
+    ).toEqual(
+      shownHome({
+        fitnessSlot: { card: 'fitness', state: { status: 'loading' } },
+        wellness: { status: 'loading' },
+      }),
+    );
   });
 
   it.each([
@@ -166,13 +206,12 @@ describe('useHomeView', () => {
     async (_, today) => {
       expect(
         await renderView(today, WEIGHT_READY, { showsWellnessCard: false }),
-      ).toEqual({
-        fitness: today,
-        wellness: null,
-        weight: WEIGHT_READY,
-        consentPrompt: null,
-        onEnterWeight: null,
-      });
+      ).toEqual(
+        shownHome({
+          fitnessSlot: { card: 'fitness', state: today },
+          weight: WEIGHT_READY,
+        }),
+      );
     },
   );
 
@@ -181,24 +220,16 @@ describe('useHomeView', () => {
       await renderView(TODAY_STATES.needsConsent, WEIGHT_STATES.hidden, {
         showsWellnessCard: false,
       }),
-    ).toEqual({
-      fitness: null,
-      wellness: null,
-      weight: null,
-      consentPrompt: 'needsConsent',
-      onEnterWeight: null,
-    });
+    ).toEqual(
+      shownHome({
+        fitnessSlot: { card: 'consentPrompt', prompt: 'needsConsent' },
+      }),
+    );
   });
 
-  it('shows nothing when both are hidden', async () => {
+  it('shows only the list when every card is hidden', async () => {
     expect(await renderView(TODAY_STATES.hidden, WEIGHT_STATES.hidden)).toEqual(
-      {
-        fitness: null,
-        wellness: null,
-        weight: null,
-        consentPrompt: null,
-        onEnterWeight: null,
-      },
+      shownHome({}),
     );
   });
 
@@ -212,17 +243,15 @@ describe('useHomeView', () => {
         weightCardOffersEntry: true,
       });
 
-      expect(view.weight).toEqual(weight);
-      expect(view.onEnterWeight).toBe(enterWeight);
+      expect(view).toMatchObject({ weight, onEnterWeight: enterWeight });
     },
   );
 
-  it('offers no Weight entry when the Fitness and Wellness consent prompt takes the Weight card’s place', async () => {
+  it('offers no Weight entry when the Fitness and Wellness consent prompt leaves out the Weight card', async () => {
     const view = await renderView(TODAY_STATES.needsConsent, WEIGHT_READY, {
       weightCardOffersEntry: true,
     });
 
-    expect(view.weight).toBeNull();
-    expect(view.onEnterWeight).toBeNull();
+    expect(view).toMatchObject({ weight: null, onEnterWeight: null });
   });
 });

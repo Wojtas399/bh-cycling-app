@@ -8,14 +8,13 @@ import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import NoteCard from '@/components/NoteCard';
 import Text from '@/components/Text';
 import WithheldActivitySheet from '@/components/activity/WithheldActivitySheet';
-import HomeCards from '@/components/home/HomeCards';
+import HomeCardsAboveList from '@/components/home/HomeCardsAboveList';
+import HomeCardsBelowList from '@/components/home/HomeCardsBelowList';
 import RaceDetailSheet from '@/components/race/RaceDetailSheet';
 import WeightEntrySheet from '@/components/weight/WeightEntrySheet';
 import { useAppTheme } from '@/constants/theme';
 import { useOpenActivityDetails } from '@/hooks/activity/useOpenActivityDetails';
-import { useHomeView } from '@/hooks/home/useHomeView';
-import { useNextRace } from '@/hooks/home/useNextRace';
-import { useUpcomingWorkouts } from '@/hooks/home/useUpcomingWorkouts';
+import { type UpcomingList, useHomeView } from '@/hooks/home/useHomeView';
 import { useOpenNoteDetails } from '@/hooks/note/useOpenNoteDetails';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
@@ -32,8 +31,6 @@ export default function HomeScreen() {
   const { t: tTabs } = useTranslation(undefined, { keyPrefix: 'tabs' });
   const theme = useAppTheme();
   const header = useGlassHeader('tab');
-  const { availability, query } = useUpcomingWorkouts();
-  const { next: nextRace } = useNextRace();
   const { refreshing, refresh } = useIntervalsRefresh();
   const openWorkout = useOpenWorkoutDetails();
   const openActivity = useOpenActivityDetails();
@@ -41,61 +38,72 @@ export default function HomeScreen() {
   const raceSheet = useRaceSheet();
   const withheldSheet = useWithheldActivitySheet();
   const weightEntry = useWeightEntry();
-  const { view: todayCards } = useHomeView(weightEntry.open);
+  const { availability, view } = useHomeView(weightEntry.open);
+
+  function upcomingList(list: UpcomingList) {
+    if (list.status === 'loading') {
+      return (
+        <Box marginTop="md" testID="upcoming-workouts-loading">
+          <ActivityIndicator color={theme.colors.textPrimary} />
+        </Box>
+      );
+    }
+
+    if (list.items.length === 0) {
+      return (
+        <Text variant="body-l-regular" color="textSecondary" marginTop="md">
+          {t('empty')}
+        </Text>
+      );
+    }
+
+    return list.items.map(item => (
+      <Box key={upcomingItemKey(item)} marginTop="md">
+        {item.kind === 'note' ? (
+          <NoteCard
+            note={item.note}
+            when={t(item.dayLabel)}
+            onPress={() => openNote(item.note.id)}
+          />
+        ) : (
+          <CalendarItemTile
+            item={item}
+            dayLabel={t(item.dayLabel)}
+            onWorkoutPress={workout => openWorkout(workout.id)}
+            onActivityPress={activity =>
+              openActivity({ id: activity.id, day: activity.date })
+            }
+            onWithheldActivityPress={withheldSheet.open}
+            onRacePress={raceSheet.open}
+          />
+        )}
+      </Box>
+    ));
+  }
 
   function body() {
     if (availability === 'unavailable') return <IntervalsConnectPrompt />;
 
-    const failedWithNothingToShow = query.data === undefined && query.isError;
-
-    if (failedWithNothingToShow) return null;
+    if (view.status === 'listFailed') return null;
 
     return (
       <Box gap="xl">
-        <HomeCards
-          view={todayCards}
-          nextRace={nextRace}
+        <HomeCardsAboveList
+          fitnessSlot={view.fitnessSlot}
+          nextRace={view.nextRace}
           onRacePress={raceSheet.open}
         />
 
         <Box>
           <Text variant="h2">{t('title')}</Text>
-
-          {query.data === undefined && (
-            <Box marginTop="md" testID="upcoming-workouts-loading">
-              <ActivityIndicator color={theme.colors.textPrimary} />
-            </Box>
-          )}
-
-          {query.data?.length === 0 && (
-            <Text variant="body-l-regular" color="textSecondary" marginTop="md">
-              {t('empty')}
-            </Text>
-          )}
-
-          {query.data?.map(item => (
-            <Box key={upcomingItemKey(item)} marginTop="md">
-              {item.kind === 'note' ? (
-                <NoteCard
-                  note={item.note}
-                  when={t(item.dayLabel)}
-                  onPress={() => openNote(item.note.id)}
-                />
-              ) : (
-                <CalendarItemTile
-                  item={item}
-                  dayLabel={t(item.dayLabel)}
-                  onWorkoutPress={workout => openWorkout(workout.id)}
-                  onActivityPress={activity =>
-                    openActivity({ id: activity.id, day: activity.date })
-                  }
-                  onWithheldActivityPress={withheldSheet.open}
-                  onRacePress={raceSheet.open}
-                />
-              )}
-            </Box>
-          ))}
+          {upcomingList(view.list)}
         </Box>
+
+        <HomeCardsBelowList
+          wellness={view.wellness}
+          weight={view.weight}
+          onEnterWeight={view.onEnterWeight}
+        />
       </Box>
     );
   }
