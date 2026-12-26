@@ -40,7 +40,7 @@ export type HomeView =
       onEnterWeight: (() => void) | null;
     };
 
-interface HomeCards {
+interface HealthDataCards {
   fitnessSlot: FitnessSlot | null;
   wellness: ShownTodayCardsState | null;
   weight: ShownWeightCardState | null;
@@ -55,12 +55,14 @@ export function useHomeView(enterWeight: () => void): {
   const { next, settled: nextRaceSettled } = useNextRace();
   const { availability, query: list } = useUpcomingWorkouts();
   const preferences = usePreferences();
-  const { fitnessSlot, ...belowList } = toHomeCards(
+  const { fitnessSlot, ...belowList } = toHealthDataCards(
     today,
     showsWellnessCard,
     weight,
     prompt => consentPromptSlot(prompt, preferences),
   );
+
+  const aboveList = { fitnessSlot, nextRace: next ?? null };
 
   if (list.data === undefined && list.isError) {
     return { availability, view: { status: 'listFailed' } };
@@ -71,8 +73,7 @@ export function useHomeView(enterWeight: () => void): {
       availability,
       view: {
         status: 'shown',
-        fitnessSlot,
-        nextRace: next ?? null,
+        ...aboveList,
         list: { status: 'loading' },
         wellness: null,
         weight: null,
@@ -85,8 +86,7 @@ export function useHomeView(enterWeight: () => void): {
     availability,
     view: {
       status: 'shown',
-      fitnessSlot,
-      nextRace: next ?? null,
+      ...aboveList,
       list: { status: 'ready', items: list.data },
       ...belowList,
       onEnterWeight:
@@ -95,12 +95,12 @@ export function useHomeView(enterWeight: () => void): {
   };
 }
 
-function toHomeCards(
+function toHealthDataCards(
   today: TodayCardsState,
   showsWellnessCard: boolean,
   weight: WeightCardState,
   consentPrompt: (prompt: HealthDataConsentPrompt) => FitnessSlot | null,
-): HomeCards {
+): HealthDataCards {
   if (today.status === 'needsScope') {
     return {
       fitnessSlot: consentPrompt(today.prompt),
