@@ -44,7 +44,7 @@ Add a label for each way the PR ships. A PR that changes both the app and a Clou
 | ---------------- | ------------------------------------------------------------------- |
 | `ships: ota`     | Changes app JS or assets and leaves the native fingerprint the same |
 | `ships: store`   | Changes the native fingerprint, so it needs a new build             |
-| `ships: backend` | Changes `functions/` or `firestore.rules`                           |
+| `ships: backend` | Changes `functions/`, `firestore.rules` or `storage.rules`          |
 | `ships: none`    | Reaches no user (CI, docs, tests, tooling)                          |
 
 Native config, native dependencies, and app icons change the fingerprint. The Fingerprint workflow compares the PR with its base and fails when `ships: store` doesn't match the result. It reads the labels only when it runs, so after you fix `ships:`, rerun the failed job: `gh run rerun <run-id> --failed`. Check before labelling with:
