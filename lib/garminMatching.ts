@@ -77,8 +77,8 @@ function garminMatches(
   activities: readonly GarminMatchableActivity[],
   garminActivities: readonly GarminActivity[],
 ): Map<string, GarminMatch> {
-  const matches = matchStubs(
-    activities.filter(isGarminConnectStub),
+  const matches = matchWithheldActivities(
+    activities.filter(isWithheldFromGarminConnect),
     garminActivities,
   );
   const uploadStarts = activities
@@ -86,13 +86,13 @@ function garminMatches(
     .map(({ start_date_local }) => start_date_local);
 
   return new Map(
-    [...matches].map(([stubId, garmin]) => {
+    [...matches].map(([withheldId, garmin]) => {
       const uploadedByHand = uploadStarts.some(
         start =>
           secondsApart(start, garmin.startDateLocal) <= MATCH_WINDOW_SECONDS,
       );
 
-      return [stubId, uploadedByHand ? UPLOADED_BY_HAND : garmin];
+      return [withheldId, uploadedByHand ? UPLOADED_BY_HAND : garmin];
     }),
   );
 }
@@ -103,37 +103,42 @@ function isRecordedOnGarminAndShared(
   return isSharedActivity(activity) && isGarminDeviceName(activity.device_name);
 }
 
-function matchStubs(
-  stubs: readonly GarminMatchableActivity[],
+function matchWithheldActivities(
+  withheldActivities: readonly GarminMatchableActivity[],
   garminActivities: readonly GarminActivity[],
 ): Map<string, GarminActivity> {
   const matches = new Map<string, GarminActivity>();
   const byStartTime: GarminActivity[] = [];
 
   for (const garmin of garminActivities) {
-    const stub = stubs.find(candidate => carriesGarminId(candidate, garmin));
+    const withheld = withheldActivities.find(candidate =>
+      carriesGarminId(candidate, garmin),
+    );
 
-    if (stub) matches.set(stub.id, garmin);
+    if (withheld) matches.set(withheld.id, garmin);
     else byStartTime.push(garmin);
   }
 
-  const unmatchedStubs = stubs.filter(stub => !matches.has(stub.id));
+  const unmatchedWithheld = withheldActivities.filter(
+    withheld => !matches.has(withheld.id),
+  );
   const claims = new Map<GarminMatchableActivity, GarminActivity[]>();
 
   for (const garmin of byStartTime) {
-    const stub = nearest(unmatchedStubs, ({ start_date_local }) =>
+    const withheld = nearest(unmatchedWithheld, ({ start_date_local }) =>
       secondsApart(start_date_local, garmin.startDateLocal),
     );
 
-    if (stub) claims.set(stub, [...(claims.get(stub) ?? []), garmin]);
+    if (withheld)
+      claims.set(withheld, [...(claims.get(withheld) ?? []), garmin]);
   }
 
-  for (const [stub, claimants] of claims) {
+  for (const [withheld, claimants] of claims) {
     const garmin = nearest(claimants, ({ startDateLocal }) =>
-      secondsApart(stub.start_date_local, startDateLocal),
+      secondsApart(withheld.start_date_local, startDateLocal),
     );
 
-    if (garmin) matches.set(stub.id, garmin);
+    if (garmin) matches.set(withheld.id, garmin);
   }
 
   return matches;
@@ -158,7 +163,9 @@ function secondsApart(a: LocalDateTimeString, b: LocalDateTimeString): number {
   return Math.abs(secondsBetweenLocalDateTimes(a, b));
 }
 
-function isGarminConnectStub(activity: GarminMatchableActivity): boolean {
+function isWithheldFromGarminConnect(
+  activity: GarminMatchableActivity,
+): boolean {
   return (
     isWithheldActivity(activity) &&
     sourceKind(activity.source) === 'garminConnect'
@@ -173,11 +180,11 @@ function carriesGarminId(
 }
 
 function filledFromGarminActivity<Activity extends GarminMatchableActivity>(
-  stub: Activity,
+  withheld: Activity,
   garmin: GarminActivity,
 ): Activity {
   return {
-    ...stub,
+    ...withheld,
     name: garmin.name,
     type: garmin.sport,
     ...(garmin.deviceName !== undefined && { device_name: garmin.deviceName }),

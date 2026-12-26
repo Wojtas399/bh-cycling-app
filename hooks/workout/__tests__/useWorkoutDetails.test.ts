@@ -27,7 +27,7 @@ import { resolveRideSettings } from '@/lib/rideSettings';
 import type { WorkoutStep } from '@/lib/workoutProfile';
 import {
   garminActivity,
-  garminConnectStub,
+  withheldGarminConnectActivity,
 } from '@/test-utils/garminActivities';
 import {
   type IntervalsJson,
@@ -681,7 +681,7 @@ describe('useWorkoutDetails', () => {
         { ...planned, paired_activity_id: 'i90001' },
       ]);
       mockGetActivities.mockResolvedValue([
-        garminConnectStub('2026-10-16T15:05:00'),
+        withheldGarminConnectActivity('2026-10-16T15:05:00'),
       ]);
     });
 

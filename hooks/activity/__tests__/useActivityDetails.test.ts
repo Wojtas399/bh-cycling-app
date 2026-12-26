@@ -25,7 +25,7 @@ import { intervalsKeys, removeIntervalsQueries } from '@/lib/intervalsQueries';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import {
   garminActivity,
-  garminConnectStub,
+  withheldGarminConnectActivity,
 } from '@/test-utils/garminActivities';
 import {
   type IntervalsJson,
@@ -1027,7 +1027,7 @@ describe('useActivityDetails', () => {
   });
 
   describe('an Activity matched to a Garmin Activity', () => {
-    const STUB_START = '2026-10-23T08:30:00';
+    const WITHHELD_START = '2026-10-23T08:30:00';
     const ROUTE_PATH = 'users/user-1/garminActivities/25085818414/route.json';
     const GARMIN_RIDE = garminActivity({
       startDateLocal: '2026-10-23T08:30:12',
@@ -1045,8 +1045,13 @@ describe('useActivityDetails', () => {
       routePath: ROUTE_PATH,
     });
 
-    function stub(fields: Partial<IntervalsActivity> = {}) {
-      return garminConnectStub(STUB_START, { id: ACTIVITY_ID, ...fields });
+    function withheldFromGarminConnect(
+      fields: Partial<IntervalsActivity> = {},
+    ) {
+      return withheldGarminConnectActivity(WITHHELD_START, {
+        id: ACTIVITY_ID,
+        ...fields,
+      });
     }
 
     function awaitingGarminMatch({
@@ -1064,7 +1069,7 @@ describe('useActivityDetails', () => {
     };
 
     it("reads the Garmin Activities around the Activity's day", async () => {
-      await loadedDetailsOf(stub());
+      await loadedDetailsOf(withheldFromGarminConnect());
 
       expect(garminActivityRanges()).toContainEqual({
         oldest: ACTIVITY_DAY,
@@ -1075,11 +1080,11 @@ describe('useActivityDetails', () => {
     it('shows it in full from Garmin: name, sport, device line, every metric and the Route', async () => {
       showGarminActivities([GARMIN_RIDE]);
 
-      expect(await loadedDetailsOf(stub())).toEqual({
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toEqual({
         isWithheldActivity: false,
         title: 'Kampinos gravel',
         type: 'GravelRide',
-        startLocal: STUB_START,
+        startLocal: WITHHELD_START,
         garminDevice: 'Garmin Edge 540',
         metrics: [
           { metric: 'movingTime', value: 5400 },
@@ -1101,7 +1106,7 @@ describe('useActivityDetails', () => {
           activityId: ACTIVITY_ID,
           garminRoutePath: ROUTE_PATH,
           distanceMeters: 48_200,
-          startLocal: STUB_START,
+          startLocal: WITHHELD_START,
           finishLocal: '2026-10-23T10:10:00',
         },
         pairedEventId: null,
@@ -1111,7 +1116,7 @@ describe('useActivityDetails', () => {
     it('leaves out every metric Garmin did not send, and invents no load, intensity or zones', async () => {
       showGarminActivities([
         garminActivity({
-          startDateLocal: STUB_START,
+          startDateLocal: WITHHELD_START,
           sport: 'Ride',
           name: 'Poranna jazda',
           movingTimeSeconds: undefined,
@@ -1119,7 +1124,7 @@ describe('useActivityDetails', () => {
         }),
       ]);
 
-      expect(await loadedDetailsOf(stub())).toMatchObject({
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toMatchObject({
         isWithheldActivity: false,
         title: 'Poranna jazda',
         metrics: [],
@@ -1137,7 +1142,7 @@ describe('useActivityDetails', () => {
     ])('has no Route for %s', async (_, overrides) => {
       showGarminActivities([{ ...GARMIN_RIDE, ...overrides }]);
 
-      expect(await loadedDetailsOf(stub())).toMatchObject({
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toMatchObject({
         isWithheldActivity: false,
         route: null,
       });
@@ -1147,28 +1152,36 @@ describe('useActivityDetails', () => {
       showGarminActivities([GARMIN_RIDE]);
 
       expect(
-        await loadedDetailsOf(stub({ paired_event_id: 4242 })),
+        await loadedDetailsOf(
+          withheldFromGarminConnect({ paired_event_id: 4242 }),
+        ),
       ).toMatchObject({ isWithheldActivity: false, pairedEventId: 4242 });
     });
 
-    it('matches by the Garmin id the stub carries, however far apart the starts are', async () => {
+    it('matches by the Garmin id the Withheld Activity carries, however far apart the starts are', async () => {
       showGarminActivities([
         { ...GARMIN_RIDE, startDateLocal: '2026-10-23T11:00:00' },
       ]);
 
       expect(
-        await loadedDetailsOf(stub({ external_id: GARMIN_RIDE.id })),
+        await loadedDetailsOf(
+          withheldFromGarminConnect({ external_id: GARMIN_RIDE.id }),
+        ),
       ).toMatchObject({ isWithheldActivity: false, title: 'Kampinos gravel' });
     });
 
     it('stays a Withheld Activity with no Garmin Activity to match', async () => {
-      expect(await loadedDetailsOf(stub())).toEqual(WITHHELD);
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toEqual(
+        WITHHELD,
+      );
     });
 
-    it('keeps a Strava stub withheld, even at the same start', async () => {
+    it('keeps a Withheld Activity from Strava withheld, even at the same start', async () => {
       showGarminActivities([GARMIN_RIDE]);
 
-      expect(await loadedDetailsOf(stub({ source: 'STRAVA' }))).toMatchObject({
+      expect(
+        await loadedDetailsOf(withheldFromGarminConnect({ source: 'STRAVA' })),
+      ).toMatchObject({
         isWithheldActivity: true,
         source: 'strava',
       });
@@ -1178,7 +1191,7 @@ describe('useActivityDetails', () => {
       connectIntervals();
       showGarminActivities([GARMIN_RIDE]);
       mockGetActivities.mockResolvedValue([
-        stub(),
+        withheldFromGarminConnect(),
         activity({
           id: 'i90002',
           name: 'Kampinos gravel',
@@ -1199,7 +1212,7 @@ describe('useActivityDetails', () => {
     it('turns back into a Withheld Activity when the Garmin Activities go, as when the consent is withdrawn', async () => {
       connectIntervals();
       showGarminActivities([GARMIN_RIDE]);
-      serve(stub());
+      serve(withheldFromGarminConnect());
 
       const { result, rerender } = await renderDetails();
 
@@ -1215,10 +1228,10 @@ describe('useActivityDetails', () => {
       expect(result.current.query.data).toEqual(WITHHELD);
     });
 
-    it('awaits the Garmin Activities before showing a Garmin Connect stub as withheld, so the screen does not flash it', async () => {
+    it('awaits the Garmin Activities before showing a Withheld Activity from Garmin Connect as withheld, so the screen does not flash it', async () => {
       connectIntervals();
       garminActivitiesNotSettled();
-      serve(stub());
+      serve(withheldFromGarminConnect());
 
       const { result, rerender } = await renderDetails();
 
@@ -1236,7 +1249,10 @@ describe('useActivityDetails', () => {
 
     it.each([
       ['an Activity Intervals.icu shares', activity()],
-      ['a Strava stub', garminConnectStub(STUB_START, { source: 'STRAVA' })],
+      [
+        'a Withheld Activity from Strava',
+        withheldGarminConnectActivity(WITHHELD_START, { source: 'STRAVA' }),
+      ],
     ])('never awaits Garmin for %s', async (_, listed) => {
       connectIntervals();
       garminActivitiesNotSettled();
@@ -1248,10 +1264,13 @@ describe('useActivityDetails', () => {
       expect(awaitingGarminMatch(result.current)).toBe(false);
     });
 
-    it('stores only what matching needs from a Garmin Connect stub and the activities on its day', async () => {
+    it('stores only what matching needs from a Withheld Activity from Garmin Connect and the activities on its day', async () => {
       connectIntervals();
       mockGetActivities.mockResolvedValue([
-        stub({ external_id: '25085818414', paired_event_id: 4242 }),
+        withheldFromGarminConnect({
+          external_id: '25085818414',
+          paired_event_id: 4242,
+        }),
         activity({ id: 'i1', device_name: 'Garmin Edge 540', calories: 900 }),
       ]);
       mockGetActivityIntervals.mockResolvedValue({});
@@ -1270,7 +1289,7 @@ describe('useActivityDetails', () => {
           listedOnDay: [
             {
               id: ACTIVITY_ID,
-              start_date_local: STUB_START,
+              start_date_local: WITHHELD_START,
               source: 'GARMIN_CONNECT',
               external_id: '25085818414',
             },

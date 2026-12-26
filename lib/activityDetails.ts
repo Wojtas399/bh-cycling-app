@@ -209,7 +209,7 @@ function withheldOrFilledFromGarmin(
   { garminMatch, ...withheld }: StoredWithheldActivity,
   garminActivities: readonly GarminActivity[],
 ): ActivityDetails {
-  const stub = garminMatch?.listedOnDay.find(({ id }) => id === withheld.id);
+  const listed = garminMatch?.listedOnDay.find(({ id }) => id === withheld.id);
   const garmin =
     garminMatch &&
     matchedGarminActivity(
@@ -218,16 +218,16 @@ function withheldOrFilledFromGarmin(
       withheld.id,
     );
 
-  if (!stub || !garmin) return withheld;
+  if (!listed || !garmin) return withheld;
 
   return {
     isWithheldActivity: false,
     title: garmin.name.trim() || null,
     type: garmin.sport,
-    startLocal: stub.start_date_local,
+    startLocal: listed.start_date_local,
     recorded: NO_RECORDED_PROFILE,
     metrics: summariseActivity(garminActivityMetrics(garmin)),
-    route: summariseGarminRoute(stub, garmin),
+    route: summariseGarminRoute(listed, garmin),
     pairedEventId: garminMatch.pairedEventId,
     garminDevice: isGarminDeviceName(garmin.deviceName)
       ? garmin.deviceName
