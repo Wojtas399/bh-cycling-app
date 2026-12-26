@@ -4,6 +4,7 @@ import { Linking, Pressable } from 'react-native';
 import BottomSheet from '@/components/BottomSheet';
 import Box from '@/components/Box';
 import Button from '@/components/Button';
+import NumberedStep from '@/components/NumberedStep';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
 import type { WithheldActivitySheetController } from '@/hooks/useWithheldActivitySheet';
@@ -96,8 +97,8 @@ function UploadSteps({ intervalsUrl }: { intervalsUrl: string }) {
   return (
     <Box gap="md">
       <Text variant="body-l-semibold">{t('stepsTitle')}</Text>
-      <Step number={1}>{t('downloadStep')}</Step>
-      <Step number={2}>{t('uploadStep')}</Step>
+      <NumberedStep number={1}>{t('downloadStep')}</NumberedStep>
+      <NumberedStep number={2}>{t('uploadStep')}</NumberedStep>
       <Button
         variant="secondary"
         placement="content"
@@ -105,19 +106,6 @@ function UploadSteps({ intervalsUrl }: { intervalsUrl: string }) {
       >
         <Text variant="body-l-semibold">{t('openIntervals')}</Text>
       </Button>
-    </Box>
-  );
-}
-
-function Step({ number, children }: { number: number; children: string }) {
-  return (
-    <Box flexDirection="row" gap="sm">
-      <Text variant="body-l-semibold" color="textSecondary">
-        {`${number}.`}
-      </Text>
-      <Text variant="body-l-regular" style={{ flex: 1 }}>
-        {children}
-      </Text>
     </Box>
   );
 }
