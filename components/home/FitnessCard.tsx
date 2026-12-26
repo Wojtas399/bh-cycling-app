@@ -142,6 +142,7 @@ function SideTile({ series, content }: TileProps) {
       flexGrow={1}
       flexDirection="row"
       flexWrap="wrap"
+      alignContent="center"
       alignItems="center"
       justifyContent="space-between"
       columnGap="sm"
