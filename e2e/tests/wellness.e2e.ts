@@ -4,7 +4,11 @@ import { expectWiderThanTall } from '../support/landscapeView';
 import { byComposedLabel, firstSentence } from '../support/locators';
 import { planSeed } from '../support/seedPlan';
 import { signIn } from '../support/signIn';
-import { type Screen, expect } from 'e2e';
+import {
+  WELLNESS_CARD_WITH_TODAY_CLEARED,
+  setWellnessSwitch,
+} from '../support/wellness';
+import { expect } from 'e2e';
 
 const { latestSpoken } = planSeed(new Date()).wellness;
 const WELLNESS_CARD_IN_ANY_STATE =
@@ -16,22 +20,6 @@ const SECTIONS_BELOW_READINESS_IN_CARD_ORDER = [
   latestSpoken.restingHr,
 ];
 
-async function setWellnessSwitch(
-  screen: Screen,
-  { checked }: { checked: boolean },
-): Promise<void> {
-  await screen.getByText(/Ustawienia/).tap();
-
-  const wellnessSwitch = screen.getByRole('switch', /^Wellness$/);
-
-  await screen.scrollUntilVisible(wellnessSwitch);
-  await expect(wellnessSwitch).toBeEnabled(LOAD_TIMEOUT);
-  await (checked ? wellnessSwitch.check() : wellnessSwitch.uncheck());
-  await expect(wellnessSwitch).toBeChecked({ checked });
-
-  await screen.getByText(/Główna/).tap();
-}
-
 test('Ustawienia → Wellness on → Home → Wellness card → seeded sections over rok → Tętno spoczynkowe info → Tętno spoczynkowe sideways → Wellness off: no Wellness card, Fitness stays → Wellness on', async ({
   screen,
 }) => {
@@ -42,7 +30,7 @@ test('Ustawienia → Wellness on → Home → Wellness card → seeded sections 
   const anyWellnessCard = byComposedLabel(screen, WELLNESS_CARD_IN_ANY_STATE);
   const wellnessCardWithTodayCleared = byComposedLabel(
     screen,
-    /^Brak danych na dziś\. Otwiera ekran Wellness$/,
+    WELLNESS_CARD_WITH_TODAY_CLEARED,
   );
 
   await screen.scrollUntilVisible(anyWellnessCard, LOAD_TIMEOUT);

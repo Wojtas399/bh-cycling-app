@@ -4,6 +4,11 @@ import {
   intervalsConnectionLoading,
 } from '@/test-utils/intervalsConnection';
 
+import {
+  garminWellnessRanges,
+  showGarminWellness,
+} from '@/test-utils/mockGarminWellness';
+
 import { useTodayCards } from '../useTodayCards';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { usePreferences } from '@/hooks/usePreferences';
@@ -233,6 +238,96 @@ describe('useTodayCards', () => {
     });
   });
 
+  describe('with Garmin Wellness', () => {
+    it("fills today's missing Sleep, HRV and resting heart rate on the Wellness card from Garmin Wellness", async () => {
+      connectIntervals();
+      mockGetWellness.mockResolvedValue({
+        ...DAY_WITHOUT_DATA_ALL_NULL,
+        readiness: 63,
+      });
+      showGarminWellness([
+        {
+          date: TODAY,
+          sleepSeconds: 25_200,
+          hrvMilliseconds: 64,
+          restingHeartRateBpm: 45,
+        },
+      ]);
+
+      const { result } = await renderSettled();
+
+      expect(result.current.state).toEqual({
+        status: 'ready',
+        fitness: null,
+        wellness: [
+          { key: 'readiness', value: '63' },
+          { key: 'sleep', value: '7h' },
+          { key: 'hrv', value: '64 ms' },
+          { key: 'restingHr', value: '45 bpm' },
+        ],
+      });
+    });
+
+    it("keeps today's Intervals.icu values over Garmin Wellness", async () => {
+      connectIntervals();
+      mockGetWellness.mockResolvedValue(FULLY_FILLED_ENTRY);
+      showGarminWellness([
+        {
+          date: TODAY,
+          sleepSeconds: 25_200,
+          hrvMilliseconds: 64,
+          restingHeartRateBpm: 45,
+        },
+      ]);
+
+      const { result } = await renderSettled();
+
+      expect(result.current.state).toEqual(FULLY_FILLED_ENTRY_ON_BOTH_CARDS);
+    });
+
+    it("reads Garmin Wellness for today alone while Wellness is on, and caches only Intervals.icu's values", async () => {
+      connectIntervals();
+      mockGetWellness.mockResolvedValue(DAY_WITHOUT_DATA_ALL_NULL);
+      showGarminWellness([{ date: TODAY, restingHeartRateBpm: 45 }]);
+
+      const { result, client } = await renderSettled();
+
+      expect(result.current.state).toMatchObject({
+        wellness: [{ key: 'restingHr', value: '45 bpm' }],
+      });
+      expect(garminWellnessRanges().at(-1)).toEqual({
+        oldest: TODAY,
+        newest: TODAY,
+      });
+      expect(
+        JSON.stringify(
+          client.getQueryData([
+            'intervals',
+            'athlete-1',
+            'wellness',
+            TODAY,
+            { wellness: 'on' },
+          ]),
+        ),
+      ).not.toContain('45');
+    });
+
+    it.each([
+      ['off', preferences({ wellnessEnabled: false })],
+      ['still loading', preferences({ loading: true, wellnessEnabled: false })],
+    ])('reads no Garmin Wellness while Wellness is %s', async (_, prefs) => {
+      connectIntervals();
+      mockUsePreferences.mockReturnValue(prefs);
+      mockGetWellnessRange.mockResolvedValue([]);
+      showGarminWellness([{ date: TODAY, restingHeartRateBpm: 45 }]);
+
+      await renderHookWithClient(() => useTodayCards());
+      await settleQueries();
+
+      expect(new Set(garminWellnessRanges())).toEqual(new Set([null]));
+    });
+  });
+
   it('hides both cards and asks for nothing when not connected', async () => {
     disconnectIntervals();
 
@@ -381,10 +476,7 @@ describe('useTodayCards', () => {
         TODAY,
         { wellness: 'on' },
       ]),
-    ).toEqual({
-      fitness: FULLY_FILLED_ENTRY_ON_BOTH_CARDS.fitness,
-      wellness: FULLY_FILLED_ENTRY_WELLNESS_ROWS,
-    });
+    ).toMatchObject({ fitness: FULLY_FILLED_ENTRY_ON_BOTH_CARDS.fitness });
   });
 
   it("keeps today's values on both cards when a screen refresh fails", async () => {

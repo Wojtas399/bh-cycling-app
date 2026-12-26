@@ -137,7 +137,7 @@ The shape of Intervals.icu's `GET /api/v1/activity/{id}/map`, which the app alre
 | `hrvMilliseconds`     | number, optional | The night's HRV, shown where the app shows HRV. |
 | `restingHeartRateBpm` | number, optional | Resting heart rate for the day.                 |
 
-Each value fills a day only where Intervals.icu has none (#640). Weight from Garmin isn't stored.
+Each value fills a day only where Intervals.icu has none (#640). An HRV of either kind from Intervals.icu, rMSSD or SDNN, counts as the day's HRV, so `hrvMilliseconds` fills only a day with neither, and shows where the app shows rMSSD. Weight from Garmin isn't stored.
 
 ## Callables
 

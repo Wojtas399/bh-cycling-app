@@ -11,6 +11,7 @@ import {
   raceQueryOptions,
   routeQueryOptions,
   selectMonth,
+  selectTodayEntry,
   selectWorkoutDetails,
   todayQueryOptions,
   upcomingQueryOptions,
@@ -107,11 +108,15 @@ describe('query keys', () => {
     ['the next Race', nextRaceQueryOptions(CREDENTIALS, TODAY).queryKey],
     [
       "today's Wellness Entry",
-      todayQueryOptions(CREDENTIALS, TODAY, 'on').queryKey,
+      todayQueryOptions(CREDENTIALS, TODAY, 'on', stored =>
+        selectTodayEntry(stored, []),
+      ).queryKey,
     ],
     [
       "today's Fitness alone",
-      todayQueryOptions(CREDENTIALS, TODAY, 'off').queryKey,
+      todayQueryOptions(CREDENTIALS, TODAY, 'off', stored =>
+        selectTodayEntry(stored, []),
+      ).queryKey,
     ],
     ['the Fitness year', fitnessQueryOptions(CREDENTIALS, TODAY).queryKey],
     [
@@ -230,8 +235,18 @@ describe('freshness', () => {
 
   it.each([
     ['the next Race', nextRaceQueryOptions(CREDENTIALS, TODAY)],
-    ["today's Wellness Entry", todayQueryOptions(CREDENTIALS, TODAY, 'on')],
-    ["today's Fitness alone", todayQueryOptions(CREDENTIALS, TODAY, 'off')],
+    [
+      "today's Wellness Entry",
+      todayQueryOptions(CREDENTIALS, TODAY, 'on', stored =>
+        selectTodayEntry(stored, []),
+      ),
+    ],
+    [
+      "today's Fitness alone",
+      todayQueryOptions(CREDENTIALS, TODAY, 'off', stored =>
+        selectTodayEntry(stored, []),
+      ),
+    ],
     [
       "a Workout's details",
       workoutDetailsQueryOptions(CREDENTIALS, 42, true, stored =>
@@ -252,9 +267,11 @@ describe('freshness', () => {
 
 describe('todayQueryOptions', () => {
   it("is skipped until the athlete's Wellness choice is known", () => {
-    expect(todayQueryOptions(CREDENTIALS, TODAY, 'notYetRead').queryFn).toBe(
-      skipToken,
-    );
+    expect(
+      todayQueryOptions(CREDENTIALS, TODAY, 'notYetRead', stored =>
+        selectTodayEntry(stored, []),
+      ).queryFn,
+    ).toBe(skipToken);
   });
 });
 

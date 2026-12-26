@@ -84,6 +84,7 @@ function DisconnectButton() {
 
   return (
     <TouchableOpacity
+      testID="garmin-disconnect"
       onPress={handleDisconnect}
       disabled={disconnecting}
       hitSlop={8}
