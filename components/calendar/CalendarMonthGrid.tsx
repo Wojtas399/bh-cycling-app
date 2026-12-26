@@ -61,7 +61,7 @@ export default function CalendarMonthGrid({
   return (
     <Box
       flex={1}
-      paddingHorizontal="sm"
+      paddingHorizontal="md"
       paddingBottom="sm"
       testID="calendar-month-grid"
     >
