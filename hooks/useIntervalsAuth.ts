@@ -5,6 +5,7 @@ import {
   type IntervalsAuthMutation,
   mapIntervalsAuthError,
 } from './intervalsAuthErrors';
+import { useGarminConnection } from './useGarminConnection';
 import { useHealthDataConsent } from './useHealthDataConsent';
 import { useIntervalsConnection } from './useIntervalsConnection';
 import {
@@ -12,6 +13,7 @@ import {
   PRIVACY_POLICY_URL,
 } from '@/constants/legal';
 import { functions } from '@/lib/firebase';
+import { removeGarminQueries } from '@/lib/garminQueries';
 import type {
   HealthDataAction,
   IntervalsAuthorization,
@@ -68,6 +70,7 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
   const { t } = useTranslation(undefined, { keyPrefix: 'intervals' });
   const connection = useIntervalsConnection();
   const consent = useHealthDataConsent();
+  const garminConnected = useGarminConnection().status === 'connected';
   const queryClient = useQueryClient();
 
   const connect = useMutation({
@@ -112,7 +115,10 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
 
       if (healthData.action === 'withdraw') {
         setHealthDataConsentWithdrawn(true);
-        await removeHealthDataQueries(queryClient);
+        await Promise.all([
+          removeHealthDataQueries(queryClient),
+          removeGarminQueries(queryClient),
+        ]);
       } else if (outcome === 'connectedWithHealthDataConsent') {
         setHealthDataConsentWithdrawn(false);
       }
@@ -131,7 +137,11 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
 
       await disconnectIntervals();
     },
-    onSuccess: () => removeIntervalsQueries(queryClient),
+    onSuccess: () =>
+      Promise.all([
+        removeIntervalsQueries(queryClient),
+        removeGarminQueries(queryClient),
+      ]),
     onError: () => toast.error(errorMessage('disconnect')),
   });
 
@@ -178,7 +188,9 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
   function confirmWithdraw() {
     Alert.alert(
       t('healthDataConsentSwitch.withdrawTitle'),
-      t('healthDataConsentSwitch.withdrawBody'),
+      garminConnected
+        ? t('healthDataConsentSwitch.withdrawBodyWithGarmin')
+        : t('healthDataConsentSwitch.withdrawBody'),
       [
         { text: t('healthDataConsentSwitch.cancel'), style: 'cancel' },
         {
@@ -217,14 +229,20 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
   function handleDisconnect() {
     if (!connection.isConnected) return;
 
-    Alert.alert(t('disconnectConfirmTitle'), t('disconnectConfirmBody'), [
-      { text: t('disconnectCancelButton'), style: 'cancel' },
-      {
-        text: t('disconnectConfirmButton'),
-        style: 'destructive',
-        onPress: confirmDisconnect,
-      },
-    ]);
+    Alert.alert(
+      t('disconnectConfirmTitle'),
+      garminConnected
+        ? t('disconnectConfirmBodyWithGarmin')
+        : t('disconnectConfirmBody'),
+      [
+        { text: t('disconnectCancelButton'), style: 'cancel' },
+        {
+          text: t('disconnectConfirmButton'),
+          style: 'destructive',
+          onPress: confirmDisconnect,
+        },
+      ],
+    );
   }
 
   function confirmDisconnect() {

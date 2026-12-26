@@ -56,6 +56,10 @@ jest.mock('@/hooks/useHealthDataConsentRecord', () => ({
   useHealthDataConsentRecord: jest.fn(),
 }));
 
+jest.mock('@/hooks/useGarminConnection', () => ({
+  useGarminConnection: () => ({ status: 'notConnected' }),
+}));
+
 const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 const mockReportError = jest.mocked(reportError);
 

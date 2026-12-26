@@ -756,6 +756,8 @@ const pl = {
     disconnectConfirmTitle: 'Rozłączyć Intervals.icu?',
     disconnectConfirmBody:
       'Twoje konto Intervals.icu zostanie odłączone od aplikacji.',
+    disconnectConfirmBodyWithGarmin:
+      'Twoje konto Intervals.icu zostanie odłączone od aplikacji.\n\nPołączenie z Garmin Connect też zostanie zakończone, a wszystkie dane otrzymane od Garmin bezpowrotnie usunięte.',
     disconnectConfirmButton: 'Rozłącz',
     disconnectCancelButton: 'Anuluj',
     errors: {
@@ -795,6 +797,8 @@ const pl = {
       withdrawTitle: 'Wycofać zgodę na dane o zdrowiu?',
       withdrawBody:
         'Intervals.icu poprosi o ponowne potwierdzenie dostępu, tym razem bez danych o zdrowiu. Zostaw zaznaczenia bez zmian i naciśnij OK.\n\nJeśli anulujesz na stronie Intervals.icu, zgoda zostanie zachowana.',
+      withdrawBodyWithGarmin:
+        'Wycofanie zgody zakończy też połączenie z Garmin Connect i bezpowrotnie usunie wszystkie dane otrzymane od Garmin.\n\nIntervals.icu poprosi o ponowne potwierdzenie dostępu, tym razem bez danych o zdrowiu. Zostaw zaznaczenia bez zmian i naciśnij OK.\n\nJeśli anulujesz na stronie Intervals.icu, zgoda i połączenie z Garmin zostaną zachowane.',
       continue: 'Kontynuuj',
     },
     healthDataReauthorizationPrompt: {
