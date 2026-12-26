@@ -10,6 +10,7 @@ import {
 import Box from '@/components/Box';
 import GlassHeader from '@/components/GlassHeader';
 import Text from '@/components/Text';
+import GarminConnectionRow from '@/components/settings/GarminConnectionRow';
 import SettingsRow from '@/components/settings/SettingsRow';
 import SettingsSection from '@/components/settings/SettingsSection';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '@/constants/legal';
@@ -182,6 +183,10 @@ export default function SettingsScreen() {
               }
             />
           ) : null}
+          <GarminConnectionRow
+            intervals={connection}
+            onConnectIntervals={handleConnect}
+          />
         </SettingsSection>
 
         <SettingsSection title={t('features.title')}>

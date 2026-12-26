@@ -671,11 +671,30 @@ const pl = {
     loading: 'Wczytywanie aktywności',
     routeMissing: 'Ta aktywność nie ma zapisanej trasy.',
   },
+  garmin: {
+    title: 'Garmin Connect™',
+    needsIntervals:
+      'BH Cycling działa na Intervals.icu. Garmin uzupełnia tylko to, czego Intervals.icu nie udostępnia.',
+    notConnected: 'Uzupełnia to, czego Intervals.icu nie udostępnia',
+    connectedOn: 'Połączono {{date}}',
+    partialPermissions: 'Część danych jest wyłączona w Garmin Connect',
+    endedInGarmin: 'Połączenie zakończono w Garmin Connect',
+    howItWorks: {
+      title: 'Jak to działa',
+      intervalsFirst: 'Połącz Intervals.icu. Na nim działa BH Cycling.',
+      thenGarmin: 'Potem połącz Garmin Connect™ tutaj, w Ustawieniach.',
+      fromNowOn:
+        'Garmin wysyła dane od chwili połączenia. Wcześniejszych nie prześle.',
+      connectIntervals: 'Połącz Intervals.icu',
+    },
+  },
   intervals: {
     title: 'Intervals.icu',
     connectPrompt: {
       message: 'Połącz konto Intervals.icu, aby zobaczyć swoje treningi.',
       action: 'Przejdź do ustawień',
+      garminHint:
+        'Używasz Garmina? Najpierw połącz Intervals.icu, Garmin dodasz potem w Ustawieniach.',
     },
     connectButton: 'Połącz',
     disconnectButton: 'Rozłącz',
