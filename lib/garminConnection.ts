@@ -62,3 +62,21 @@ export function garminRow(
 export function canConnectGarmin(row: GarminRow): boolean {
   return row.kind === 'notConnected' || row.kind === 'endedInGarmin';
 }
+
+export type GarminReadGate = 'deciding' | 'open' | 'closed';
+
+export interface GarminReadConsent {
+  loading: boolean;
+  hasCurrentRecord: boolean;
+}
+
+export function garminReadGate(
+  consent: GarminReadConsent,
+  connection: GarminConnection,
+): GarminReadGate {
+  if (consent.loading || connection.status === 'loading') return 'deciding';
+
+  return consent.hasCurrentRecord && connection.status === 'connected'
+    ? 'open'
+    : 'closed';
+}

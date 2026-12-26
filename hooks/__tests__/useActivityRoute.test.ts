@@ -10,6 +10,8 @@ import {
 } from '@/test-utils/mockFileSystem';
 
 import { useActivityRoute } from '../useActivityRoute';
+import { useGarminConnection } from '@/hooks/useGarminConnection';
+import type { GarminConnection } from '@/lib/garminConnection';
 import { removeGarminQueries } from '@/lib/garminQueries';
 import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
 import { IntervalsApiError, getActivityMap } from '@/lib/intervalsApi';
@@ -47,6 +49,16 @@ jest.mock('expo-crypto', () => ({
 }));
 
 let mockCurrentUser: { uid: string } | null = { uid: 'user-1' };
+
+jest.mock('@/hooks/useGarminConnection', () => ({
+  useGarminConnection: jest.fn(() => ({ status: 'notConnected' })),
+}));
+
+const GARMIN_CONNECTED: GarminConnection = {
+  status: 'connected',
+  connectedOn: '2026-12-01',
+  partialPermissions: false,
+};
 
 jest.mock('@/lib/firebase', () => ({
   auth: () => ({ currentUser: mockCurrentUser }),
@@ -239,6 +251,7 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
     setHealthDataConsentWithdrawn(false);
     mockCurrentUser = { uid: 'user-1' };
     connectIntervals();
+    jest.mocked(useGarminConnection).mockReturnValue(GARMIN_CONNECTED);
     mockCancelDownload.mockResolvedValue(true);
     serveFile(JSON.stringify(ROUTE_FILE));
     global.fetch = mockFetch;
@@ -451,6 +464,22 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
         ).toEqual([]),
       );
     });
+  });
+
+  it.each<[string, GarminConnection]>([
+    ['the Garmin Connection loads', { status: 'loading' }],
+    ['Garmin is not connected', { status: 'notConnected' }],
+    [
+      'the athlete removed BH Cycling in Garmin Connect',
+      { status: 'endedInGarmin' },
+    ],
+  ])('downloads nothing while %s', async (_, connection) => {
+    jest.mocked(useGarminConnection).mockReturnValue(connection);
+
+    const { result } = await renderGarminRoute();
+
+    expect(result.current.query.isPending).toBe(true);
+    expect(mockStorageRef).not.toHaveBeenCalled();
   });
 
   it('downloads nothing when signed out', async () => {

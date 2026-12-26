@@ -1,4 +1,9 @@
-import { canConnectGarmin, garminRow } from '../garminConnection';
+import {
+  type GarminConnection,
+  canConnectGarmin,
+  garminReadGate,
+  garminRow,
+} from '../garminConnection';
 
 const SWITCH_ON = { loading: false, enabled: true };
 const SWITCH_OFF = { loading: false, enabled: false };
@@ -175,5 +180,42 @@ describe('canConnectGarmin', () => {
         garminRow(NOT_CONNECTED, INTERVALS_NOT_CONNECTED, SWITCH_ON),
       ),
     ).toBe(false);
+  });
+});
+
+describe('garminReadGate', () => {
+  const CONNECTED: GarminConnection = {
+    status: 'connected',
+    connectedOn: '2026-12-26',
+    partialPermissions: false,
+  };
+  const CURRENT_CONSENT = { loading: false, hasCurrentRecord: true };
+
+  it('opens under a current Health Data Consent while Garmin is connected', () => {
+    expect(garminReadGate(CURRENT_CONSENT, CONNECTED)).toBe('open');
+  });
+
+  it.each([
+    [
+      'the consent record',
+      { loading: true, hasCurrentRecord: false },
+      CONNECTED,
+    ],
+    ['the Garmin Connection', CURRENT_CONSENT, { status: 'loading' } as const],
+  ])('is deciding while %s loads', (_, consent, connection) => {
+    expect(garminReadGate(consent, connection)).toBe('deciding');
+  });
+
+  it.each<[string, GarminConnection]>([
+    ['not connected', { status: 'notConnected' }],
+    ['ended in Garmin Connect', { status: 'endedInGarmin' }],
+  ])('stays closed when Garmin is %s', (_, connection) => {
+    expect(garminReadGate(CURRENT_CONSENT, connection)).toBe('closed');
+  });
+
+  it('stays closed without a current Health Data Consent, even while Garmin is connected', () => {
+    expect(
+      garminReadGate({ loading: false, hasCurrentRecord: false }, CONNECTED),
+    ).toBe('closed');
   });
 });

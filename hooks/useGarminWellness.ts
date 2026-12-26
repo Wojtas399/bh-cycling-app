@@ -1,7 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react';
 
-import { useGarminConnection } from './useGarminConnection';
-import { useHealthDataConsent } from './useHealthDataConsent';
+import { useGarminReadGate } from './useGarminReadGate';
 import type { CalendarRange } from '@/lib/calendarItems';
 import { subscribeToNothing } from '@/lib/externalStore';
 import { auth, firestore } from '@/lib/firebase';
@@ -75,14 +74,9 @@ function createGarminWellnessStore(
 export function useGarminWellness(
   range: CalendarRange | null,
 ): readonly GarminWellnessDay[] {
-  const consent = useHealthDataConsent();
-  const connection = useGarminConnection();
+  const gate = useGarminReadGate();
   const uid = auth().currentUser?.uid;
-  const readsGarmin =
-    range !== null &&
-    !consent.loading &&
-    consent.hasCurrentRecord &&
-    connection.status === 'connected';
+  const readsGarmin = range !== null && gate === 'open';
   const oldest = readsGarmin ? range.oldest : null;
   const newest = readsGarmin ? range.newest : null;
   const store = useMemo(
