@@ -27,6 +27,7 @@ Wellness (sleep, resting heart rate, HRV) is data concerning health, a special c
 ## Consequences
 
 - An athlete without the consent sees the prompt on Home and on Fitness, where it is the whole screen.
+- The athlete can decline the prompt on Home. Declining, like withdrawing, hides it there until the consent version changes, so a refusal is asked about again only when there is something new to agree to. The switch in Settings stays the way to give the consent. The prompt to authorize again can't be declined, because it reports lost access and doesn't ask for consent.
 - The granted scope alone can't unlock Wellness any more: a stale token that still carries `WELLNESS:READ` shows nothing without a current consent record.
 - A granted `WELLNESS:WRITE` counts as `WELLNESS:READ`, since Intervals.icu stores only the higher box the athlete ticked ([ADR 0020](0020-intervals-token-is-read-by-the-device.md)).
 - Withdrawing goes through the Intervals.icu consent page again, because Intervals.icu applies the latest authorization's scopes to every token the app holds for the athlete.
