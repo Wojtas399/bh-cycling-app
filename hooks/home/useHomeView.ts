@@ -48,17 +48,37 @@ export function useHomeView(enterWeight: () => void): {
   const { state: weight, canEnterWeight } = useWeightCard();
   const { next } = useNextRace();
   const { availability, query: list } = useUpcomingWorkouts();
-  const cards = toHomeCards(today, showsWellnessCard, weight);
+  const { fitnessSlot, ...belowList } = toHomeCards(
+    today,
+    showsWellnessCard,
+    weight,
+  );
+
+  if (list.data === undefined) {
+    return {
+      availability,
+      view: {
+        status: 'shown',
+        fitnessSlot,
+        nextRace: next ?? null,
+        list: { status: 'loading' },
+        wellness: null,
+        weight: null,
+        onEnterWeight: null,
+      },
+    };
+  }
 
   return {
     availability,
     view: {
       status: 'shown',
-      ...cards,
+      fitnessSlot,
       nextRace: next ?? null,
-      list: { status: 'ready', items: list.data ?? [] },
+      list: { status: 'ready', items: list.data },
+      ...belowList,
       onEnterWeight:
-        cards.weight !== null && canEnterWeight ? enterWeight : null,
+        belowList.weight !== null && canEnterWeight ? enterWeight : null,
     },
   };
 }

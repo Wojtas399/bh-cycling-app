@@ -247,6 +247,48 @@ describe('useHomeView', () => {
     },
   );
 
+  it('shows the Fitness slot and the list loading, and holds Wellness and Weight back, until the list has data', async () => {
+    expect(
+      await renderView(TODAY_STATES.ready, WEIGHT_READY, {
+        weightCardOffersEntry: true,
+        upcoming: fakeIntervalsRead({}),
+      }),
+    ).toEqual(
+      shownHome({
+        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        list: { status: 'loading' },
+      }),
+    );
+  });
+
+  it('keeps the consent prompt in the Fitness slot while the list loads', async () => {
+    expect(
+      await renderView(TODAY_STATES.needsConsent, WEIGHT_STATES.needsConsent, {
+        upcoming: fakeIntervalsRead({}),
+      }),
+    ).toEqual(
+      shownHome({
+        fitnessSlot: { card: 'consentPrompt', prompt: 'needsConsent' },
+        list: { status: 'loading' },
+      }),
+    );
+  });
+
+  it('shows the empty list with Wellness and Weight below it', async () => {
+    expect(
+      await renderView(TODAY_STATES.ready, WEIGHT_READY, {
+        upcoming: fakeIntervalsRead({ data: [] }),
+      }),
+    ).toEqual(
+      shownHome({
+        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        list: { status: 'ready', items: [] },
+        wellness: FITNESS_AND_WELLNESS_READY,
+        weight: WEIGHT_READY,
+      }),
+    );
+  });
+
   it('offers no Weight entry when the Fitness and Wellness consent prompt leaves out the Weight card', async () => {
     const view = await renderView(TODAY_STATES.needsConsent, WEIGHT_READY, {
       weightCardOffersEntry: true,
