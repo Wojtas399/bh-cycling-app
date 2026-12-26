@@ -16,7 +16,6 @@ type NonRaceItem = Exclude<CalendarItem, RaceItem>;
 export interface DayMarkers {
   races: RaceItem[];
   markers: NonRaceItem[];
-  ringPriority: RacePriority | null;
 }
 
 export interface DayCountLabels {
@@ -45,12 +44,9 @@ export function dayCounts(
 }
 
 export function dayMarkers(items: CalendarItem[]): DayMarkers {
-  const races = items.filter(isRaceItem);
-
   return {
-    races,
+    races: items.filter(isRaceItem),
     markers: items.filter(item => !isRaceItem(item)),
-    ringPriority: races.at(0)?.race.priority ?? null,
   };
 }
 
