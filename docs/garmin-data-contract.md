@@ -78,8 +78,10 @@ Under `users/{uid}/garminActivities/{garminActivityId}/` in the Cloud Storage bu
 
 How the app reads them (#639):
 
-- It downloads a file only while a screen shows it, under a current Health Data Consent, through the default bucket's download URL. It keeps the file in memory only while a screen shows it, and drops it when the consent is withdrawn or the Garmin Connection ends.
-- It downloads only a path under `users/{uid}/garminActivities/{garminActivityId}/` for the signed-in athlete. Any other path, a missing file and a file that doesn't parse all count as a failed download, which the athlete can retry.
+- It downloads a file only while a screen shows it, under a current Health Data Consent, through the Storage SDK as the signed-in athlete, so the Storage rules check every download. It never asks for a download URL, which would carry a token that skips the rules.
+- Each download goes to a file of its own in the app's cache directory. The app reads it and deletes it straight away, also when the download fails, the file doesn't parse or the screen leaves first, which cancels the download.
+- It keeps the parsed file in memory only while a screen shows it, and drops it when the consent is withdrawn or the Garmin Connection ends.
+- It downloads only a path under `users/{uid}/garminActivities/{garminActivityId}/` for the signed-in athlete. Any other path, a missing file, a download the rules refuse and a file that doesn't parse all count as a failed download, which the athlete can retry.
 - Today it reads `route.json` only. Activity Details draws the Activity Profile from Intervals.icu's detected intervals, which a Garmin Activity doesn't have, so nothing reads `streams.json` yet.
 
 ### Streams: `streams.json`

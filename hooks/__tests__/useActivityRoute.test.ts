@@ -22,9 +22,51 @@ jest.mock('@/lib/intervalsApi', () => ({
 
 const mockGetActivityMap = jest.mocked(getActivityMap);
 
-const mockGetDownloadURL = jest.fn<Promise<string>, [string]>();
+const CACHE_DIRECTORY = 'file:///data/cache/';
+const mockFiles = new Map<string, string>();
+const mockWriteToFile = jest.fn<Promise<void>, [string, string]>();
+const mockCancelDownload = jest.fn<Promise<boolean>, []>();
+const mockGetDownloadURL = jest.fn();
 const mockStorageRef = jest.fn((path: string) => ({
-  getDownloadURL: () => mockGetDownloadURL(path),
+  writeToFile: (localUri: string) =>
+    Object.assign(mockWriteToFile(path, localUri), {
+      cancel: mockCancelDownload,
+    }),
+  getDownloadURL: mockGetDownloadURL,
+}));
+
+let mockUuids = 0;
+
+jest.mock('expo-crypto', () => ({
+  randomUUID: () =>
+    `00000000-0000-4000-8000-${String(++mockUuids).padStart(12, '0')}`,
+}));
+
+jest.mock('expo-file-system', () => ({
+  Paths: { cache: { uri: 'file:///data/cache/' } },
+  File: class {
+    readonly uri: string;
+
+    constructor(directory: { uri: string }, name: string) {
+      this.uri = `${directory.uri}${name}`;
+    }
+
+    get exists() {
+      return mockFiles.has(this.uri);
+    }
+
+    async text() {
+      const text = mockFiles.get(this.uri);
+
+      if (text === undefined) throw new Error('No such file.');
+
+      return text;
+    }
+
+    delete() {
+      if (!mockFiles.delete(this.uri)) throw new Error('No such file.');
+    }
+  },
 }));
 let mockCurrentUser: { uid: string } | null = { uid: 'user-1' };
 
@@ -181,7 +223,6 @@ describe('useActivityRoute', () => {
 
 describe('useActivityRoute for an Activity matched to a Garmin Activity', () => {
   const ROUTE_PATH = 'users/user-1/garminActivities/25085818414/route.json';
-  const DOWNLOAD_URL = 'https://storage.example/route.json?token=t1';
   const ROUTE_FILE = {
     latlngs: [[52.2297, 21.0122], null, [52.2301, 21.0131]],
     bounds: [
@@ -193,7 +234,13 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
   const mockFetch = jest.fn<Promise<Response>, Parameters<typeof fetch>>();
 
   function serveFile(body: string) {
-    mockFetch.mockResolvedValue(new Response(body));
+    mockWriteToFile.mockImplementation(async (_path, localUri) => {
+      mockFiles.set(localUri, body);
+    });
+  }
+
+  function downloadedTo(): string[] {
+    return mockWriteToFile.mock.calls.map(([, localUri]) => localUri);
   }
 
   function renderGarminRoute(garminRoutePath = ROUTE_PATH) {
@@ -214,7 +261,8 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
     setHealthDataConsentWithdrawn(false);
     mockCurrentUser = { uid: 'user-1' };
     connectIntervals();
-    mockGetDownloadURL.mockResolvedValue(DOWNLOAD_URL);
+    mockFiles.clear();
+    mockCancelDownload.mockResolvedValue(true);
     serveFile(JSON.stringify(ROUTE_FILE));
     global.fetch = mockFetch;
   });
@@ -238,11 +286,65 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
       ],
     });
     expect(mockStorageRef).toHaveBeenCalledWith(ROUTE_PATH);
-    expect(mockFetch).toHaveBeenCalledWith(
-      DOWNLOAD_URL,
-      expect.objectContaining({ signal: expect.any(AbortSignal) }),
-    );
     expect(mockGetActivityMap).not.toHaveBeenCalled();
+  });
+
+  it('downloads through the Storage rules into the cache directory, never through a download URL', async () => {
+    const { result } = await renderGarminRoute();
+
+    await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+    expect(downloadedTo()).toEqual([
+      expect.stringMatching(new RegExp(`^${CACHE_DIRECTORY}[^/]+\\.json$`)),
+    ]);
+    expect(mockGetDownloadURL).not.toHaveBeenCalled();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('deletes the downloaded file once it has read it', async () => {
+    const { result } = await renderGarminRoute();
+
+    await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+    expect(downloadedTo()).toHaveLength(1);
+    expect([...mockFiles.keys()]).toEqual([]);
+  });
+
+  it('downloads each time into a file of its own', async () => {
+    const { result } = await renderGarminRoute();
+
+    await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+    await act(() => result.current.refetch());
+
+    const [first, second] = downloadedTo();
+
+    expect(second).toBeDefined();
+    expect(second).not.toBe(first);
+  });
+
+  it('cancels the download and deletes the file when the screen leaves before it finishes', async () => {
+    let failCancelled: (error: Error) => void = () => {};
+
+    mockWriteToFile.mockImplementation(
+      (_path, localUri) =>
+        new Promise((_resolve, reject) => {
+          mockFiles.set(localUri, '{"latlngs":');
+          failCancelled = reject;
+        }),
+    );
+    mockCancelDownload.mockImplementation(async () => {
+      failCancelled(
+        Object.assign(new Error('Cancelled.'), { code: 'storage/cancelled' }),
+      );
+
+      return true;
+    });
+
+    const { unmount } = await renderGarminRoute();
+
+    await waitFor(() => expect(downloadedTo()).toHaveLength(1));
+    await unmount();
+
+    await waitFor(() => expect(mockCancelDownload).toHaveBeenCalled());
+    await waitFor(() => expect([...mockFiles.keys()]).toEqual([]));
   });
 
   it('works out the bounds when the file leaves them out', async () => {
@@ -270,7 +372,7 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
     [
       'missing',
       () =>
-        mockGetDownloadURL.mockRejectedValue(
+        mockWriteToFile.mockRejectedValue(
           Object.assign(new Error('No object exists.'), {
             code: 'storage/object-not-found',
           }),
@@ -283,24 +385,34 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
       () => serveFile(JSON.stringify({ latlngs: [[52.2297, '21.0122']] })),
     ],
     [
-      'failing to download',
+      'failing to download partway',
       () =>
-        mockFetch.mockRejectedValue(new TypeError('Network request failed')),
+        mockWriteToFile.mockImplementation(async (_path, localUri) => {
+          mockFiles.set(localUri, '{"latlngs":');
+          throw Object.assign(new Error('The download failed.'), {
+            code: 'storage/retry-limit-exceeded',
+          });
+        }),
     ],
     [
-      'refused by the server',
-      () => mockFetch.mockResolvedValue(new Response('', { status: 403 })),
+      'refused by the Storage rules',
+      () =>
+        mockWriteToFile.mockRejectedValue(
+          Object.assign(new Error('Not authorized.'), {
+            code: 'storage/unauthorized',
+          }),
+        ),
     ],
   ])(
-    'is an error the athlete can retry when the file is %s',
+    'is an error the athlete can retry, leaving no file behind, when the file is %s',
     async (_, breakTheFile) => {
       breakTheFile();
 
       const { result } = await renderGarminRoute();
 
       await waitFor(() => expect(result.current.query.isError).toBe(true));
+      expect([...mockFiles.keys()]).toEqual([]);
 
-      mockGetDownloadURL.mockResolvedValue(DOWNLOAD_URL);
       serveFile(JSON.stringify(ROUTE_FILE));
       await act(() => result.current.refetch());
 
@@ -327,7 +439,7 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
 
       await waitFor(() => expect(result.current.query.isError).toBe(true));
       expect(mockStorageRef).not.toHaveBeenCalled();
-      expect(mockFetch).not.toHaveBeenCalled();
+      expect(mockWriteToFile).not.toHaveBeenCalled();
     },
   );
 
@@ -343,7 +455,7 @@ describe('useActivityRoute for an Activity matched to a Garmin Activity', () => 
 
       expect(result.current.query.isPending).toBe(true);
       expect(mockStorageRef).not.toHaveBeenCalled();
-      expect(mockFetch).not.toHaveBeenCalled();
+      expect(mockWriteToFile).not.toHaveBeenCalled();
     });
 
     it('drops the downloaded Route from memory once the athlete withdraws it', async () => {
