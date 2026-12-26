@@ -1,5 +1,10 @@
 import { athleteFromEnv, intervalsFromEnv } from './support/athlete.ts';
 import { loadLocalEnv } from './support/env.ts';
+import { seedGarmin } from './support/garminSeed.ts';
+import {
+  garminSeedTarget,
+  stagingProjectId,
+} from './support/garminSeedTarget.ts';
 import {
   type SeedNote,
   type SeedPairedRide,
@@ -7,6 +12,7 @@ import {
   type SeedWorkout,
   planSeed,
 } from './support/seedPlan.ts';
+import { readFileSync } from 'node:fs';
 import * as v from 'valibot';
 
 const BASE_URL = 'https://intervals.icu/api/v1';
@@ -22,8 +28,20 @@ const existingItemsSchema = v.array(
 
 const createdEventSchema = v.object({ id: v.number() });
 
-function requireSuiteCredentialsBeforeChangingStaging(): void {
-  athleteFromEnv();
+const FIREBASERC = new URL('../.firebaserc', import.meta.url);
+
+function requireSuiteCredentialsBeforeChangingStaging(): { email: string } {
+  return athleteFromEnv();
+}
+
+function readGarminCredentials(path: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    throw new Error(
+      'GOOGLE_APPLICATION_CREDENTIALS points at no readable JSON file.',
+    );
+  }
 }
 
 function personalApiKeyBasicAuth(apiKey: string): string {
@@ -54,7 +72,14 @@ function rideUpload(ride: SeedPairedRide): FormData {
 }
 
 try {
-  requireSuiteCredentialsBeforeChangingStaging();
+  const { email } = requireSuiteCredentialsBeforeChangingStaging();
+  const garminTarget = garminSeedTarget({
+    env: process.env,
+    stagingProjectId: stagingProjectId(
+      JSON.parse(readFileSync(FIREBASERC, 'utf8')),
+    ),
+    readCredentials: readGarminCredentials,
+  });
   const { apiKey, athleteId } = intervalsFromEnv();
   const authorization = personalApiKeyBasicAuth(apiKey);
   const eventsPath = `/athlete/${athleteId}/events`;
@@ -161,6 +186,25 @@ try {
     await call('PUT', `${wellnessPath}/${date}`, values);
   }
 
+  let garminOutcome: string;
+
+  if (garminTarget.kind === 'skip') {
+    garminOutcome = `skipped the Garmin part: ${garminTarget.reason}`;
+  } else {
+    const seeded = await seedGarmin(plan.garmin, {
+      projectId: garminTarget.projectId,
+      email,
+    });
+    const { gapInIntervals } = plan.garmin;
+
+    await call(
+      'PUT',
+      `${wellnessPath}/${gapInIntervals.date}`,
+      gapInIntervals.values,
+    );
+    garminOutcome = `${seeded}, and cleared the resting heart rate on Intervals.icu on ${gapInIntervals.date} for Garmin to fill`;
+  }
+
   const created = [
     ...Object.values(plan.events),
     ride,
@@ -174,7 +218,7 @@ try {
     .join(', ');
 
   process.stdout.write(
-    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, paired "${completedWorkout.ride.name}" to "${completedWorkout.workout.name}", wrote the Weight ${weight.shown} on ${weight.date}, cleared the Weight on ${weightEntry.date}, wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}, and cleared it on ${plan.wellness.clearedToday.date}.\n`,
+    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, paired "${completedWorkout.ride.name}" to "${completedWorkout.workout.name}", wrote the Weight ${weight.shown} on ${weight.date}, cleared the Weight on ${weightEntry.date}, wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}, and cleared it on ${plan.wellness.clearedToday.date}.\nE2E seed: ${garminOutcome}.\n`,
   );
 } catch (error) {
   console.error(
