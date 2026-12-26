@@ -115,6 +115,22 @@ describe('usePreferences', () => {
     });
   });
 
+  it('reads the Health Data Consent version the athlete declined, keeping their switches', async () => {
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot({
+      weightEnabled: true,
+      declinedHealthDataConsentVersion: 3,
+    });
+
+    expect(result.current).toMatchObject({
+      loading: false,
+      weightEnabled: true,
+      wellnessEnabled: true,
+      declinedHealthDataConsentVersion: 3,
+    });
+  });
+
   it("stores Weight turned on under the athlete's account", async () => {
     const { result } = await renderHookWithClient(() => usePreferences());
 

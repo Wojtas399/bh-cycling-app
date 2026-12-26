@@ -12,6 +12,7 @@ interface StoredPreferences {
   loading: boolean;
   weightEnabled: boolean;
   wellnessEnabled: boolean;
+  declinedHealthDataConsentVersion: number | null;
 }
 
 export interface Preferences extends StoredPreferences {
@@ -23,17 +24,23 @@ const LOADING: StoredPreferences = {
   loading: true,
   weightEnabled: false,
   wellnessEnabled: false,
+  declinedHealthDataConsentVersion: null,
 };
 
 const NOT_SET: StoredPreferences = {
   loading: false,
   weightEnabled: false,
   wellnessEnabled: true,
+  declinedHealthDataConsentVersion: null,
 };
 
 const preferencesSchema = v.object({
   weightEnabled: v.optional(v.boolean(), NOT_SET.weightEnabled),
   wellnessEnabled: v.optional(v.boolean(), NOT_SET.wellnessEnabled),
+  declinedHealthDataConsentVersion: v.optional(
+    v.nullable(v.pipe(v.number(), v.integer())),
+    NOT_SET.declinedHealthDataConsentVersion,
+  ),
 });
 
 interface PreferencesStore {

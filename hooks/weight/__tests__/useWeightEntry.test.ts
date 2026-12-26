@@ -196,6 +196,7 @@ describe('useWeightEntry', () => {
       setWeightEnabled: jest.fn(),
       wellnessEnabled: true,
       setWellnessEnabled: jest.fn(),
+      declinedHealthDataConsentVersion: null,
     });
     jest.mocked(useIntervalsAuth).mockReturnValue({
       handleConnect: mockHandleConnect,

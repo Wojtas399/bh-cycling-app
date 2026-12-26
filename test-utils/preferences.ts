@@ -5,6 +5,7 @@ export function preferences(overrides: Partial<Preferences> = {}): Preferences {
     loading: false,
     weightEnabled: false,
     wellnessEnabled: true,
+    declinedHealthDataConsentVersion: null,
     setWeightEnabled: jest.fn(),
     setWellnessEnabled: jest.fn(),
     ...overrides,
