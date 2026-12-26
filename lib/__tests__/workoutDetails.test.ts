@@ -71,13 +71,13 @@ async function storedDetails(
   activities: IntervalsActivity[],
   plannedDay: LocalDateString,
 ): Promise<StoredWorkoutDetails> {
-  const paired = await readCalendarRange(
+  const read = await readCalendarRange(
     fakeCalendarReads({ events, activities }),
     { oldest: plannedDay, newest: plannedDay },
     { activityFields: workoutDetailsActivityFields(true) },
   );
 
-  return { paired, rideSettings: { zoneConfig: ZONE_CONFIG, ftp: null } };
+  return { read, rideSettings: { zoneConfig: ZONE_CONFIG, ftp: null } };
 }
 
 async function details(
@@ -92,6 +92,7 @@ async function details(
     ),
     workout.id,
     TODAY,
+    [],
   );
 
   if (!built) throw new Error(`No Workout ${workout.id} in the read`);
@@ -155,8 +156,8 @@ describe('buildWorkoutDetails', () => {
         '2026-10-15',
       );
 
-      expect(buildWorkoutDetails(stored, 5, TODAY)).toBeNull();
-      expect(buildWorkoutDetails(stored, 42, TODAY)).toBeNull();
+      expect(buildWorkoutDetails(stored, 5, TODAY, [])).toBeNull();
+      expect(buildWorkoutDetails(stored, 42, TODAY, [])).toBeNull();
     });
   });
 

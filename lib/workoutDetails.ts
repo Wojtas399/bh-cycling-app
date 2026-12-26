@@ -7,12 +7,14 @@ import {
 } from './activitySummary';
 import {
   type ActivityField,
-  type PairedCalendarRange,
+  type CalendarRangeRead,
   findWorkout,
+  pairCalendarRange,
 } from './calendarItems';
 import { activityCompliance } from './compliance';
 import { isCyclingWorkout, rideSteps } from './cyclingWorkout';
 import { garminDevice } from './garminAttribution';
+import type { GarminActivity } from './garminMatching';
 import type { IntervalsActivity, IntervalsCalendarEvent } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
@@ -62,7 +64,7 @@ export function workoutDetailsActivityFields(
 }
 
 export interface StoredWorkoutDetails {
-  paired: PairedCalendarRange<WorkoutDetailsActivityField>;
+  read: CalendarRangeRead<WorkoutDetailsActivityField>;
   rideSettings: RideSettings;
 }
 
@@ -148,11 +150,22 @@ export function comparisonCardContent(
   return { rows: details.comparison.rows, compliance: shownCompliance };
 }
 
+export function workoutDay(
+  { read }: StoredWorkoutDetails,
+  eventId: number,
+): LocalDateString | null {
+  const event = read.events.find(({ id }) => id === eventId);
+
+  return event ? event.start_date_local.slice(0, 10) : null;
+}
+
 export function buildWorkoutDetails(
-  { paired, rideSettings }: StoredWorkoutDetails,
+  { read, rideSettings }: StoredWorkoutDetails,
   eventId: number,
   today: LocalDateString,
+  garminActivities: readonly GarminActivity[],
 ): WorkoutDetails | null {
+  const paired = pairCalendarRange(read, garminActivities);
   const workout = findWorkout(paired, eventId);
 
   if (!workout) return null;
