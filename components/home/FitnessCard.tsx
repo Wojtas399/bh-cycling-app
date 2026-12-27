@@ -1,10 +1,10 @@
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import SheenSurface from '@/components/SheenSurface';
 import SkeletonBar from '@/components/SkeletonBar';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import { FITNESS_SERIES_COLORS } from '@/components/fitness/fitnessSeriesColors';
 import { useAppTheme, withAlpha } from '@/constants/theme';
@@ -79,11 +79,10 @@ export default function FitnessCard({
   });
 
   return (
-    <Pressable
+    <Tappable
       onPress={() => router.push('/fitness')}
       accessibilityRole="button"
       accessibilityLabel={content.label}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       <SheenSurface padding="sm">
         <Tiles content={content} />
@@ -99,7 +98,7 @@ export default function FitnessCard({
           </Text>
         )}
       </SheenSurface>
-    </Pressable>
+    </Tappable>
   );
 }
 

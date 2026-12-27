@@ -31,7 +31,9 @@ export function toFitnessValues({
 }
 
 export function formatForm(form: number): string {
-  return form > 0 ? `+${form}` : `${form}`;
+  if (form === 0) return '0';
+
+  return form > 0 ? `+${form}` : `−${-form}`;
 }
 
 export interface FitnessDay {

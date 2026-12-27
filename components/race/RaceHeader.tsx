@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import RacePriorityLabel from '@/components/race/RacePriorityLabel';
 import { useAppTheme } from '@/constants/theme';
@@ -25,11 +25,10 @@ export default function RaceHeader({
   });
 
   return (
-    <Pressable
+    <Tappable
       onPress={() => onPress(race)}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
       testID="race-header"
     >
       <SheenSurface padding="base" flexDirection="row" alignItems="center">
@@ -46,6 +45,6 @@ export default function RaceHeader({
           style={{ marginLeft: theme.spacing.xs }}
         />
       </SheenSurface>
-    </Pressable>
+    </Tappable>
   );
 }

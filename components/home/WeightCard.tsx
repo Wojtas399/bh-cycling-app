@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import Button from '@/components/Button';
@@ -8,6 +7,7 @@ import DatedValue from '@/components/DatedValue';
 import GlassIconButton from '@/components/GlassIconButton';
 import SheenSurface from '@/components/SheenSurface';
 import SkeletonBar from '@/components/SkeletonBar';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import WeightSparkline from '@/components/weight/WeightSparkline';
 import { useAppTheme } from '@/constants/theme';
@@ -38,6 +38,14 @@ export default function WeightCard({
           <SkeletonBar width={88} height={24} marginVertical={4} />
           <Box marginTop="md">
             <SkeletonBar width="100%" height={48} />
+            <Box
+              flexDirection="row"
+              justifyContent="space-between"
+              marginTop="sm"
+            >
+              <SkeletonBar width={32} height={10} marginVertical={3} />
+              <SkeletonBar width={64} height={10} marginVertical={3} />
+            </Box>
           </Box>
         </LoadingCard>
       );
@@ -97,18 +105,16 @@ function OpensWeightScreen({
 
   return (
     <SheenSurface>
-      <Pressable
+      <Tappable
+        shrinksOnPress={false}
         onPress={() => router.push('/weight')}
         accessibilityRole="button"
         accessibilityLabel={label}
-        style={({ pressed }) => ({
-          padding: theme.spacing.base,
-          opacity: pressed ? 0.7 : 1,
-        })}
+        style={{ padding: theme.spacing.base }}
       >
         <CardTitle />
         {children}
-      </Pressable>
+      </Tappable>
       {entry}
     </SheenSurface>
   );

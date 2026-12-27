@@ -21,6 +21,7 @@ import { pairWorkouts } from './pairing';
 import { plannedDurationSeconds } from './plannedDuration';
 import type { ZoneConfig } from './powerZones';
 import { type Race, compareRaces, toRace } from './races';
+import { shownTitle } from './shownTitle';
 import {
   type WithheldActivity,
   isSharedActivity,
@@ -299,7 +300,7 @@ function toSortableItem(
           kind: 'workout',
           workout: {
             id: event.id,
-            name: event.name,
+            name: shownTitle(event.name, 'workout'),
             date: toDate(startDateLocal),
             durationSeconds: plannedDurationSeconds(event),
             blocks: buildWorkoutProfile(rideSteps(event), zoneConfig),
@@ -397,7 +398,7 @@ function toUnplannedActivity(
   return isSharedActivity(source)
     ? {
         ...activity,
-        name: source.name,
+        name: shownTitle(source.name, 'activity'),
         type: source.type,
         ...garminDeviceField(source),
       }

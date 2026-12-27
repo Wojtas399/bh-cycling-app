@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
-import { TouchableOpacity, View } from 'react-native';
+import { View } from 'react-native';
 
 import Box from '@/components/Box';
+import CappedText from '@/components/CappedText';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import WorkoutStatusDot from '@/components/WorkoutStatusDot';
 import CalendarDayTile, {
@@ -25,6 +27,8 @@ import { noteFill, noteLabelColor } from '@/lib/noteColors';
 import type { Note } from '@/lib/notes';
 
 const DAY_NUMBER_SIZE = 24;
+const LARGEST_FONT_SCALE_FITTING_DAY_NUMBER = 1.2;
+const LARGEST_FONT_SCALE_FITTING_WEEKDAY = 1.8;
 const TILE_PADDING_AND_BARS_GAP = 'xs';
 const MARKER_SIZE = 6;
 const RACE_MEDAL_SIZE = 13;
@@ -67,15 +71,16 @@ export default function CalendarMonthGrid({
     >
       <Box flexDirection="row" marginBottom="sm" style={{ gap: TILE_GAP }}>
         {words.weekdaysShort.map(weekday => (
-          <Text
+          <CappedText
             key={weekday}
             variant="body-xs-medium"
+            largestFontScale={LARGEST_FONT_SCALE_FITTING_WEEKDAY}
             color="textSecondary"
             textAlign="center"
             style={{ flex: 1 }}
           >
             {weekday}
-          </Text>
+          </CappedText>
         ))}
       </Box>
 
@@ -176,6 +181,7 @@ function NoteBar({ bar }: { bar: MonthNoteBar }) {
       >
         <Text
           variant="body-xs-medium"
+          allowFontScaling={false}
           numberOfLines={1}
           style={{
             color: noteLabelColor(note.color),
@@ -201,7 +207,8 @@ function GridCell({ cell, rowNoteBarsHeight, onPress }: GridCellProps) {
   const { isToday, races, markers, hiddenNoteCount } = cell;
 
   return (
-    <TouchableOpacity
+    <Tappable
+      shrinksOnPress={false}
       style={{ flex: 1 }}
       onPress={() => onPress(cell.press)}
       accessibilityRole="button"
@@ -223,12 +230,13 @@ function GridCell({ cell, rowNoteBarsHeight, onPress }: GridCellProps) {
             backgroundColor={isToday ? 'interactiveDefault' : 'transparent'}
             testID={isToday ? 'calendar-today' : undefined}
           >
-            <Text
+            <CappedText
               variant={isToday ? 'body-s-medium' : 'body-s-regular'}
+              largestFontScale={LARGEST_FONT_SCALE_FITTING_DAY_NUMBER}
               color={isToday ? 'textInverse' : 'textPrimary'}
             >
               {cell.dayOfMonth}
-            </Text>
+            </CappedText>
           </Box>
 
           {races.length > 0 && <MedalsBesideDayNumber races={races} />}
@@ -244,6 +252,7 @@ function GridCell({ cell, rowNoteBarsHeight, onPress }: GridCellProps) {
         {hiddenNoteCount > 0 && (
           <Text
             variant="body-xs-regular"
+            allowFontScaling={false}
             color="textSecondary"
             style={{ fontSize: BAR_LABEL_SIZE, lineHeight: BAR_HEIGHT }}
           >
@@ -275,7 +284,7 @@ function GridCell({ cell, rowNoteBarsHeight, onPress }: GridCellProps) {
           </Box>
         )}
       </CalendarDayTile>
-    </TouchableOpacity>
+    </Tappable>
   );
 }
 
@@ -314,9 +323,13 @@ function NeighbouringMonthGridCell({ cell }: { cell: NeighbouringMonthCell }) {
           alignItems="center"
           justifyContent="center"
         >
-          <Text variant="body-s-regular" color="textTertiary">
+          <CappedText
+            variant="body-s-regular"
+            largestFontScale={LARGEST_FONT_SCALE_FITTING_DAY_NUMBER}
+            color="textTertiary"
+          >
             {cell.dayOfMonth}
-          </Text>
+          </CappedText>
         </Box>
       </CalendarDayTile>
     </Box>

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import { ZONE_COLORS } from '@/components/WorkoutProfile';
 import { useAppTheme } from '@/constants/theme';
@@ -45,7 +45,7 @@ export default function ScrubReadout({
         >
           {time}
         </Text>
-        <Pressable
+        <Tappable
           onPress={onHidePointer}
           hitSlop={12}
           accessibilityRole="button"
@@ -54,7 +54,7 @@ export default function ScrubReadout({
           <Text variant="body-xs-medium" color="textSecondary">
             {`✕ ${t('workoutDetails.readout.hide')}`}
           </Text>
-        </Pressable>
+        </Tappable>
       </Box>
       {strips.map(({ side, reading }) => (
         <Box key={side} flexDirection="row" gap="sm">

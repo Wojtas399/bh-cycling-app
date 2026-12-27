@@ -11,12 +11,12 @@ import { Circle, G, Rect } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { chartReadoutGesture } from '@/components/chartReadoutGesture';
+import { CHART_DIM } from '@/constants/motion';
 import { useAppTheme } from '@/constants/theme';
 import { NOTHING_CROSSED, crossesToJs } from '@/lib/crossesToJs';
 import type { ChartDot, ChartRect } from '@/lib/rangeChart';
 
 const DIMMED_OPACITY = 0.35;
-const FADE = { duration: 150 };
 const UNDIMMED = 0;
 const DIMMED = 1;
 const POINTER_WIDTH = 1;
@@ -59,7 +59,7 @@ export function useHeldDay({
   const gesture = chartReadoutGesture({
     show(x) {
       'worklet';
-      dim.set(withTiming(DIMMED, FADE));
+      dim.set(withTiming(DIMMED, CHART_DIM));
       hold(x);
     },
     move(x) {
@@ -68,7 +68,7 @@ export function useHeldDay({
     },
     hide() {
       'worklet';
-      dim.set(withTiming(UNDIMMED, FADE));
+      dim.set(withTiming(UNDIMMED, CHART_DIM));
 
       if (heldIndex.get() !== NOTHING_CROSSED) {
         heldIndex.set(NOTHING_CROSSED);

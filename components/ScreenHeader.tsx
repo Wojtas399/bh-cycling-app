@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type LayoutChangeEvent, Pressable } from 'react-native';
+import { type LayoutChangeEvent } from 'react-native';
 
 import Box from '@/components/Box';
+import CappedText from '@/components/CappedText';
 import GlassHeader from '@/components/GlassHeader';
-import Text from '@/components/Text';
+import Tappable from '@/components/Tappable';
+import { DISABLED_OPACITY } from '@/constants/surfaces';
 import { useAppTheme } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -29,6 +31,8 @@ interface ScreenHeaderProps {
 const SIDE_SLOT_WIDTH = 44;
 const ICON_SIZE = 26;
 
+export const LARGEST_FONT_SCALE_FITTING_HEADER_TITLE = 1.35;
+
 export default function ScreenHeader({
   title,
   backDisabled,
@@ -51,7 +55,7 @@ export default function ScreenHeader({
         paddingBottom="sm"
       >
         <Box style={{ width: sideWidth }}>
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel={t('common.back')}
             accessibilityState={{ disabled: backDisabled }}
@@ -63,21 +67,25 @@ export default function ScreenHeader({
               height: SIDE_SLOT_WIDTH,
               alignItems: 'center',
               justifyContent: 'center',
-              opacity: backDisabled ? 0.4 : 1,
             }}
           >
             <Ionicons
               name="chevron-back"
               size={ICON_SIZE}
               color={theme.colors.textPrimary}
+              style={{ opacity: backDisabled ? DISABLED_OPACITY : 1 }}
             />
-          </Pressable>
+          </Tappable>
         </Box>
 
         <Box flex={1} alignItems="center">
-          <Text variant="h3" numberOfLines={1}>
+          <CappedText
+            variant="h3"
+            numberOfLines={1}
+            largestFontScale={LARGEST_FONT_SCALE_FITTING_HEADER_TITLE}
+          >
             {title}
-          </Text>
+          </CappedText>
         </Box>
 
         <Box
@@ -86,7 +94,7 @@ export default function ScreenHeader({
           style={{ width: sideWidth }}
         >
           {actions.map(action => (
-            <Pressable
+            <Tappable
               key={action.label}
               accessibilityRole="button"
               accessibilityLabel={action.label}
@@ -104,7 +112,7 @@ export default function ScreenHeader({
                 size={action.iconSize ?? ICON_SIZE}
                 color={theme.colors.textPrimary}
               />
-            </Pressable>
+            </Tappable>
           ))}
         </Box>
       </Box>

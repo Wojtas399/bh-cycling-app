@@ -1,15 +1,10 @@
 import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Platform,
-  ScrollView,
-  TouchableOpacity,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Platform, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import theme, { useAppTheme } from '@/constants/theme';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
@@ -104,9 +99,9 @@ export default function BottomSheet({
                 <Text variant="h3">{title}</Text>
               </Box>
             ) : null}
-            <TouchableOpacity
+            <Tappable
               onPress={onClose}
-              hitSlop={8}
+              hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel={t('close')}
             >
@@ -115,7 +110,7 @@ export default function BottomSheet({
                 size={24}
                 color={theme.colors.textSecondary}
               />
-            </TouchableOpacity>
+            </Tappable>
           </Box>
 
           <ScrollView

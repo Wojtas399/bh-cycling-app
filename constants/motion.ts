@@ -4,9 +4,32 @@ import {
   Keyframe,
   ReduceMotion,
   type WithSpringConfig,
+  type WithTimingConfig,
 } from 'react-native-reanimated';
 
 export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+
+export const PRESSED_SCALE = 0.97;
+
+export const PRESS_IN: WithTimingConfig = {
+  duration: 120,
+  easing: EASE_OUT,
+  reduceMotion: ReduceMotion.Never,
+};
+
+export const PRESS_OUT: WithTimingConfig = {
+  duration: 160,
+  easing: EASE_OUT,
+  reduceMotion: ReduceMotion.Never,
+};
+
+export const FOCUS_TRANSITION_MS = 150;
+
+export const CHART_DIM: WithTimingConfig = {
+  duration: 150,
+  easing: EASE_OUT,
+  reduceMotion: ReduceMotion.Never,
+};
 
 export const CONTENT_ARRIVAL = FadeIn.duration(200)
   .easing(EASE_OUT)

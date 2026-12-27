@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import RaceMedal from '@/components/race/RaceMedal';
 import type { NextRace } from '@/hooks/home/useNextRace';
@@ -39,11 +39,10 @@ export default function NextRaceCard({
   });
 
   return (
-    <Pressable
+    <Tappable
       onPress={() => onPress(race)}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
       testID="next-race-card"
     >
       <SheenSurface
@@ -83,14 +82,13 @@ export default function NextRaceCard({
           <Text variant="body-l-semibold" numberOfLines={2} marginTop="xs">
             {race.name}
           </Text>
-          <Box flexDirection="row" alignItems="center" marginTop="xs">
-            <Box marginRight="xs">
+          <Box flexDirection="row" marginTop="xs">
+            <Box marginRight="xs" style={{ marginTop: 4 }}>
               <RaceMedal priority={race.priority} size={12} />
             </Box>
             <Text
               variant="body-s-regular"
               color="textSecondary"
-              numberOfLines={1}
               style={{ flexShrink: 1 }}
             >
               {meta}
@@ -98,6 +96,6 @@ export default function NextRaceCard({
           </Box>
         </Box>
       </SheenSurface>
-    </Pressable>
+    </Tappable>
   );
 }

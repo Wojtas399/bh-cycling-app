@@ -26,7 +26,7 @@ describe('formatForm', () => {
   });
 
   it('signs a tired Form with a minus', () => {
-    expect(formatForm(-12)).toBe('-12');
+    expect(formatForm(-12)).toBe('−12');
   });
 
   it('shows a Form of zero with no sign', () => {
@@ -325,7 +325,7 @@ describe('formatFitnessReadout', () => {
   });
 
   it.each([
-    [-12, '-12'],
+    [-12, '−12'],
     [0, '0'],
   ])('signs a Form of %i as %s', (form, label) => {
     expect(
@@ -395,7 +395,7 @@ describe('formatFitnessCard', () => {
     expect(
       formatFitnessCard({ fitness: 31, fatigue: 43, form: -12 }, LABELS).values
         .form,
-    ).toBe('-12');
+    ).toBe('−12');
   });
 
   it('shows a dash for every value on a day without them, and says there is no data', () => {

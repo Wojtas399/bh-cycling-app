@@ -5,7 +5,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  TouchableOpacity,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +13,9 @@ import Box from '@/components/Box';
 import Button from '@/components/Button';
 import FormTextField from '@/components/FormTextField';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
+import { KEYBOARD_DISMISS_BY_SCROLL } from '@/constants/keyboard';
 import { useAppTheme } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -48,6 +49,7 @@ export default function SignInScreen() {
             paddingBottom: insets.bottom + 16,
           }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={KEYBOARD_DISMISS_BY_SCROLL}
         >
           <Box
             flex={1}
@@ -100,14 +102,15 @@ export default function SignInScreen() {
               </Box>
 
               <Box width="100%" alignItems="flex-end" marginTop="xl">
-                <TouchableOpacity
+                <Tappable
                   onPress={() => router.push('/forgot-password')}
-                  hitSlop={8}
+                  hitSlop={14}
+                  accessibilityRole="link"
                 >
                   <Text variant="body-xs-medium" color="textSecondary">
                     {t('signIn.forgotPassword')}
                   </Text>
-                </TouchableOpacity>
+                </Tappable>
               </Box>
 
               <Box width="100%" marginTop="xl">
@@ -179,7 +182,11 @@ export default function SignInScreen() {
             </SheenSurface>
 
             <Box marginTop="xl">
-              <TouchableOpacity onPress={() => router.push('/sign-up')}>
+              <Tappable
+                onPress={() => router.push('/sign-up')}
+                hitSlop={12}
+                accessibilityRole="link"
+              >
                 <Text
                   variant="body-s-regular"
                   color="textSecondary"
@@ -187,7 +194,7 @@ export default function SignInScreen() {
                 >
                   {t('signIn.noAccount')}
                 </Text>
-              </TouchableOpacity>
+              </Tappable>
             </Box>
           </Box>
         </ScrollView>

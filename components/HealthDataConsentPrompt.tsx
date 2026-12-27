@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TouchableOpacity } from 'react-native';
 
 import Box from '@/components/Box';
 import Button from '@/components/Button';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import {
   HEALTH_DATA_CONSENT_PARAGRAPHS,
@@ -40,24 +40,23 @@ function ConsentRequest() {
           {t(paragraph)}
         </Text>
       ))}
-      <TouchableOpacity
+      <Tappable
         onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL)}
-        activeOpacity={0.8}
         hitSlop={8}
         accessibilityRole="link"
       >
         <Text variant="body-s-medium" color="accent">
           {t('privacyPolicy')}
         </Text>
-      </TouchableOpacity>
-      <TouchableOpacity
+      </Tappable>
+      <Tappable
+        shrinksOnPress={false}
         onPress={() => setAgeConfirmed(confirmed => !confirmed)}
-        activeOpacity={0.8}
         hitSlop={8}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: ageConfirmed }}
       >
-        <Box flexDirection="row" alignItems="center" gap="sm">
+        <Box flexDirection="row" alignItems="center" gap="sm" minHeight={44}>
           <Ionicons
             name={ageConfirmed ? 'checkbox' : 'square-outline'}
             size={20}
@@ -65,9 +64,11 @@ function ConsentRequest() {
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           />
-          <Text variant="body-s-regular">{t('ageStatement')}</Text>
+          <Text variant="body-s-regular" flexShrink={1}>
+            {t('ageStatement')}
+          </Text>
         </Box>
-      </TouchableOpacity>
+      </Tappable>
       <Button
         variant="primary"
         placement="content"
@@ -93,17 +94,16 @@ function AuthorizeAgain() {
       <Text variant="body-s-regular" color="textSecondary">
         {t('message')}
       </Text>
-      <TouchableOpacity
+      <Tappable
         onPress={handleConnect}
         disabled={connecting}
-        activeOpacity={0.8}
         hitSlop={8}
         accessibilityRole="button"
       >
         <Text variant="body-s-medium" color="accent">
           {t('action')}
         </Text>
-      </TouchableOpacity>
+      </Tappable>
     </SheenSurface>
   );
 }

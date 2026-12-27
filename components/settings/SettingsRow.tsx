@@ -1,9 +1,11 @@
-import { ActivityIndicator, Pressable } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import Box from '@/components/Box';
+import TappableRow from '@/components/TappableRow';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
 import type { AppTheme } from '@/constants/theme';
+import { useLargeText } from '@/hooks/useLargeText';
 import { Ionicons } from '@expo/vector-icons';
 
 export const ICON_TILE_SIZE = 28;
@@ -39,6 +41,10 @@ export default function SettingsRow({
   loading,
 }: SettingsRowProps) {
   const theme = useAppTheme();
+  const largeText = useLargeText();
+  const valueUnderLabel = Boolean(value) && largeText;
+  const valueBeside = Boolean(value) && !largeText;
+  const valueMayTruncate = !subtitle;
 
   function renderTrailing() {
     if (loading) {
@@ -77,7 +83,7 @@ export default function SettingsRow({
     return trailing;
   }
 
-  function renderContent(pressed: boolean) {
+  function renderContent() {
     const trailingContent = renderTrailing();
 
     return (
@@ -86,7 +92,6 @@ export default function SettingsRow({
         alignItems="center"
         paddingVertical="md"
         paddingHorizontal="base"
-        backgroundColor={pressed ? 'bgTertiary' : undefined}
         style={{ minHeight: 44 }}
       >
         <Box
@@ -102,8 +107,8 @@ export default function SettingsRow({
         </Box>
 
         <Box
-          flex={value ? undefined : 1}
-          style={value ? { flexShrink: 0 } : undefined}
+          flex={valueBeside && valueMayTruncate ? undefined : 1}
+          flexShrink={valueBeside && valueMayTruncate ? 0 : undefined}
         >
           <Text
             variant="body-l-regular"
@@ -116,16 +121,22 @@ export default function SettingsRow({
               {subtitle}
             </Text>
           ) : null}
+          {valueUnderLabel ? (
+            <Text variant="body-s-regular" color="textSecondary">
+              {value}
+            </Text>
+          ) : null}
         </Box>
 
-        {value ? (
+        {valueBeside ? (
           <Text
             variant="body-s-regular"
             color="textSecondary"
             numberOfLines={1}
-            ellipsizeMode="tail"
+            ellipsizeMode="middle"
             marginLeft="md"
-            style={{ flex: 1, textAlign: 'right' }}
+            textAlign="right"
+            flex={valueMayTruncate ? 1 : undefined}
           >
             {value}
           </Text>
@@ -136,11 +147,7 @@ export default function SettingsRow({
     );
   }
 
-  if (!onPress) return renderContent(false);
+  if (!onPress) return renderContent();
 
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress}>
-      {({ pressed }) => renderContent(pressed)}
-    </Pressable>
-  );
+  return <TappableRow onPress={onPress}>{renderContent()}</TappableRow>;
 }

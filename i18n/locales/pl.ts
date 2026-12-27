@@ -5,6 +5,11 @@ const pl = {
     close: 'Zamknij',
     showPassword: 'Pokaż hasło',
     hidePassword: 'Ukryj hasło',
+    untitled: {
+      workout: 'Trening',
+      activity: 'Aktywność',
+      race: 'Wyścig',
+    },
     withheldActivity: {
       title: {
         strava: 'Aktywność ze Stravy',

@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
 import { useNoteTitle } from '@/hooks/useNoteTitle';
@@ -30,11 +30,10 @@ export default function NoteCard({
   const title = noteTitle(note);
 
   return (
-    <Pressable
+    <Tappable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t('accessibilityLabel', { title, when })}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       <SheenSurface
         padding="base"
@@ -64,6 +63,6 @@ export default function NoteCard({
           style={{ marginLeft: theme.spacing.xs }}
         />
       </SheenSurface>
-    </Pressable>
+    </Tappable>
   );
 }
