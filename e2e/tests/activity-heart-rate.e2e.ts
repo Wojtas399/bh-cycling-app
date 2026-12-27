@@ -1,5 +1,6 @@
 import { LOAD_TIMEOUT } from '../support/constants';
 import { test } from '../support/fixtures';
+import { tapClearOfTabBar } from '../support/locators';
 import { planSeed } from '../support/seedPlan';
 import { signIn } from '../support/signIn';
 import { expect } from 'e2e';
@@ -14,7 +15,7 @@ test('Home → E2E Ride → Activity Details shows its heart rate under the Heal
   const tile = screen.getByText(new RegExp(name));
 
   await screen.scrollUntilVisible(tile, LOAD_TIMEOUT);
-  await tile.tap();
+  await tapClearOfTabBar(screen, tile);
 
   const averageHeartRate = screen.getByText(/Śr\. tętno/);
 
