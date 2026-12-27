@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import ComplianceIndicator from '@/components/ComplianceIndicator';
 import GarminDeviceLine from '@/components/GarminDeviceLine';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import WorkoutProfile from '@/components/WorkoutProfile';
 import WorkoutStatusDot from '@/components/WorkoutStatusDot';
@@ -107,7 +107,7 @@ export default function WorkoutTile({
   if (!onPress) return card;
 
   return (
-    <Pressable
+    <Tappable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={workoutTileLabel(
@@ -126,9 +126,8 @@ export default function WorkoutTile({
             t(`common.withheldActivity.title.${source}`),
         },
       )}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       {card}
-    </Pressable>
+    </Tappable>
   );
 }

@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import Tappable from '@/components/Tappable';
 import { ofmDarkStyle } from '@/constants/ofmDarkStyle';
 import { useAppTheme } from '@/constants/theme';
 import type { Route } from '@/lib/route';
@@ -116,7 +117,7 @@ function AttributionFocusableOutsideHiddenMap({
   position: MapProps['attributionPosition'];
 }) {
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -128,6 +129,6 @@ function AttributionFocusableOutsideHiddenMap({
         size={ATTRIBUTION_ICON_SIZE}
         color={color}
       />
-    </Pressable>
+    </Tappable>
   );
 }

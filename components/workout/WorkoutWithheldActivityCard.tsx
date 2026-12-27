@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import WorkoutDetailsCard from '@/components/workout/WorkoutDetailsCard';
 import { useAppTheme } from '@/constants/theme';
@@ -34,11 +34,7 @@ export default function WorkoutWithheldActivityCard({
 
   return (
     <WorkoutDetailsCard title={t('title')}>
-      <Pressable
-        onPress={onShowHelp}
-        accessibilityRole="button"
-        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-      >
+      <Tappable onPress={onShowHelp} accessibilityRole="button">
         <Box flexDirection="row" alignItems="center" gap="sm">
           <Ionicons
             name="cloud-download-outline"
@@ -66,7 +62,7 @@ export default function WorkoutWithheldActivityCard({
             color={theme.colors.textTertiary}
           />
         </Box>
-      </Pressable>
+      </Tappable>
     </WorkoutDetailsCard>
   );
 }

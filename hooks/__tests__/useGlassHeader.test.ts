@@ -56,12 +56,16 @@ describe('useGlassHeader', () => {
     expect(result.current.scrollInsetTop).toBe(104);
   });
 
-  it('never pulls content up before the header has laid out', async () => {
-    Platform.OS = 'ios';
+  it.each([
+    ['tab', 52],
+    ['calendarTab', 116],
+    ['pushed', 60],
+  ] as const)(
+    'keeps room for a %s screen’s header before it has laid out',
+    async (screen, barHeight) => {
+      const { result } = await renderHook(() => useGlassHeader(screen));
 
-    const { result } = await renderHook(() => useGlassHeader('tab'));
-
-    expect(result.current.height).toBe(0);
-    expect(result.current.scrollInsetTop).toBe(0);
-  });
+      expect(result.current.height).toBe(STATUS_BAR + barHeight);
+    },
+  );
 });

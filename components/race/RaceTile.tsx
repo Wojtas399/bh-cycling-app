@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import WorkoutStatusDot from '@/components/WorkoutStatusDot';
 import RaceMedal from '@/components/race/RaceMedal';
@@ -98,14 +98,13 @@ export default function RaceTile({ item, dayLabel, onPress }: RaceTileProps) {
   }
 
   return (
-    <Pressable
+    <Tappable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
       testID="race-tile"
     >
       {tile}
-    </Pressable>
+    </Tappable>
   );
 }

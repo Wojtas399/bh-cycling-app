@@ -167,7 +167,7 @@ function CalendarLayout({
   onNext,
   children,
 }: CalendarLayoutProps) {
-  const header = useGlassHeader('tab');
+  const header = useGlassHeader('calendarTab');
   const { refreshing, refresh } = useIntervalsRefresh();
   const sheet = useDaySheet(query.data);
   const raceSheet = useCalendarRaceSheet(sheet.closeThen);

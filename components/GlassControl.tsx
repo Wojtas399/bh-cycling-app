@@ -4,17 +4,22 @@ import {
   type PressableProps,
   type StyleProp,
   StyleSheet,
-  View,
   type ViewProps,
   type ViewStyle,
 } from 'react-native';
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+} from 'react-native-reanimated';
 
+import { PRESSED_SCALE } from '@/constants/motion';
 import {
   DISABLED_OPACITY,
   NATIVE_PROMINENT_TINT,
   PRESSED_OVERLAY,
 } from '@/constants/surfaces';
 import { type AppTheme, useAppTheme } from '@/constants/theme';
+import { usePressMotion } from '@/hooks/usePressMotion';
 import { useSurfaceTreatment } from '@/hooks/useSurfaceTreatment';
 import { DarkGlassView } from '@/lib/liquidGlass';
 import type { SurfacePlacement } from '@/lib/surfaceTreatment';
@@ -43,6 +48,8 @@ export default function GlassControl({
   borderRadius = 'full',
   surfaceStyle,
   children,
+  onPressIn,
+  onPressOut,
   ...props
 }: GlassControlProps) {
   const { borderRadii } = useAppTheme();
@@ -52,8 +59,18 @@ export default function GlassControl({
     prominent,
   });
   const pressable = props.onPress !== undefined;
+  const { pressedness, reduceMotion, pressIn, pressOut } = usePressMotion();
+  const pressedScale = reduceMotion ? 1 : PRESSED_SCALE;
+  const overlayStyle = useAnimatedStyle(() => ({
+    opacity: pressedness.get(),
+  }));
+  const shrinkStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scale: interpolate(pressedness.get(), [0, 1], [1, pressedScale]) },
+    ],
+  }));
 
-  function surface(pressed: boolean, viewProps?: ViewProps) {
+  function surface(viewProps?: ViewProps) {
     const shape: ViewStyle = {
       borderRadius: borderRadii[borderRadius],
       overflow: 'hidden',
@@ -62,12 +79,13 @@ export default function GlassControl({
     const content = (
       <>
         {children}
-        {pressed && (
-          <View
+        {pressable && (
+          <Animated.View
             pointerEvents="none"
             style={[
               StyleSheet.absoluteFill,
               { backgroundColor: PRESSED_OVERLAY },
+              overlayStyle,
             ]}
           />
         )}
@@ -88,7 +106,7 @@ export default function GlassControl({
     }
 
     return (
-      <View
+      <Animated.View
         {...viewProps}
         style={[
           shape,
@@ -99,23 +117,32 @@ export default function GlassControl({
             borderTopColor: treatment.topEdge,
           },
           surfaceStyle,
+          shrinkStyle,
         ]}
       >
         {content}
-      </View>
+      </Animated.View>
     );
   }
 
-  if (!pressable) return surface(false, props);
+  if (!pressable) return surface(props);
 
   return (
     <Pressable
       accessibilityRole="button"
       {...props}
+      onPressIn={event => {
+        pressIn();
+        onPressIn?.(event);
+      }}
+      onPressOut={event => {
+        pressOut();
+        onPressOut?.(event);
+      }}
       disabled={disabled}
       accessibilityState={{ ...props.accessibilityState, disabled }}
     >
-      {({ pressed }) => surface(pressed)}
+      {surface()}
     </Pressable>
   );
 }

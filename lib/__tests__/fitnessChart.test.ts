@@ -168,9 +168,9 @@ describe('fitnessChartGeometry', () => {
     );
     const { labels, y } = labelsTopDownAndYByLabel(geometry.bottom.ticks);
 
-    expect(labels).toEqual(['+10', '0', '-10']);
+    expect(labels).toEqual(['+10', '0', '−10']);
     expect(y['+10']).toBeCloseTo(86);
-    expect(y['-10']).toBeCloseTo(122);
+    expect(y['−10']).toBeCloseTo(122);
     expect(geometry.bottom.zeroY).toBeCloseTo(104);
   });
 
@@ -189,10 +189,10 @@ describe('fitnessChartGeometry', () => {
     const { labels, y } = labelsTopDownAndYByLabel(geometry.bottom.ticks);
     const form = separateRunsOfPoints(geometry.bottom.form)[0];
 
-    expect(labels).toEqual(['+10', '0', '-30']);
+    expect(labels).toEqual(['+10', '0', '−30']);
     expect(geometry.bottom.zeroY).toBeCloseTo(y['0']);
     expect(form[5].y).toBeGreaterThan(y['0']);
-    expect(form[5].y).toBeLessThanOrEqual(y['-30']);
+    expect(form[5].y).toBeLessThanOrEqual(y['−30']);
     expect(form[6].y).toBeLessThan(y['0']);
     expect(form[6].y).toBeGreaterThanOrEqual(y['+10']);
   });

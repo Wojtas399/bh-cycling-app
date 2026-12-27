@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable } from 'react-native';
+import { Linking } from 'react-native';
 
 import BottomSheet from '@/components/BottomSheet';
 import Box from '@/components/Box';
 import Button from '@/components/Button';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
 import type { WithheldActivitySheetController } from '@/hooks/useWithheldActivitySheet';
@@ -63,10 +64,10 @@ function StravaLink({ url }: { url: string }) {
   const theme = useAppTheme();
 
   return (
-    <Pressable
+    <Tappable
+      shrinksOnPress={false}
       onPress={() => Linking.openURL(url)}
       accessibilityRole="link"
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       <Box
         flexDirection="row"
@@ -84,7 +85,7 @@ function StravaLink({ url }: { url: string }) {
           color={theme.colors.textTertiary}
         />
       </Box>
-    </Pressable>
+    </Tappable>
   );
 }
 

@@ -8,6 +8,7 @@ import LandscapeView, {
 } from '@/components/LandscapeView';
 import ProfileWithTimeAxis, {
   flexFillingHeight,
+  profilePlotHeight,
 } from '@/components/workout/ProfileWithTimeAxis';
 import ScrubReadout from '@/components/workout/ScrubReadout';
 import TimeInZoneRows from '@/components/workout/TimeInZoneRows';
@@ -75,7 +76,11 @@ function ScrubbableProfile({
   return (
     <Box flex={flex} gap="base">
       <View
-        style={{ flex }}
+        style={
+          fillsHeight
+            ? { flex }
+            : { minHeight: profilePlotHeight(strips.length) }
+        }
         onLayout={({ nativeEvent: { layout } }) => setWidth(layout.width)}
       >
         {width > 0 && (

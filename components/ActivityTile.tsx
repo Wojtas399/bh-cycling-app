@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import GarminDeviceLine from '@/components/GarminDeviceLine';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
 import { activityTileContent } from '@/lib/activityTile';
@@ -72,12 +72,8 @@ export default function ActivityTile({
   if (!onPress) return card;
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-    >
+    <Tappable onPress={onPress} accessibilityRole="button">
       {card}
-    </Pressable>
+    </Tappable>
   );
 }

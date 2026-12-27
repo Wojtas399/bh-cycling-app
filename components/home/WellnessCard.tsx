@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import type { ShownTodayCardsState } from '@/hooks/home/useTodayCards';
 import { useRouter } from 'expo-router';
@@ -82,14 +82,13 @@ function OpensWellnessScreen({
   const router = useRouter();
 
   return (
-    <Pressable
+    <Tappable
       onPress={() => router.push('/wellness')}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       {children}
-    </Pressable>
+    </Tappable>
   );
 }
 

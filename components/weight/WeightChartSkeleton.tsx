@@ -15,8 +15,8 @@ export default function WeightChartSkeleton() {
       accessibilityState={{ busy: true }}
     >
       <Box gap="xs">
-        <SkeletonBar width={40} height={14} marginVertical={3} onPage />
         <SkeletonBar width={96} height={24} marginVertical={4} onPage />
+        <SkeletonBar width={140} height={14} marginVertical={3} onPage />
       </Box>
 
       <Box flex={1} backgroundColor="bgTertiary" borderRadius="md" />

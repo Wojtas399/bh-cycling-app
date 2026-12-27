@@ -9,7 +9,12 @@ export default function DatedValue({
   date: string;
 }) {
   return (
-    <Box flexDirection="row" alignItems="baseline" gap="sm">
+    <Box
+      flexDirection="row"
+      flexWrap="wrap"
+      alignItems="baseline"
+      columnGap="sm"
+    >
       <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
         {value}
       </Text>

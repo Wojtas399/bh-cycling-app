@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
 import Box from '@/components/Box';
+import CappedText from '@/components/CappedText';
 import Text from '@/components/Text';
 import { RANGE_CAP_OPACITY, ZONE_COLORS } from '@/components/WorkoutProfile';
 import { useAppTheme } from '@/constants/theme';
+import { useCappedFontScale } from '@/hooks/useCappedFontScale';
 import { formatZoneTime } from '@/lib/formatZoneTime';
 import type { StripSide } from '@/lib/profileCard';
 import type { TimeInZoneRow, ZoneTimeBar } from '@/lib/timeInZone';
@@ -16,7 +18,9 @@ interface SideBar {
 const ZONE_LABEL_WIDTH_ALIGNING_BAR_STARTS = 24;
 
 const ONE_TIME_WIDTH_ALIGNING_BAR_ENDS = 52;
-const TWO_TIMES_WIDTH_ALIGNING_BAR_ENDS = 104;
+const TWO_TIMES_WIDTH_ALIGNING_BAR_ENDS = 116;
+
+const LARGEST_FONT_SCALE_LEAVING_ROOM_FOR_BARS = 1.5;
 
 const LONE_BAR_HEIGHT = 8;
 const SHARED_ROW_BAR_HEIGHT = 5;
@@ -37,6 +41,9 @@ export default function TimeInZoneRows({ rows }: TimeInZoneRowsProps) {
     keyPrefix: 'workoutDetails.timeInZone',
   });
   const { colors } = useAppTheme();
+  const columnScale = useCappedFontScale(
+    LARGEST_FONT_SCALE_LEAVING_ROOM_FOR_BARS,
+  );
 
   if (rows.length === 0) return null;
 
@@ -71,12 +78,16 @@ export default function TimeInZoneRows({ rows }: TimeInZoneRowsProps) {
             alignItems="center"
             gap="sm"
           >
-            <Text
+            <CappedText
               variant="body-xs-medium"
-              style={{ width: ZONE_LABEL_WIDTH_ALIGNING_BAR_STARTS, color }}
+              largestFontScale={LARGEST_FONT_SCALE_LEAVING_ROOM_FOR_BARS}
+              style={{
+                width: ZONE_LABEL_WIDTH_ALIGNING_BAR_STARTS * columnScale,
+                color,
+              }}
             >
               Z{zone}
-            </Text>
+            </CappedText>
             <Box flex={1} gap="xs">
               {planAboveRide.map(({ side, bar }) => (
                 <Box
@@ -96,13 +107,16 @@ export default function TimeInZoneRows({ rows }: TimeInZoneRowsProps) {
                 />
               ))}
             </Box>
-            <Text
+            <CappedText
               variant="body-xs-regular"
+              largestFontScale={LARGEST_FONT_SCALE_LEAVING_ROOM_FOR_BARS}
               color="textSecondary"
               style={{
-                width: everyRowCompares
-                  ? TWO_TIMES_WIDTH_ALIGNING_BAR_ENDS
-                  : ONE_TIME_WIDTH_ALIGNING_BAR_ENDS,
+                width:
+                  columnScale *
+                  (everyRowCompares
+                    ? TWO_TIMES_WIDTH_ALIGNING_BAR_ENDS
+                    : ONE_TIME_WIDTH_ALIGNING_BAR_ENDS),
                 textAlign: 'right',
                 fontVariant: ['tabular-nums'],
               }}
@@ -110,7 +124,7 @@ export default function TimeInZoneRows({ rows }: TimeInZoneRowsProps) {
               {planAboveRide
                 .map(({ bar }) => formatZoneTime(bar.seconds))
                 .join(' / ')}
-            </Text>
+            </CappedText>
           </Box>
         );
       })}
