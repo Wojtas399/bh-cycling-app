@@ -7,7 +7,7 @@ import Box from '@/components/Box';
 import GlassControl from '@/components/GlassControl';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import MessageWithBack from '@/components/MessageWithBack';
-import RouteMap from '@/components/RouteMap';
+import RouteMap, { ATTRIBUTION_ICON_SIZE } from '@/components/RouteMap';
 import Text from '@/components/Text';
 import RouteLoadError from '@/components/route/RouteLoadError';
 import RouteMapReadingOrder from '@/components/route/RouteMapReadingOrder';
@@ -30,7 +30,7 @@ const SCREEN_EDGE_MARGIN = 16;
 const MAP_IMAGE_GAP_TO_CONTROLS = 8;
 const CAMERA_CLEARANCE_PAST_CONTROLS = 24;
 const CAMERA_SIDE_PADDING = 32;
-const ATTRIBUTION_CORNER_INSET = 8;
+const ATTRIBUTION_GAP_ABOVE_CHIPS = 8;
 const DRAWN_ABOVE_MAP = 1;
 const SKELETON_STYLE = { flex: 1 };
 
@@ -175,6 +175,8 @@ function FullScreenRoute({
     insets.bottom +
     CHIPS_BOTTOM_ABOVE_SAFE_AREA +
     CHIPS_ROW_HEIGHT_FOR_TWO_LINES;
+  const attributionBottomClearOfHomeIndicator =
+    chipsClearanceAboveBottomEdge + ATTRIBUTION_GAP_ABOVE_CHIPS;
 
   return (
     <RouteMapReadingOrder
@@ -192,7 +194,10 @@ function FullScreenRoute({
             top: closeBottom + MAP_IMAGE_GAP_TO_CONTROLS,
             left: 0,
             right: 0,
-            bottom: chipsClearanceAboveBottomEdge + MAP_IMAGE_GAP_TO_CONTROLS,
+            bottom:
+              attributionBottomClearOfHomeIndicator +
+              ATTRIBUTION_ICON_SIZE +
+              MAP_IMAGE_GAP_TO_CONTROLS,
           }}
         />
       }
@@ -241,8 +246,8 @@ function FullScreenRoute({
               left: CAMERA_SIDE_PADDING,
             }}
             attributionPosition={{
-              bottom: ATTRIBUTION_CORNER_INSET,
-              right: ATTRIBUTION_CORNER_INSET,
+              bottom: attributionBottomClearOfHomeIndicator,
+              right: SCREEN_EDGE_MARGIN,
             }}
           />
         </View>
