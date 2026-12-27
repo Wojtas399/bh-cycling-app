@@ -1,11 +1,18 @@
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 const [page, outDir, durArg, ...rest] = process.argv.slice(2);
 if (!page || !outDir || !durArg || !rest.length) {
   console.error(
-    'usage: node capture.mjs <video.html> <outDir> <duration> all|<times…>',
+    'usage: node capture.mjs <video.html> <outDir> <duration> all [part/parts]|<times…>',
   );
   process.exit(1);
 }
@@ -13,7 +20,7 @@ const FPS = 30,
   DURATION = parseFloat(durArg);
 const pagePath = resolve(page);
 mkdirSync(outDir, { recursive: true });
-const port = 9300 + Math.floor(Math.random() * 500);
+const profile = mkdtempSync(join(tmpdir(), 'changelog-video-chrome-'));
 const chromeBin =
   process.env.CHROME ||
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -21,12 +28,12 @@ const chrome = spawn(
   chromeBin,
   [
     '--headless=new',
-    `--remote-debugging-port=${port}`,
+    '--remote-debugging-port=0',
     '--window-size=1920,1080',
     '--hide-scrollbars',
     '--allow-file-access-from-files',
     '--force-color-profile=srgb',
-    `--user-data-dir=${resolve(dirname(pagePath), '.chrome-profile')}`,
+    `--user-data-dir=${profile}`,
     'about:blank',
   ],
   { stdio: 'ignore' },
@@ -36,6 +43,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let targets;
 for (let i = 0; i < 50; i++) {
   try {
+    const port = readFileSync(
+      join(profile, 'DevToolsActivePort'),
+      'utf8',
+    ).split('\n')[0];
     targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
     if (targets.find(t => t.type === 'page')) break;
   } catch {}
@@ -99,12 +110,15 @@ try {
 
   if (rest[0] === 'all') {
     const total = Math.round(FPS * DURATION);
-    for (let f = 0; f < total; f++) {
+    const [part, parts] = (rest[1] ?? '1/1').split('/').map(Number);
+    const first = Math.floor((total * (part - 1)) / parts),
+      end = Math.floor((total * part) / parts);
+    for (let f = first; f < end; f++) {
       await shot(
         f / FPS,
         resolve(outDir, `f${String(f).padStart(4, '0')}.png`),
       );
-      if (f % 60 === 0) console.log('frame', f, '/', total);
+      if ((f - first) % 300 === 0) console.log('frame', f, '/', end);
     }
   } else {
     for (const t of rest)
@@ -113,5 +127,13 @@ try {
   console.log('done');
 } finally {
   ws.close();
+  const exited = new Promise(r => chrome.once('exit', r));
   chrome.kill();
+  await exited;
+  rmSync(profile, {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 200,
+  });
 }
