@@ -4,13 +4,15 @@ import { expectWiderThanTall } from '../support/landscapeView';
 import {
   byComposedLabel,
   firstSentence,
+  scrollBackUpTo,
   tapClearOfTabBar,
 } from '../support/locators';
 import { planSeed } from '../support/seedPlan';
 import { signIn } from '../support/signIn';
 import { type Screen, expect } from 'e2e';
 
-const { latestSpoken } = planSeed(new Date()).wellness;
+const { events, wellness } = planSeed(new Date());
+const { latestSpoken } = wellness;
 const WELLNESS_CARD_IN_ANY_STATE =
   /^(Wczytywanie Wellness|(Wellness: .+|Brak danych na dziś)\. Otwiera ekran Wellness)$/;
 const SECTIONS_BELOW_READINESS_IN_CARD_ORDER = [
@@ -102,11 +104,19 @@ test('Ustawienia → Wellness on → Home → Wellness card → seeded sections 
   await expect(pushedScreenBack).toBeHidden();
 
   await setWellnessSwitch(screen, { checked: false });
-  await expect(
-    byComposedLabel(screen, /Otwiera ekran Fitness i zmęczenie$/),
-  ).toBeAttached();
+
+  const lastTileAboveWellness = byComposedLabel(
+    screen,
+    new RegExp(`^Wyścig docelowy: ${events.race.name}, Bieg$`),
+  );
+
+  await expect(lastTileAboveWellness).toBeVisible();
   await expect(anyWellnessCard).toBeAttached({ attached: false });
+  await scrollBackUpTo(
+    screen,
+    byComposedLabel(screen, /Otwiera ekran Fitness i zmęczenie$/),
+  );
 
   await setWellnessSwitch(screen, { checked: true });
-  await expect(anyWellnessCard).toBeAttached(LOAD_TIMEOUT);
+  await screen.scrollUntilVisible(anyWellnessCard, LOAD_TIMEOUT);
 });
