@@ -20,7 +20,8 @@ import {
 const LINE_LAYOUT = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
 const MAPLIBRE_ATTRIBUTION_CORNER = { bottom: 8, left: 8 } as const;
-const ATTRIBUTION_ICON_SIZE = 22;
+
+export const ATTRIBUTION_ICON_SIZE = 22;
 
 interface RouteMapProps {
   route: Route;
