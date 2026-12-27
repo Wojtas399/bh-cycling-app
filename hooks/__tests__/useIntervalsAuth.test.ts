@@ -25,6 +25,11 @@ import * as AuthSession from 'expo-auth-session';
 
 const mockPromptAsync = jest.fn();
 const mockHttpsCallable = jest.fn();
+const mockSetDoc = jest.fn<
+  Promise<void>,
+  [data: Record<string, unknown>, options: { merge: boolean }]
+>();
+const mockDoc = jest.fn((_path: string) => ({ set: mockSetDoc }));
 
 jest.mock('expo-auth-session', () => ({
   AuthRequest: jest.fn().mockImplementation(() => ({
@@ -50,6 +55,8 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('@/lib/firebase', () => ({
+  auth: () => ({ currentUser: { uid: 'user-1' } }),
+  firestore: () => ({ doc: mockDoc }),
   functions: () => ({ httpsCallable: mockHttpsCallable }),
 }));
 
@@ -196,6 +203,7 @@ describe('useIntervalsAuth', () => {
       loading: false,
       record: null,
     });
+    mockSetDoc.mockResolvedValue(undefined);
     setNeedsReconnect(false);
     setHealthDataConsentWithdrawn(false);
   });
@@ -855,6 +863,7 @@ describe('useIntervalsAuth', () => {
         expect(mockPromptAsync).not.toHaveBeenCalled();
         expect(mockHttpsCallable).not.toHaveBeenCalled();
         expect(result.current.healthDataConsentGiven).toBe(true);
+        expect(mockSetDoc).not.toHaveBeenCalled();
       });
 
       it('authorizes again without Wellness access and withdraws the consent', async () => {
@@ -1026,6 +1035,79 @@ describe('useIntervalsAuth', () => {
         expect(result.current.wellness.healthDataConsentPrompt).toBeNull();
       });
 
+      it("stores the current consent version as declined in the athlete's preferences once the withdraw succeeds, so Home doesn't ask for what the athlete just refused", async () => {
+        mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
+        mockGivenConsent();
+        mockPromptAsync.mockResolvedValue({
+          type: 'success',
+          params: { code: 'auth-code' },
+        });
+        const { result } = await renderAuth();
+
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
+
+        await waitFor(() =>
+          expect(mockSetDoc).toHaveBeenCalledWith(
+            { declinedHealthDataConsentVersion: HEALTH_DATA_CONSENT_VERSION },
+            { merge: true },
+          ),
+        );
+        expect(mockDoc).toHaveBeenCalledWith(
+          'users/user-1/preferences/features',
+        );
+      });
+
+      it('finishes the withdraw without waiting for Firestore to confirm the refusal, since that waits for the server and never comes offline', async () => {
+        mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
+        mockSetDoc.mockReturnValue(new Promise(() => {}));
+        mockGivenConsent();
+        mockPromptAsync.mockResolvedValue({
+          type: 'success',
+          params: { code: 'auth-code' },
+        });
+        const { result, client } = await renderAuth();
+
+        client.setQueryData(INTERVALS_KEY, []);
+        client.setQueryData(WELLNESS_KEY, { fitness: null, wellness: [] });
+
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
+
+        await waitFor(() =>
+          expect(mockToast.success).toHaveBeenCalledWith(
+            'intervals.healthDataConsentSwitch.withdrawn',
+          ),
+        );
+        expect(client.getQueryData(WELLNESS_KEY)).toBeUndefined();
+        expect(client.getQueryState(INTERVALS_KEY)?.isInvalidated).toBe(true);
+        expect(result.current.healthDataConsentGiven).toBe(false);
+        await waitFor(() => expect(result.current.connecting).toBe(false));
+      });
+
+      it('keeps the withdraw and shows no error when storing the refusal fails, so Home asks for the consent again', async () => {
+        mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
+        mockSetDoc.mockRejectedValue(new Error('permission-denied'));
+        mockGivenConsent();
+        mockPromptAsync.mockResolvedValue({
+          type: 'success',
+          params: { code: 'auth-code' },
+        });
+        const { result, client } = await renderAuth();
+
+        client.setQueryData(WELLNESS_KEY, { fitness: null, wellness: [] });
+
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
+
+        await waitFor(() =>
+          expect(mockToast.success).toHaveBeenCalledWith(
+            'intervals.healthDataConsentSwitch.withdrawn',
+          ),
+        );
+        expect(mockToast.error).not.toHaveBeenCalled();
+        expect(mockReportError).not.toHaveBeenCalled();
+        expect(client.getQueryData(WELLNESS_KEY)).toBeUndefined();
+        expect(result.current.healthDataConsentGiven).toBe(false);
+      });
+
       it('says the consent was withdrawn once the withdraw succeeds, not that Intervals.icu connected', async () => {
         mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
         mockGivenConsent();
@@ -1063,6 +1145,35 @@ describe('useIntervalsAuth', () => {
         expect(client.getQueryData(FITNESS_KEY)).toEqual([]);
         expect(client.getQueryState(WELLNESS_KEY)?.isInvalidated).toBe(false);
         expect(mockToast.success).not.toHaveBeenCalled();
+        expect(result.current.healthDataConsentGiven).toBe(true);
+        expect(mockSetDoc).not.toHaveBeenCalled();
+      });
+
+      it('stores no refusal when the withdraw fails, so the consent and its data stay', async () => {
+        mockHttpsCallable.mockReturnValue(
+          jest.fn().mockRejectedValue(new Error('boom')),
+        );
+        mockGivenConsent();
+        mockPromptAsync.mockResolvedValue({
+          type: 'success',
+          params: { code: 'auth-code' },
+        });
+        const { result, client } = await renderAuth();
+
+        client.setQueryData(WELLNESS_KEY, { fitness: null, wellness: [] });
+
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
+
+        await waitFor(() =>
+          expect(mockToast.error).toHaveBeenCalledWith(
+            'intervals.errors.exchangeFailed',
+          ),
+        );
+        expect(mockSetDoc).not.toHaveBeenCalled();
+        expect(client.getQueryData(WELLNESS_KEY)).toEqual({
+          fitness: null,
+          wellness: [],
+        });
         expect(result.current.healthDataConsentGiven).toBe(true);
       });
     });
