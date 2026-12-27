@@ -1,7 +1,12 @@
-// node timeline.mjs <pace.js> <sounds.json on the phone clock> <timeline.json>
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const [pace, sounds, out] = process.argv.slice(2);
+if (!pace || !sounds || !out) {
+  console.error(
+    'usage: node timeline.mjs <pace.js> <sounds.json> <timeline.json>',
+  );
+  process.exit(1);
+}
 const { PACE, videoTime } = new Function(
   readFileSync(pace, 'utf8') + ';return { PACE, videoTime }',
 )();

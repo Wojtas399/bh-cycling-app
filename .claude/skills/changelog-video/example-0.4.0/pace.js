@@ -1,7 +1,3 @@
-// Pacing: read first, then watch. The phone scenes are drawn on their own clock; this script
-// says when that clock runs, slows down or stands still while a caption is being read.
-// play(to, rate) runs the phone clock, hold(s) freezes it, read(scene, caption) freezes it
-// until the caption has been read. No DOM here: the page and timeline.mjs both use this file.
 const HEADS = {
   1: 'Nowa Główna.',
   2: 'Podświetlenie dnia.',
@@ -24,7 +20,6 @@ function pace() {
     now += seconds;
     clock = to;
   };
-  // Phone events sit on a 0.25 s grid of their own clock; keep them on the beat.
   const onBeat = seconds => {
     const offset = now + seconds - clock;
     return seconds + Math.ceil(offset * 4 - 1e-6) / 4 - offset;
