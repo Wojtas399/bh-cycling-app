@@ -345,6 +345,9 @@ const pl = {
     },
   },
   home: {
+    health: {
+      title: 'Zdrowie',
+    },
     wellness: {
       title: 'Wellness',
       loading: 'Wczytywanie Wellness',
