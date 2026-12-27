@@ -16,13 +16,10 @@ import { type Preferences, usePreferences } from '@/hooks/usePreferences';
 import type { HealthDataConsentPrompt } from '@/lib/healthDataConsent';
 import type { UpcomingItem } from '@/lib/upcomingWorkouts';
 
-export type FitnessSlot =
-  | { card: 'fitness'; state: ShownTodayCardsState }
-  | {
-      card: 'consentPrompt';
-      prompt: HealthDataConsentPrompt;
-      onDecline: (() => void) | null;
-    };
+export interface ShownConsentPrompt {
+  prompt: HealthDataConsentPrompt;
+  onDecline: (() => void) | null;
+}
 
 export type UpcomingList =
   | { status: 'loading' }
@@ -32,7 +29,8 @@ export type HomeView =
   | { status: 'listFailed' }
   | {
       status: 'shown';
-      fitnessSlot: FitnessSlot | null;
+      consentPrompt: ShownConsentPrompt | null;
+      fitness: ShownTodayCardsState | null;
       nextRace: NextRace | null;
       list: UpcomingList;
       wellness: ShownTodayCardsState | null;
@@ -41,7 +39,8 @@ export type HomeView =
     };
 
 interface HealthDataCards {
-  fitnessSlot: FitnessSlot | null;
+  prompt: HealthDataConsentPrompt | null;
+  fitness: ShownTodayCardsState | null;
   wellness: ShownTodayCardsState | null;
   weight: ShownWeightCardState | null;
 }
@@ -55,14 +54,17 @@ export function useHomeView(enterWeight: () => void): {
   const { next, settled: nextRaceSettled } = useNextRace();
   const { availability, query: list } = useUpcomingWorkouts();
   const preferences = usePreferences();
-  const { fitnessSlot, ...belowList } = toHealthDataCards(
+  const { prompt, fitness, ...belowList } = toHealthDataCards(
     today,
     showsWellnessCard,
     weight,
-    prompt => consentPromptSlot(prompt, preferences),
   );
 
-  const aboveList = { fitnessSlot, nextRace: next ?? null };
+  const aboveList = {
+    consentPrompt: prompt && toShownConsentPrompt(prompt, preferences),
+    fitness,
+    nextRace: next ?? null,
+  };
 
   if (list.data === undefined && list.isError) {
     return { availability, view: { status: 'listFailed' } };
@@ -99,11 +101,11 @@ function toHealthDataCards(
   today: TodayCardsState,
   showsWellnessCard: boolean,
   weight: WeightCardState,
-  consentPrompt: (prompt: HealthDataConsentPrompt) => FitnessSlot | null,
 ): HealthDataCards {
   if (today.status === 'needsScope') {
     return {
-      fitnessSlot: consentPrompt(today.prompt),
+      prompt: today.prompt,
+      fitness: null,
       wellness: null,
       weight: null,
     };
@@ -114,28 +116,24 @@ function toHealthDataCards(
 
   switch (weight.status) {
     case 'hidden':
-      return { fitnessSlot: fitnessCard(fitness), wellness, weight: null };
+      return { prompt: null, fitness, wellness, weight: null };
     case 'needsScope':
-      return {
-        fitnessSlot: consentPrompt(weight.prompt),
-        wellness,
-        weight: null,
-      };
+      return { prompt: weight.prompt, fitness, wellness, weight: null };
     default:
-      return { fitnessSlot: fitnessCard(fitness), wellness, weight };
+      return { prompt: null, fitness, wellness, weight };
   }
 }
 
-function consentPromptSlot(
+function toShownConsentPrompt(
   prompt: HealthDataConsentPrompt,
   {
     loading,
     declinedHealthDataConsentVersion,
     declineHealthDataConsent,
   }: Preferences,
-): FitnessSlot | null {
+): ShownConsentPrompt | null {
   if (prompt === 'needsReauthorization') {
-    return { card: 'consentPrompt', prompt, onDecline: null };
+    return { prompt, onDecline: null };
   }
 
   if (
@@ -145,9 +143,5 @@ function consentPromptSlot(
     return null;
   }
 
-  return { card: 'consentPrompt', prompt, onDecline: declineHealthDataConsent };
-}
-
-function fitnessCard(state: ShownTodayCardsState | null): FitnessSlot | null {
-  return state && { card: 'fitness', state };
+  return { prompt, onDecline: declineHealthDataConsent };
 }

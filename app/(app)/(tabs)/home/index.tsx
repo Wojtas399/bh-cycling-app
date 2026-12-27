@@ -89,7 +89,8 @@ export default function HomeScreen() {
     return (
       <Box gap="xl">
         <HomeCardsAboveList
-          fitnessSlot={view.fitnessSlot}
+          consentPrompt={view.consentPrompt}
+          fitness={view.fitness}
           nextRace={view.nextRace}
           onRacePress={raceSheet.open}
         />

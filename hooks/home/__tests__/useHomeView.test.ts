@@ -43,13 +43,11 @@ const enterWeight = jest.fn();
 const declineConsent = jest.fn();
 
 const CONSENT_PROMPT = {
-  card: 'consentPrompt',
   prompt: 'needsConsent',
   onDecline: declineConsent,
 } as const;
 
 const REAUTHORIZATION_PROMPT = {
-  card: 'consentPrompt',
   prompt: 'needsReauthorization',
   onDecline: null,
 } as const;
@@ -150,7 +148,8 @@ function shownHome(
 ): HomeView {
   return {
     status: 'shown',
-    fitnessSlot: null,
+    consentPrompt: null,
+    fitness: null,
     nextRace: null,
     list: { status: 'ready', items: UPCOMING_ITEMS },
     wellness: null,
@@ -162,11 +161,11 @@ function shownHome(
 
 describe('useHomeView', () => {
   it.each(Object.entries(WEIGHT_STATES))(
-    'puts the consent prompt from the Fitness and Wellness read, which the athlete can decline, in the Fitness slot and leaves out every card, whatever Weight is (%s)',
+    'puts the consent prompt from the Fitness and Wellness read, which the athlete can decline, on Home and leaves out every card, whatever Weight is (%s)',
     async (_, weight) => {
       expect(await renderView(TODAY_STATES.needsConsent, weight)).toEqual(
         shownHome({
-          fitnessSlot: CONSENT_PROMPT,
+          consentPrompt: CONSENT_PROMPT,
         }),
       );
     },
@@ -176,7 +175,7 @@ describe('useHomeView', () => {
     ['Fitness and Wellness', TODAY_STATES.needsConsent, WEIGHT_STATES.hidden],
     ['Weight', TODAY_STATES.hidden, WEIGHT_STATES.needsConsent],
   ] as const)(
-    'leaves the Fitness slot empty when the athlete declined the current consent version and the %s read asks for consent',
+    'shows no consent prompt when the athlete declined the current consent version and the %s read asks for consent',
     async (_, today, weight) => {
       expect(
         await renderView(today, weight, {
@@ -195,7 +194,7 @@ describe('useHomeView', () => {
           declinedHealthDataConsentVersion: HEALTH_DATA_CONSENT_VERSION - 1,
         },
       }),
-    ).toEqual(shownHome({ fitnessSlot: CONSENT_PROMPT }));
+    ).toEqual(shownHome({ consentPrompt: CONSENT_PROMPT }));
   });
 
   it('brings the cards back once the athlete gives the consent in Settings after declining it', async () => {
@@ -207,14 +206,14 @@ describe('useHomeView', () => {
       }),
     ).toEqual(
       shownHome({
-        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        fitness: FITNESS_AND_WELLNESS_READY,
         wellness: FITNESS_AND_WELLNESS_READY,
         weight: WEIGHT_READY,
       }),
     );
   });
 
-  it('leaves the Fitness slot empty while the preferences load, so the consent prompt does not flash for an athlete who declined it', async () => {
+  it('shows no consent prompt while the preferences load, so it does not flash for an athlete who declined it', async () => {
     expect(
       await renderView(TODAY_STATES.needsConsent, WEIGHT_STATES.hidden, {
         storedPreferences: { loading: true },
@@ -237,7 +236,7 @@ describe('useHomeView', () => {
           WEIGHT_STATES.needsReauthorization,
           { storedPreferences },
         ),
-      ).toEqual(shownHome({ fitnessSlot: REAUTHORIZATION_PROMPT }));
+      ).toEqual(shownHome({ consentPrompt: REAUTHORIZATION_PROMPT }));
     },
   );
 
@@ -249,15 +248,15 @@ describe('useHomeView', () => {
       ),
     ).toEqual(
       shownHome({
-        fitnessSlot: REAUTHORIZATION_PROMPT,
+        consentPrompt: REAUTHORIZATION_PROMPT,
       }),
     );
   });
 
-  it('puts the Weight read’s consent prompt, which the athlete can decline, in the Fitness slot when Fitness and Wellness are hidden', async () => {
+  it('puts the Weight read’s consent prompt, which the athlete can decline, on Home when Fitness and Wellness are hidden', async () => {
     expect(
       await renderView(TODAY_STATES.hidden, WEIGHT_STATES.needsConsent),
-    ).toEqual(shownHome({ fitnessSlot: CONSENT_PROMPT }));
+    ).toEqual(shownHome({ consentPrompt: CONSENT_PROMPT }));
   });
 
   it.each([
@@ -265,14 +264,15 @@ describe('useHomeView', () => {
     ['ready', TODAY_STATES.ready, FITNESS_AND_WELLNESS_READY],
     ['hidden', TODAY_STATES.hidden, null],
   ] as const)(
-    'puts the Weight read’s consent prompt in the Fitness slot, with Wellness that is %s below the list',
-    async (_, today, wellness) => {
+    'puts the Weight read’s prompt to authorize again above the Fitness card, with Fitness and Wellness that are %s still shown',
+    async (_, today, shownToday) => {
       expect(
         await renderView(today, WEIGHT_STATES.needsReauthorization),
       ).toEqual(
         shownHome({
-          fitnessSlot: REAUTHORIZATION_PROMPT,
-          wellness,
+          consentPrompt: REAUTHORIZATION_PROMPT,
+          fitness: shownToday,
+          wellness: shownToday,
         }),
       );
     },
@@ -283,11 +283,11 @@ describe('useHomeView', () => {
     ['empty', WEIGHT_STATES.empty],
     ['ready', WEIGHT_READY],
   ] as const)(
-    'shows the Fitness card in its slot, and Wellness and the %s Weight card below the list',
+    'shows the Fitness card above the list, and Wellness and the %s Weight card below the list',
     async (_, weight) => {
       expect(await renderView(TODAY_STATES.ready, weight)).toEqual(
         shownHome({
-          fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+          fitness: FITNESS_AND_WELLNESS_READY,
           wellness: FITNESS_AND_WELLNESS_READY,
           weight,
         }),
@@ -295,7 +295,7 @@ describe('useHomeView', () => {
     },
   );
 
-  it('leaves the Fitness slot empty and shows the Weight card alone when Fitness and Wellness are hidden', async () => {
+  it('shows the Weight card alone when Fitness and Wellness are hidden', async () => {
     expect(await renderView(TODAY_STATES.hidden, WEIGHT_READY)).toEqual(
       shownHome({ weight: WEIGHT_READY }),
     );
@@ -306,7 +306,7 @@ describe('useHomeView', () => {
       await renderView(TODAY_STATES.loading, WEIGHT_STATES.hidden),
     ).toEqual(
       shownHome({
-        fitnessSlot: { card: 'fitness', state: { status: 'loading' } },
+        fitness: { status: 'loading' },
         wellness: { status: 'loading' },
       }),
     );
@@ -322,7 +322,7 @@ describe('useHomeView', () => {
         await renderView(today, WEIGHT_READY, { showsWellnessCard: false }),
       ).toEqual(
         shownHome({
-          fitnessSlot: { card: 'fitness', state: today },
+          fitness: today,
           weight: WEIGHT_READY,
         }),
       );
@@ -336,7 +336,7 @@ describe('useHomeView', () => {
       }),
     ).toEqual(
       shownHome({
-        fitnessSlot: CONSENT_PROMPT,
+        consentPrompt: CONSENT_PROMPT,
       }),
     );
   });
@@ -361,7 +361,7 @@ describe('useHomeView', () => {
     },
   );
 
-  it('shows the Fitness slot and the list loading, and holds Wellness and Weight back, until the list has data', async () => {
+  it('shows the Fitness card and the list loading, and holds Wellness and Weight back, until the list has data', async () => {
     expect(
       await renderView(TODAY_STATES.ready, WEIGHT_READY, {
         weightCardOffersEntry: true,
@@ -369,20 +369,20 @@ describe('useHomeView', () => {
       }),
     ).toEqual(
       shownHome({
-        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        fitness: FITNESS_AND_WELLNESS_READY,
         list: { status: 'loading' },
       }),
     );
   });
 
-  it('keeps the consent prompt in the Fitness slot while the list loads', async () => {
+  it('keeps the consent prompt above the list while it loads', async () => {
     expect(
       await renderView(TODAY_STATES.needsConsent, WEIGHT_STATES.needsConsent, {
         upcoming: fakeIntervalsRead({}),
       }),
     ).toEqual(
       shownHome({
-        fitnessSlot: CONSENT_PROMPT,
+        consentPrompt: CONSENT_PROMPT,
         list: { status: 'loading' },
       }),
     );
@@ -395,7 +395,7 @@ describe('useHomeView', () => {
       }),
     ).toEqual(
       shownHome({
-        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        fitness: FITNESS_AND_WELLNESS_READY,
         list: { status: 'ready', items: [] },
         wellness: FITNESS_AND_WELLNESS_READY,
         weight: WEIGHT_READY,
@@ -411,20 +411,20 @@ describe('useHomeView', () => {
       }),
     ).toEqual(
       shownHome({
-        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        fitness: FITNESS_AND_WELLNESS_READY,
         list: { status: 'loading' },
       }),
     );
   });
 
-  it('shows the Next Race card between the Fitness slot and the list', async () => {
+  it('shows the Next Race card between the Fitness card and the list', async () => {
     expect(
       await renderView(TODAY_STATES.ready, WEIGHT_READY, {
         nextRace: { next: NEXT_RACE, settled: true },
       }),
     ).toEqual(
       shownHome({
-        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        fitness: FITNESS_AND_WELLNESS_READY,
         nextRace: NEXT_RACE,
         wellness: FITNESS_AND_WELLNESS_READY,
         weight: WEIGHT_READY,
@@ -440,7 +440,7 @@ describe('useHomeView', () => {
       }),
     ).toEqual(
       shownHome({
-        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        fitness: FITNESS_AND_WELLNESS_READY,
         nextRace: NEXT_RACE,
         list: { status: 'loading' },
       }),
@@ -463,7 +463,7 @@ describe('useHomeView', () => {
       }),
     ).toEqual(
       shownHome({
-        fitnessSlot: { card: 'fitness', state: FITNESS_AND_WELLNESS_READY },
+        fitness: FITNESS_AND_WELLNESS_READY,
         wellness: FITNESS_AND_WELLNESS_READY,
         weight: WEIGHT_READY,
       }),
