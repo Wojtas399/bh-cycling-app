@@ -1,6 +1,6 @@
 import { LOAD_TIMEOUT } from '../support/constants';
 import { test } from '../support/fixtures';
-import { byComposedLabel } from '../support/locators';
+import { byComposedLabel, tapClearOfTabBar } from '../support/locators';
 import { planSeed } from '../support/seedPlan';
 import { signIn } from '../support/signIn';
 import { expect } from 'e2e';
@@ -18,7 +18,7 @@ test('Home → E2E Ride → scrub the Activity Profile and hide the readout', as
   const tile = screen.getByText(new RegExp(name));
 
   await screen.scrollUntilVisible(tile, LOAD_TIMEOUT);
-  await tile.tap();
+  await tapClearOfTabBar(screen, tile);
 
   const card = screen.getByTestId('activity-details-profile');
 

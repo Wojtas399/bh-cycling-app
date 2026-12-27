@@ -1,4 +1,5 @@
 import { usePreferences } from '../usePreferences';
+import { HEALTH_DATA_CONSENT_VERSION } from '@/constants/legal';
 import { toast } from '@/lib/toast';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { act } from '@testing-library/react-native';
@@ -113,6 +114,75 @@ describe('usePreferences', () => {
       loading: false,
       weightEnabled: true,
     });
+  });
+
+  it('reads the Health Data Consent version the athlete declined, keeping their switches', async () => {
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot({
+      weightEnabled: true,
+      declinedHealthDataConsentVersion: 3,
+    });
+
+    expect(result.current).toMatchObject({
+      loading: false,
+      weightEnabled: true,
+      wellnessEnabled: true,
+      declinedHealthDataConsentVersion: 3,
+    });
+  });
+
+  it.each([
+    ['who never set their preferences', undefined],
+    ['who stored only their switches', { wellnessEnabled: false }],
+  ])(
+    'counts an athlete %s as not having declined the Health Data Consent',
+    async (_, data) => {
+      const { result } = await renderHookWithClient(() => usePreferences());
+
+      await emitSnapshot(data);
+
+      expect(result.current).toMatchObject({
+        loading: false,
+        declinedHealthDataConsentVersion: null,
+      });
+    },
+  );
+
+  it("stores the current Health Data Consent version as declined under the athlete's account, merged so the switches stay, and says where the consent can still be given", async () => {
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot({ weightEnabled: true });
+    await act(() => {
+      result.current.declineHealthDataConsent();
+    });
+
+    expect(mockDoc).toHaveBeenLastCalledWith(
+      'users/user-1/preferences/features',
+    );
+    expect(mockSet).toHaveBeenCalledWith(
+      { declinedHealthDataConsentVersion: HEALTH_DATA_CONSENT_VERSION },
+      { merge: true },
+    );
+    expect(jest.mocked(toast).success).toHaveBeenCalledWith(
+      'intervals.healthDataConsentPrompt.declined',
+    );
+  });
+
+  it('tells the athlete when storing the refusal fails, so they know to try again', async () => {
+    mockSet.mockRejectedValue(new Error('permission-denied'));
+
+    const { result } = await renderHookWithClient(() => usePreferences());
+
+    await emitSnapshot(undefined);
+    await act(() => {
+      result.current.declineHealthDataConsent();
+    });
+
+    expect(jest.mocked(toast).error).toHaveBeenCalledWith(
+      'intervals.healthDataConsentPrompt.declineError',
+    );
+    expect(jest.mocked(toast).success).not.toHaveBeenCalled();
   });
 
   it("stores Weight turned on under the athlete's account", async () => {
