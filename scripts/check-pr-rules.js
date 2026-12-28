@@ -109,6 +109,8 @@ const DEVICE_CHECK_RUN =
 
 const DEVICE_CHECK_SKIPPED = /^Device check: not needed, \S/;
 
+const DEVICE_CHECK_NO_REASON = /^Device check: not needed,?$/;
+
 function deviceCheckProblems(labels, body) {
   if (!labels.some(label => APP_SHIPS.includes(label))) {
     return [];
@@ -122,6 +124,12 @@ function deviceCheckProblems(labels, body) {
     )
   ) {
     return [];
+  }
+
+  if (lines.some(line => DEVICE_CHECK_NO_REASON.test(line))) {
+    return [
+      'A device check that is not needed still needs a reason: "Device check: not needed, <reason>".',
+    ];
   }
 
   return [

@@ -198,6 +198,28 @@ describe('deviceCheckProblems', () => {
     ).toEqual([]);
   });
 
+  it.each(['Device check: not needed', 'Device check: not needed,  '])(
+    'asks "%s" for a reason',
+    line => {
+      expect(
+        deviceCheckProblems(['ships: ota'], `${VALID_BODY}\n${line}\n`),
+      ).toEqual([
+        'A device check that is not needed still needs a reason: "Device check: not needed, <reason>".',
+      ]);
+    },
+  );
+
+  it.each([
+    'Device check: done',
+    'Device check: 8e3889cb',
+    'Device check: 8e3889cb, iOS passed',
+    'Device check: main, iOS 12/12',
+  ])('does not accept "%s"', line => {
+    expect(
+      deviceCheckProblems(['ships: ota'], `${VALID_BODY}\n${line}\n`),
+    ).toEqual([MISSING_DEVICE_CHECK]);
+  });
+
   it('finds the line in a body with CRLF line endings', () => {
     const body = `${VALID_BODY}\nDevice check: 8e3889cb, iOS 12/12\n`;
 
