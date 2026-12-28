@@ -18,8 +18,33 @@ How agents run and write the end-to-end suite. `docs/e2e.md` is the full guide: 
 - **Never type the real password into a field that isn't secure,** and never put a secret in an agent step. Screenshots aren't redacted.
 - **An agent step never types a credential or personal value as plain text.** The replay cache in `.e2e/cache` is committed, and a recording keeps what the step typed. Credentials go through `credentials`, or the step uses a locator `fill`. `npm run e2e:check-cache` runs before the seed and fails when a cache file holds the test email, password or Intervals.icu key. It names only the files: delete them and record the step again.
 - **The seed stops while another worktree's device check holds the devices,** because it would change the test athlete under it.
-- **Leave the test athlete's data to the seed.** The seed owns only events and Activities whose `external_id` starts with `e2e-`, the Weight in yesterday's and today's Wellness Entries, and Readiness, Sleep, Sleep Score, HRV and resting heart rate in the Wellness Entries of today, which it clears along with HRV (SDNN) so the Home Wellness card shows no data for today, and the five days before it. Don't create, edit or delete anything else on the test athlete or the test user. The exceptions are the Weight the Weight entry test adds, changes and deletes on today, and the test user's Weight and Wellness switches: each Weight test turns Waga on and back off, and the Wellness test turns Wellness on, then off and back on.
+- **Leave the test athlete's data to the seed.** The seed owns only events and Activities whose `external_id` starts with `e2e-`, the Weight in yesterday's and today's Wellness Entries, and Readiness, Sleep, Sleep Score, HRV and resting heart rate in the Wellness Entries of today, which it clears along with HRV (SDNN) so the Home Wellness card shows no data for today, and the five days before it. Don't create, edit or delete anything else on the test athlete or the test user. The exceptions are the Weight the Weight entry test adds, changes and deletes on today, the test user's Weight and Wellness switches (each Weight test turns Waga on and back off, and the Wellness test turns Wellness on, then off and back on), and a device check's data, below.
 - **Write tests by `CODING_STANDARDS.md`:** locators first, a `testID` only when visible text is ambiguous or missing, `agent.act` only as a fallback, no `agent.assert`.
+
+## Prepare a device check
+
+A device check drives the devices outside an e2e run, under this worktree's hold on both platforms: `npm run e2e:lock -- take both --for "device check"`. `docs/e2e.md` has the details.
+
+- **Sign in** with `npm run e2e:sign-in:ios` or `npm run e2e:sign-in:android`. It clears the app's data, signs the test user in through the e2e sign-in helper, and leaves the app open on Home. It holds the platform's lock and runs the build check, so rebuild first when it says the build has other app code. It doesn't seed and prints no credential. A trace under `.e2e/sign-in/results/` still holds the test email, so mask it before you quote it.
+- **Add check data** with `npm run e2e:check-data -- add workout|race|note|activity --name <text> --date <day> [options]`. `npm run e2e:check-data -- help` lists the options: start time, sport, Race priority, Workout steps, Note text and last day, Activity minutes, watts, heart rate and device. Try a command with `--dry-run` first: it changes nothing and needs no lock.
+- **Set or clear the seed's Weight and Wellness** with `npm run e2e:check-data -- wellness --date <day> --weight <kg|clear> ...`. `npm run e2e:check-data -- window` lists the days each value may change.
+- **Clean up** with `npm run e2e:check-data -- remove`, then the seed as the last step, also after a failure. The seed deletes the check data too, and writes the Weight and Wellness back.
+
+A device check may change only this, besides what the seed owns:
+
+- Workouts, Races, Notes and Activities whose `external_id` starts with `e2e-check-`, on the days the seed cleans. The command gives every item that prefix and refuses other days.
+- The Weight and Wellness values the seed owns, on the days it owns them. The command refuses the rest.
+- The test user's Weight and Wellness switches, turned back to how it found them before the seed runs.
+
+These stay off limits. Report a point that needs one as `BLOCKED`, never work around it:
+
+- withdrawing Health Data Consent
+- disconnecting Intervals.icu
+- deleting the test account
+- changing its password
+- anything in production
+
+Check data commands, except `window`, `help` and `--dry-run`, stop without this worktree's hold on both platforms, and while any e2e run or build holds a platform. When one stops because another worktree holds the devices, wait. Never edit the lock files.
 
 ## iOS accessibility facts
 
