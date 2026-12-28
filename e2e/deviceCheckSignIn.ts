@@ -1,4 +1,5 @@
 import { loadLocalEnv } from './support/env.ts';
+import { isPlatform } from './support/platform.ts';
 import { redactSecrets } from './support/redact.ts';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
@@ -27,7 +28,7 @@ function relayRedacted(from: Readable, to: Writable): Promise<void> {
 
 const [platform, ...extra] = process.argv.slice(2);
 
-if ((platform !== 'ios' && platform !== 'android') || extra.length > 0) {
+if (platform === undefined || !isPlatform(platform) || extra.length > 0) {
   console.error(USAGE);
   process.exit(1);
 }

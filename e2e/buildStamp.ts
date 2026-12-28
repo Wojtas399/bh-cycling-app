@@ -1,5 +1,6 @@
 import { SHARED_E2E_DIR, currentWorktree } from './deviceLockStore.ts';
 import { buildStamp } from './support/buildStamp.ts';
+import { isPlatform } from './support/platform.ts';
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
@@ -12,7 +13,6 @@ import {
 import { join } from 'node:path';
 import * as v from 'valibot';
 
-const PLATFORMS = ['ios', 'android'];
 const USAGE =
   'Usage: e2e/buildStamp.ts print | write ios|android [stamp] | forget ios|android | check ios|android';
 
@@ -41,7 +41,7 @@ function currentStamp(): string {
 }
 
 function stampFile(platform: string): string {
-  if (!PLATFORMS.includes(platform)) {
+  if (!isPlatform(platform)) {
     throw new Error(USAGE);
   }
 

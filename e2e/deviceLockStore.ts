@@ -1,11 +1,10 @@
+import { getErrorCode } from '../lib/getErrorCode.ts';
 import {
   type Caller,
   type CheckDataRefusal,
   type Holder,
   type LockState,
   type LockWorld,
-  PLATFORMS,
-  type Platform,
   type ReleaseVerdict,
   type Releaser,
   SESSION_IDLE_LIMIT_HOURS,
@@ -13,8 +12,10 @@ import {
   checkDataRefusal,
   decideRelease,
   decideTake,
+  lockStateSchema,
   sessionHoldingAthlete,
 } from './support/deviceLock.ts';
+import { PLATFORMS, type Platform } from './support/platform.ts';
 import {
   existsSync,
   linkSync,
@@ -44,30 +45,6 @@ const MUTEX_FILE = join(SHARED_E2E_DIR, 'device-lock.mutex');
 const MUTEX_WAIT_MS = 10_000;
 const MUTEX_ORPHAN_AGE_MS = 30_000;
 
-const commandSchema = v.object({
-  worktree: v.string(),
-  purpose: v.string(),
-  pid: v.number(),
-  since: v.string(),
-});
-
-const sessionSchema = v.object({
-  worktree: v.string(),
-  purpose: v.string(),
-  since: v.string(),
-  usedAt: v.string(),
-});
-
-const platformLockSchema = v.object({
-  session: v.optional(sessionSchema),
-  command: v.optional(commandSchema),
-});
-
-const lockStateSchema = v.object({
-  ios: v.optional(platformLockSchema),
-  android: v.optional(platformLockSchema),
-});
-
 export function currentWorktree(): string {
   return realpathSync(fileURLToPath(new URL('..', import.meta.url)));
 }
@@ -78,14 +55,8 @@ function isRunning(pid: number): boolean {
 
     return true;
   } catch (error) {
-    return errorCode(error) === 'EPERM';
+    return getErrorCode(error) === 'EPERM';
   }
-}
-
-function errorCode(error: unknown): unknown {
-  return typeof error === 'object' && error !== null && 'code' in error
-    ? error.code
-    : undefined;
 }
 
 function lockWorld(): LockWorld {
@@ -107,7 +78,7 @@ function orphanedMutexInode(): number | undefined {
 
     return orphaned ? ino : undefined;
   } catch (error) {
-    if (errorCode(error) === 'ENOENT') return undefined;
+    if (getErrorCode(error) === 'ENOENT') return undefined;
 
     throw error;
   }
@@ -119,7 +90,7 @@ function breakOrphanedMutex(orphanInode: number): void {
   try {
     renameSync(MUTEX_FILE, aside);
   } catch (error) {
-    if (errorCode(error) === 'ENOENT') return;
+    if (getErrorCode(error) === 'ENOENT') return;
 
     throw error;
   }
@@ -128,7 +99,7 @@ function breakOrphanedMutex(orphanInode: number): void {
     try {
       linkSync(aside, MUTEX_FILE);
     } catch (error) {
-      if (errorCode(error) !== 'EEXIST') throw error;
+      if (getErrorCode(error) !== 'EEXIST') throw error;
     }
   }
 
@@ -148,7 +119,7 @@ function withMutex<T>(work: () => T): T {
         linkSync(claim, MUTEX_FILE);
         break;
       } catch (error) {
-        if (errorCode(error) !== 'EEXIST') throw error;
+        if (getErrorCode(error) !== 'EEXIST') throw error;
       }
 
       const orphanInode = orphanedMutexInode();

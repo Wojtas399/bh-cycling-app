@@ -1,31 +1,41 @@
-export type Platform = 'ios' | 'android';
-
-export const PLATFORMS: readonly Platform[] = ['ios', 'android'];
+import { PLATFORMS, type Platform } from './platform.ts';
+import * as v from 'valibot';
 
 export const SESSION_IDLE_LIMIT_HOURS = 2;
 
-export interface CommandHold {
-  worktree: string;
-  purpose: string;
-  pid: number;
-  since: string;
-}
+const commandHoldSchema = v.object({
+  worktree: v.string(),
+  purpose: v.string(),
+  pid: v.number(),
+  since: v.string(),
+});
 
-export interface SessionHold {
-  worktree: string;
-  purpose: string;
-  since: string;
-  usedAt: string;
-}
+const sessionHoldSchema = v.object({
+  worktree: v.string(),
+  purpose: v.string(),
+  since: v.string(),
+  usedAt: v.string(),
+});
+
+const platformLockSchema = v.object({
+  session: v.optional(sessionHoldSchema),
+  command: v.optional(commandHoldSchema),
+});
+
+export const lockStateSchema = v.record(
+  v.picklist(PLATFORMS),
+  platformLockSchema,
+);
+
+export type CommandHold = v.InferOutput<typeof commandHoldSchema>;
+
+export type SessionHold = v.InferOutput<typeof sessionHoldSchema>;
 
 export type Holder = CommandHold | SessionHold;
 
-export interface PlatformLock {
-  session?: SessionHold;
-  command?: CommandHold;
-}
+export type PlatformLock = v.InferOutput<typeof platformLockSchema>;
 
-export type LockState = Partial<Record<Platform, PlatformLock>>;
+export type LockState = v.InferOutput<typeof lockStateSchema>;
 
 export type Caller =
   | { kind: 'command'; worktree: string; purpose: string; pid: number }
