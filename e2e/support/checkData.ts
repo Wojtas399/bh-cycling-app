@@ -1,3 +1,4 @@
+import { entries } from '../../lib/typed.ts';
 import { type SeedPlan, planSeed, rideTcx, toLocalDate } from './seedPlan.ts';
 import { parseArgs } from 'node:util';
 
@@ -48,29 +49,21 @@ export interface CheckActivity {
   tcx: string;
 }
 
-const WELLNESS_FIELDS = {
-  weight: 'weight',
-  readiness: 'readiness',
-  'sleep-hours': 'sleepSecs',
-  'sleep-score': 'sleepScore',
-  hrv: 'hrv',
-  'resting-hr': 'restingHR',
-  'hrv-sdnn': 'hrvSDNN',
+const WELLNESS_OPTIONS = {
+  weight: { type: 'string', field: 'weight' },
+  readiness: { type: 'string', field: 'readiness' },
+  'sleep-hours': { type: 'string', field: 'sleepSecs' },
+  'sleep-score': { type: 'string', field: 'sleepScore' },
+  hrv: { type: 'string', field: 'hrv' },
+  'resting-hr': { type: 'string', field: 'restingHR' },
+  'hrv-sdnn': { type: 'string', field: 'hrvSDNN' },
 } as const;
 
-type WellnessFlag = keyof typeof WELLNESS_FIELDS;
+type WellnessFlag = keyof typeof WELLNESS_OPTIONS;
 
-export type WellnessField = (typeof WELLNESS_FIELDS)[WellnessFlag];
+export type WellnessField = (typeof WELLNESS_OPTIONS)[WellnessFlag]['field'];
 
-const WELLNESS_FLAGS: readonly WellnessFlag[] = [
-  'weight',
-  'readiness',
-  'sleep-hours',
-  'sleep-score',
-  'hrv',
-  'resting-hr',
-  'hrv-sdnn',
-];
+const WELLNESS_FLAGS = entries(WELLNESS_OPTIONS).map(([flag]) => flag);
 
 const INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH = -1;
 
@@ -114,13 +107,7 @@ const OPTIONS = {
   watts: { type: 'string' },
   'heart-rate': { type: 'string' },
   device: { type: 'string' },
-  weight: { type: 'string' },
-  readiness: { type: 'string' },
-  'sleep-hours': { type: 'string' },
-  'sleep-score': { type: 'string' },
-  hrv: { type: 'string' },
-  'resting-hr': { type: 'string' },
-  'hrv-sdnn': { type: 'string' },
+  ...WELLNESS_OPTIONS,
   'dry-run': { type: 'boolean' },
   help: { type: 'boolean' },
 } as const;
@@ -266,7 +253,7 @@ function parseSport(text = 'Ride'): string {
   return text;
 }
 
-function raceCategory(priority = 'A'): CheckEvent['category'] {
+function eventCategoryOfRacePriority(priority = 'A'): CheckEvent['category'] {
   const categories: Record<string, CheckEvent['category']> = {
     A: 'RACE_A',
     B: 'RACE_B',
@@ -346,7 +333,10 @@ function planEvent(
 
   return {
     ...base,
-    category: kind === 'race' ? raceCategory(values.priority) : 'WORKOUT',
+    category:
+      kind === 'race'
+        ? eventCategoryOfRacePriority(values.priority)
+        : 'WORKOUT',
     type: parseSport(values.type),
     ...(values.description === undefined
       ? {}
@@ -443,7 +433,7 @@ function planWellness(values: Values, today: Date): CheckDataPlan {
   const written: Partial<Record<WellnessField, number>> = {};
 
   for (const { flag, text } of named) {
-    const field = WELLNESS_FIELDS[flag];
+    const { field } = WELLNESS_OPTIONS[flag];
     const owned = seedOwnedDays(seed, field);
     const value = wellnessValue(flag, text);
 
@@ -467,7 +457,7 @@ function showWindow(today: Date): CheckDataPlan {
     window: seed.deleteWindow,
     owned: WELLNESS_FLAGS.map(flag => ({
       flag: `--${flag}`,
-      days: seedOwnedDays(seed, WELLNESS_FIELDS[flag]),
+      days: seedOwnedDays(seed, WELLNESS_OPTIONS[flag].field),
     })),
   };
 }
