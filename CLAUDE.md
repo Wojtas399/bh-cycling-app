@@ -39,7 +39,7 @@ These rules are checked by tools, so a violation fails instead of slipping throu
 - Lint fails on new Jest render tests, `agent.assert`, e2e tests that import `test` from `e2e` instead of the fixtures, `reportError` outside the query caches and the error boundary, `hack`/`temp`/`tmp` names, and files over 1000 lines.
 - Jest fails when a test file sits outside a `__tests__` folder.
 - `npm run e2e:ios` and `npm run e2e:android` hold a per-platform lock. Run one file with `npm run e2e:ios -- e2e/tests/<file>.e2e.ts`, never with `npx e2e run`.
-- The `PR rules` check fails on wrong labels, a missing Summary, Evidence or Merge Danger heading, a `ships: none` PR into `rc/*`, and a grown assertion allowlist without a new ADR.
+- The `PR rules` check fails on wrong labels, a missing Summary, Evidence or Merge Danger heading, a `ships: none` PR into `rc/*`, a `ships: ota` or `ships: store` PR without a `Device check:` line, and a grown assertion allowlist without a new ADR.
 - Reading or editing `.env*` files is denied.
 - `.claude/settings.json` denies commands that publish, deploy or delete and can't be undone: Firebase deploys and secrets, EAS builds, submits, OTA updates, env and credential changes, `scripts/release.sh`, `npm run e2e:cloud*`, merging PRs, GitHub secrets and variables, releases, and pushing `rc/*`, `hotfix/*` or tags. Ask the owner to run them.
 
