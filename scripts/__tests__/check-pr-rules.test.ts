@@ -4,6 +4,7 @@ import {
   baseProblems,
   bodyProblems,
   changedLines,
+  deviceCheckProblems,
   labelProblems,
   neverDisabledRules,
   sizeLabelChange,
@@ -156,6 +157,75 @@ describe('bodyProblems', () => {
 
   it('reports all headings for an empty body', () => {
     expect(bodyProblems(null)).toHaveLength(3);
+  });
+});
+
+const MISSING_DEVICE_CHECK =
+  'An app PR needs a device check line in its description: "Device check: <SHA>, iOS 12/12, Android 11/12" (or one platform only), or "Device check: not needed, <reason>".';
+
+describe('deviceCheckProblems', () => {
+  it.each(['ships: ota', 'ships: store'])(
+    'asks a %s PR without the line for one of both forms',
+    ships => {
+      expect(deviceCheckProblems([ships], VALID_BODY)).toEqual([
+        MISSING_DEVICE_CHECK,
+      ]);
+    },
+  );
+
+  it('asks a PR that ships ota and backend for the line', () => {
+    expect(
+      deviceCheckProblems(['ships: ota', 'ships: backend'], VALID_BODY),
+    ).toEqual([MISSING_DEVICE_CHECK]);
+  });
+
+  it.each([[['ships: backend']], [['ships: none']], [[]]])(
+    'lets a PR labelled %j go without the line',
+    labels => {
+      expect(deviceCheckProblems(labels, VALID_BODY)).toEqual([]);
+    },
+  );
+
+  it.each([
+    'Device check: 8e3889cb, iOS 12/12, Android 11/12',
+    'Device check: 8e3889cb, iOS 12/12',
+    'Device check: 8e3889cb, Android 11/12',
+    'Device check: 8e3889cb4f2a1d0e9c7b6a5f4e3d2c1b0a9f8e7d, iOS 3/12, Android 14/12',
+    'Device check: not needed, only copy in a toast changed',
+  ])('accepts "%s"', line => {
+    expect(
+      deviceCheckProblems(['ships: ota'], `${VALID_BODY}\n${line}\n`),
+    ).toEqual([]);
+  });
+
+  it.each(['Device check: not needed', 'Device check: not needed,  '])(
+    'asks "%s" for a reason',
+    line => {
+      expect(
+        deviceCheckProblems(['ships: ota'], `${VALID_BODY}\n${line}\n`),
+      ).toEqual([
+        'A device check that is not needed still needs a reason: "Device check: not needed, <reason>".',
+      ]);
+    },
+  );
+
+  it.each([
+    'Device check: done',
+    'Device check: 8e3889cb',
+    'Device check: 8e3889cb, iOS passed',
+    'Device check: main, iOS 12/12',
+  ])('does not accept "%s"', line => {
+    expect(
+      deviceCheckProblems(['ships: ota'], `${VALID_BODY}\n${line}\n`),
+    ).toEqual([MISSING_DEVICE_CHECK]);
+  });
+
+  it('finds the line in a body with CRLF line endings', () => {
+    const body = `${VALID_BODY}\nDevice check: 8e3889cb, iOS 12/12\n`;
+
+    expect(
+      deviceCheckProblems(['ships: store'], body.replace(/\n/g, '\r\n')),
+    ).toEqual([]);
   });
 });
 
