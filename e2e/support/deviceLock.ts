@@ -1,5 +1,9 @@
 export type Platform = 'ios' | 'android';
 
+export const PLATFORMS: readonly Platform[] = ['ios', 'android'];
+
+export const SESSION_IDLE_LIMIT_HOURS = 2;
+
 export interface CommandHold {
   worktree: string;
   purpose: string;
@@ -11,6 +15,7 @@ export interface SessionHold {
   worktree: string;
   purpose: string;
   since: string;
+  usedAt: string;
 }
 
 export type Holder = CommandHold | SessionHold;
@@ -48,6 +53,21 @@ export interface TakeDecision {
   state: LockState;
 }
 
+function abandonedReason(
+  session: SessionHold,
+  world: LockWorld,
+): string | undefined {
+  if (!world.worktreeExists(session.worktree)) {
+    return `its worktree ${session.worktree} is gone`;
+  }
+
+  const idleMs = world.now.getTime() - new Date(session.usedAt).getTime();
+
+  return idleMs > SESSION_IDLE_LIMIT_HOURS * 60 * 60 * 1000
+    ? `nothing used it for ${SESSION_IDLE_LIMIT_HOURS} hours`
+    : undefined;
+}
+
 function decidePlatform(
   platform: Platform,
   lock: PlatformLock,
@@ -55,18 +75,23 @@ function decidePlatform(
   world: LockWorld,
 ): Verdict {
   const { command, session } = lock;
+  const commandRuns = command !== undefined && world.isRunning(command.pid);
+  const ownSessionOverOwnCommand =
+    caller.kind === 'session' && command?.worktree === caller.worktree;
 
-  if (command && world.isRunning(command.pid)) {
+  if (command && commandRuns && !ownSessionOverOwnCommand) {
     return { platform, action: 'refuse', holder: command };
   }
 
-  if (session) {
-    return session.worktree === caller.worktree
-      ? { platform, action: 'pass', holder: session }
+  if (session && session.worktree !== caller.worktree) {
+    const reason = abandonedReason(session, world);
+
+    return reason
+      ? { platform, action: 'take over', from: session, reason }
       : { platform, action: 'refuse', holder: session };
   }
 
-  if (command) {
+  if (command && !commandRuns) {
     return {
       platform,
       action: 'take over',
@@ -75,27 +100,65 @@ function decidePlatform(
     };
   }
 
-  return { platform, action: 'take' };
+  return session
+    ? { platform, action: 'pass', holder: session }
+    : { platform, action: 'take' };
 }
 
-function held(lock: PlatformLock, caller: Caller, since: string): PlatformLock {
-  return caller.kind === 'command'
-    ? {
-        session: lock.session,
-        command: {
-          worktree: caller.worktree,
-          purpose: caller.purpose,
-          pid: caller.pid,
-          since,
-        },
-      }
-    : {
-        session: {
-          worktree: caller.worktree,
-          purpose: caller.purpose,
-          since,
-        },
-      };
+function nextLock(
+  lock: PlatformLock,
+  caller: Caller,
+  world: LockWorld,
+): PlatformLock {
+  const now = world.now.toISOString();
+  const ownSession =
+    lock.session?.worktree === caller.worktree ? lock.session : undefined;
+
+  if (caller.kind === 'command') {
+    return {
+      session: ownSession,
+      command: {
+        worktree: caller.worktree,
+        purpose: caller.purpose,
+        pid: caller.pid,
+        since: now,
+      },
+    };
+  }
+
+  return {
+    session: ownSession ?? {
+      worktree: caller.worktree,
+      purpose: caller.purpose,
+      since: now,
+      usedAt: now,
+    },
+    command:
+      lock.command && world.isRunning(lock.command.pid)
+        ? lock.command
+        : undefined,
+  };
+}
+
+function touchSessions(
+  state: LockState,
+  worktree: string,
+  now: string,
+): LockState {
+  const next: LockState = {};
+
+  for (const platform of PLATFORMS) {
+    const lock = state[platform];
+
+    if (lock) {
+      next[platform] =
+        lock.session?.worktree === worktree
+          ? { ...lock, session: { ...lock.session, usedAt: now } }
+          : lock;
+    }
+  }
+
+  return next;
 }
 
 export function decideTake(
@@ -115,14 +178,13 @@ export function decideTake(
   const next: LockState = { ...state };
 
   for (const platform of platforms) {
-    next[platform] = held(
-      state[platform] ?? {},
-      caller,
-      world.now.toISOString(),
-    );
+    next[platform] = nextLock(state[platform] ?? {}, caller, world);
   }
 
-  return { verdicts, state: next };
+  return {
+    verdicts,
+    state: touchSessions(next, caller.worktree, world.now.toISOString()),
+  };
 }
 
 export type ReleaseVerdict =
@@ -184,4 +246,17 @@ export function decideRelease(
   });
 
   return { verdicts, state: next };
+}
+
+export function sessionHoldingAthlete(
+  state: LockState,
+  worktree: string,
+  world: LockWorld,
+): SessionHold | undefined {
+  return PLATFORMS.map(platform => state[platform]?.session).find(
+    session =>
+      session !== undefined &&
+      session.worktree !== worktree &&
+      abandonedReason(session, world) === undefined,
+  );
 }

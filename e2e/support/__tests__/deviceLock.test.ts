@@ -3,6 +3,7 @@ import {
   type LockWorld,
   decideRelease,
   decideTake,
+  sessionHoldingAthlete,
 } from '../deviceLock';
 
 const NOW = new Date('2026-12-28T12:00:00.000Z');
@@ -228,6 +229,173 @@ describe('decideTake', () => {
   });
 });
 
+describe('decideTake on a device check left behind', () => {
+  function at(time: string): LockWorld {
+    return world({ now: new Date(time) });
+  }
+
+  const check = decideTake(
+    {},
+    ['ios', 'android'],
+    session('/wt/a', 'device check'),
+    at('2026-12-28T12:00:00.000Z'),
+  );
+
+  it('takes over a device check whose worktree is gone', () => {
+    const run = decideTake(
+      check.state,
+      ['ios'],
+      command('/wt/b', 'e2e run', 202),
+      world({ worktreeExists: worktree => worktree !== '/wt/a' }),
+    );
+
+    expect(run.verdicts).toEqual([
+      {
+        platform: 'ios',
+        action: 'take over',
+        from: expect.objectContaining({
+          worktree: '/wt/a',
+          purpose: 'device check',
+        }),
+        reason: 'its worktree /wt/a is gone',
+      },
+    ]);
+  });
+
+  it('refuses until nothing has used the device check for 2 hours, then takes it over', () => {
+    const before = decideTake(
+      check.state,
+      ['ios', 'android'],
+      session('/wt/b', 'device check'),
+      at('2026-12-28T13:59:59.000Z'),
+    );
+    const after = decideTake(
+      check.state,
+      ['ios', 'android'],
+      session('/wt/b', 'device check'),
+      at('2026-12-28T14:00:01.000Z'),
+    );
+
+    expect(before.verdicts).toEqual([
+      expect.objectContaining({ platform: 'ios', action: 'refuse' }),
+      expect.objectContaining({ platform: 'android', action: 'refuse' }),
+    ]);
+    expect(after.verdicts).toEqual([
+      expect.objectContaining({
+        platform: 'ios',
+        action: 'take over',
+        reason: 'nothing used it for 2 hours',
+      }),
+      expect.objectContaining({
+        platform: 'android',
+        action: 'take over',
+        reason: 'nothing used it for 2 hours',
+      }),
+    ]);
+  });
+
+  it('counts the 2 hours from the last command of its own worktree on either platform', () => {
+    const build = decideTake(
+      check.state,
+      ['ios'],
+      command('/wt/a', 'e2e build', 101),
+      at('2026-12-28T13:30:00.000Z'),
+    );
+    const ended = decideRelease(
+      build.state,
+      ['ios'],
+      command('/wt/a', 'e2e build', 101),
+    );
+    const later = at('2026-12-28T15:00:00.000Z');
+
+    expect(
+      decideTake(
+        ended.state,
+        ['ios', 'android'],
+        command('/wt/b', 'e2e run', 202),
+        later,
+      ).verdicts,
+    ).toEqual([
+      expect.objectContaining({ platform: 'ios', action: 'refuse' }),
+      expect.objectContaining({ platform: 'android', action: 'refuse' }),
+    ]);
+    expect(
+      decideTake(
+        ended.state,
+        ['android'],
+        command('/wt/b', 'e2e run', 202),
+        at('2026-12-28T15:30:01.000Z'),
+      ).verdicts,
+    ).toEqual([expect.objectContaining({ action: 'take over' })]);
+  });
+
+  it('lets a worktree take a device check over its own running build', () => {
+    const build = decideTake(
+      {},
+      ['ios'],
+      command('/wt/a', 'e2e build', 101),
+      world(),
+    );
+    const own = decideTake(
+      build.state,
+      ['ios', 'android'],
+      session('/wt/a', 'device check'),
+      world(),
+    );
+    const secondBuild = decideTake(
+      own.state,
+      ['ios'],
+      command('/wt/a', 'e2e build', 102),
+      world(),
+    );
+    const foreign = decideTake(
+      build.state,
+      ['ios', 'android'],
+      session('/wt/b', 'device check'),
+      world(),
+    );
+
+    expect(own.verdicts).toEqual([
+      { platform: 'ios', action: 'take' },
+      { platform: 'android', action: 'take' },
+    ]);
+    expect(secondBuild.verdicts).toEqual([
+      expect.objectContaining({
+        action: 'refuse',
+        holder: expect.objectContaining({ pid: 101 }),
+      }),
+    ]);
+    expect(foreign.verdicts).toEqual([
+      expect.objectContaining({ platform: 'ios', action: 'refuse' }),
+      { platform: 'android', action: 'take' },
+    ]);
+  });
+
+  it('renews the device check when its worktree takes it again', () => {
+    const again = decideTake(
+      check.state,
+      ['ios', 'android'],
+      session('/wt/a', 'device check'),
+      at('2026-12-28T13:30:00.000Z'),
+    );
+    const later = decideTake(
+      again.state,
+      ['ios', 'android'],
+      session('/wt/b', 'device check'),
+      at('2026-12-28T15:00:00.000Z'),
+    );
+
+    expect(again.verdicts).toEqual([
+      expect.objectContaining({ platform: 'ios', action: 'pass' }),
+      expect.objectContaining({ platform: 'android', action: 'pass' }),
+    ]);
+    expect(later.verdicts).toEqual([
+      expect.objectContaining({ platform: 'ios', action: 'refuse' }),
+      expect.objectContaining({ platform: 'android', action: 'refuse' }),
+    ]);
+  });
+});
+
 describe('decideRelease', () => {
   it('frees the platform when an e2e run ends, also after a failure', () => {
     const run = decideTake(
@@ -335,5 +503,47 @@ describe('decideRelease', () => {
     expect(
       decideRelease({}, ['android'], session('/wt/a', 'device check')).verdicts,
     ).toEqual([{ platform: 'android', action: 'not held' }]);
+  });
+});
+
+describe('sessionHoldingAthlete', () => {
+  const check = decideTake(
+    {},
+    ['android'],
+    session('/wt/a', 'device check'),
+    world(),
+  );
+
+  it("names another worktree's device check, which a seed would change the athlete under", () => {
+    expect(sessionHoldingAthlete(check.state, '/wt/b', world())).toEqual(
+      expect.objectContaining({ worktree: '/wt/a', purpose: 'device check' }),
+    );
+  });
+
+  it("lets the device check's own worktree seed", () => {
+    expect(
+      sessionHoldingAthlete(check.state, '/wt/a', world()),
+    ).toBeUndefined();
+  });
+
+  it('lets an iOS and an Android e2e run from different worktrees seed side by side', () => {
+    const ios = decideTake(
+      {},
+      ['ios'],
+      command('/wt/a', 'e2e run', 101),
+      world(),
+    );
+
+    expect(sessionHoldingAthlete(ios.state, '/wt/b', world())).toBeUndefined();
+  });
+
+  it('ignores a device check left behind', () => {
+    expect(
+      sessionHoldingAthlete(
+        check.state,
+        '/wt/b',
+        world({ worktreeExists: () => false }),
+      ),
+    ).toBeUndefined();
   });
 });
