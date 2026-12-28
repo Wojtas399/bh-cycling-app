@@ -7,7 +7,9 @@ disable-model-invocation: true
 
 # Changelog video
 
-Turn one release into a 20–30 s landscape video (1920×1080, 30 fps): a version roll, one scene per user-facing change on a phone that looks exactly like the app, and an end card. Chat with the owner in Polish; every word in the video and the share copy is Polish too.
+Turn one release into a landscape video (1920×1080, 30 fps), about 60–70 s for four changes: a version roll, one scene per user-facing change on a phone that looks exactly like the app, and an end card. Chat with the owner in Polish; every word in the video and the share copy is Polish too.
+
+**The viewer must never need to pause.** They read a caption first, then watch the phone: the two never compete for attention. Length follows from that, never the other way round.
 
 The video is a browser page drawn as a pure function of time, captured frame by frame in headless Chrome, scored by a synthesized soundtrack and encoded with ffmpeg. [`LOOK.md`](LOOK.md) holds how to draw the app and the gotchas met before; read it before step 4.
 
@@ -44,15 +46,32 @@ Done when the owner has confirmed the list and sent the screenshots, or said to 
 
 ## 3. Plan
 
-Write `plan.md` and `work/timeline.json` together. The music is 120 BPM (beat 0.5 s, bar 2 s), so every cut, tap and pop sits on a 0.25 s step.
+Write `plan.md`, `work/pace.js` and `work/sounds.json` together.
 
-- **Hook (0–3 s):** the old version rolls to the new one on a beat; one line saying what the app is.
-- **One scene per change (3–4 s each; 6–8 s when the path is long):** the finger walks the path from step 1, then the change does its thing. A screen never appears without the tap that opens it. One readable line per scene, held about 0.3 s per word once it is fully in.
-- **Outro (4 s):** logo, `BH Cycling <version>`, the change names, "Na Intervals.icu · iOS i Android".
+The phone is animated on its own clock, and `pace.js` decides when that clock runs. Start from `example-0.4.0/pace.js` and rewrite the calls in `pace()`:
 
-Sum the scenes. Past 25 s, tell the owner the length when you deliver and offer where to cut.
+- `read(scene, caption)` stops the phone and dims it while the caption is new. The time comes from the word count (0.55 s + 0.22 s per word, at least 1.75 s; the owner found 0.35 s per word too slow). Pass `{ bright: true }` when the caption describes what the frozen phone shows.
+- `play(to, rate)` runs the phone clock up to `to`. Taps and page changes run at rate 1, drags across a chart at about 0.5, long scrolls at about 0.85.
+- `hold(seconds)` freezes the phone at full brightness, so the viewer can take in a result.
 
-`timeline.json` drives the soundtrack (`example-0.3.0/timeline.json` is a full one). Times are in seconds:
+Rules for the script:
+
+- **Hook (about 4 s):** the old version rolls to the new one; one line saying what the app is.
+- **One scene per change,** made of beats: `read` → `play` → `hold`. One caption covers one thing to see, in at most 10 words. When the phone goes on to show something else, write a new caption.
+- The finger walks the path from step 1. A screen never appears without the tap that opens it.
+- Every new screen gets a `hold` of 0.25–0.4 s before the finger acts on it, and every result stays about 1.2 s, counting any part of the phone clock where nothing moves.
+- Freeze only where nothing moves and the finger is hidden, unless the caption is about a held finger.
+- **Outro (about 5 s):** logo, `BH Cycling <version>`, the change names, "Na Intervals.icu · iOS i Android".
+
+Never speed up reading or holds to make the video shorter. Drop a caption or a change instead, and tell the owner the length when you deliver.
+
+`sounds.json` lists the sounds on the phone clock. Keep taps on its 0.25 s steps: the music is 120 BPM, and `pace.js` pads every pause so they stay on the beat. This turns it into the soundtrack timeline and prints every caption with its reading time:
+
+```sh
+node .claude/skills/changelog-video/scripts/timeline.mjs <out>/work/pace.js <out>/work/sounds.json <out>/work/timeline.json
+```
+
+`timeline.json` drives the soundtrack. `sounds.json` has the same fields, except that `duration`, `drums` and `cuts` are worked out from `pace.js`. Times are in seconds:
 
 | Field      | Shape                   | Sound                                           |
 | ---------- | ----------------------- | ----------------------------------------------- |
@@ -70,7 +89,7 @@ Notes are MIDI in A minor: 64 E, 69 A, 72 C, 74 D, 76 E, 79 G, 81 A.
 
 ## 4. Build
 
-Copy `example-0.3.0/video.html` to `work/video.html` and rebuild its scenes for this release, matching each screen to the owner's screenshots: layout, labels, icons, order of cards. Keep the phone, tab bar, sheet, keyboard and finger. Copy `Ionicons.ttf` and `horse-mark.png` into `work/` (paths in `LOOK.md`). Data on screen is fictional.
+Copy `example-0.4.0/video.html` to `work/video.html`, next to `pace.js`, and rebuild its scenes for this release, matching each screen to the owner's screenshots: layout, labels, icons, order of cards. Keep the phone, tab bar, sheet, keyboard and finger. Copy `Ionicons.ttf` and `horse-mark.png` into `work/` (paths in `LOOK.md`). Data on screen is fictional.
 
 Check stills before any full render:
 
@@ -80,15 +99,17 @@ node $S/capture.mjs <out>/work/video.html <out>/work/stills <duration> <times…
 bash $S/sheet.sh <out>/work/sheet.png <out>/work/stills/t_*.png   # up to 9 per sheet
 ```
 
-`capture.mjs` uses macOS Google Chrome; set `CHROME=<binary>` for another. Take times from the timeline: the middle of every scene, every tap, and both ends of every transition. Look at each still and fix overflow, clipped glyphs, collisions and anything that differs from the screenshots. Done when a sheet of every scene and every transition edge shows nothing to fix.
+`capture.mjs` uses macOS Google Chrome; set `CHROME=<binary>` for another. Times are video time. Take them from the timeline: the middle of every caption's reading time, every tap, every hold, and both ends of every transition. Look at each still and fix overflow, clipped glyphs, collisions and anything that differs from the screenshots. During every reading time, check that the phone is still and dimmed (or `bright` on purpose). Done when a sheet of every scene and every transition edge shows nothing to fix.
 
 ## 5. Render
 
 ```sh
-node $S/capture.mjs <out>/work/video.html <out>/work/frames <duration> all
+bash $S/render.sh <out>/work/video.html <out>/work/frames <duration>
 node $S/synth.mjs <out>/work/timeline.json <out>/work/music.wav
 bash $S/encode.sh <out> <duration> <posterSeconds>
 ```
+
+`render.sh` splits the frames across six Chromes; pass a fourth argument to change that. Run it in the background and wait for it.
 
 Pick the poster from the outro once everything has settled. `encode.sh` bakes it in as frame 0 and fails on a wrong frame count. Then pull frames from `video.mp4` itself at four scene times with `ffmpeg -ss <t> -i video.mp4 -frames:v 1` and check they show what the plan says.
 
