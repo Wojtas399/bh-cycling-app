@@ -111,7 +111,7 @@ A plain `npx e2e run` skips the lock and all the checks. Don't use it.
 
 `--debug` adds phase timings and a table of agent steps with their model calls.
 
-The seed brings the test athlete to a known state. It deletes every event and every Activity whose `external_id` starts with `e2e-` from the start of last month to the end of the month after next, which includes the `e2e-check-` items a device check leaves behind. Then it creates the Workouts "E2E Sweet Spot" for today and "E2E Endurance" on the 15th of next month, the A Race "E2E Goal Race", a run, for tomorrow, and the Note "E2E Briefing", with one line of text, for today. Next, it uploads "E2E Ride", an 18-minute TCX ride with power from noon today, as an unpaired Activity with the `external_id` `e2e-ride`, so Activity Details has an Activity Profile to draw. Then it creates the Workout "E2E Threshold" for today, three steps over 20 minutes, and uploads "E2E Threshold Ride", a 20-minute ride from 09:00 that follows them, paired to it, with the `external_id` `e2e-threshold-ride`. Intervals.icu calculates its Compliance on upload, so Home, the week view and Workout Details show it. Then it writes the Weight 71.3 kg to yesterday's Wellness Entry, so Home's Waga card and the Waga screen show a measurement from yesterday, and clears the Weight in today's, so the Weight entry test adds a Weight on a day with no measurement. A run that stops after the test saved a Weight leaves it until the next seed clears it. A Wellness Entry has no `external_id`, so the seed sets only the Weight on those two days and clears nothing else: every earlier day it ran keeps its 71.3 kg. Then it writes Readiness, Sleep, Sleep Score, HRV and resting heart rate to the Wellness Entries of the five days before today, so every section of the Wellness screen opens on yesterday's night. It clears all five on today, and HRV (SDNN), which the card shows when HRV is missing, so Home's Wellness card shows no data for today and Home keeps the layout the other tests expect, even when an earlier run or Intervals.icu left a value there. On the days before that, they clear nothing: each day keeps the values of the last run that wrote it. Nothing else on the athlete is touched. If the seed fails, the script stops before any test runs, naming the failed call. The seed is a separate step in the npm scripts because e2e 0.23 has no global setup and its `test.setup` isn't available on mobile.
+The seed brings the test athlete to a known state. First it writes back the Wellness values a device check changed, from the journal described in [Check data](#check-data). It deletes every event and every Activity whose `external_id` starts with `e2e-` from the start of last month to the end of the month after next, and the `e2e-check-` items a device check leaves behind from a year before that. Then it creates the Workouts "E2E Sweet Spot" for today and "E2E Endurance" on the 15th of next month, the A Race "E2E Goal Race", a run, for tomorrow, and the Note "E2E Briefing", with one line of text, for today. Next, it uploads "E2E Ride", an 18-minute TCX ride with power from noon today, as an unpaired Activity with the `external_id` `e2e-ride`, so Activity Details has an Activity Profile to draw. Then it creates the Workout "E2E Threshold" for today, three steps over 20 minutes, and uploads "E2E Threshold Ride", a 20-minute ride from 09:00 that follows them, paired to it, with the `external_id` `e2e-threshold-ride`. Intervals.icu calculates its Compliance on upload, so Home, the week view and Workout Details show it. Then it writes the Weight 71.3 kg to yesterday's Wellness Entry, so Home's Waga card and the Waga screen show a measurement from yesterday, and clears the Weight in today's, so the Weight entry test adds a Weight on a day with no measurement. A run that stops after the test saved a Weight leaves it until the next seed clears it. A Wellness Entry has no `external_id`, so the seed sets only the Weight on those two days and clears nothing else: every earlier day it ran keeps its 71.3 kg. Then it writes Readiness, Sleep, Sleep Score, HRV and resting heart rate to the Wellness Entries of the five days before today, so every section of the Wellness screen opens on yesterday's night. It clears all five on today, and HRV (SDNN), which the card shows when HRV is missing, so Home's Wellness card shows no data for today and Home keeps the layout the other tests expect, even when an earlier run or Intervals.icu left a value there. On the days before that, they clear nothing: each day keeps the values of the last run that wrote it. Nothing else on the athlete is touched. If the seed fails, the script stops before any test runs, naming the failed call. The seed is a separate step in the npm scripts because e2e 0.23 has no global setup and its `test.setup` isn't available on mobile.
 
 Every test starts signed out. The fixture clears the app's state, and on iOS the keychain, where the Firebase session lives. Then it opens the app on the sign-in screen.
 
@@ -135,7 +135,7 @@ Every worktree uses the same simulator, emulator and test athlete, so the device
 
 ## Prepare a device check
 
-A device check drives the app on the e2e devices outside an e2e run. Two commands put the app and the test athlete into the state it needs. Both load `.env.local` themselves, so the agent that runs them never sees a secret.
+A device check drives the app on the e2e devices outside an e2e run. Two commands put the app and the test athlete into the state it needs. Both load `.env.local` themselves, so the agent that runs them never sees a secret. What a device check may change, and what stays off limits, is in [the agent e2e rules](agents/e2e-tests.md#prepare-a-device-check).
 
 ### Sign in
 
@@ -154,7 +154,7 @@ Each runs `scripts/e2e-sign-in.sh`. It holds the platform's device lock while it
 
 ### Check data
 
-`npm run e2e:check-data` adds temporary Workouts, Races, Notes and Activities to the test athlete, removes them, and sets or clears the Weight and Wellness values the seed owns. `npm run e2e:check-data -- help` prints every option.
+`npm run e2e:check-data` adds temporary Workouts, Races, Notes and Activities to the test athlete, removes them, and sets or clears the Weight and Wellness values the seed owns. `npm run e2e:check-data -- help` prints every command and option.
 
 ```sh
 npm run e2e:lock -- take both --for "device check"
@@ -167,22 +167,13 @@ npm run e2e:check-data -- window
 npm run e2e:check-data -- remove
 ```
 
-- **Only `e2e-check-` items.** Every Workout, Race, Note and Activity it creates gets an `external_id` that starts with `e2e-check-`. `remove` deletes those only, never the seed's own `e2e-` items or anything else. The seed deletes everything that starts with `e2e-`, so the next seed removes them too, Activities included.
-- **Only the seed's days.** It refuses a day outside the days the seed cleans, from the start of last month to the end of the month after next, and says why. A day is `YYYY-MM-DD`, `today`, `yesterday`, `tomorrow`, `today+N` or `today-N`, taken from the Mac's clock as the seed takes it.
-- **Only the Weight and Wellness the seed writes back.** `wellness` changes a value only on a day the seed writes or clears it: the Weight on yesterday and today; Readiness, Sleep, Sleep Score, HRV and resting heart rate on today and the five days before; HRV (SDNN) on today. `window` lists the days. `clear` removes a value.
+- **Only `e2e-check-` items.** Every Workout, Race, Note and Activity it creates gets an `external_id` that starts with `e2e-check-`, on a day the seed cleans, from the start of last month to the end of the month after next. It refuses other days and says why. A day is `YYYY-MM-DD`, `today`, `yesterday`, `tomorrow`, `today+N` or `today-N`, taken from the Mac's clock as the seed takes it.
+- **Only the Weight and Wellness the seed owns.** `wellness` changes a value only on a day the seed writes or clears it: the Weight on yesterday and today; Readiness, Sleep, Sleep Score, HRV and resting heart rate on today and the five days before; HRV (SDNN) on today. `window` lists the days. `clear` removes a value.
+- **The Wellness journal.** Before `wellness` first changes a value on a day, it reads the value from Intervals.icu and records it, or that there was none, in `wellness-journal.json` in the shared e2e folder. A later change to the same value keeps the first record. `remove` and every seed write the recorded values back, clearing those that had none, and drop a day from the journal only once its write succeeded, so running either again writes nothing. The seed does it before it writes its own values. So a value set on today or yesterday goes back even when the next seed runs on a later day, when it no longer owns that day.
+- **Leftover items.** `remove` and every seed delete `e2e-check-` items from a year before the seed's window to its end, so an item from the first days of a window goes even after the month turns. `remove` leaves the seed's own `e2e-` items alone, and the seed deletes those only in its window.
 - **Only under this worktree's device check.** Every command but `window` and `help` needs this worktree's hold on both platforms, and stops while any e2e run or build holds a platform, also one from this worktree. `--dry-run` prints what it would send, needs no lock and changes nothing.
 - An Activity is a TCX ride with power and heart rate, uploaded as the seed uploads its rides. It starts at 07:00 unless `--time` says otherwise, apart from the seeded rides at 09:00 and noon. Give two Activities on one day different times, because Intervals.icu may take a second ride at the same time for a duplicate.
 - A value that starts with `-`, such as Workout steps, goes after `=`: `--description="- 20m 60%"`.
-
-A device check runs the seed as its last step, also after a failure. That deletes the check data and writes the Weight and Wellness back.
-
-These stay off limits. No command does them, and a device check reports a point that needs one as `BLOCKED`:
-
-- withdrawing Health Data Consent
-- disconnecting Intervals.icu
-- deleting the test account
-- changing its password
-- anything in production
 
 ## Run on Expo Simulators
 
