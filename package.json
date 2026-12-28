@@ -22,6 +22,7 @@
     "e2e:check-build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/buildStamp.ts check",
     "e2e:check-cache": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/checkCache.ts",
     "e2e:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/seed.ts",
+    "e2e:lock": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/deviceLock.ts",
     "e2e:ios": "bash scripts/e2e-run.sh ios",
     "e2e:android": "bash scripts/e2e-run.sh android",
     "e2e:cloud:ios": "bash scripts/e2e-cloud.sh ios",

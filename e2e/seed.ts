@@ -1,3 +1,4 @@
+import { refuseIfAthleteHeldByAnotherWorktree } from './deviceLockStore.ts';
 import { athleteFromEnv, intervalsFromEnv } from './support/athlete.ts';
 import { loadLocalEnv } from './support/env.ts';
 import {
@@ -54,6 +55,7 @@ function rideUpload(ride: SeedPairedRide): FormData {
 }
 
 try {
+  refuseIfAthleteHeldByAnotherWorktree('the seed');
   requireSuiteCredentialsBeforeChangingStaging();
   const { apiKey, athleteId } = intervalsFromEnv();
   const authorization = personalApiKeyBasicAuth(apiKey);

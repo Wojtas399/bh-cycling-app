@@ -31,6 +31,10 @@ export type Caller =
   | { kind: 'command'; worktree: string; purpose: string; pid: number }
   | { kind: 'session'; worktree: string; purpose: string };
 
+export type Releaser =
+  | { kind: 'command'; pid: number }
+  | { kind: 'session'; worktree: string };
+
 export interface LockWorld {
   now: Date;
   isRunning: (pid: number) => boolean;
@@ -199,7 +203,7 @@ export interface ReleaseDecision {
 function releasePlatform(
   platform: Platform,
   lock: PlatformLock,
-  caller: Caller,
+  caller: Releaser,
 ): { verdict: ReleaseVerdict; lock: PlatformLock } {
   if (caller.kind === 'command') {
     return lock.command?.pid === caller.pid
@@ -228,7 +232,7 @@ function releasePlatform(
 export function decideRelease(
   state: LockState,
   platforms: readonly Platform[],
-  caller: Caller,
+  caller: Releaser,
 ): ReleaseDecision {
   const released = platforms.map(platform =>
     releasePlatform(platform, state[platform] ?? {}, caller),
