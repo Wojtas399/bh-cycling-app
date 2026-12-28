@@ -1,3 +1,4 @@
+import { entries } from '../lib/typed.ts';
 import { refuseUnlessDeviceCheckHoldsAthlete } from './deviceLockStore.ts';
 import { rideUpload, testAthleteOnIntervals } from './intervals.ts';
 import {
@@ -9,6 +10,11 @@ import {
   planCheckData,
 } from './support/checkData.ts';
 import { loadLocalEnv } from './support/env.ts';
+import type { WellnessRestoration } from './support/wellnessJournal.ts';
+import {
+  journalWellnessBeforeChange,
+  restoreJournaledWellness,
+} from './wellnessJournal.ts';
 import { randomUUID } from 'node:crypto';
 import * as v from 'valibot';
 
@@ -45,6 +51,14 @@ function describeValues(values: Record<string, number>): string {
     .join(', ');
 }
 
+function describeRestorations(restorations: WellnessRestoration[]): string {
+  return restorations.length === 0
+    ? 'no journaled Wellness values to restore'
+    : `restored ${restorations
+        .map(({ date, values }) => `${date} (${describeValues(values)})`)
+        .join(', ')}`;
+}
+
 function dryRun(plan: ChangingPlan): string {
   switch (plan.action) {
     case 'create event':
@@ -52,9 +66,9 @@ function dryRun(plan: ChangingPlan): string {
     case 'upload activity':
       return `would upload ${describeActivity(plan.activity)}${plan.activity.deviceName === undefined ? '' : `, from the device "${plan.activity.deviceName}"`}, as a ${plan.activity.tcx.length}-character TCX ride.`;
     case 'write wellness':
-      return `would write the Wellness Entry of ${plan.date}: ${describeValues(plan.values)}.`;
+      return `would record in the Wellness journal what ${plan.date} holds now, unless it already did, then write the Wellness Entry of ${plan.date}: ${describeValues(plan.values)}.`;
     case 'remove':
-      return `would delete every event and Activity whose external_id starts with e2e-check- from ${plan.window.oldest} to ${plan.window.newest}.`;
+      return `would restore the values in the Wellness journal, then delete every event and Activity whose external_id starts with e2e-check- from ${plan.window.oldest} to ${plan.window.newest}.`;
   }
 }
 
@@ -86,10 +100,17 @@ async function change(plan: ChangingPlan): Promise<string> {
       return `uploaded ${describeActivity(activity)}.`;
     }
     case 'write wellness':
+      await journalWellnessBeforeChange(
+        call,
+        wellnessPath,
+        plan.date,
+        entries(plan.values).map(([field]) => field),
+      );
       await call('PUT', `${wellnessPath}/${plan.date}`, plan.values);
 
       return `wrote the Wellness Entry of ${plan.date}: ${describeValues(plan.values)}.`;
     case 'remove': {
+      const restorations = await restoreJournaledWellness(call, wellnessPath);
       const { events, activities } = await deleteInWindow(
         plan.window,
         isCheckData,
@@ -98,7 +119,7 @@ async function change(plan: ChangingPlan): Promise<string> {
         item => `"${item.name ?? ''}" (${item.external_id})`,
       );
 
-      return `deleted ${events.length} e2e-check- event(s) and ${activities.length} e2e-check- Activit(ies) from ${plan.window.oldest} to ${plan.window.newest}${names.length > 0 ? `: ${names.join(', ')}` : ''}.`;
+      return `${describeRestorations(restorations)}, and deleted ${events.length} e2e-check- event(s) and ${activities.length} e2e-check- Activit(ies) from ${plan.window.oldest} to ${plan.window.newest}${names.length > 0 ? `: ${names.join(', ')}` : ''}.`;
     }
   }
 }

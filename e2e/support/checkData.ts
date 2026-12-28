@@ -8,9 +8,11 @@ export const CHECK_DATA_USAGE = `Usage: npm run e2e:check-data -- <command> [opt
 
 Changes the e2e test athlete for a device check. Every item it creates gets an
 external_id that starts with e2e-check-, on a day the seed cleans, so remove or
-the next seed deletes it. Weight and Wellness change only where the seed writes
-them back. Every command but window and help needs this worktree's device check
-on both platforms: npm run e2e:lock -- take both --for "device check".
+the next seed deletes it, also after the month turns. wellness changes only the
+values the seed owns, and first records each value it changes in the Wellness
+journal, which remove and the next seed write back, also after the day turns.
+Every command but window and help needs this worktree's device check on both
+platforms: npm run e2e:lock -- take both --for "device check".
 
 Commands:
   add workout   --name <text> --date <day> [--time HH:MM] [--type <sport>] [--description=<steps>]
@@ -18,7 +20,7 @@ Commands:
   add note      --name <text> --date <day> [--until <day>] [--text=<text>]
   add activity  --name <text> --date <day> [--time HH:MM] [--minutes 1-360] [--watts 1-2500] [--heart-rate 30-230] [--device <name>]
   wellness      --date <day> [--weight <kg>] [--readiness <n>] [--sleep-hours <h>] [--sleep-score <n>] [--hrv <ms>] [--resting-hr <bpm>] [--hrv-sdnn <ms>]
-  remove        Deletes every event and Activity whose external_id starts with e2e-check- on the days the seed cleans.
+  remove        Writes back the Wellness journal, then deletes every event and Activity whose external_id starts with e2e-check-, from a year before the days the seed cleans to their end.
   window        Prints the days check data may use, and the days the seed owns each Weight and Wellness value.
   help          Prints this.
 
@@ -65,7 +67,11 @@ export type WellnessField = (typeof WELLNESS_OPTIONS)[WellnessFlag]['field'];
 
 const WELLNESS_FLAGS = entries(WELLNESS_OPTIONS).map(([flag]) => flag);
 
-const INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH = -1;
+export const WELLNESS_FIELDS = entries(WELLNESS_OPTIONS).map(
+  ([, option]) => option.field,
+);
+
+export const INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH = -1;
 
 const SECONDS_PER_HOUR = 3600;
 
@@ -73,6 +79,8 @@ export interface DayWindow {
   oldest: string;
   newest: string;
 }
+
+const CHECK_DATA_LOOK_BACK_MONTHS = 12;
 
 export type CheckDataPlan =
   | { action: 'create event'; event: CheckEvent }
@@ -300,6 +308,25 @@ function dayAfter(day: string): string {
   return dayFrom(year, month, date + 1);
 }
 
+function checkDataSweepWindow(today: Date): DayWindow {
+  const { oldest, newest } = planSeed(today).deleteWindow;
+  const [year, month] = partsOf(oldest);
+
+  return {
+    oldest: dayFrom(year, month - CHECK_DATA_LOOK_BACK_MONTHS, 1),
+    newest,
+  };
+}
+
+export function checkDataBeforeSeedWindow(today: Date): DayWindow {
+  const [year, month, date] = partsOf(planSeed(today).deleteWindow.oldest);
+
+  return {
+    oldest: checkDataSweepWindow(today).oldest,
+    newest: dayFrom(year, month, date - 1),
+  };
+}
+
 function planEvent(
   kind: EventKind,
   values: Values,
@@ -439,7 +466,7 @@ function planWellness(values: Values, today: Date): CheckDataPlan {
 
     if (!owned.includes(date)) {
       throw new Refusal(
-        `The seed doesn't own --${flag} on ${date}, so the next seed wouldn't restore it. It owns --${flag} on ${listed(owned)}.`,
+        `The seed doesn't own --${flag} on ${date}, and check data changes only what the seed owns. It owns --${flag} on ${listed(owned)}.`,
       );
     }
 
@@ -556,7 +583,7 @@ function planCommand(
     case 'window':
       return showWindow(today);
     case 'remove':
-      return { action: 'remove', window: planSeed(today).deleteWindow };
+      return { action: 'remove', window: checkDataSweepWindow(today) };
     case 'wellness':
       return planWellness(values, today);
     default:

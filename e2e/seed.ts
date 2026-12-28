@@ -1,6 +1,7 @@
 import { refuseIfAthleteHeldByAnotherWorktree } from './deviceLockStore.ts';
 import { rideUpload, testAthleteOnIntervals } from './intervals.ts';
 import { athleteFromEnv } from './support/athlete.ts';
+import { checkDataBeforeSeedWindow, isCheckData } from './support/checkData.ts';
 import { loadLocalEnv } from './support/env.ts';
 import {
   type SeedNote,
@@ -8,6 +9,7 @@ import {
   type SeedWorkout,
   planSeed,
 } from './support/seedPlan.ts';
+import { restoreJournaledWellness } from './wellnessJournal.ts';
 import * as v from 'valibot';
 
 loadLocalEnv();
@@ -34,9 +36,13 @@ try {
   requireSuiteCredentialsBeforeChangingStaging();
   const { call, deleteInWindow, eventsPath, activitiesPath, wellnessPath } =
     testAthleteOnIntervals();
-  const plan = planSeed(new Date());
+  const today = new Date();
+  const plan = planSeed(today);
   const { oldest, newest } = plan.deleteWindow;
+  const restorations = await restoreJournaledWellness(call, wellnessPath);
   const deleted = await deleteInWindow(plan.deleteWindow, plan.isSeedOwned);
+  const leftBefore = checkDataBeforeSeedWindow(today);
+  const checkDataLeftBefore = await deleteInWindow(leftBefore, isCheckData);
 
   for (const event of Object.values(plan.events)) {
     await call('POST', eventsPath, eventBody(event));
@@ -93,7 +99,7 @@ try {
     .join(', ');
 
   process.stdout.write(
-    `E2E seed: deleted ${deleted.events.length} e2e- event(s) and ${deleted.activities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, paired "${completedWorkout.ride.name}" to "${completedWorkout.workout.name}", wrote the Weight ${weight.shown} on ${weight.date}, cleared the Weight on ${weightEntry.date}, wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}, and cleared it on ${plan.wellness.clearedToday.date}.\n`,
+    `E2E seed: restored the Wellness journal on ${restorations.length} day(s), deleted ${deleted.events.length} e2e- event(s) and ${deleted.activities.length} e2e- Activit(ies) from ${oldest} to ${newest}, and ${checkDataLeftBefore.events.length} e2e-check- event(s) and ${checkDataLeftBefore.activities.length} e2e-check- Activit(ies) from ${leftBefore.oldest} to ${leftBefore.newest}, created ${created}, paired "${completedWorkout.ride.name}" to "${completedWorkout.workout.name}", wrote the Weight ${weight.shown} on ${weight.date}, cleared the Weight on ${weightEntry.date}, wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}, and cleared it on ${plan.wellness.clearedToday.date}.\n`,
   );
 } catch (error) {
   console.error(

@@ -106,7 +106,7 @@ function breakOrphanedMutex(orphanInode: number): void {
   rmSync(aside, { force: true });
 }
 
-function withMutex<T>(work: () => T): T {
+export function withMutex<T>(work: () => T): T {
   mkdirSync(SHARED_E2E_DIR, { recursive: true });
   const claim = `${MUTEX_FILE}.${process.pid}`;
   const deadline = Date.now() + MUTEX_WAIT_MS;
