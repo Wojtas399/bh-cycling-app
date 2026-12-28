@@ -102,6 +102,33 @@ function bodyProblems(body) {
   );
 }
 
+const APP_SHIPS = ['ships: ota', 'ships: store'];
+
+const DEVICE_CHECK_RUN =
+  /^Device check: [0-9a-f]{7,40}, (?:iOS \d+\/\d+(?:, Android \d+\/\d+)?|Android \d+\/\d+)$/;
+
+const DEVICE_CHECK_SKIPPED = /^Device check: not needed, \S/;
+
+function deviceCheckProblems(labels, body) {
+  if (!labels.some(label => APP_SHIPS.includes(label))) {
+    return [];
+  }
+
+  const lines = (body ?? '').split(/\r?\n/).map(line => line.trim());
+
+  if (
+    lines.some(
+      line => DEVICE_CHECK_RUN.test(line) || DEVICE_CHECK_SKIPPED.test(line),
+    )
+  ) {
+    return [];
+  }
+
+  return [
+    'An app PR needs a device check line in its description: "Device check: <SHA>, iOS 12/12, Android 11/12" (or one platform only), or "Device check: not needed, <reason>".',
+  ];
+}
+
 function assertionAllowlist(source) {
   const files = new Set();
 
@@ -219,6 +246,7 @@ function main() {
     ...labelProblems(labels),
     ...baseProblems(labels, pr.base.ref),
     ...bodyProblems(pr.body),
+    ...deviceCheckProblems(labels, pr.body),
     ...adrGateProblems(read, addedFiles),
   ];
 
@@ -244,6 +272,7 @@ module.exports = {
   baseProblems,
   bodyProblems,
   changedLines,
+  deviceCheckProblems,
   labelProblems,
   neverDisabledRules,
   sizeLabelChange,
