@@ -107,16 +107,22 @@ const APP_SHIPS = ['ships: ota', 'ships: store'];
 const DEVICE_CHECK_RUN =
   /^Device check: [0-9a-f]{7,40}, (?:iOS \d+\/\d+(?:, Android \d+\/\d+)?|Android \d+\/\d+)$/;
 
-const DEVICE_CHECK_SKIPPED = /^Device check: not needed, \S/;
+const DEVICE_CHECK_SKIPPED = /^Device check: not needed, (?!<[^>]*>$)\S/;
 
-const DEVICE_CHECK_NO_REASON = /^Device check: not needed,?$/;
+const DEVICE_CHECK_NO_REASON =
+  /^Device check: not needed(?:,\s*(?:<[^>]*>)?)?$/;
+
+const HTML_COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
 
 function deviceCheckProblems(labels, body) {
   if (!labels.some(label => APP_SHIPS.includes(label))) {
     return [];
   }
 
-  const lines = (body ?? '').split(/\r?\n/).map(line => line.trim());
+  const lines = (body ?? '')
+    .replace(HTML_COMMENT, '')
+    .split(/\r?\n/)
+    .map(line => line.trim());
 
   if (
     lines.some(

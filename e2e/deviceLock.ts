@@ -6,7 +6,7 @@ import {
   releaseDevices,
   takeDevices,
 } from './deviceLockStore.ts';
-import { PLATFORMS, type Platform } from './support/deviceLock.ts';
+import { PLATFORMS, type Platform } from './support/platform.ts';
 import { parseArgs } from 'node:util';
 
 const USAGE = [

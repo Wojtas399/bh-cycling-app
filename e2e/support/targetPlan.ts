@@ -1,4 +1,4 @@
-type Platform = 'ios' | 'android';
+import type { Platform } from './platform.ts';
 
 export interface LocalTargetPlan {
   platform: Platform;
@@ -13,7 +13,7 @@ export type TargetPlan =
       videoTouches: false;
     };
 
-const PLATFORMS = [
+const TARGETS = [
   {
     platform: 'ios',
     buildIdVar: 'E2E_IOS_BUILD_ID',
@@ -33,7 +33,7 @@ const PLATFORMS = [
 type Env = Readonly<Record<string, string | undefined>>;
 
 function localTarget(
-  platformConfig: (typeof PLATFORMS)[number],
+  platformConfig: (typeof TARGETS)[number],
   env: Env,
 ): LocalTargetPlan {
   return {
@@ -43,7 +43,7 @@ function localTarget(
 }
 
 export function planTargets(env: Env): TargetPlan[] {
-  return PLATFORMS.map(platformConfig => {
+  return TARGETS.map(platformConfig => {
     const buildId = env[platformConfig.buildIdVar];
 
     return buildId
@@ -57,5 +57,5 @@ export function planTargets(env: Env): TargetPlan[] {
 }
 
 export function planLocalTargets(env: Env): LocalTargetPlan[] {
-  return PLATFORMS.map(platformConfig => localTarget(platformConfig, env));
+  return TARGETS.map(platformConfig => localTarget(platformConfig, env));
 }

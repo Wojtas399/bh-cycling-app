@@ -4,7 +4,8 @@
 # Runs the build check, the cache leak check and the seed first, and on Android
 # the clock check before them. It holds the platform's shared device lock, so a
 # second run, a build or another worktree's device check on the same platform
-# fails fast instead of fighting over the device.
+# fails fast instead of fighting over the device. A signal stops the seed or the
+# suite before the lock goes.
 set -euo pipefail
 
 platform="${1:-}"
@@ -25,10 +26,11 @@ case "$platform" in
     ;;
 esac
 
+source scripts/e2e-lock.sh
+
 # A run on Expo Simulators leaves the local device alone, so it takes no device
 # lock, and the build check, which is about the local device, doesn't apply.
 if [[ -z "$build_id" ]]; then
-  source scripts/e2e-lock.sh
   hold_e2e_device "$platform" "e2e run"
 
   if [[ "$platform" == android ]]; then
@@ -39,5 +41,5 @@ if [[ -z "$build_id" ]]; then
 fi
 
 npm run e2e:check-cache
-npm run e2e:seed
-E2E_TELEMETRY_DISABLED=1 npx e2e run --target "$platform" "$@"
+run_e2e_step npm run e2e:seed
+run_e2e_step env E2E_TELEMETRY_DISABLED=1 npx e2e run --target "$platform" "$@"

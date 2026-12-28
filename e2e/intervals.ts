@@ -22,16 +22,18 @@ function personalApiKeyBasicAuth(apiKey: string): string {
   return `Basic ${Buffer.from(`API_KEY:${apiKey}`).toString('base64')}`;
 }
 
+export type IntervalsCall = (
+  method: string,
+  path: string,
+  body?: unknown,
+) => Promise<unknown>;
+
 export function testAthleteOnIntervals() {
   const { apiKey, athleteId } = intervalsFromEnv();
   const authorization = personalApiKeyBasicAuth(apiKey);
   const athletePath = `/athlete/${athleteId}`;
 
-  const call = async (
-    method: string,
-    path: string,
-    body?: unknown,
-  ): Promise<unknown> => {
+  const call: IntervalsCall = async (method, path, body) => {
     const name = `${method} ${path.split('?')[0]}`;
     const isJson = body !== undefined && !(body instanceof FormData);
     let response: Response;

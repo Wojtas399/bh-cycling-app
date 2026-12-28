@@ -23,12 +23,11 @@ How agents run and write the end-to-end suite. `docs/e2e.md` is the full guide: 
 
 ## Prepare a device check
 
-A device check drives the devices outside an e2e run, under this worktree's hold on both platforms: `npm run e2e:lock -- take both --for "device check"`. `docs/e2e.md` has the details.
+A device check drives the devices outside an e2e run, under this worktree's hold on both platforms: `npm run e2e:lock -- take both --for "device check"`. This section owns its rules for the test athlete and the test user. `docs/e2e.md` says how the commands work.
 
-- **Sign in** with `npm run e2e:sign-in:ios` or `npm run e2e:sign-in:android`. It clears the app's data, signs the test user in through the e2e sign-in helper, and leaves the app open on Home. It holds the platform's lock and runs the build check, so rebuild first when it says the build has other app code. It doesn't seed and prints no credential. A trace under `.e2e/sign-in/results/` still holds the test email, so mask it before you quote it.
-- **Add check data** with `npm run e2e:check-data -- add workout|race|note|activity --name <text> --date <day> [options]`. `npm run e2e:check-data -- help` lists the options: start time, sport, Race priority, Workout steps, Note text and last day, Activity minutes, watts, heart rate and device. Try a command with `--dry-run` first: it changes nothing and needs no lock.
-- **Set or clear the seed's Weight and Wellness** with `npm run e2e:check-data -- wellness --date <day> --weight <kg|clear> ...`. `npm run e2e:check-data -- window` lists the days each value may change.
-- **Clean up** with `npm run e2e:check-data -- remove`, then the seed as the last step, also after a failure. The seed deletes the check data too, and writes the Weight and Wellness back.
+- **Sign in** with `npm run e2e:sign-in:ios` or `npm run e2e:sign-in:android`. It clears the app's data and leaves the app signed in on Home. It runs the build check, so rebuild first when it says the build has other app code. It doesn't seed and prints no credential. A trace under `.e2e/sign-in/results/` still holds the test email, so mask it before you quote it.
+- **Add check data** with `npm run e2e:check-data`. `-- help` lists its commands and options, and `-- window` the days each Weight and Wellness value may change. Try a command with `--dry-run` first: it changes nothing and needs no lock.
+- **Clean up** with `npm run e2e:check-data -- remove`, then `npm run e2e:seed` as the last step, also after a failure. Each writes back the Weight and Wellness values check data changed and deletes the check items, also on a later day than the check, so the next seed cleans up after a run that stopped halfway.
 
 A device check may change only this, besides what the seed owns:
 
@@ -44,7 +43,7 @@ These stay off limits. Report a point that needs one as `BLOCKED`, never work ar
 - changing its password
 - anything in production
 
-Check data commands, except `window`, `help` and `--dry-run`, stop without this worktree's hold on both platforms, and while any e2e run or build holds a platform. When one stops because another worktree holds the devices, wait. Never edit the lock files.
+Check data commands, except `window`, `help` and `--dry-run`, stop without this worktree's hold on both platforms, and while any e2e run or build holds a platform. When one stops because another worktree holds the devices, wait. Never edit the lock files or the Wellness journal in the shared e2e folder.
 
 ## iOS accessibility facts
 

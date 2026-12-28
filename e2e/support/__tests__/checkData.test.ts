@@ -1,4 +1,9 @@
-import { CHECK_DATA_USAGE, isCheckData, planCheckData } from '../checkData';
+import {
+  CHECK_DATA_USAGE,
+  checkDataBeforeSeedWindow,
+  isCheckData,
+  planCheckData,
+} from '../checkData';
 import { planSeed } from '../seedPlan';
 
 const TODAY = new Date(2026, 11, 28, 14, 30);
@@ -324,17 +329,17 @@ describe('planCheckData', () => {
     [
       '--weight 80 on a day the seed leaves alone',
       'wellness --date 2026-12-26 --weight 80',
-      "The seed doesn't own --weight on 2026-12-26, so the next seed wouldn't restore it. It owns --weight on 2026-12-27 and 2026-12-28.",
+      "The seed doesn't own --weight on 2026-12-26, and check data changes only what the seed owns. It owns --weight on 2026-12-27 and 2026-12-28.",
     ],
     [
       '--hrv-sdnn on a night the seed writes without it',
       'wellness --date yesterday --hrv-sdnn 40',
-      "The seed doesn't own --hrv-sdnn on 2026-12-27, so the next seed wouldn't restore it. It owns --hrv-sdnn on 2026-12-28.",
+      "The seed doesn't own --hrv-sdnn on 2026-12-27, and check data changes only what the seed owns. It owns --hrv-sdnn on 2026-12-28.",
     ],
     [
       '--readiness a day before the nights the seed writes',
       'wellness --date today-6 --readiness 50',
-      "The seed doesn't own --readiness on 2026-12-22, so the next seed wouldn't restore it. It owns --readiness on 2026-12-23, 2026-12-24, 2026-12-25, 2026-12-26, 2026-12-27 and 2026-12-28.",
+      "The seed doesn't own --readiness on 2026-12-22, and check data changes only what the seed owns. It owns --readiness on 2026-12-23, 2026-12-24, 2026-12-25, 2026-12-26, 2026-12-27 and 2026-12-28.",
     ],
   ])('refuses %s, and names the days it may change', (_, args, refused) => {
     expect(plan(args)).toEqual({ refused });
@@ -364,13 +369,28 @@ describe('planCheckData', () => {
     });
   });
 
-  it("plans removing all check data from the seed's window", () => {
+  it("plans removing check data from a year before the seed's window to its end, so a check that crossed a month boundary leaves nothing behind", () => {
     expect(plan('remove')).toEqual({
       dryRun: false,
       plan: {
         action: 'remove',
-        window: { oldest: '2026-11-01', newest: '2027-02-28' },
+        window: { oldest: '2025-11-01', newest: '2027-02-28' },
       },
+    });
+  });
+
+  it('removes what a check added a year ago on the first day it could use', () => {
+    const aYearAgo = new Date(2025, 11, 28);
+    const added = planCheckData(
+      'add workout --name Old --date 2025-11-01'.split(' '),
+      aYearAgo,
+      'k3x9',
+    );
+    const removal = plan('remove');
+
+    expect(added).not.toHaveProperty('refused');
+    expect(removal).toMatchObject({
+      plan: { window: { oldest: '2025-11-01' } },
     });
   });
 
@@ -483,6 +503,16 @@ describe('planCheckData', () => {
       refused,
       usage: CHECK_DATA_USAGE,
     });
+  });
+});
+
+describe('checkDataBeforeSeedWindow', () => {
+  it("covers the year before the seed's window, up to the day before it starts, where only check data is deleted", () => {
+    expect(checkDataBeforeSeedWindow(TODAY)).toEqual({
+      oldest: '2025-11-01',
+      newest: '2026-10-31',
+    });
+    expect(planSeed(TODAY).deleteWindow.oldest).toBe('2026-11-01');
   });
 });
 
