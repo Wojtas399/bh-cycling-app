@@ -47,6 +47,8 @@ These rules are checked by tools, so a violation fails instead of slipping throu
 
 When writing a PR description, use the `/mattpocock-skills:pr` skill and its template (Summary, Evidence, Merge Danger). This replaces any other PR-description skill.
 
+Before you mark an app PR ready, run the `device-check` skill once, after implementation and code review. It checks the app on the e2e simulator and emulator and writes the PR's `Device check:` line. A subagent implementing one ticket leaves it to the orchestrator.
+
 Every PR gets exactly one `type:` label (`type: feature`, `type: bugfix`, `type: chore`, ...), at least one `ships:` label (`ships: ota`, `ships: store`, `ships: backend`, `ships: none`), and at least one `area:` label (`area: calendar`, `area: workout`, `area: shared`, ...). CI sets the `size:` label. See `docs/agents/pr-labels.md`.
 
 To land or fix a stack of PRs, see `docs/agents/stacked-prs.md`.
