@@ -220,6 +220,33 @@ describe('deviceCheckProblems', () => {
     ).toEqual([MISSING_DEVICE_CHECK]);
   });
 
+  it.each([
+    'Device check: not needed, <reason>',
+    'Device check: not needed, <docs and CI only>',
+  ])('asks "%s" for a real reason instead of a placeholder', line => {
+    expect(
+      deviceCheckProblems(['ships: ota'], `${VALID_BODY}\n${line}\n`),
+    ).toEqual([
+      'A device check that is not needed still needs a reason: "Device check: not needed, <reason>".',
+    ]);
+  });
+
+  it.each([
+    '<!-- Device check: 8e3889cb, iOS 12/12, Android 11/12 -->',
+    '<!--\nDevice check: 8e3889cb, iOS 12/12, Android 11/12\n-->',
+    '<!-- Fill in after the run:\nDevice check: not needed, docs only',
+  ])('does not accept a line hidden in an HTML comment: %j', hidden => {
+    expect(
+      deviceCheckProblems(['ships: ota'], `${VALID_BODY}\n${hidden}\n`),
+    ).toEqual([MISSING_DEVICE_CHECK]);
+  });
+
+  it('accepts the line after a closed HTML comment', () => {
+    const body = `${VALID_BODY}\n<!-- the device check -->\nDevice check: 8e3889cb, iOS 12/12\n`;
+
+    expect(deviceCheckProblems(['ships: ota'], body)).toEqual([]);
+  });
+
   it('finds the line in a body with CRLF line endings', () => {
     const body = `${VALID_BODY}\nDevice check: 8e3889cb, iOS 12/12\n`;
 
