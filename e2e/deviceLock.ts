@@ -46,8 +46,8 @@ function pidOf(value: string | undefined): number {
   return pid;
 }
 
-function names(platforms: readonly Platform[]): string {
-  return platforms.join(' and ');
+function devices(platforms: readonly Platform[]): string {
+  return `${platforms.join(' and ')} device${platforms.length > 1 ? 's' : ''}`;
 }
 
 function status(): string {
@@ -82,7 +82,7 @@ try {
     }
 
     process.stdout.write(
-      `e2e lock: ${worktree} holds the ${names(platforms)} device for ${purpose}. Release it with npm run e2e:lock -- release ${target}.\n`,
+      `e2e lock: ${worktree} holds the ${devices(platforms)} for ${purpose}. Release with npm run e2e:lock -- release ${target}.\n`,
     );
   } else if (action === 'release') {
     const platforms = platformsOf(target, true);

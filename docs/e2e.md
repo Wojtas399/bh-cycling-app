@@ -91,7 +91,7 @@ npm run e2e:build:android
 
 Each runs `scripts/e2e-build.sh`. It sets `APP_ENV=staging`, sets `EXPO_PUBLIC_SENTRY_DSN=off` so the build reports nothing to Sentry, skips the Sentry source-map upload (`SENTRY_DISABLE_AUTO_UPLOAD=true`), runs a clean `expo prebuild` for the platform, then builds the Release variant with the JS bundled in and installs it on the dedicated device. On Android, boot the emulator first (`$ANDROID_HOME/emulator/emulator -avd BH_e2e_Pixel`), because the install can fail while the emulator is still cold-booting.
 
-The JS is bundled into the build, so the suite tests the code you last built. Rebuild after you pull or change app code. Test files, `e2e/support/`, docs and other files outside the bundle need no rebuild. On success the script writes a stamp of the app code it built to `.e2e/build-stamp-<platform>.txt`.
+The JS is bundled into the build, so the suite tests the code you last built. Rebuild after you pull or change app code. Test files, `e2e/support/`, docs and other files outside the bundle need no rebuild. The build holds the platform's device lock while it runs (see [Share the devices between worktrees](#share-the-devices-between-worktrees)). It deletes the stamp of the installed build before it starts, because it may replace the app and then fail or be stopped. On success it writes a stamp of the app code it built, and the worktree it built from, to `build-stamp-<platform>.json` in the shared e2e folder.
 
 ## Run
 
@@ -100,7 +100,7 @@ npm run e2e:ios
 npm run e2e:android
 ```
 
-Both scripts go through `scripts/e2e-run.sh`. It takes a per-platform lock in `.e2e/`, so a second run on the same platform stops at once instead of fighting the first for the device and the test account. On Android it then checks that the emulator's clock matches the Mac's. Next it runs the build check (`npm run e2e:check-build -- ios|android`), the cache leak check (`npm run e2e:check-cache`), the seed (`npm run e2e:seed`) and the suite. The build check fails when app code changed since the last local build, so the suite never tests an old bundle. Arguments after `--` go to `e2e run`, so run one file, or the tests whose title matches a pattern, the same way:
+Both scripts go through `scripts/e2e-run.sh`. It holds the platform's device lock, so a second run, a build or another worktree's device check on the same platform stops it at once instead of fighting over the device and the test account. On Android it then checks that the emulator's clock matches the Mac's. Next it runs the build check (`npm run e2e:check-build -- ios|android`), the cache leak check (`npm run e2e:check-cache`), the seed (`npm run e2e:seed`) and the suite. The build check passes only when the build installed last on the device has the same app code as this worktree, whichever worktree built it, so the suite never tests an old bundle or another branch's. Arguments after `--` go to `e2e run`, so run one file, or the tests whose title matches a pattern, the same way:
 
 ```sh
 npm run e2e:ios -- e2e/tests/sign-in.e2e.ts
@@ -118,6 +118,19 @@ Every test starts signed out. The fixture clears the app's state, and on iOS the
 The output goes to `.e2e/`, which is gitignored except for the replay cache: the run's `report.json` and a `trace.md` page for each failed test in its folder under `.e2e/results/`. Traces contain the test email, so mask it before you paste one anywhere.
 
 The replay cache, `.e2e/cache/`, is committed so another machine can replay recorded agent steps instead of recording them again. The cache leak check fails, naming only the files, when a cache file holds the test email, password or Intervals.icu key. Delete those files and record the step again without typing the value as plain text.
+
+## Share the devices between worktrees
+
+Every worktree uses the same simulator, emulator and test athlete, so the device lock and the build stamp live in one folder outside all worktrees: `~/.local/state/bh-cycling-app/e2e/`. `npm run e2e:lock -- status` prints it and who holds each platform.
+
+- **Runs and builds hold the lock for their command.** `npm run e2e:ios|android` and `npm run e2e:build:ios|android` take the platform's lock when they start and release it when they end, also after a failure. When another run or build holds it, from any worktree, they stop at once and name the holder: its worktree, what it's for and its pid.
+- **A device check holds it across commands.** `npm run e2e:lock -- take both --for "device check"` takes both platforms, or neither when either is held. `ios` or `android` takes one. `npm run e2e:lock -- release both` releases them. Only the worktree that took the hold can release it. Taking it again from the same worktree renews it.
+- **Under its own device check, a worktree's commands go through.** Its builds, runs and seed don't stop, and don't release the hold when they end. Two runs or builds on one platform still stop each other, also from the same worktree.
+- **The seed stops while another worktree's device check holds the devices,** on either platform, because it would change the test athlete under the check. Without one, an iOS and an Android run can still go side by side.
+- **A lock left behind is taken over by the next command that wants it, which says that it did so.** A run's or a build's lock is left behind when its process is gone. A device check is left behind when its worktree is gone, or when nothing used it for 2 hours: no take, build or run from its worktree on either platform. A device check that drives the devices for longer without those commands takes the hold again to renew it.
+- **Runs on Expo Simulators take no lock and skip the build check,** because they don't use the local devices. Their seed still stops while another worktree's device check holds the devices.
+
+`scripts/e2e-lock.sh` holds the lock for a script: source it and call `hold_e2e_device ios|android "<purpose>"`. A Node script calls `takeDevices` and `releaseDevices`, and `refuseIfAthleteHeldByAnotherWorktree` before it changes the test athlete, from `e2e/deviceLockStore.ts`. `e2e/support/deviceLock.ts` decides every take and release.
 
 ## Run on Expo Simulators
 

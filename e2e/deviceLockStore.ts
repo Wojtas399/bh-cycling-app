@@ -94,19 +94,43 @@ function sleep(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-function mutexIsOrphaned(): boolean {
+function orphanedMutexInode(): number | undefined {
   try {
+    const { ino, mtimeMs } = statSync(MUTEX_FILE);
     const pid = Number(readFileSync(MUTEX_FILE, 'utf8'));
-    const ageMs = Date.now() - statSync(MUTEX_FILE).mtimeMs;
+    const orphaned =
+      Number.isInteger(pid) && pid > 0
+        ? !isRunning(pid)
+        : Date.now() - mtimeMs > MUTEX_ORPHAN_AGE_MS;
 
-    return Number.isInteger(pid) && pid > 0
-      ? !isRunning(pid)
-      : ageMs > MUTEX_ORPHAN_AGE_MS;
+    return orphaned ? ino : undefined;
   } catch (error) {
-    if (errorCode(error) === 'ENOENT') return false;
+    if (errorCode(error) === 'ENOENT') return undefined;
 
     throw error;
   }
+}
+
+function breakOrphanedMutex(orphanInode: number): void {
+  const aside = `${MUTEX_FILE}.orphan.${process.pid}`;
+
+  try {
+    renameSync(MUTEX_FILE, aside);
+  } catch (error) {
+    if (errorCode(error) === 'ENOENT') return;
+
+    throw error;
+  }
+
+  if (statSync(aside).ino !== orphanInode) {
+    try {
+      linkSync(aside, MUTEX_FILE);
+    } catch (error) {
+      if (errorCode(error) !== 'EEXIST') throw error;
+    }
+  }
+
+  rmSync(aside, { force: true });
 }
 
 function withMutex<T>(work: () => T): T {
@@ -125,8 +149,10 @@ function withMutex<T>(work: () => T): T {
         if (errorCode(error) !== 'EEXIST') throw error;
       }
 
-      if (mutexIsOrphaned()) {
-        rmSync(MUTEX_FILE, { force: true });
+      const orphanInode = orphanedMutexInode();
+
+      if (orphanInode !== undefined) {
+        breakOrphanedMutex(orphanInode);
       } else if (Date.now() > deadline) {
         throw new Error(
           `e2e lock: ${MUTEX_FILE} has been busy for ${MUTEX_WAIT_MS / 1000} s. If no e2e lock command is running, delete it.`,
