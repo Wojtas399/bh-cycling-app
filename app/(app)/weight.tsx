@@ -4,6 +4,7 @@ import { RefreshControl, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
+import ContentArrival from '@/components/ContentArrival';
 import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
 import IntervalsReconnectBanner from '@/components/IntervalsReconnectBanner';
@@ -64,8 +65,8 @@ export default function WeightChartScreen() {
         {...header.scrollViewProps}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: theme.spacing.sm,
-          paddingTop: header.scrollInsetTop + theme.spacing.sm,
+          paddingHorizontal: theme.spacing.md,
+          paddingTop: header.scrollInsetTop + theme.spacing.md,
           paddingBottom: insets.bottom + theme.spacing.xl,
         }}
         refreshControl={
@@ -140,6 +141,7 @@ function WeightChartBody({
   onRetry: () => void;
   onEnterWeight: (() => void) | null;
 }) {
+  const [arrivesAfterSkeleton] = useState(() => state.status !== 'ready');
   const { t } = useTranslation();
 
   switch (state.status) {
@@ -170,11 +172,13 @@ function WeightChartBody({
       );
     case 'ready':
       return (
-        <WeightChartContent
-          measurements={state.measurements}
-          average={state.average}
-          range={range}
-        />
+        <ContentArrival afterSkeleton={arrivesAfterSkeleton} fill>
+          <WeightChartContent
+            measurements={state.measurements}
+            average={state.average}
+            range={range}
+          />
+        </ContentArrival>
       );
   }
 }

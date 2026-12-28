@@ -5,7 +5,7 @@ import GlassControl from '@/components/GlassControl';
 import { useAppTheme } from '@/constants/theme';
 import type { SurfacePlacement } from '@/lib/surfaceTreatment';
 
-const HEIGHT = 56;
+const MIN_HEIGHT = 56;
 
 interface ButtonProps {
   variant: 'primary' | 'secondary';
@@ -32,7 +32,7 @@ export default function Button({
         disabled={disabled}
         onPress={onPress}
         surfaceStyle={{
-          height: HEIGHT,
+          minHeight: MIN_HEIGHT,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',

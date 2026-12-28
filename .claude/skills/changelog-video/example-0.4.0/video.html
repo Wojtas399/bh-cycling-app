@@ -1,0 +1,2069 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>BH Cycling 0.4.0</title>
+    <style>
+      @font-face {
+        font-family: Ionicons;
+        src: url(Ionicons.ttf) format('truetype');
+      }
+      :root {
+        --bg: #0a0a0a;
+        --t1: #f2f2f7;
+        --t2: #aeaeb2;
+        --t3: #636366;
+        --muted: #8e8e93;
+        --hair: rgba(255, 255, 255, 0.08);
+        --accent: #0a84ff;
+        --green: #34c759;
+        --red: #ff3b30;
+        --orange: #ff9f0a;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      body {
+        font-family:
+          -apple-system, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue',
+          sans-serif;
+        color: var(--t1);
+        -webkit-font-smoothing: antialiased;
+      }
+      #stage {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      .abs {
+        position: absolute;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      .ion {
+        font-family: Ionicons;
+        font-style: normal;
+        font-weight: normal;
+        line-height: 1;
+        display: inline-block;
+      }
+
+      .blob {
+        position: absolute;
+        width: 1400px;
+        height: 1400px;
+        border-radius: 50%;
+        opacity: 0;
+      }
+      #blobG {
+        background: radial-gradient(
+          circle,
+          rgba(52, 199, 89, 0.2) 0%,
+          rgba(52, 199, 89, 0) 60%
+        );
+      }
+      #blobY {
+        background: radial-gradient(
+          circle,
+          rgba(255, 197, 61, 0.17) 0%,
+          rgba(255, 197, 61, 0) 60%
+        );
+      }
+      #blobB {
+        background: radial-gradient(
+          circle,
+          rgba(10, 132, 255, 0.14) 0%,
+          rgba(10, 132, 255, 0) 60%
+        );
+      }
+      #blobR {
+        background: radial-gradient(
+          circle,
+          rgba(255, 59, 48, 0.15) 0%,
+          rgba(255, 59, 48, 0) 60%
+        );
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: none;
+      }
+      .col {
+        position: absolute;
+        left: 150px;
+        top: 0;
+        bottom: 0;
+        width: 820px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .eyebrow {
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: 3px;
+        color: var(--muted);
+        text-transform: uppercase;
+        margin-bottom: 22px;
+      }
+      .head {
+        font-size: 112px;
+        font-weight: 700;
+        letter-spacing: -3px;
+        line-height: 1.02;
+      }
+      .sub {
+        font-size: 42px;
+        line-height: 1.28;
+        color: var(--t2);
+        margin-top: 28px;
+        max-width: 760px;
+        letter-spacing: -0.3px;
+      }
+      .sub b {
+        color: var(--t1);
+        font-weight: 600;
+      }
+
+      #phone {
+        position: absolute;
+        left: 1188px;
+        top: 52px;
+        width: 456px;
+        height: 976px;
+        border-radius: 74px;
+        background: #000;
+        display: none;
+        box-shadow:
+          0 0 0 2px #2a2a2c,
+          0 0 0 9px #111113,
+          0 0 0 10px #3a3a3c,
+          0 40px 120px rgba(0, 0, 0, 0.7);
+        overflow: hidden;
+        transform-origin: 50% 50%;
+      }
+      #screen {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 393px;
+        height: 852px;
+        transform: scale(1.1603);
+        transform-origin: 0 0;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      .island {
+        position: absolute;
+        left: 50%;
+        top: 11px;
+        width: 124px;
+        height: 36px;
+        margin-left: -62px;
+        background: #000;
+        border-radius: 20px;
+        z-index: 50;
+      }
+      .statusbar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 54px;
+        z-index: 40;
+      }
+      .statusbar .clock {
+        position: absolute;
+        left: 50px;
+        top: 18px;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .statusbar .icons {
+        position: absolute;
+        right: 34px;
+        top: 20px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .page {
+        position: absolute;
+        inset: 0;
+        background: var(--bg);
+      }
+
+      .sheen {
+        border-radius: 16px;
+        border: 1px solid var(--hair);
+        background-image: linear-gradient(160deg, #1e1e20, #0a0a0a);
+        background-repeat: no-repeat;
+      }
+      .h2 {
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 700;
+      }
+      .h3 {
+        font-size: 20px;
+        line-height: 28px;
+        font-weight: 600;
+      }
+      .bl {
+        font-size: 16px;
+        line-height: 24px;
+      }
+      .bls {
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      .bs {
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .bsm {
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+      }
+      .bx {
+        font-size: 12px;
+        line-height: 16px;
+      }
+      .c2 {
+        color: var(--t2);
+      }
+      .c3 {
+        color: var(--t3);
+      }
+      .cm {
+        color: var(--muted);
+      }
+      .dv {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .glass {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      }
+      .glassP {
+        background: rgba(236, 236, 240, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        box-shadow: inset 0 1px 0 #fff;
+      }
+      .gbtn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+      }
+      .seg {
+        display: flex;
+        border-radius: 999px;
+        padding: 4px;
+      }
+      .seg > div {
+        flex: 1;
+        text-align: center;
+        border-radius: 999px;
+        padding: 6px 0;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--t2);
+      }
+      .seg > .on {
+        background: rgba(240, 240, 244, 0.96);
+        color: #0a0a0a;
+        font-weight: 600;
+        box-shadow: inset 0 1px 0 #fff;
+      }
+
+      .finger {
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        margin: -30px 0 0 -30px;
+        border-radius: 50%;
+        display: none;
+        background: rgba(255, 255, 255, 0.28);
+        border: 2px solid rgba(255, 255, 255, 0.55);
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+        z-index: 100;
+        pointer-events: none;
+      }
+      .tile {
+        position: relative;
+        padding: 16px;
+      }
+      .cap {
+        font-size: 13px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: var(--t2);
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex: none;
+      }
+
+      .key {
+        position: absolute;
+        width: 123px;
+        height: 50px;
+        border-radius: 9px;
+        background: #48484c;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .key .n {
+        font-size: 25px;
+        line-height: 26px;
+        font-weight: 400;
+      }
+      .key .l {
+        font-size: 10px;
+        line-height: 11px;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+      }
+      .hdr {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        background: rgba(32, 32, 34, 0.8);
+        backdrop-filter: blur(18px);
+        border-bottom: 1px solid var(--hair);
+      }
+      .ft {
+        display: flex;
+        align-items: center;
+        border-radius: 8px;
+        border: 1px solid;
+        background-color: #0a0a0a;
+        background-repeat: no-repeat;
+      }
+      .glowG {
+        background-image:
+          radial-gradient(
+            ellipse 90% 90% at top left,
+            rgba(52, 199, 89, 0.22),
+            rgba(52, 199, 89, 0)
+          ),
+          linear-gradient(160deg, #1e1e20, #0a0a0a);
+      }
+      .note {
+        display: flex;
+        align-items: center;
+        margin-top: 12px;
+        padding: 15px 16px;
+        gap: 8px;
+      }
+      .note .bls {
+        flex: 1;
+      }
+      .caps {
+        position: relative;
+        margin-top: 36px;
+      }
+      .cap2 {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 820px;
+        font-size: 56px;
+        line-height: 1.25;
+        letter-spacing: -0.6px;
+        font-weight: 500;
+      }
+      .st {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <div class="blob" id="blobG"></div>
+      <div class="blob" id="blobY"></div>
+      <div class="blob" id="blobB"></div>
+      <div class="blob" id="blobR"></div>
+      <div class="scene" id="s1">
+        <div
+          class="abs"
+          id="s1wrap"
+          style="
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+          "
+        >
+          <div
+            id="s1brand"
+            style="display: flex; align-items: center; gap: 20px"
+          >
+            <img src="horse-mark.png" style="width: 76px; height: 76px" />
+            <div
+              style="font-size: 46px; font-weight: 600; letter-spacing: -0.5px"
+            >
+              BH Cycling
+            </div>
+          </div>
+          <div
+            id="s1ver"
+            class="num"
+            style="
+              display: flex;
+              font-size: 300px;
+              font-weight: 800;
+              letter-spacing: -10px;
+              line-height: 300px;
+              height: 300px;
+              margin-top: 22px;
+            "
+          >
+            <span>0.</span
+            ><span
+              style="
+                display: inline-block;
+                height: 300px;
+                overflow: hidden;
+                padding: 0 30px;
+                margin: 0 -30px;
+              "
+              ><span id="roll" style="display: flex; flex-direction: column"
+                ><span>3</span
+                ><span
+                  style="
+                    background: linear-gradient(180deg, #fff 30%, #ffd978);
+                    -webkit-background-clip: text;
+                    background-clip: text;
+                    color: transparent;
+                    padding-right: 30px;
+                    margin-right: -30px;
+                  "
+                  >4</span
+                ></span
+              ></span
+            ><span>.0</span>
+          </div>
+          <div
+            id="s1tag"
+            style="
+              font-size: 48px;
+              color: var(--t2);
+              margin-top: 30px;
+              letter-spacing: -0.3px;
+            "
+          >
+            Nowości w aplikacji treningowej dla kolarzy
+          </div>
+        </div>
+      </div>
+
+      <div id="phone">
+        <div id="screen">
+          <div class="island"></div>
+          <div class="statusbar" id="statusbar">
+            <div class="clock">9:41</div>
+            <div class="icons">
+              <svg width="18" height="12" viewBox="0 0 18 12">
+                <rect x="0" y="8" width="3" height="4" rx="1" fill="#fff" />
+                <rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff" />
+                <rect x="10" y="3" width="3" height="9" rx="1" fill="#fff" />
+                <rect x="15" y="0" width="3" height="12" rx="1" fill="#fff" />
+              </svg>
+              <svg width="16" height="12" viewBox="0 0 16 12">
+                <path
+                  d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0L8 11.5Zm-4.2-4.3L2.2 5.6a8.2 8.2 0 0 1 11.6 0l-1.6 1.6a5.9 5.9 0 0 0-8.4 0Z"
+                  fill="#fff"
+                />
+              </svg>
+              <svg width="27" height="13" viewBox="0 0 27 13">
+                <rect
+                  x=".5"
+                  y=".5"
+                  width="23"
+                  height="12"
+                  rx="3.5"
+                  fill="none"
+                  stroke="rgba(255,255,255,.4)"
+                />
+                <rect x="2" y="2" width="20" height="9" rx="2" fill="#fff" />
+                <rect
+                  x="24.5"
+                  y="4.5"
+                  width="1.5"
+                  height="4"
+                  rx=".7"
+                  fill="rgba(255,255,255,.4)"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <div class="page" id="home">
+            <div
+              class="abs"
+              id="homeScroll"
+              style="
+                left: 12px;
+                right: 12px;
+                top: 107px;
+                display: flex;
+                flex-direction: column;
+                gap: 24px;
+              "
+            >
+              <div
+                class="sheen"
+                id="fitCard"
+                style="padding: 8px; display: flex; gap: 8px; height: 124px"
+              >
+                <div
+                  class="ft"
+                  id="ftA"
+                  style="
+                    flex: 1;
+                    flex-direction: column;
+                    justify-content: center;
+                  "
+                >
+                  <div
+                    class="num"
+                    id="fvA"
+                    style="font-size: 48px; line-height: 56px; font-weight: 700"
+                  ></div>
+                  <div class="bx c2">Fitness</div>
+                </div>
+                <div
+                  style="
+                    flex: 1;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                  "
+                >
+                  <div
+                    class="ft"
+                    id="ftB"
+                    style="
+                      flex: 1;
+                      justify-content: space-between;
+                      padding: 0 12px;
+                    "
+                  >
+                    <span class="bx c2">Zmęczenie</span
+                    ><span class="h3 num" id="fvB"></span>
+                  </div>
+                  <div
+                    class="ft"
+                    id="ftC"
+                    style="
+                      flex: 1;
+                      justify-content: space-between;
+                      padding: 0 12px;
+                    "
+                  >
+                    <span class="bx c2">Forma</span
+                    ><span class="h3 num" id="fvC"></span>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="h2">Dziś i jutro</div>
+                <div
+                  class="sheen tile glowG"
+                  id="wTile"
+                  style="margin-top: 12px"
+                >
+                  <div style="display: flex; align-items: center">
+                    <div
+                      class="dot"
+                      style="background: var(--green); margin-right: 8px"
+                    ></div>
+                    <div class="bls" style="flex: 1">Sweet spot 3×12 min</div>
+                    <div class="bs c2">Dziś</div>
+                  </div>
+                  <div class="bx cm" style="margin-top: 4px">
+                    Garmin Edge 540
+                  </div>
+                  <div class="bs c2" style="margin-top: 4px">1h 15m</div>
+                  <div style="margin-top: 8px; text-align: center">
+                    <div
+                      class="h2 num"
+                      id="tilePct"
+                      style="color: var(--green)"
+                    >
+                      98%
+                    </div>
+                    <div class="bx c2">zgodność z planem</div>
+                  </div>
+                  <div id="tileProf" style="margin-top: 12px"></div>
+                </div>
+                <div class="sheen note">
+                  <span class="bls">Nawodnienie na treningu</span
+                  ><span class="bs c2">Dziś</span
+                  ><span class="ion c2" style="font-size: 18px">&#62011;</span>
+                </div>
+                <div class="sheen note">
+                  <span class="bls">Wolne</span><span class="bs c2">Jutro</span
+                  ><span class="ion c2" style="font-size: 18px">&#62011;</span>
+                </div>
+              </div>
+              <div>
+                <div class="h2">Zdrowie</div>
+                <div class="sheen tile" id="wellCard" style="margin-top: 12px">
+                  <div class="h3" style="margin-bottom: 2px">Wellness</div>
+                  <div id="wellRows"></div>
+                </div>
+                <div class="sheen tile" style="margin-top: 12px">
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: center;
+                      height: 28px;
+                    "
+                  >
+                    <div class="h3">Waga</div>
+                    <div
+                      class="glass gbtn"
+                      style="width: 36px; height: 36px; margin-right: -4px"
+                    >
+                      <span class="ion" style="font-size: 22px">&#61699;</span>
+                    </div>
+                  </div>
+                  <div class="dv" style="margin-top: 4px">
+                    <span class="h2 num">70,6 kg</span
+                    ><span class="bs c2">Wczoraj</span>
+                  </div>
+                  <svg
+                    id="spark"
+                    width="337"
+                    height="44"
+                    style="display: block; margin-top: 8px"
+                  ></svg>
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      margin-top: 8px;
+                    "
+                    class="bx c3"
+                  >
+                    <span>6 tyg.</span><span>śr. 70,9 kg</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="hdr" style="height: 95px">
+              <div class="abs h2" style="left: 12px; top: 52px">Główna</div>
+            </div>
+            <div class="tabbar" data-sel="home"></div>
+          </div>
+
+          <div class="page" id="cal">
+            <div id="monthV" class="abs" style="inset: 0"></div>
+            <div id="weekV" class="abs" style="inset: 0"></div>
+            <div class="hdr" style="height: 154px">
+              <div
+                class="abs glass seg"
+                id="seg"
+                style="
+                  left: 12px;
+                  top: 53px;
+                  width: 216px;
+                  height: 38px;
+                  background: rgba(255, 255, 255, 0.1);
+                "
+              >
+                <div
+                  class="abs"
+                  id="segThumb"
+                  style="
+                    left: 4px;
+                    top: 3px;
+                    width: 103px;
+                    height: 30px;
+                    padding: 0;
+                    background: rgba(240, 240, 244, 0.96);
+                  "
+                ></div>
+                <div id="sgM" style="position: relative; padding: 4px 0">
+                  Miesięczny
+                </div>
+                <div id="sgW" style="position: relative; padding: 4px 0">
+                  Tygodniowy
+                </div>
+              </div>
+              <span
+                class="ion abs c2"
+                style="right: 14px; top: 62px; font-size: 20px"
+                >&#62744;</span
+              >
+              <div
+                class="glass gbtn abs"
+                style="left: 12px; top: 107px; width: 34px; height: 34px"
+              >
+                <span class="ion" style="font-size: 20px">&#61993;</span>
+              </div>
+              <div
+                class="glass gbtn abs"
+                style="right: 12px; top: 107px; width: 34px; height: 34px"
+              >
+                <span class="ion" style="font-size: 20px">&#62011;</span>
+              </div>
+              <div
+                class="abs h3"
+                id="calTitle"
+                style="left: 0; right: 0; top: 110px; text-align: center"
+              ></div>
+            </div>
+            <div class="tabbar" data-sel="cal"></div>
+          </div>
+
+          <div class="page" id="fit">
+            <div class="hdr" style="height: 129px">
+              <span
+                class="ion abs"
+                style="left: 15px; top: 62px; font-size: 26px"
+                >&#61993;</span
+              >
+              <div
+                class="abs h3"
+                style="left: 0; right: 0; top: 61px; text-align: center"
+              >
+                Fitness i zmęczenie
+              </div>
+              <span
+                class="ion abs"
+                style="right: 18px; top: 64px; font-size: 22px"
+                >&#62810;</span
+              >
+              <div
+                class="abs bx c2"
+                style="left: 0; right: 0; top: 102px; text-align: center"
+              >
+                Częściowo na podstawie danych z urządzeń Garmin
+              </div>
+            </div>
+            <div
+              class="abs glass seg"
+              style="left: 12px; right: 12px; top: 139px; height: 44px"
+            >
+              <div style="padding: 8px 0">6 tygodni</div>
+              <div class="on" style="padding: 8px 0">3 miesiące</div>
+              <div style="padding: 8px 0">rok</div>
+            </div>
+            <div
+              class="abs bsm c2"
+              id="rdDate"
+              style="left: 12px; top: 197px"
+            ></div>
+            <div
+              class="abs"
+              id="readout"
+              style="left: 12px; right: 12px; top: 219px; display: flex"
+            ></div>
+            <svg
+              class="abs"
+              id="fchart"
+              width="393"
+              height="600"
+              style="left: 0; top: 252px"
+            ></svg>
+          </div>
+
+          <div class="page" id="well">
+            <div
+              class="abs"
+              id="wellScroll"
+              style="left: 12px; right: 12px; top: 141px"
+            >
+              <div class="glass seg" style="height: 44px">
+                <div class="on" style="padding: 8px 0">6 tygodni</div>
+                <div style="padding: 8px 0">3 miesiące</div>
+                <div style="padding: 8px 0">rok</div>
+              </div>
+              <div
+                id="wellCards"
+                style="
+                  margin-top: 16px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                "
+              ></div>
+            </div>
+            <div class="hdr" style="height: 129px">
+              <span
+                class="ion abs"
+                style="left: 15px; top: 62px; font-size: 26px"
+                >&#61993;</span
+              >
+              <div
+                class="abs h3"
+                style="left: 0; right: 0; top: 61px; text-align: center"
+              >
+                Wellness
+              </div>
+              <div
+                class="abs bx c2"
+                style="left: 0; right: 0; top: 102px; text-align: center"
+              >
+                Może zawierać dane z urządzeń Garmin
+              </div>
+            </div>
+          </div>
+
+          <div class="page" id="det">
+            <svg
+              class="abs"
+              id="map"
+              width="393"
+              height="230"
+              style="left: 0; top: 104px"
+            ></svg>
+            <div
+              class="abs"
+              style="
+                right: 12px;
+                top: 291px;
+                height: 28px;
+                border-radius: 14px;
+                padding: 0 12px;
+                background: rgba(40, 40, 42, 0.92);
+                display: flex;
+                align-items: center;
+                gap: 6px;
+              "
+            >
+              <span class="ion" style="font-size: 15px">&#62531;</span
+              ><span class="bx" style="font-weight: 600"
+                >38,4 km · Pokaż mapę</span
+              >
+            </div>
+            <span
+              class="ion abs"
+              style="left: 10px; top: 303px; font-size: 18px"
+              >&#62361;</span
+            >
+            <div class="hdr" style="height: 104px">
+              <span
+                class="ion abs"
+                style="left: 15px; top: 62px; font-size: 26px"
+                >&#61993;</span
+              >
+              <div
+                class="abs h3"
+                style="left: 0; right: 0; top: 61px; text-align: center"
+              >
+                Trening
+              </div>
+            </div>
+            <div class="abs" style="left: 12px; right: 12px; top: 343px">
+              <div
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 5px;
+                  background: #1c1c1e;
+                  border-radius: 20px;
+                  padding: 4px 9px;
+                "
+              >
+                <div class="dot" style="background: var(--green)"></div>
+                <span class="bx" style="font-weight: 500">Wykonany</span>
+              </div>
+              <div class="h2" style="margin-top: 6px">Sweet spot 3×12 min</div>
+              <div class="bx cm" style="margin-top: 4px">Garmin Edge 540</div>
+              <div class="bs c2" style="margin-top: 4px">
+                Niedziela, 27 grudnia 2026
+              </div>
+              <div
+                class="sheen"
+                style="
+                  margin-top: 12px;
+                  height: 400px;
+                  position: relative;
+                  padding: 14px 16px;
+                "
+              >
+                <span
+                  class="ion abs c2"
+                  style="right: 16px; top: 16px; font-size: 18px"
+                  >&#62810;</span
+                >
+                <div style="text-align: center">
+                  <div
+                    class="num"
+                    id="detPct"
+                    style="
+                      font-size: 32px;
+                      line-height: 40px;
+                      font-weight: 700;
+                      color: var(--green);
+                    "
+                  >
+                    98%
+                  </div>
+                  <div class="bx c2">zgodność z planem</div>
+                </div>
+                <svg
+                  id="detChart"
+                  width="337"
+                  height="300"
+                  style="display: block; margin-top: 6px"
+                ></svg>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="abs"
+            id="dim"
+            style="inset: 0; background: rgba(0, 0, 0, 0.6)"
+          ></div>
+          <div
+            class="abs"
+            id="sheet"
+            style="
+              left: 8px;
+              right: 8px;
+              bottom: 8px;
+              border-radius: 34px;
+              background: rgba(38, 38, 40, 0.9);
+              backdrop-filter: blur(24px);
+              border: 1px solid rgba(255, 255, 255, 0.12);
+              padding: 8px 18px 18px;
+            "
+          >
+            <div
+              style="
+                width: 54px;
+                height: 5px;
+                border-radius: 3px;
+                background: #77777b;
+                margin: 0 auto 18px;
+              "
+            ></div>
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+              "
+            >
+              <span class="h3">Aktywność ze Stravy</span
+              ><span class="ion" style="font-size: 24px">&#62026;</span>
+            </div>
+            <div class="bl c2" style="margin-top: 12px">
+              Serwis, z którego pochodzi ta aktywność, nie pozwala Intervals.icu
+              udostępniać jej danych innym aplikacjom, także BH Cycling.
+            </div>
+            <div
+              class="sr"
+              id="hlA"
+              style="
+                margin-top: 16px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 12px 0;
+                border-top: 1px solid #3a3a3c;
+                border-bottom: 1px solid #3a3a3c;
+              "
+            >
+              <span class="bsm">Zobacz na Stravie</span
+              ><span class="ion c2" style="font-size: 18px">&#62600;</span>
+            </div>
+            <div class="sr" id="hlB">
+              <div class="bls" style="margin-top: 16px">Jak odzyskać dane</div>
+              <div class="bl st">
+                <span class="bls c2">1.</span
+                ><span
+                  >Pobierz oryginalny plik aktywności z&nbsp;tego serwisu (w
+                  Garmin Connect: ⚙️ → Eksportuj oryginał).</span
+                >
+              </div>
+              <div class="bl st">
+                <span class="bls c2">2.</span
+                ><span
+                  >Wgraj go w&nbsp;Intervals.icu. BH Cycling pokaże wtedy pełne
+                  dane aktywności.</span
+                >
+              </div>
+              <div
+                class="glass bls"
+                style="
+                  margin-top: 14px;
+                  height: 50px;
+                  border-radius: 25px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                "
+              >
+                Otwórz Intervals.icu
+              </div>
+            </div>
+          </div>
+          <div class="finger" id="finger"></div>
+        </div>
+      </div>
+
+      <div class="scene" id="s7">
+        <div
+          class="abs"
+          id="s7wrap"
+          style="
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+          "
+        >
+          <img
+            id="s7logo"
+            src="horse-mark.png"
+            style="width: 140px; height: 140px"
+          />
+          <div
+            id="s7title"
+            style="
+              font-size: 120px;
+              font-weight: 800;
+              letter-spacing: -4px;
+              margin-top: 16px;
+            "
+          >
+            BH Cycling
+            <span class="num" style="color: var(--t2); font-weight: 700"
+              >0.4.0</span
+            >
+          </div>
+          <div
+            id="s7feat"
+            style="
+              font-size: 42px;
+              margin-top: 20px;
+              letter-spacing: -0.3px;
+              text-align: center;
+              line-height: 1.35;
+            "
+          >
+            Nowa Główna <span class="c3">·</span> Podświetlenie dnia na
+            wykresach<br />Zgodność z planem <span class="c3">·</span> Jak
+            odzyskać dane
+          </div>
+          <div
+            id="s7url"
+            style="font-size: 30px; color: var(--muted); margin-top: 40px"
+          >
+            Na Intervals.icu · iOS i Android
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="pace.js"></script>
+    <script>
+      function bez(x1, y1, x2, y2) {
+        return function (x) {
+          if (x <= 0) return 0;
+          if (x >= 1) return 1;
+          let t = x;
+          for (let i = 0; i < 8; i++) {
+            const cx =
+              3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3 - x;
+            const d =
+              3 * x1 * (1 - t) ** 2 +
+              6 * (x2 - x1) * t * (1 - t) +
+              3 * (1 - x2) * t * t;
+            if (Math.abs(d) < 1e-6) break;
+            t -= cx / d;
+            t = Math.min(1, Math.max(0, t));
+          }
+          return 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3;
+        };
+      }
+      const EASE = bez(0.23, 1, 0.32, 1),
+        INOUT = bez(0.65, 0, 0.35, 1),
+        EIN = bez(0.55, 0, 1, 0.45),
+        SHEET = bez(0.32, 0.72, 0, 1);
+      const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+      const prog = (t, a, b) => clamp((t - a) / (b - a));
+      const lerp = (a, b, p) => a + (b - a) * p;
+      const $ = id => document.getElementById(id);
+      const ICON = {
+        homeOn: `<svg width="28" height="26" viewBox="0 0 24 24"><path d="M12 2.6 1.9 11.1a1 1 0 0 0 1.3 1.6L4.6 11.5v8.6c0 1 .8 1.8 1.8 1.8h3.4v-6h4.4v6h3.4c1 0 1.8-.8 1.8-1.8v-8.6l1.4 1.2a1 1 0 0 0 1.3-1.6Z" fill="#fff"/></svg>`,
+        homeOff: `<svg width="28" height="26" viewBox="0 0 24 24"><path d="M3.2 11.9 12 4.4l8.8 7.5M5.6 10v10.1c0 .5.4.9.9.9h3.5v-6h4v6h3.5c.5 0 .9-.4.9-.9V10" fill="none" stroke="#AEAEB2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        cal: c =>
+          `<svg width="28" height="26" viewBox="0 0 24 24"><rect x="3" y="3.8" width="18" height="17.2" rx="3.2" fill="none" stroke="${c}" stroke-width="1.7"/><path d="M3.85 8.6h16.3" stroke="${c}" stroke-width="1.7"/><path d="M3 7a3.2 3.2 0 0 1 3.2-3.2h11.6A3.2 3.2 0 0 1 21 7v1.6H3Z" fill="${c}"/><g fill="${c}"><circle cx="8" cy="12.3" r="1.1"/><circle cx="12" cy="12.3" r="1.1"/><circle cx="16" cy="12.3" r="1.1"/><circle cx="8" cy="16.4" r="1.1"/><circle cx="12" cy="16.4" r="1.1"/><circle cx="16" cy="16.4" r="1.1"/></g></svg>`,
+        gearOn: `<svg width="28" height="26" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12.77,4.14 L14.96,2.24 L16.81,3.00 L17.01,5.89 L18.11,6.99 L21.00,7.19 L21.76,9.04 L19.86,11.23 L19.86,12.77 L21.76,14.96 L21.00,16.81 L18.11,17.01 L17.01,18.11 L16.81,21.00 L14.96,21.76 L12.77,19.86 L11.23,19.86 L9.04,21.76 L7.19,21.00 L6.99,18.11 L5.89,17.01 L3.00,16.81 L2.24,14.96 L4.14,12.77 L4.14,11.23 L2.24,9.04 L3.00,7.19 L5.89,6.99 L6.99,5.89 L7.19,3.00 L9.04,2.24 L11.23,4.14Z M15.7 12a3.7 3.7 0 1 0-7.4 0 3.7 3.7 0 1 0 7.4 0Z" fill="#fff"/></svg>`,
+        gearOff: `<svg width="28" height="26" viewBox="0 0 24 24"><path d="M12.77,4.14 L14.96,2.24 L16.81,3.00 L17.01,5.89 L18.11,6.99 L21.00,7.19 L21.76,9.04 L19.86,11.23 L19.86,12.77 L21.76,14.96 L21.00,16.81 L18.11,17.01 L17.01,18.11 L16.81,21.00 L14.96,21.76 L12.77,19.86 L11.23,19.86 L9.04,21.76 L7.19,21.00 L6.99,18.11 L5.89,17.01 L3.00,16.81 L2.24,14.96 L4.14,12.77 L4.14,11.23 L2.24,9.04 L3.00,7.19 L5.89,6.99 L6.99,5.89 L7.19,3.00 L9.04,2.24 L11.23,4.14Z" fill="none" stroke="#AEAEB2" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="#AEAEB2" stroke-width="1.6"/></svg>`,
+      };
+      function tabbarHtml(sel) {
+        const items = [
+          ['home', 'Główna', sel === 'home' ? ICON.homeOn : ICON.homeOff],
+          ['cal', 'Kalendarz', ICON.cal(sel === 'cal' ? '#fff' : '#AEAEB2')],
+          [
+            'settings',
+            'Ustawienia',
+            sel === 'settings' ? ICON.gearOn : ICON.gearOff,
+          ],
+        ];
+        return (
+          `<div class="abs" style="left:70px;width:255px;top:772px;height:60px;border-radius:30px;background:rgba(40,40,42,.78);border:1px solid rgba(255,255,255,.10);display:flex;align-items:center;padding:0 5px;box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18);">` +
+          items
+            .map(
+              ([k, label, icon]) =>
+                `<div style="flex:1;height:50px;border-radius:25px;${k === sel ? 'background:rgba(255,255,255,.16);' : ''}display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;">${icon}<div style="font-size:11px;${k === sel ? 'font-weight:700;color:#fff;' : 'font-weight:500;color:#AEAEB2;'}">${label}</div></div>`,
+            )
+            .join('') +
+          `</div>`
+        );
+      }
+      document.querySelectorAll('.tabbar').forEach(el => {
+        el.outerHTML = tabbarHtml(el.dataset.sel);
+      });
+
+      // ---- data (fictional) ----
+      const G = '#34C759',
+        N = 92,
+        rnd = n => {
+          const x = Math.sin(n * 12.9898) * 43758.5453;
+          return x - Math.floor(x);
+        };
+      const MON = [
+        'sty',
+        'lut',
+        'mar',
+        'kwi',
+        'maj',
+        'cze',
+        'lip',
+        'sie',
+        'wrz',
+        'paź',
+        'lis',
+        'gru',
+      ];
+      const D0 = d => new Date(2026, 11, 27 - (N - 1 - d));
+      let c = 52,
+        a = 38;
+      const DAYS = [];
+      for (let i = 0; i < N; i++) {
+        const wd = D0(i).getDay(),
+          rest = wd === 1 || wd === 5 || (i > 52 && i < 60);
+        const load =
+          i === N - 1
+            ? 72
+            : rest
+              ? 0
+              : Math.round(
+                  (wd === 6 || wd === 0 ? 95 : 52) +
+                    rnd(i + 7) * 50 +
+                    (i > 74 ? 14 : 0),
+                );
+        c += (load - c) / 42;
+        a += (load - a) / 7;
+        DAYS.push({
+          load,
+          fit: c,
+          fat: a,
+          form: Math.round(c) - Math.round(a),
+        });
+      }
+      const sgn = v => (v < 0 ? '−' + -v : '' + v),
+        T = DAYS[N - 1];
+      $('fvA').textContent = Math.round(T.fit);
+      $('fvB').textContent = Math.round(T.fat);
+      $('fvC').textContent = sgn(T.form);
+      const ZC = [
+          '',
+          '#6C6C70',
+          '#34C759',
+          '#FFD60A',
+          '#FF9F0A',
+          '#FF6B35',
+          '#FF3B30',
+          '#BF5AF2',
+        ],
+        LO = [0, 0.28, 0.42, 0.62, 0.74, 0.86, 0.94, 1],
+        HI = [0, 0.45, 0.6, 0.74, 0.86, 0.95, 1, 1];
+      function bars(bl, w, h, gap, y0 = 0) {
+        const tot = bl.reduce((s, b) => s + b[0], 0),
+          u = w - gap * (bl.length - 1);
+        let x = 0,
+          s = '';
+        for (const [d, z] of bl) {
+          const bw = (d / tot) * u,
+            cy = y0 + h * (1 - HI[z]),
+            fy = y0 + h * (1 - LO[z]),
+            r = Math.min(4, bw / 2, fy - cy);
+          s += `<path d="M${x},${y0 + h}V${cy + r}Q${x},${cy} ${x + r},${cy}H${x + bw - r}Q${x + bw},${cy} ${x + bw},${cy + r}V${y0 + h}Z" fill="${ZC[z]}" opacity=".4"/><rect x="${x}" y="${fy}" width="${bw}" height="${y0 + h - fy}" fill="${ZC[z]}"/>`;
+          x += bw + gap;
+        }
+        return s;
+      }
+      const prof = (bl, w, h, g = 2) =>
+        `<svg width="${w}" height="${h}" style="display:block">${bars(bl, w, h, g)}</svg>`;
+      const SWEET = [
+        [10, 1],
+        [8, 2],
+        [12, 4],
+        [5, 1],
+        [12, 4],
+        [5, 1],
+        [12, 4],
+        [11, 1],
+      ];
+      $('tileProf').innerHTML = prof(SWEET, 335, 48);
+      $('wellRows').innerHTML = [
+        ['Gotowość', '72'],
+        ['Sen', '7h 48m'],
+        ['Ocena snu', '81'],
+        ['HRV', '58 ms'],
+        ['Tętno spocz.', '49 bpm'],
+      ]
+        .map(
+          ([k, v], i) =>
+            `<div style="display:flex;justify-content:space-between;padding:7px 0;${i ? 'border-top:1px solid var(--hair)' : ''}"><span class="bs c2">${k}</span><span class="bsm num">${v}</span></div>`,
+        )
+        .join('');
+      {
+        const p = Array.from({ length: 26 }, (_, i) => [
+            (i / 25) * 337,
+            8 + rnd(i + 31) * 20 + i * 0.35,
+          ]),
+          l = p
+            .map(
+              ([x, y], i) =>
+                (i ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1),
+            )
+            .join('');
+        $('spark').innerHTML =
+          `<defs><linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A84FF" stop-opacity=".25"/><stop offset="1" stop-color="#0A84FF" stop-opacity="0"/></linearGradient></defs><path d="${l}L337,44L0,44Z" fill="url(#sf)"/><path d="${l}" stroke="#0A84FF" stroke-width="2" fill="none" stroke-linejoin="round"/>`;
+      }
+
+      // ---- fitness chart: screen y minus 252 ----
+      const X = i => 13 + (i / (N - 1)) * 340,
+        Y1 = v => 351 - v * 3.2,
+        Y2 = v => 470 - v * 2.57;
+      const line = (k, Y) =>
+        DAYS.map(
+          (d, i) =>
+            (i ? 'L' : 'M') +
+            X(i).toFixed(1) +
+            ',' +
+            Y(k === 'form' ? d.form : d[k]).toFixed(1),
+        ).join('');
+      {
+        const g = (y, l) =>
+          `<line x1="12" x2="356" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.1)"/><text x="361" y="${y + 4}" fill="#8E8E93" font-size="11">${l}</text>`;
+        let s =
+          g(Y1(100), 100) +
+          g(Y1(50), 50) +
+          g(Y1(0), 0) +
+          g(Y2(40), '+40') +
+          g(Y2(-30), '−30') +
+          `<line x1="12" x2="356" y1="${Y2(0)}" y2="${Y2(0)}" stroke="#636366" stroke-width="1.4"/><text x="361" y="${Y2(0) + 4}" fill="#8E8E93" font-size="11">0</text>`;
+        DAYS.forEach((d, i) => {
+          if (D0(i).getDate() === 1)
+            s += `<text x="${X(i)}" y="563" fill="#8E8E93" font-size="11">${MON[D0(i).getMonth()]}</text>`;
+        });
+        const dot = (id, x, y, f) =>
+          `<circle ${id} cx="${x}" cy="${y}" r="3.6" fill="${f}"/>`;
+        s +=
+          `<g id="fdim">` +
+          DAYS.map(
+            (d, i) =>
+              `<rect x="${X(i) - 1.1}" width="2.2" y="${Y1(d.load * 0.45)}" height="${d.load * 0.45 * 3.2}" fill="#3A3A3C"/>`,
+          ).join('') +
+          `<path d="${line('fit', Y1)}" stroke="#0A84FF" stroke-width="1.8" fill="none"/><path d="${line('fat', Y1)}" stroke="#BF5AF2" stroke-width="1.8" fill="none"/><path d="${line('form', Y2)}" stroke="#FFD60A" stroke-width="1.8" fill="none"/>` +
+          dot('', X(N - 1), Y1(T.fit), '#0A84FF') +
+          dot('', X(N - 1), Y1(T.fat), '#BF5AF2') +
+          dot('', X(N - 1), Y2(T.form), '#FFD60A') +
+          `</g><g id="flit"><rect id="lb" width="2.6" fill="#8E8E93"/><line id="lp" y1="${Y1(100) - 6}" y2="${Y2(-30)}" stroke="#F2F2F7" stroke-width="1.2"/>` +
+          dot('id="l1"', 0, 0, '#0A84FF') +
+          dot('id="l2"', 0, 0, '#BF5AF2') +
+          dot('id="l3"', 0, 0, '#FFD60A') +
+          `</g>`;
+        $('fchart').innerHTML = s;
+      }
+      $('readout').innerHTML = [
+        ['Fitness', '#0A84FF'],
+        ['Zmęczenie', '#BF5AF2'],
+        ['Forma', '#FFD60A'],
+        ['Obciążenie', '#8E8E93'],
+      ]
+        .map(
+          ([l, k], i) =>
+            `<div style="width:25%"><div style="display:flex;align-items:center;gap:4px"><div class="dot" style="background:${k}"></div><span class="bx c2">${l}</span></div><div class="h3 num" id="ro${i}"></div></div>`,
+        )
+        .join('');
+      function readout(i) {
+        const d = DAYS[i],
+          x = D0(i);
+        $('rdDate').textContent =
+          i === N - 1
+            ? 'Dziś'
+            : i === N - 2
+              ? 'Wczoraj'
+              : `${x.getDate()} ${MON[x.getMonth()]}`;
+        [Math.round(d.fit), Math.round(d.fat), sgn(d.form), d.load].forEach(
+          (v, k) => ($('ro' + k).textContent = v),
+        );
+      }
+
+      // ---- details ----
+      {
+        const R =
+            'M96,40 C130,52 128,80 150,92 C190,104 236,84 262,104 C290,128 270,152 236,158 C206,164 190,190 160,180 C128,168 142,132 122,112 C104,94 84,74 96,40',
+          road = (d, w = 1.4) =>
+            `<path d="${d}" stroke="#2b2b2e" stroke-width="${w}" fill="none"/>`,
+          tx = (x, y, s) =>
+            `<text x="${x}" y="${y}" fill="#636366" font-size="10.5" letter-spacing=".5">${s}</text>`;
+        $('map').innerHTML =
+          '<rect width="393" height="230" fill="#0d0d0e"/>' +
+          road('M0,60 C90,40 160,70 393,10', 2.4) +
+          road('M60,0 C90,90 60,160 110,230', 2) +
+          road('M0,170 C120,140 250,210 393,150') +
+          road('M300,0 C270,80 340,150 310,230') +
+          road('M180,0 C200,60 190,150 220,230') +
+          '<path d="M196,70 C222,62 252,70 270,62 C262,80 224,84 196,70Z" fill="#1b1d20"/>' +
+          tx(292, 48, 'ZALESIE') +
+          tx(24, 132, 'DOLINA') +
+          tx(282, 132, 'BRZEZINY') +
+          `<path d="${R}" stroke="#FF6B35" stroke-width="3" fill="none" stroke-linejoin="round"/><circle cx="100" cy="42" r="5.5" fill="${G}"/><circle cx="94" cy="38" r="5.5" fill="#FF3B30"/>`;
+        const W = 286,
+          H = 100,
+          yy = [
+            ['240 W', 0.86],
+            ['210 W', 0.74],
+            ['165 W', 0.6],
+            ['115 W', 0.42],
+            ['0 W', 0],
+          ];
+        const ax = y0 =>
+          yy
+            .map(
+              ([l, v]) =>
+                `<text x="44" y="${y0 + H * (1 - v) + 4}" text-anchor="end" fill="#636366" font-size="11">${l}</text><line x1="51" x2="337" y1="${y0 + H * (1 - v)}" y2="${y0 + H * (1 - v)}" stroke="rgba(255,255,255,.13)" stroke-dasharray="3 3"/>`,
+            )
+            .join('');
+        const lv = [0, 0.33, 0.5, 0.68, 0.8],
+          tot = 80;
+        let x = 0,
+          rec = '';
+        for (const [i, [d, z]] of [
+          [11, 1],
+          [8, 2],
+          [12, 4],
+          [6, 1],
+          [12, 4],
+          [5, 1],
+          [12, 4],
+          [14, 1],
+        ].entries()) {
+          const w = (d / tot) * W,
+            h = H * (lv[z] + (rnd(i + 3) - 0.5) * 0.06);
+          rec += `<rect x="${x}" y="${152 + H - h}" width="${w - 1.5}" height="${h}" rx="1.5" fill="${ZC[z]}"/>`;
+          x += w;
+        }
+        $('detChart').innerHTML =
+          `<text x="0" y="12" fill="#AEAEB2" font-size="12">Plan</text>` +
+          ax(16) +
+          `<g transform="translate(51,0)">${bars(SWEET, W * 0.94, H, 1.5, 16)}</g><text x="0" y="146" fill="#AEAEB2" font-size="12">Wykonanie</text>` +
+          ax(152) +
+          `<g transform="translate(51,0)">${rec}</g>` +
+          ['0m', '20m', '40m', '1h', '1h 20m']
+            .map(
+              (l, i) =>
+                `<text x="${51 + (i * W) / 4}" y="268" fill="#636366" font-size="11" text-anchor="${i === 0 ? 'start' : i === 4 ? 'end' : 'middle'}">${l}</text>`,
+            )
+            .join('');
+      }
+
+      // ---- calendar ----
+      {
+        let s = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd']
+          .map(
+            (d, i) =>
+              `<div class="abs bx c2" style="left:${12 + i * 53}px;width:51px;top:166px;text-align:center">${d}</div>`,
+          )
+          .join('');
+        for (let i = 0; i < 42; i++) {
+          const dt = new Date(2026, 10, 30 + i),
+            out = dt.getMonth() !== 11,
+            today = dt.getMonth() === 11 && dt.getDate() === 27,
+            L = 12 + (i % 7) * 53,
+            Tp = 190 + Math.floor(i / 7) * 104,
+            past = !out && dt.getDate() <= 27;
+          const wd = i % 7,
+            st =
+              i === 21
+                ? ['o']
+                : i === 22
+                  ? [G, G]
+                  : i > 22 && i < 28 && wd !== 4
+                    ? [G]
+                    : wd === 0 || wd === 4
+                      ? []
+                      : rnd(i + 5) < 0.12
+                        ? ['#FF3B30', G]
+                        : rnd(i + 9) < 0.3
+                          ? [G, 'o']
+                          : [G],
+            free = wd === 0 || wd === 4;
+          s +=
+            `<div class="abs" style="left:${L}px;top:${Tp}px;width:51px;height:102px;border-radius:4px;background:rgba(28,28,30,${out ? 0.5 : 1})"><div class="num" style="font-size:14px;width:24px;height:24px;line-height:24px;text-align:center;border-radius:12px;margin:3px auto 0;${today ? 'background:#fff;color:#0a0a0a;font-weight:600' : out ? 'color:#636366' : ''}">${dt.getDate()}</div>` +
+            (free || wd === 2 || wd === 6
+              ? `<div style="margin:4px 2px 0;height:15px;border-radius:3px;background:${free ? '#C2183C' : '#5c5c60'};font-size:10px;line-height:15px;padding:0 4px;font-weight:600;overflow:hidden;white-space:nowrap">${free ? 'Wolne' : 'Nawod…'}</div>`
+              : '') +
+            (past && st.length
+              ? `<div style="display:flex;gap:3px;padding:6px 5px">${st.map(k => `<div style="width:5px;height:5px;border-radius:50%;${k === 'o' ? 'border:1px solid #AEAEB2' : 'background:' + k}"></div>`).join('')}</div>`
+              : '') +
+            `</div>`;
+        }
+        $('monthV').innerHTML = s;
+      }
+      const VO = [
+          [12, 1],
+          [4, 6],
+          [3, 1],
+          [4, 6],
+          [3, 1],
+          [4, 6],
+          [3, 1],
+          [4, 6],
+          [8, 1],
+        ],
+        Z2 = [
+          [8, 1],
+          [60, 2],
+          [8, 1],
+        ],
+        SS = [
+          [10, 1],
+          [20, 4],
+          [5, 1],
+          [20, 4],
+          [8, 1],
+        ];
+      const WEEK = [
+        [
+          'PN',
+          21,
+          [
+            ['n', 'Wolne', '#C2183C'],
+            ['s', 'Aktywność ze Stravy'],
+          ],
+        ],
+        [
+          'WT',
+          22,
+          [
+            ['w', 'Siłownia', null, null, '1h'],
+            ['w', 'Jazda tlenowa', Z2, 94, '1h 30m'],
+          ],
+        ],
+        [
+          'ŚR',
+          23,
+          [
+            ['n', 'Nawodnienie na treningu', '#8E8E93'],
+            ['w', 'Sweet spot 2×20 min', SS, 101, '1h 10m'],
+          ],
+        ],
+        ['CZ', 24, [['w', 'Interwały VO2max', VO, 72, '1h 05m']]],
+        ['PT', 25, [['n', 'Wolne', '#C2183C']]],
+        ['SO', 26, [['w', 'Długa jazda', Z2, 106, '3h']]],
+        [
+          'ND',
+          27,
+          [
+            ['n', 'Nawodnienie na treningu', '#8E8E93'],
+            ['w', 'Sweet spot 3×12 min', SWEET, 98, '1h 15m'],
+          ],
+        ],
+      ];
+      {
+        let k = 0;
+        $('weekV').innerHTML =
+          '<div class="abs" style="left:12px;right:12px;top:166px">' +
+          WEEK.map(
+            ([wd, n, rows], di) =>
+              `<div style="display:flex;padding:12px 0;${di ? 'border-top:1px solid var(--hair)' : ''}"><div style="width:44px;text-align:center"><div class="bx c2" style="font-weight:500;letter-spacing:.5px">${wd}</div><div class="h2 num" style="margin-top:4px;line-height:36px;height:36px;width:40px;margin-left:2px;border-radius:12px;${n === 27 ? 'background:#fff;color:#0a0a0a' : ''}">${n}</div></div><div style="flex:1;margin-left:12px">` +
+              rows
+                .map((r, i) => {
+                  const [ty, title, p, pct, tm] = r;
+                  return `<div ${ty === 's' ? 'id="strava"' : ''} style="min-height:44px;display:flex;align-items:center;${i ? 'border-top:1px solid var(--hair)' : ''}"><div class="dot" style="${ty === 's' ? 'border:1.5px solid #AEAEB2' : 'background:' + (ty === 'n' ? p : G)}"></div><div style="flex:1;margin-left:8px" class="bsm">${title}${ty === 's' ? '<div class="bx c2" style="font-weight:400">18:05 · Intervals.icu nie udostępnia danych</div>' : ''}</div>${ty === 'w' ? (p ? prof(p, 54, 14, 1) : '') + (pct ? `<span class="bsm num pct" id="pc${k++}" style="font-weight:700;margin-left:8px;display:inline-block;color:${pct < 80 ? '#FF9F0A' : G}">${pct}%</span>` : '') + `<span class="bx c2 num" style="margin-left:8px">${tm}</span>` : ''}</div>`;
+                })
+                .join('') +
+              '</div></div>',
+          ).join('') +
+          '</div>';
+      }
+
+      // ---- wellness ----
+      const M = 42,
+        WX = i => ((i + 0.5) * 308) / M,
+        hm = h => {
+          const m = Math.round(h * 60);
+          return Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
+        },
+        WD = i => new Date(2026, 11, 27 - (M - 1 - i));
+      const ser = (s, a, b, last) =>
+        Array.from({ length: M }, (_, i) =>
+          i === M - 1 ? last : a + rnd(i * 1.7 + s) * (b - a),
+        );
+      const SEC = [
+        [
+          'rd',
+          'Gotowość',
+          ser(3, 42, 92, 72).map(Math.round),
+          [0, 25, 50, 75, 100],
+          0,
+          100,
+          v => v,
+          v => v,
+        ],
+        [
+          'sl',
+          'Sen',
+          ser(17, 6.3, 8.6, 7.8),
+          [0, 3, 6, 9],
+          0,
+          9,
+          hm,
+          v => v + 'h',
+        ],
+        [
+          'sc',
+          'Ocena snu',
+          ser(29, 72, 95, 81).map(Math.round),
+          [40, 60, 80, 100],
+          40,
+          100,
+          v => v,
+          v => v,
+        ],
+        [
+          'hv',
+          'HRV',
+          ser(41, 50, 74, 58).map(Math.round),
+          [40, 60, 80, 100],
+          40,
+          100,
+          v => v + ' ms',
+          v => v,
+        ],
+        [
+          'hr',
+          'Tętno spoczynkowe',
+          ser(53, 46, 54, 49).map(Math.round),
+          [40, 50, 60, 70],
+          40,
+          70,
+          v => v + ' bpm',
+          v => v,
+        ],
+      ];
+      const S = {};
+      $('wellCards').innerHTML = SEC.map(
+        ([k, name, d, ax, lo, hi, fmt, al]) => {
+          const Y = v => 8 + (1 - (v - lo) / (hi - lo)) * 127,
+            bar = k === 'sl',
+            raw = d.reduce((a, b) => a + b, 0) / M,
+            avg = k === 'sl' ? raw : Math.round(raw);
+          S[k] = { d, Y, fmt, bar };
+          const grid =
+            ax
+              .map(
+                v =>
+                  `<line x1="0" x2="308" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.08)"/><text x="316" y="${Y(v) + 4}" fill="#636366" font-size="11">${al(v)}</text>`,
+              )
+              .join('') +
+            [7, 14, 21, 28, 35]
+              .map(
+                i =>
+                  `<text x="${WX(i)}" y="156" fill="#636366" font-size="11" text-anchor="middle">${WD(i).getDate()}.${WD(i).getMonth() + 1}</text>`,
+              )
+              .join('');
+          const marks = bar
+            ? d
+                .map(
+                  (v, i) =>
+                    `<rect x="${WX(i) - 2.6}" width="5.2" y="${Y(v)}" height="${Y(0) - Y(v)}" rx="1" fill="#0A84FF"/>`,
+                )
+                .join('')
+            : `<path d="${d.map((v, i) => (i ? 'L' : 'M') + WX(i).toFixed(1) + ',' + Y(v).toFixed(1)).join('')}" stroke="#0A84FF" stroke-width="2" fill="none" stroke-linejoin="round"/>` +
+              d
+                .map(
+                  (v, i) =>
+                    `<circle cx="${WX(i)}" cy="${Y(v)}" r="3" fill="#0A84FF"/>`,
+                )
+                .join('');
+          return `<div class="sheen" style="padding:16px;height:277px"><div style="display:flex;align-items:center;gap:15px;height:28px"><span class="h3" style="flex:1">${name}</span><span class="ion c2" style="font-size:18px">&#62810;</span><span class="ion c2" style="font-size:20px">&#62361;</span></div><div class="dv" style="margin-top:2px"><span class="h2 num" id="${k}V"></span><span class="bs c2" id="${k}D"></span></div><div class="bs c2" style="margin-top:2px">Średnia z okresu: <span class="num" style="color:var(--t1);font-weight:500">${fmt(avg)}</span></div><svg width="337" height="160" style="display:block;margin-top:2px;overflow:visible">${grid}<g id="${k}M">${marks}</g><g id="${k}L">${bar ? `<rect id="${k}B" width="5.2" rx="1" fill="#0A84FF"/>` : ''}<line id="${k}P" y1="2" stroke="#F2F2F7" stroke-width="1.2"/>${bar ? '' : `<circle id="${k}B" r="3.4" fill="#0A84FF"/>`}</g><line x1="0" x2="308" y1="${Y(avg)}" y2="${Y(avg)}" stroke="#AEAEB2" stroke-width="1.2" stroke-dasharray="4 4"/><rect x="310" y="${Y(avg) - 7.5}" width="25" height="15" rx="4" fill="#AEAEB2"/><text x="322.5" y="${Y(avg) + 3.5}" fill="#0a0a0a" font-size="10" font-weight="600" text-anchor="middle">śr.</text></svg></div>`;
+        },
+      ).join('');
+      function holdWell(k, t, a, b, x) {
+        const { d, Y, fmt, bar } = S[k],
+          on = t >= a && t < b,
+          dm = EASE(prog(t, a, a + 0.15)) * (1 - EASE(prog(t, b, b + 0.15)));
+        $(k + 'M').setAttribute('opacity', 1 - 0.65 * dm);
+        show(k + 'L', on);
+        const i = on
+            ? Math.max(
+                0,
+                Math.min(M - 1, Math.round(((x - 29) / 308) * M - 0.5)),
+              )
+            : M - 1,
+          X0 = WX(i),
+          y = Y(d[i]);
+        $(k + 'V').textContent = fmt(d[i]);
+        $(k + 'D').textContent =
+          i === M - 1
+            ? 'Dziś'
+            : i === M - 2
+              ? 'Wczoraj'
+              : `${WD(i).getDate()} ${MON[WD(i).getMonth()]}`;
+        if (!on) return;
+        const B = $(k + 'B'),
+          P = $(k + 'P');
+        P.setAttribute('x1', X0);
+        P.setAttribute('x2', X0);
+        P.setAttribute('y2', bar ? y : 135);
+        if (bar) {
+          B.setAttribute('x', X0 - 2.6);
+          B.setAttribute('y', y);
+          B.setAttribute('height', Y(0) - y);
+        } else {
+          B.setAttribute('cx', X0);
+          B.setAttribute('cy', y);
+        }
+      }
+
+      // ---- animation ----
+      const show = (id, on) => ($(id).style.display = on ? 'block' : 'none');
+      const TAPS = [7.25, 10, 12.25, 14, 14.5, 15.25, 17.25];
+      const FMAIN = [
+        // [time,x,y]
+        [4.45, 300, 640],
+        [4.75, 300, 640],
+        [5.5, 300, 240],
+        [6, 300, 240],
+        [6.75, 300, 640],
+        [7.2, 196, 169],
+        [7.3, 196, 169],
+        [7.9, X(50), 560],
+        [8.4, X(50), 560],
+        [8.8, X(66), 560],
+        [8.95, X(66), 560],
+        [9.4, X(83), 560],
+        [9.55, X(83), 560],
+        [9.85, 28, 75],
+        [10.1, 28, 75],
+        [10.6, 270, 350],
+        [12.15, 270, 350],
+        [12.35, 270, 350],
+        [13.9, 28, 75],
+        [14.1, 28, 75],
+        [14.4, 196, 802],
+        [14.6, 196, 802],
+        [15.15, 172, 72],
+        [15.35, 172, 72],
+        [17.1, 180, 244],
+        [17.4, 180, 244],
+      ];
+      const VIS = [
+        [4.55, 5.6],
+        [5.9, 6.8],
+        [7.15, 7.45],
+        [7.8, 10.1],
+        [12.15, 12.45],
+        [13.6, 15.5],
+        [16.75, 17.45],
+      ];
+      const DOWN = [
+        [4.7, 5.55],
+        [5.95, 6.8],
+        [8.1, 9.5],
+      ];
+      // Wellness detour, in video time; everything after it runs 4 s later than its own clock
+      const FW = [
+        [10.35, 300, 640],
+        [10.5, 300, 640],
+        [11, 300, 240],
+        [11.15, 196, 400],
+        [11.35, 196, 400],
+        [11.85, 150, 716],
+        [12.1, 150, 716],
+        [12.65, 236, 716],
+        [12.8, 236, 716],
+        [13.15, 236, 260],
+        [13.4, 210, 690],
+        [13.6, 210, 690],
+        [14.25, 290, 690],
+        [14.35, 290, 690],
+        [14.42, 28, 75],
+        [14.6, 28, 75],
+        [14.85, 300, 240],
+        [14.95, 300, 240],
+        [15.4, 300, 640],
+      ];
+      const VW = [
+          [10.5, 11.45],
+          [11.9, 13.15],
+          [13.45, 14.3],
+          [14.45, 14.6],
+          [14.95, 15.4],
+        ],
+        TW = [11.25, 14.5],
+        DW = [
+          [10.45, 11],
+          [12, 12.75],
+          [12.8, 13.15],
+          [13.5, 14.3],
+          [14.92, 15.4],
+        ];
+      const SCROLL = t => INOUT(prog(t, 4.75, 5.5)) - INOUT(prog(t, 6, 6.75));
+      function push(t, a, b, pg, under) {
+        // pg slides in at a, out at b
+        const p =
+          SHEET(prog(t, a, a + 0.38)) * (1 - SHEET(prog(t, b, b + 0.28)));
+        show(pg, p > 0);
+        if (p <= 0) return;
+        $(pg).style.transform = `translateX(${393 * (1 - p)}px)`;
+        $(pg).style.boxShadow = '-20px 0 40px rgba(0,0,0,.5)';
+        $(under).style.transform = `translateX(${-118 * p}px)`;
+        $(under).style.filter = `brightness(${1 - 0.5 * p})`;
+      }
+      function renderPhone(tv) {
+        const well = tv >= 10.5 && tv < 15.4,
+          t = tv < 10.5 ? tv : tv < 15.3 ? 11.3 : tv - 4;
+        show('s1', t < 3);
+        show('s7', t >= 21);
+        show('phone', t >= 3 && t < 21);
+        if (t < 3) {
+          const b = EASE(prog(t, 0, 0.5));
+          $('s1brand').style.opacity = b;
+          $('s1brand').style.transform = `translateY(${(1 - b) * 24}px)`;
+          const v = EASE(prog(t, 0, 0.6)),
+            pu = t > 1.1 ? Math.exp(-(t - 1.1) * 4) : 0;
+          $('s1ver').style.opacity = v;
+          $('s1ver').style.transform =
+            `scale(${lerp(0.92, 1, v) * (1 + 0.03 * pu)})`;
+          const g = EASE(prog(t, 0.35, 0.85));
+          $('s1tag').style.opacity = g;
+          $('s1tag').style.transform = `translateY(${(1 - g) * 24}px)`;
+          $('roll').style.transform =
+            `translateY(${-300 * INOUT(prog(t, 0.9, 1.15))}px)`;
+          const o = EIN(prog(t, 2.75, 3));
+          $('s1wrap').style.opacity = 1 - o;
+          $('s1wrap').style.transform = `scale(${1 + o * 0.04})`;
+          return;
+        }
+        if (t >= 21) {
+          [
+            ['s7logo', 21, 30],
+            ['s7title', 21.12, 30],
+            ['s7feat', 21.4, 24],
+            ['s7url', 21.75, 20],
+          ].forEach(([id, a, d]) => {
+            const p = EASE(prog(t, a, a + 0.55));
+            $(id).style.opacity = p;
+            $(id).style.transform = `translateY(${(1 - p) * d}px)`;
+          });
+          $('s7wrap').style.opacity = 1 - EIN(prog(t, 24.6, 25));
+          return;
+        }
+        const ph = EASE(prog(t, 3, 3.6)),
+          out = EIN(prog(t, 20.75, 21));
+        $('phone').style.opacity = ph * (1 - out);
+        $('phone').style.transform =
+          `translateY(${(1 - ph) * 80 + out * 30}px)`;
+        // home
+        const onCal = t >= 14.5;
+        show('home', !onCal);
+        show('cal', onCal);
+        ['home', 'cal'].forEach(i => {
+          $(i).style.transform = '';
+          $(i).style.filter = '';
+        });
+        $('homeScroll').style.transform =
+          `translateY(${-400 * (well ? INOUT(prog(tv, 10.5, 11)) - INOUT(prog(tv, 14.95, 15.4)) : SCROLL(t))}px)`;
+        [
+          ['A', '10,132,255', 0.54, 0.45, 0.8, 3.5],
+          ['B', '191,90,242', 0.34, 0.3, 0.65, 3.75],
+          ['C', '255,214,10', 0.25, 0.22, 0.57, 4],
+        ].forEach(([k, c, ti, bo, to, at]) => {
+          const p = EASE(prog(t, at, at + 0.5)),
+            m = lerp(0.4, 1, p),
+            e = $('ft' + k);
+          e.style.backgroundImage = `radial-gradient(ellipse 100% 100% at top,rgba(${c},${ti * m}),rgba(${c},0))`;
+          e.style.borderColor = `rgba(${c},${bo * m})`;
+          e.style.borderTopColor = `rgba(${c},${to * m})`;
+          $('fv' + k).style.opacity = p;
+          $('fv' + k).style.transform = `translateY(${(1 - p) * 8}px)`;
+        });
+        const press = (id, at) => {
+          const p = prog(t, at - 0.1, at) * (1 - prog(t, at + 0.06, at + 0.2));
+          $(id).style.opacity = 1 - 0.35 * p;
+          $(id).style.transform = `scale(${1 - 0.03 * p})`;
+        };
+        press('fitCard', 7.25);
+        press('wTile', 12.25);
+        const pulse = (id, at, amt) => {
+          const p = t < at ? 0 : Math.sin(Math.PI * prog(t, at, at + 0.4));
+          $(id).style.transform = `scale(${1 + amt * p})`;
+        };
+        pulse('tilePct', 11.58, 0.28);
+        pulse('detPct', 12.75, 0.22);
+        push(t, 7.35, 10.05, 'fit', 'home');
+        {
+          const p = prog(tv, 11.15, 11.25) * (1 - prog(tv, 11.31, 11.45));
+          $('wellCard').style.opacity = 1 - 0.35 * p;
+          $('wellCard').style.transform = `scale(${1 - 0.03 * p})`;
+        }
+        push(tv, 11.35, 14.55, 'well', 'home');
+        const fw = pos(tv, FW);
+        $('wellScroll').style.transform =
+          `translateY(${-640 * EASE(prog(tv, 12.82, 13.5))}px)`;
+        holdWell('sl', tv, 12, 12.75, fw[0]);
+        holdWell('hv', tv, 13.5, 14.35, fw[0]);
+        ['rd', 'sc', 'hr'].forEach(k => holdWell(k, 0, 1, 2, 0));
+        if (tv >= 15 || t < 7.35) push(t, 12.35, 14.05, 'det', 'home');
+        else show('det', false);
+        // chart hold
+        const held = t >= 8.25 && t < 9.5,
+          dimv = EASE(prog(t, 8.25, 8.4)) * (1 - EASE(prog(t, 9.5, 9.65)));
+        $('fdim').setAttribute('opacity', 1 - 0.65 * dimv);
+        show('flit', held);
+        const f = pos(t);
+        if (held) {
+          const i = Math.round(((f[0] - 13) / 340) * (N - 1)),
+            d = DAYS[i],
+            x = X(i);
+          readout(i);
+          $('lp').setAttribute('x1', x);
+          $('lp').setAttribute('x2', x);
+          [
+            ['l1', Y1(d.fit)],
+            ['l2', Y1(d.fat)],
+            ['l3', Y2(d.form)],
+          ].forEach(([id, y]) => {
+            $(id).setAttribute('cx', x);
+            $(id).setAttribute('cy', y);
+          });
+          $('lb').setAttribute('x', x - 1.3);
+          $('lb').setAttribute('y', Y1(d.load * 0.45));
+          $('lb').setAttribute('height', d.load * 0.45 * 3.2);
+        } else readout(N - 1);
+        // calendar
+        const wk = t >= 15.25,
+          sg = EASE(prog(t, 15.25, 15.5));
+        show('monthV', !wk);
+        show('weekV', wk);
+        $('weekV').style.opacity = EASE(prog(t, 15.25, 15.45));
+        $('calTitle').textContent = wk ? '21 – 27 gru 2026' : 'Grudzień 2026';
+        $('segThumb').style.left = 4 + 103 * sg + 'px';
+        $('sgM').style.color = sg < 0.5 ? '#0a0a0a' : '';
+        $('sgW').style.color = sg >= 0.5 ? '#0a0a0a' : '';
+        $('sgM').style.fontWeight = sg < 0.5 ? 600 : 500;
+        $('sgW').style.fontWeight = sg >= 0.5 ? 600 : 500;
+        document.querySelectorAll('.pct').forEach((e, i) => {
+          const s = Math.sin(
+            Math.PI * prog(t, 15.75 + i * 0.1, 16.15 + i * 0.1),
+          );
+          e.style.transform = `scale(${1 + 0.3 * s})`;
+        });
+        const sp = prog(t, 17.15, 17.25) * (1 - prog(t, 17.35, 17.5));
+        $('strava').style.opacity = 1 - 0.4 * sp;
+        // sheet
+        const s = SHEET(prog(t, 17.3, 17.75));
+        show('dim', s > 0);
+        show('sheet', s > 0);
+        $('dim').style.opacity = s;
+        $('sheet').style.transform = `translateY(${(1 - s) * 520}px)`;
+        const hA =
+            EASE(prog(t, 18.5, 18.75)) * (1 - EASE(prog(t, 19.25, 19.5))),
+          hB = EASE(prog(t, 19.25, 19.5));
+        $('hlA').style.opacity = 1 - 0.45 * hB;
+        $('hlB').style.opacity = 1 - 0.45 * hA;
+        // finger
+        const w = tv >= 10.25 && tv < 15.55,
+          q = w ? tv : t,
+          g = w ? fw : f,
+          v = Math.max(
+            0,
+            ...(w ? VW : VIS).map(
+              ([a, b]) =>
+                EASE(prog(q, a - 0.15, a)) * (1 - prog(q, b, b + 0.15)),
+            ),
+          ),
+          dn =
+            (w ? TW : TAPS).some(a => q >= a - 0.08 && q < a + 0.1) ||
+            (w ? DW : DOWN).some(([a, b]) => q >= a && q < b),
+          el = $('finger');
+        el.style.display = v > 0 ? 'block' : 'none';
+        el.style.opacity = v;
+        el.style.left = g[0] + 'px';
+        el.style.top = g[1] + 'px';
+        el.style.transform = `scale(${dn ? 0.84 : 1})`;
+      }
+      function pos(t, F = FMAIN) {
+        let p = F[0];
+        for (let i = 0; i < F.length - 1; i++) {
+          const A = F[i],
+            B = F[i + 1];
+          if (t >= B[0]) {
+            p = B;
+            continue;
+          }
+          if (t >= A[0]) {
+            const q = INOUT(prog(t, A[0], B[0]));
+            return [lerp(A[1], B[1], q), lerp(A[2], B[2], q)];
+          }
+          break;
+        }
+        return [p[1], p[2]];
+      }
+
+      // ---- captions, glows and focus, in video time ----
+      const nb = x => x.replace(/(?<=^|\s)(\S{1,2}) /g, '$1\u00a0');
+      const START = {},
+        END = {},
+        OUTRO = videoTime(25.001);
+      PACE.captions.forEach((c, i) => {
+        START[c.scene] ??= c.start;
+        const n = PACE.captions[i + 1];
+        c.out = n ? n.start : OUTRO;
+        END[c.scene] = c.out;
+      });
+      Object.keys(HEADS).forEach(n => {
+        const e = document.createElement('div');
+        e.className = 'scene';
+        e.id = 'c' + n;
+        e.innerHTML = `<div class="col" style="justify-content:flex-start;top:330px;width:900px"><div class="eyebrow">Nowe w 0.4.0 · ${n}/4</div><div class="head">${nb(HEADS[n])}</div><div class="caps">${PACE.captions
+          .filter(c => c.scene == n)
+          .map(
+            c =>
+              `<div class="cap2" id="cap${PACE.captions.indexOf(c)}">${nb(c.text)}</div>`,
+          )
+          .join('')}</div></div>`;
+        $('stage').insertBefore(e, $('phone'));
+      });
+      const GLOW = {
+        G: [
+          [0, START[1]],
+          [START[3], END[3]],
+          [OUTRO, 1e9],
+        ],
+        Y: [[0, START[1]]],
+        B: [
+          [START[1], END[2]],
+          [OUTRO, 1e9],
+        ],
+        R: [[START[4], END[4]]],
+      };
+      function render(t) {
+        for (const k of 'GYBR')
+          $('blob' + k).style.opacity = Math.max(
+            ...GLOW[k].map(
+              ([a, b]) =>
+                prog(t, a - 0.2, a + 0.3) * (1 - prog(t, b - 0.2, b + 0.3)),
+            ),
+          );
+        [
+          ['G', -500, -560],
+          ['Y', 1040, 180],
+          ['B', 700, -300],
+          ['R', 1080, 200],
+        ].forEach(
+          ([k, x, y], i) =>
+            ($('blob' + k).style.transform =
+              `translate(${x + Math.sin(t * 0.3 + i) * 60}px,${y + Math.cos(t * 0.25 + i) * 45}px)`),
+        );
+        renderPhone(phoneClock(t));
+        for (const n in HEADS) {
+          const on = t >= START[n] && t < END[n];
+          show('c' + n, on);
+          if (!on) continue;
+          const p = EASE(prog(t, START[n], START[n] + 0.45)),
+            o = EIN(prog(t, END[n] - 0.25, END[n]));
+          $('c' + n)
+            .querySelectorAll('.eyebrow,.head')
+            .forEach(e => {
+              e.style.opacity = p * (1 - o);
+              e.style.transform = `translateY(${(1 - p) * 26 - o * 16}px)`;
+            });
+        }
+        // while a caption is new it is bright and the phone waits in the dark; then they swap
+        let watch = 1;
+        PACE.captions.forEach((c, i) => {
+          const p = EASE(prog(t, c.start + 0.1, c.start + 0.55)),
+            o = EIN(prog(t, c.out - 0.25, c.out)),
+            e = $('cap' + i),
+            q = prog(t, c.end - 0.15, c.end + 0.2);
+          e.style.opacity = p * (1 - o) * (1 - 0.45 * q);
+          e.style.transform = `translateY(${(1 - p) * 24 - o * 16}px)`;
+          if (!c.bright && t >= c.start && t < c.out)
+            watch = Math.max(
+              1 - prog(t, c.start, c.start + 0.3),
+              prog(t, c.end - 0.3, c.end),
+            );
+        });
+        const ph = $('phone');
+        ph.style.filter = watch < 1 ? `brightness(${0.35 + 0.65 * watch})` : '';
+      }
+
+      window.__ready = (async () => {
+        await document.fonts.load('20px Ionicons');
+        await document.fonts.ready;
+        await Promise.all(
+          [...document.images].map(i =>
+            i.complete
+              ? 1
+              : new Promise(r => {
+                  i.onload = r;
+                  i.onerror = r;
+                }),
+          ),
+        );
+        return true;
+      })();
+      window.render = render;
+      const q = new URLSearchParams(location.search).get('t');
+      if (q !== null) window.__ready.then(() => render(parseFloat(q)));
+    </script>
+  </body>
+</html>

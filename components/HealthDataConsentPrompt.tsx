@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TouchableOpacity } from 'react-native';
 
 import Box from '@/components/Box';
 import Button from '@/components/Button';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import {
   HEALTH_DATA_CONSENT_PARAGRAPHS,
@@ -18,13 +18,19 @@ import * as WebBrowser from 'expo-web-browser';
 
 export default function HealthDataConsentPrompt({
   prompt,
+  onDecline = null,
 }: {
   prompt: Prompt;
+  onDecline?: (() => void) | null;
 }) {
-  return prompt === 'needsConsent' ? <ConsentRequest /> : <AuthorizeAgain />;
+  return prompt === 'needsConsent' ? (
+    <ConsentRequest onDecline={onDecline} />
+  ) : (
+    <AuthorizeAgain />
+  );
 }
 
-function ConsentRequest() {
+function ConsentRequest({ onDecline }: { onDecline: (() => void) | null }) {
   const { t } = useTranslation(undefined, {
     keyPrefix: 'intervals.healthDataConsentPrompt',
   });
@@ -40,24 +46,23 @@ function ConsentRequest() {
           {t(paragraph)}
         </Text>
       ))}
-      <TouchableOpacity
+      <Tappable
         onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL)}
-        activeOpacity={0.8}
         hitSlop={8}
         accessibilityRole="link"
       >
         <Text variant="body-s-medium" color="accent">
           {t('privacyPolicy')}
         </Text>
-      </TouchableOpacity>
-      <TouchableOpacity
+      </Tappable>
+      <Tappable
+        shrinksOnPress={false}
         onPress={() => setAgeConfirmed(confirmed => !confirmed)}
-        activeOpacity={0.8}
         hitSlop={8}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: ageConfirmed }}
       >
-        <Box flexDirection="row" alignItems="center" gap="sm">
+        <Box flexDirection="row" alignItems="center" gap="sm" minHeight={44}>
           <Ionicons
             name={ageConfirmed ? 'checkbox' : 'square-outline'}
             size={20}
@@ -65,19 +70,37 @@ function ConsentRequest() {
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           />
-          <Text variant="body-s-regular">{t('ageStatement')}</Text>
+          <Text variant="body-s-regular" flexShrink={1}>
+            {t('ageStatement')}
+          </Text>
         </Box>
-      </TouchableOpacity>
-      <Button
-        variant="primary"
-        placement="content"
-        disabled={!ageConfirmed || connecting}
-        onPress={handleGrantHealthDataConsent}
-      >
-        <Text variant="body-l-semibold" color="textInverse">
-          {t('agree')}
-        </Text>
-      </Button>
+      </Tappable>
+      <Box flexDirection="row" alignSelf="stretch" gap="sm">
+        {onDecline && (
+          <Box flex={1}>
+            <Button
+              variant="secondary"
+              placement="content"
+              disabled={connecting}
+              onPress={onDecline}
+            >
+              <Text variant="body-l-semibold">{t('decline')}</Text>
+            </Button>
+          </Box>
+        )}
+        <Box flex={1}>
+          <Button
+            variant="primary"
+            placement="content"
+            disabled={!ageConfirmed || connecting}
+            onPress={handleGrantHealthDataConsent}
+          >
+            <Text variant="body-l-semibold" color="textInverse">
+              {t('agree')}
+            </Text>
+          </Button>
+        </Box>
+      </Box>
     </SheenSurface>
   );
 }
@@ -93,17 +116,16 @@ function AuthorizeAgain() {
       <Text variant="body-s-regular" color="textSecondary">
         {t('message')}
       </Text>
-      <TouchableOpacity
+      <Tappable
         onPress={handleConnect}
         disabled={connecting}
-        activeOpacity={0.8}
         hitSlop={8}
         accessibilityRole="button"
       >
         <Text variant="body-s-medium" color="accent">
           {t('action')}
         </Text>
-      </TouchableOpacity>
+      </Tappable>
     </SheenSurface>
   );
 }

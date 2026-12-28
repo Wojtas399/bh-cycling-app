@@ -4,7 +4,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  TouchableOpacity,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,10 +12,14 @@ import Box from '@/components/Box';
 import Button from '@/components/Button';
 import FormTextField from '@/components/FormTextField';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
+import { KEYBOARD_DISMISS_BY_SCROLL } from '@/constants/keyboard';
 import { useAppTheme } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+
+const ROOM_FOR_BACK_ARROW = 56;
 
 export default function ForgotPasswordScreen() {
   const { t } = useTranslation();
@@ -71,14 +74,6 @@ export default function ForgotPasswordScreen() {
             </Text>
           </Box>
 
-          {formError ? (
-            <Box width="100%" marginTop="xl">
-              <Text variant="body-s-regular" color="danger" textAlign="center">
-                {formError}
-              </Text>
-            </Box>
-          ) : null}
-
           <Box width="100%" marginTop="xl">
             <Button
               variant="secondary"
@@ -89,16 +84,32 @@ export default function ForgotPasswordScreen() {
               {busy ? (
                 <ActivityIndicator color={theme.colors.textPrimary} />
               ) : (
-                <Text variant="body-s-medium" color="textPrimary">
+                <Text
+                  variant="body-s-medium"
+                  color="textPrimary"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
                   {renderResendLabel()}
                 </Text>
               )}
             </Button>
+
+            {formError ? (
+              <Box width="100%" marginTop="sm">
+                <Text
+                  variant="body-s-regular"
+                  color="danger"
+                  textAlign="center"
+                >
+                  {formError}
+                </Text>
+              </Box>
+            ) : null}
           </Box>
         </SheenSurface>
 
         <Box marginTop="xl">
-          <TouchableOpacity onPress={backToSignIn}>
+          <Tappable onPress={backToSignIn} hitSlop={12}>
             <Text
               variant="body-s-regular"
               color="textSecondary"
@@ -106,7 +117,7 @@ export default function ForgotPasswordScreen() {
             >
               {t('forgotPassword.success.backToSignIn')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </Box>
       </>
     );
@@ -139,18 +150,12 @@ export default function ForgotPasswordScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              textContentType="emailAddress"
+              autoComplete="email"
               returnKeyType="done"
               onSubmitEditing={submit}
             />
           </Box>
-
-          {formError ? (
-            <Box width="100%" marginTop="xl">
-              <Text variant="body-s-regular" color="danger" textAlign="center">
-                {formError}
-              </Text>
-            </Box>
-          ) : null}
 
           <Box width="100%" marginTop="xl">
             <Button
@@ -167,11 +172,23 @@ export default function ForgotPasswordScreen() {
                 </Text>
               )}
             </Button>
+
+            {formError ? (
+              <Box width="100%" marginTop="sm">
+                <Text
+                  variant="body-s-regular"
+                  color="danger"
+                  textAlign="center"
+                >
+                  {formError}
+                </Text>
+              </Box>
+            ) : null}
           </Box>
         </SheenSurface>
 
         <Box marginTop="xl">
-          <TouchableOpacity onPress={backToSignIn}>
+          <Tappable onPress={backToSignIn} hitSlop={12}>
             <Text
               variant="body-s-regular"
               color="textSecondary"
@@ -179,7 +196,7 @@ export default function ForgotPasswordScreen() {
             >
               {t('forgotPassword.rememberPassword')}
             </Text>
-          </TouchableOpacity>
+          </Tappable>
         </Box>
       </>
     );
@@ -187,7 +204,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <Box flex={1} backgroundColor="bgPrimary">
-      <TouchableOpacity
+      <Tappable
         style={{
           position: 'absolute',
           top: insets.top + 16,
@@ -195,14 +212,15 @@ export default function ForgotPasswordScreen() {
           zIndex: 10,
         }}
         onPress={() => router.back()}
-        hitSlop={8}
+        hitSlop={10}
+        accessibilityLabel={t('common.back')}
       >
         <Ionicons
           name="arrow-back"
           size={24}
           color={theme.colors.textPrimary}
         />
-      </TouchableOpacity>
+      </Tappable>
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -211,10 +229,11 @@ export default function ForgotPasswordScreen() {
         <ScrollView
           contentContainerStyle={{
             flexGrow: 1,
-            paddingTop: insets.top + 16,
+            paddingTop: insets.top + ROOM_FOR_BACK_ARROW,
             paddingBottom: insets.bottom + 16,
           }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={KEYBOARD_DISMISS_BY_SCROLL}
         >
           <Box
             flex={1}

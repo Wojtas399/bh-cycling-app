@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import Box from '@/components/Box';
 import RouteMap from '@/components/RouteMap';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import RouteLoadError from '@/components/route/RouteLoadError';
 import RouteSkeleton from '@/components/route/RouteSkeleton';
@@ -67,8 +68,8 @@ function useBleedPastScrollPadding() {
 
   return {
     height: BANNER_HEIGHT,
-    marginHorizontal: -theme.spacing.sm,
-    marginTop: -theme.spacing.base,
+    marginHorizontal: -theme.spacing.md,
+    marginTop: -theme.spacing.md,
   };
 }
 
@@ -84,7 +85,8 @@ function Banner({
   const distance = formatRouteDistance(summary);
 
   return (
-    <Pressable
+    <Tappable
+      shrinksOnPress={false}
       onPress={() => router.push(mapHref)}
       accessibilityRole="button"
       accessibilityLabel={
@@ -115,7 +117,7 @@ function Banner({
           </Text>
         </DistancePill>
       </View>
-    </Pressable>
+    </Tappable>
   );
 }
 

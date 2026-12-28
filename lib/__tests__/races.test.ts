@@ -176,21 +176,21 @@ describe('compareRaces', () => {
 describe('nextRace', () => {
   const TODAY = '2026-11-08';
 
-  it('includes a Race today and one 30 days ahead, the window edges', () => {
+  it('includes a Race today and one 14 days ahead, the window edges', () => {
     expect(nextRace([race({ id: 1, date: TODAY })], TODAY)).toMatchObject({
       id: 1,
     });
     expect(
-      nextRace([race({ id: 2, date: '2026-12-08' })], TODAY),
+      nextRace([race({ id: 2, date: '2026-11-22' })], TODAY),
     ).toMatchObject({ id: 2 });
   });
 
-  it('leaves out a Race yesterday and one 31 days ahead', () => {
+  it('leaves out a Race yesterday and one 15 days ahead', () => {
     expect(
       nextRace(
         [
           race({ id: 1, date: '2026-11-07' }),
-          race({ id: 2, date: '2026-12-09' }),
+          race({ id: 2, date: '2026-11-23' }),
         ],
         TODAY,
       ),

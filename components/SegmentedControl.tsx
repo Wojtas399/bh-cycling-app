@@ -1,9 +1,5 @@
 import { useState } from 'react';
-import {
-  type LayoutChangeEvent,
-  Pressable,
-  type ViewStyle,
-} from 'react-native';
+import type { LayoutChangeEvent, ViewStyle } from 'react-native';
 import Animated, {
   type SharedValue,
   interpolateColor,
@@ -17,8 +13,12 @@ import Box from '@/components/Box';
 import GlassControl, {
   EDGE_MEASURING_ALIKE_ON_EVERY_PAINT,
 } from '@/components/GlassControl';
+import Tappable from '@/components/Tappable';
 import { SEGMENT_SPRING } from '@/constants/motion';
 import { useAppTheme } from '@/constants/theme';
+import { useCappedFontScale } from '@/hooks/useCappedFontScale';
+
+export const LARGEST_FONT_SCALE_FITTING_SEGMENTS = 1.3;
 
 interface SegmentLayout {
   x: number;
@@ -88,10 +88,12 @@ export default function SegmentedControl<Option extends string>({
       <Box flexDirection="row">
         {target && layouts[startsAt] && <Thumb position={thumb} />}
         {options.map(option => (
-          <Pressable
+          <Tappable
+            shrinksOnPress={false}
             key={option}
             onPress={() => onSelect(option)}
             onLayout={measure(option)}
+            hitSlop={{ top: spacing.xs, bottom: spacing.xs }}
             accessibilityRole="button"
             accessibilityState={{ selected: option === selected }}
             style={[
@@ -105,7 +107,7 @@ export default function SegmentedControl<Option extends string>({
               segment={layouts[option]}
               thumb={thumb}
             />
-          </Pressable>
+          </Tappable>
         ))}
       </Box>
     </GlassControl>
@@ -140,6 +142,7 @@ function Label({
   const { colors, textVariants } = useAppTheme();
   const { fontFamily, fontSize, lineHeight, fontWeight } =
     textVariants['body-s-medium'];
+  const scale = useCappedFontScale(LARGEST_FONT_SCALE_FITTING_SEGMENTS);
   const idle = colors.textSecondary;
   const covered = colors.textInverse;
 
@@ -156,7 +159,16 @@ function Label({
 
   return (
     <Animated.Text
-      style={[{ fontFamily, fontSize, lineHeight, fontWeight }, colorStyle]}
+      allowFontScaling={false}
+      style={[
+        {
+          fontFamily,
+          fontSize: fontSize * scale,
+          lineHeight: lineHeight * scale,
+          fontWeight,
+        },
+        colorStyle,
+      ]}
     >
       {text}
     </Animated.Text>

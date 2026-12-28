@@ -22,8 +22,8 @@ export default function WorkoutDetailsSkeleton({
     >
       <Box gap="sm" paddingHorizontal="md">
         <SkeletonBar width={96} height={24} onPage />
-        <SkeletonBar width="70%" height={28} onPage />
-        <SkeletonBar width={160} height={14} onPage />
+        <SkeletonBar width="70%" height={24} marginVertical={4} onPage />
+        <SkeletonBar width={160} height={14} marginVertical={3} onPage />
       </Box>
 
       <ProfileCardSkeleton />

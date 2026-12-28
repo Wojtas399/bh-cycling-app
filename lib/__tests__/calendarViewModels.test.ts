@@ -25,6 +25,7 @@ const MEANINGS = { A: 'goal', B: 'important', C: 'minor' } as const;
 
 const WORDS: MonthWords = {
   day: day => `day ${day.date}`,
+  today: dayLabel => `${dayLabel}, today`,
   dayCounts: {
     racePriority: priority => MEANINGS[priority],
     race: priorityName => `race ${priorityName}`,
@@ -62,7 +63,6 @@ describe('monthView', () => {
       isToday: false,
       races: [],
       markers: [],
-      ringPriority: null,
       hiddenNoteCount: 0,
       label: 'day 2026-10-07',
       press: {
@@ -110,61 +110,6 @@ describe('monthView', () => {
     });
   });
 
-  it.each([
-    {
-      meaning: 'a goal Race',
-      prioritiesInRaceOrder: ['A', 'B', 'C'],
-      ring: 'A',
-    },
-    {
-      meaning: 'an important Race',
-      prioritiesInRaceOrder: ['B', 'C', 'C'],
-      ring: 'B',
-    },
-    { meaning: 'only minor Races', prioritiesInRaceOrder: ['C'], ring: 'C' },
-  ] as const)(
-    'rings a day holding $meaning in the colour of its highest Race Priority, which the day lists first',
-    ({ prioritiesInRaceOrder, ring }) => {
-      const data: CalendarData = {
-        itemsByDate: {
-          '2026-10-14': [
-            ...prioritiesInRaceOrder.map((priority, id) =>
-              raceItem({ id, priority, date: '2026-10-14' }),
-            ),
-            workoutItem({ id: 9, date: '2026-10-14' }),
-          ],
-        },
-        notes: [],
-      };
-
-      expect(
-        inMonthCellOn(
-          monthView(OCTOBER, data, A_DAY_OUTSIDE_OCTOBER, WORDS),
-          '2026-10-14',
-        ),
-      ).toMatchObject({ ringPriority: ring });
-    },
-  );
-
-  it('leaves a day without Races unringed, whatever else it holds', () => {
-    const data: CalendarData = {
-      itemsByDate: {
-        '2026-10-14': [
-          workoutItem({ id: 1, date: '2026-10-14' }),
-          activityItem(unplannedActivity({ date: '2026-10-14' })),
-        ],
-      },
-      notes: [note({ start: '2026-10-14', end: '2026-10-15' })],
-    };
-
-    expect(
-      inMonthCellOn(
-        monthView(OCTOBER, data, A_DAY_OUTSIDE_OCTOBER, WORDS),
-        '2026-10-14',
-      ),
-    ).toMatchObject({ ringPriority: null });
-  });
-
   describe('the day label', () => {
     function labelOn(data: CalendarData, date: LocalDateString): string {
       return inMonthCellOn(
@@ -189,6 +134,20 @@ describe('monthView', () => {
       expect(labelOn(data, '2026-10-05')).toBe(
         'day 2026-10-05. 2 workouts, 1 activities, 1 notes',
       );
+    });
+
+    it('says which day is today, before its counts', () => {
+      const data: CalendarData = {
+        itemsByDate: {
+          '2026-10-14': [workoutItem({ date: '2026-10-14' })],
+        },
+        notes: [],
+      };
+      const today = '2026-10-14';
+
+      expect(
+        inMonthCellOn(monthView(OCTOBER, data, today, WORDS), today).label,
+      ).toBe('day 2026-10-14, today. 1 workouts');
     });
 
     it('leaves the zero counts out', () => {

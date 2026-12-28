@@ -35,6 +35,7 @@ jest.mock('../revokeToken', () => ({
 
 const INTEGRATION_PATH = 'users/user-1/integrations/intervals';
 const CONSENT_PATH = 'users/user-1/consents/healthData';
+const PREFERENCES_PATH = 'users/user-1/preferences/features';
 
 describe('disconnectIntervalsHandler', () => {
   beforeEach(() => {
@@ -43,6 +44,7 @@ describe('disconnectIntervalsHandler', () => {
     mockStoredDocs.clear();
     mockStoredDocs.add(INTEGRATION_PATH);
     mockStoredDocs.add(CONSENT_PATH);
+    mockStoredDocs.add(PREFERENCES_PATH);
   });
 
   it('deletes the calling user integration document', async () => {
@@ -62,6 +64,14 @@ describe('disconnectIntervalsHandler', () => {
     expect(mockStoredDocs.has(CONSENT_PATH)).toBe(false);
   });
 
+  it("keeps the athlete's preferences, so a Health Data Consent they declined stays declined after reconnecting", async () => {
+    await disconnectIntervalsHandler(
+      callableRequest(undefined, { uid: 'user-1' }),
+    );
+
+    expect(mockStoredDocs.has(PREFERENCES_PATH)).toBe(true);
+  });
+
   it('revokes the Intervals.icu token before deleting the documents', async () => {
     await disconnectIntervalsHandler(
       callableRequest(undefined, { uid: 'user-1' }),
@@ -77,6 +87,8 @@ describe('disconnectIntervalsHandler', () => {
     ).rejects.toMatchObject({ code: 'unauthenticated' });
 
     expect(revokeIntervalsToken).not.toHaveBeenCalled();
-    expect(mockStoredDocs).toEqual(new Set([INTEGRATION_PATH, CONSENT_PATH]));
+    expect(mockStoredDocs).toEqual(
+      new Set([INTEGRATION_PATH, CONSENT_PATH, PREFERENCES_PATH]),
+    );
   });
 });

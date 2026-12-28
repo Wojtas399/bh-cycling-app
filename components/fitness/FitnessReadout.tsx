@@ -4,6 +4,7 @@ import Box from '@/components/Box';
 import Text from '@/components/Text';
 import { FITNESS_SERIES_COLORS } from '@/components/fitness/fitnessSeriesColors';
 import type { AppTheme } from '@/constants/theme';
+import { useLargeText } from '@/hooks/useLargeText';
 import type { FitnessReadout as Readout } from '@/lib/fitness';
 
 const COLUMNS: {
@@ -18,15 +19,16 @@ const COLUMNS: {
 
 export default function FitnessReadout({ readout }: { readout: Readout }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'fitness' });
+  const largeText = useLargeText();
 
   return (
     <Box gap="xs">
       <Text variant="body-s-medium" color="textSecondary">
         {readout.date}
       </Text>
-      <Box flexDirection="row">
+      <Box flexDirection="row" flexWrap="wrap" rowGap="sm">
         {COLUMNS.map(({ key, dot }) => (
-          <Box key={key} flex={1}>
+          <Box key={key} width={largeText ? '50%' : '25%'}>
             <Box flexDirection="row" alignItems="center" gap="xs">
               <Box
                 backgroundColor={dot}

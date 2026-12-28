@@ -1,9 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import Box from '@/components/Box';
+import CappedText from '@/components/CappedText';
 import GlassControl from '@/components/GlassControl';
-import Text from '@/components/Text';
+import { LARGEST_FONT_SCALE_FITTING_HEADER_TITLE } from '@/components/ScreenHeader';
+import { LARGEST_FONT_SCALE_FITTING_SEGMENTS } from '@/components/SegmentedControl';
+import Tappable from '@/components/Tappable';
 import CalendarViewToggle from '@/components/calendar/CalendarViewToggle';
 import type { CalendarTitle } from '@/components/calendar/useCalendarLabels';
 import { useAppTheme } from '@/constants/theme';
@@ -56,7 +59,9 @@ export default function CalendarHeader({
         flexDirection="row"
         alignItems="center"
         justifyContent="space-between"
-        paddingHorizontal="sm"
+        flexWrap="wrap"
+        rowGap="sm"
+        paddingHorizontal="md"
       >
         <CalendarViewToggle
           view={view}
@@ -64,7 +69,12 @@ export default function CalendarHeader({
           onViewChange={onViewChange}
         />
 
-        <Box flexDirection="row" alignItems="center" gap="md">
+        <Box
+          flexDirection="row"
+          alignItems="center"
+          gap="md"
+          style={{ marginLeft: 'auto' }}
+        >
           {showTodayPill && (
             <GlassControl
               placement="chrome"
@@ -76,7 +86,12 @@ export default function CalendarHeader({
                 paddingVertical: theme.spacing.sm,
               }}
             >
-              <Text variant="body-s-medium">{t('today')}</Text>
+              <CappedText
+                variant="body-s-medium"
+                largestFontScale={LARGEST_FONT_SCALE_FITTING_SEGMENTS}
+              >
+                {t('today')}
+              </CappedText>
             </GlassControl>
           )}
 
@@ -93,10 +108,10 @@ export default function CalendarHeader({
                 testID="calendar-refreshing"
               />
             ) : (
-              <TouchableOpacity
+              <Tappable
                 onPress={onRefresh}
                 disabled={refreshStatus === 'disabled'}
-                hitSlop={8}
+                hitSlop={10}
                 accessibilityRole="button"
                 accessibilityLabel={t('refresh')}
               >
@@ -105,7 +120,7 @@ export default function CalendarHeader({
                   size={REFRESH_ICON_SIZE}
                   color={theme.colors.textSecondary}
                 />
-              </TouchableOpacity>
+              </Tappable>
             )}
           </Box>
         </Box>
@@ -115,7 +130,7 @@ export default function CalendarHeader({
         flexDirection="row"
         alignItems="center"
         justifyContent="space-between"
-        paddingHorizontal="sm"
+        paddingHorizontal="md"
         marginVertical="base"
       >
         <NavButton
@@ -123,13 +138,17 @@ export default function CalendarHeader({
           label={t('previous')}
           onPress={onPrevious}
         />
-        <Text
+        <CappedText
           variant="h3"
+          flex={1}
+          textAlign="center"
+          marginHorizontal="sm"
+          largestFontScale={LARGEST_FONT_SCALE_FITTING_HEADER_TITLE}
           accessibilityRole="header"
           accessibilityLabel={title.spoken}
         >
           {title.shown}
-        </Text>
+        </CappedText>
         <NavButton icon="chevron-forward" label={t('next')} onPress={onNext} />
       </Box>
     </NativeGlassGroupOrPlainView>

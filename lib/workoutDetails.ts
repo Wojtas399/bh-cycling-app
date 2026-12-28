@@ -26,6 +26,7 @@ import {
   summariseGarminRoute,
   summariseRoute,
 } from './route';
+import { shownTitle } from './shownTitle';
 import { stripNoteHtml } from './stripNoteHtml';
 import { entries, fromEntries } from './typed';
 import {
@@ -190,7 +191,7 @@ export function buildWorkoutDetails(
     mode: status === 'completed' ? 'completed' : 'planned',
     status,
     isCyclingWorkout: isCyclingWorkout(event),
-    title: event.name,
+    title: shownTitle(event.name, 'workout'),
     date,
     rideSteps: steps,
     rideSettings,

@@ -33,7 +33,7 @@ export default function CalendarBody({
   const { t } = useTranslation(undefined, { keyPrefix: 'calendar' });
   const theme = useAppTheme();
   const tabBarClearance = useTabBarClearance();
-  const gapUnderHeader = theme.spacing.base;
+  const gapUnderHeader = theme.spacing.md;
   const belowHeader = header.height + gapUnderHeader;
 
   switch (state.status) {
@@ -49,7 +49,7 @@ export default function CalendarBody({
           variant="body-l-regular"
           color="textSecondary"
           textAlign="center"
-          paddingHorizontal="sm"
+          paddingHorizontal="md"
           style={{ marginTop: belowHeader }}
         >
           {t('error')}
@@ -74,7 +74,7 @@ export default function CalendarBody({
         <ScrollView
           {...header.scrollViewProps}
           contentContainerStyle={{
-            paddingHorizontal: theme.spacing.sm,
+            paddingHorizontal: theme.spacing.md,
             paddingTop: header.scrollInsetTop + gapUnderHeader,
             paddingBottom: theme.spacing.xl,
           }}

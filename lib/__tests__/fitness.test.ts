@@ -26,7 +26,7 @@ describe('formatForm', () => {
   });
 
   it('signs a tired Form with a minus', () => {
-    expect(formatForm(-12)).toBe('-12');
+    expect(formatForm(-12)).toBe('−12');
   });
 
   it('shows a Form of zero with no sign', () => {
@@ -325,7 +325,7 @@ describe('formatFitnessReadout', () => {
   });
 
   it.each([
-    [-12, '-12'],
+    [-12, '−12'],
     [0, '0'],
   ])('signs a Form of %i as %s', (form, label) => {
     expect(
@@ -386,6 +386,7 @@ describe('formatFitnessCard', () => {
       formatFitnessCard({ fitness: 48, fatigue: 43, form: 5 }, LABELS),
     ).toEqual({
       values: { fitness: '48', fatigue: '43', form: '+5' },
+      hasData: true,
       label: 'Fitness 48, Zmęczenie 43, Forma +5',
     });
   });
@@ -393,13 +394,14 @@ describe('formatFitnessCard', () => {
   it('signs a tired Form with a minus', () => {
     expect(
       formatFitnessCard({ fitness: 31, fatigue: 43, form: -12 }, LABELS).values
-        ?.form,
-    ).toBe('-12');
+        .form,
+    ).toBe('−12');
   });
 
-  it('shows no values on a day without them, and says so', () => {
+  it('shows a dash for every value on a day without them, and says there is no data', () => {
     expect(formatFitnessCard(null, LABELS)).toEqual({
-      values: null,
+      values: { fitness: '–', fatigue: '–', form: '–' },
+      hasData: false,
       label: 'Brak danych na dziś',
     });
   });

@@ -13,6 +13,7 @@ import Button from '@/components/Button';
 import FormTextField from '@/components/FormTextField';
 import ScreenHeader from '@/components/ScreenHeader';
 import Text from '@/components/Text';
+import { KEYBOARD_DISMISS_BY_SCROLL } from '@/constants/keyboard';
 import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { Ionicons } from '@expo/vector-icons';
@@ -59,6 +60,7 @@ export default function DeleteAccountScreen() {
             paddingBottom: insets.bottom + theme.spacing.lg,
           }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={KEYBOARD_DISMISS_BY_SCROLL}
         >
           <Text variant="h3">{t('warningTitle')}</Text>
 

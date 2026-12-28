@@ -1,20 +1,18 @@
 import { useMemo } from 'react';
-import {
-  Pressable,
-  type PressableStateCallbackType,
-  TouchableOpacity,
-  type ViewStyle,
-} from 'react-native';
+import type { ViewStyle } from 'react-native';
 
 import Box from '@/components/Box';
+import CappedText from '@/components/CappedText';
 import ComplianceIndicator from '@/components/ComplianceIndicator';
 import GarminDeviceLine from '@/components/GarminDeviceLine';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import WorkoutProfile from '@/components/WorkoutProfile';
 import WorkoutStatusDot from '@/components/WorkoutStatusDot';
 import { useCalendarWords } from '@/components/calendar/useCalendarWords';
 import RaceMedal from '@/components/race/RaceMedal';
 import { useAppTheme } from '@/constants/theme';
+import { useLargeText } from '@/hooks/useLargeText';
 import { useToday } from '@/hooks/useToday';
 import { bleedHitArea, bleedPastVerticalPadding } from '@/lib/bleed';
 import type { CalendarItemsByDate } from '@/lib/calendarItems';
@@ -33,6 +31,7 @@ import type { Note } from '@/lib/notes';
 const RAIL_WIDTH = 44;
 const DAY_PADDING_VERTICAL = 'md';
 const DAY_NUMBER_SQUARE = { width: 40, height: 36 };
+const LARGEST_FONT_SCALE_FITTING_RAIL = 1.15;
 const ROW_MIN_TAP_TARGET_HEIGHT = 44;
 const MINI_PROFILE = { width: 54, height: 14 };
 const MARKER_SIZE = 8;
@@ -68,7 +67,8 @@ export default function CalendarWeekAgenda({
   return (
     <Box testID="calendar-week-agenda">
       {days.map((day, index) => (
-        <TouchableOpacity
+        <Tappable
+          shrinksOnPress={false}
           key={day.date}
           onPress={() => onPress(day.press)}
           {...SCREEN_READER_REACHES_RAIL_AND_ROWS_ONE_BY_ONE}
@@ -96,7 +96,7 @@ export default function CalendarWeekAgenda({
               ))}
             </Box>
           </Box>
-        </TouchableOpacity>
+        </Tappable>
       ))}
     </Box>
   );
@@ -162,7 +162,8 @@ function DateRail({
   const { colors, spacing } = useAppTheme();
 
   return (
-    <Pressable
+    <Tappable
+      shrinksOnPress={false}
       onPress={onPress}
       accessibilityRole="header"
       accessibilityLabel={railLabel}
@@ -173,13 +174,14 @@ function DateRail({
         ...bleedHitArea(spacing[DAY_PADDING_VERTICAL]),
       }}
     >
-      <Text
+      <CappedText
         variant="body-xs-medium"
+        largestFontScale={1.5}
         color={isToday ? 'textPrimary' : 'textSecondary'}
         style={{ letterSpacing: 0.5 }}
       >
         {weekday}
-      </Text>
+      </CappedText>
       <Box
         marginTop="xs"
         width={DAY_NUMBER_SQUARE.width}
@@ -191,11 +193,15 @@ function DateRail({
           isToday ? { backgroundColor: colors.interactiveDefault } : undefined
         }
       >
-        <Text variant="h2" color={isToday ? 'textInverse' : 'textPrimary'}>
+        <CappedText
+          variant="h2"
+          largestFontScale={LARGEST_FONT_SCALE_FITTING_RAIL}
+          color={isToday ? 'textInverse' : 'textPrimary'}
+        >
           {dayOfMonth}
-        </Text>
+        </CappedText>
       </Box>
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -227,22 +233,36 @@ function ItemRowView({ row, onPress }: { row: ItemRow; onPress: OnPress }) {
   }
 
   return (
-    <Pressable
+    <Tappable
+      shrinksOnPress={false}
       onPress={() => onPress(press)}
       accessibilityRole="button"
       accessibilityLabel={row.label}
-      style={rowPressStyle({ justifyContent: 'center' })}
+      style={rowStyle({ justifyContent: 'center' })}
     >
       {content}
-    </Pressable>
+    </Tappable>
   );
 }
 
 function ItemRowContent({
-  row: { display, title, garminDevice, figures },
+  row: { display, title, garminDevice, figures, press },
 }: {
   row: ItemRow;
 }) {
+  const largeText = useLargeText();
+  const figuresUnderTitle = largeText || press?.kind === 'withheldActivity';
+  const figuresText = figures !== undefined && (
+    <Text
+      variant="body-xs-regular"
+      color="textSecondary"
+      marginLeft={figuresUnderTitle ? undefined : 'sm'}
+      style={{ fontVariant: ['tabular-nums'] }}
+    >
+      {figures}
+    </Text>
+  );
+
   return (
     <Box flexDirection="row" alignItems="center">
       <RowMarker display={display} />
@@ -253,20 +273,23 @@ function ItemRowContent({
         {garminDevice !== undefined && (
           <GarminDeviceLine device={garminDevice} />
         )}
+        {figuresUnderTitle && figuresText}
       </Box>
-      {display.kind === 'workout' && display.blocks.length > 0 && (
-        <Box
-          width={MINI_PROFILE.width}
-          marginLeft="sm"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <WorkoutProfile
-            blocks={display.blocks}
-            height={MINI_PROFILE.height}
-          />
-        </Box>
-      )}
+      {display.kind === 'workout' &&
+        display.blocks.length > 0 &&
+        !largeText && (
+          <Box
+            width={MINI_PROFILE.width}
+            marginLeft="sm"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <WorkoutProfile
+              blocks={display.blocks}
+              height={MINI_PROFILE.height}
+            />
+          </Box>
+        )}
       {display.kind === 'workout' && display.compliance !== undefined && (
         <Box marginLeft="sm">
           <ComplianceIndicator
@@ -276,16 +299,7 @@ function ItemRowContent({
           />
         </Box>
       )}
-      {figures !== undefined && (
-        <Text
-          variant="body-xs-regular"
-          color="textSecondary"
-          marginLeft="sm"
-          style={{ fontVariant: ['tabular-nums'] }}
-        >
-          {figures}
-        </Text>
-      )}
+      {!figuresUnderTitle && figuresText}
     </Box>
   );
 }
@@ -329,11 +343,12 @@ function NoteRowButton({ row, onPress }: NoteRowButtonProps) {
   const fill = noteFill(row.note.color);
 
   return (
-    <Pressable
+    <Tappable
+      shrinksOnPress={false}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={row.label}
-      style={rowPressStyle({ flexDirection: 'row', alignItems: 'center' })}
+      style={rowStyle({ flexDirection: 'row', alignItems: 'center' })}
     >
       {!row.multiDay && (
         <Box
@@ -357,7 +372,7 @@ function NoteRowButton({ row, onPress }: NoteRowButtonProps) {
           {row.shortRange}
         </Text>
       )}
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -369,24 +384,21 @@ function MoreNotesButton({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <Tappable
+      shrinksOnPress={false}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
-      style={rowPressStyle({ justifyContent: 'center' })}
+      style={rowStyle({ justifyContent: 'center' })}
     >
       <Text variant="body-xs-medium" color="textSecondary">
         {text}
       </Text>
-    </Pressable>
+    </Tappable>
   );
 }
 
-function rowPressStyle(layout: ViewStyle) {
-  return ({ pressed }: PressableStateCallbackType): ViewStyle => ({
-    opacity: pressed ? 0.7 : 1,
-    minHeight: ROW_MIN_TAP_TARGET_HEIGHT,
-    ...layout,
-  });
+function rowStyle(layout: ViewStyle): ViewStyle {
+  return { minHeight: ROW_MIN_TAP_TARGET_HEIGHT, ...layout };
 }

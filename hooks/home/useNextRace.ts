@@ -25,5 +25,7 @@ export function useNextRace() {
     countdown: raceCountdown(race, today),
   };
 
-  return { next };
+  const settled = query.data !== undefined || query.errorUpdateCount > 0;
+
+  return { next, settled };
 }

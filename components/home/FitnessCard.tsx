@@ -1,16 +1,56 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import SheenSurface from '@/components/SheenSurface';
 import SkeletonBar from '@/components/SkeletonBar';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
+import { FITNESS_SERIES_COLORS } from '@/components/fitness/fitnessSeriesColors';
+import { useAppTheme, withAlpha } from '@/constants/theme';
 import type { ShownTodayCardsState } from '@/hooks/home/useTodayCards';
-import { formatFitnessCard } from '@/lib/fitness';
+import { useSurfaceTreatment } from '@/hooks/useSurfaceTreatment';
+import { type FitnessCardContent, formatFitnessCard } from '@/lib/fitness';
+import type { FitnessChartSeries } from '@/lib/fitnessChart';
 import { useRouter } from 'expo-router';
 
-const COLUMNS = ['fitness', 'fatigue', 'form'] as const;
+type TileAlphas = Record<'tint' | 'border' | 'topEdge', number>;
+
+const TILE_ALPHAS: Record<
+  FitnessChartSeries,
+  Record<'lit' | 'muted', TileAlphas>
+> = {
+  fitness: {
+    lit: { tint: 0.54, border: 0.45, topEdge: 0.8 },
+    muted: { tint: 0.22, border: 0.2, topEdge: 0.32 },
+  },
+  fatigue: {
+    lit: { tint: 0.34, border: 0.3, topEdge: 0.65 },
+    muted: { tint: 0.15, border: 0.15, topEdge: 0.27 },
+  },
+  form: {
+    lit: { tint: 0.25, border: 0.22, topEdge: 0.57 },
+    muted: { tint: 0.1, border: 0.12, topEdge: 0.22 },
+  },
+};
+
+const NUMBER_TYPE = {
+  fitness: { variant: 'display-xl', maxFontSizeMultiplier: 1.2 },
+  fatigue: { variant: 'h3', maxFontSizeMultiplier: 2 },
+  form: { variant: 'h3', maxFontSizeMultiplier: 2 },
+} as const satisfies Record<
+  FitnessChartSeries,
+  Pick<ComponentProps<typeof Text>, 'variant' | 'maxFontSizeMultiplier'>
+>;
+
+type TileProps = {
+  series: FitnessChartSeries;
+  content: FitnessCardContent | null;
+};
+
+const NUMBER_PLACEHOLDER = '00';
+
+const TABULAR_FIGURES = { fontVariant: ['tabular-nums' as const] };
 
 export default function FitnessCard({
   state,
@@ -22,87 +62,179 @@ export default function FitnessCard({
 
   if (state.status === 'loading') {
     return (
-      <Card busyLabel={t('loading')}>
-        <Box flexDirection="row">
-          {COLUMNS.map((key, index) => (
-            <Column key={key} index={index}>
-              <SkeletonBar width={40} height={24} marginVertical={4} />
-              <SkeletonBar width={56} height={10} marginVertical={3} />
-            </Column>
-          ))}
-        </Box>
-      </Card>
+      <SheenSurface
+        padding="sm"
+        accessible
+        accessibilityLabel={t('loading')}
+        accessibilityState={{ busy: true }}
+      >
+        <Tiles content={null} />
+      </SheenSurface>
     );
   }
 
-  const { values, label } = formatFitnessCard(state.fitness, {
+  const content = formatFitnessCard(state.fitness, {
     values: shown => t('cardLabel', shown),
     noValue: t('cardLabelNoValue'),
   });
 
   return (
-    <Pressable
+    <Tappable
       onPress={() => router.push('/fitness')}
       accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+      accessibilityLabel={content.label}
     >
-      <Card>
-        {values === null ? (
+      <SheenSurface padding="sm">
+        <Tiles content={content} />
+        {!content.hasData && (
           <Text
             variant="body-s-regular"
             color="textSecondary"
             textAlign="center"
+            marginTop="sm"
+            marginBottom="xs"
           >
             {t('noValueToday')}
           </Text>
-        ) : (
-          <Box flexDirection="row">
-            {COLUMNS.map((key, index) => (
-              <Column key={key} index={index}>
-                <Text variant="h2" style={{ fontVariant: ['tabular-nums'] }}>
-                  {values[key]}
-                </Text>
-                <Text variant="body-xs-regular" color="textSecondary">
-                  {t(`labels.${key}`)}
-                </Text>
-              </Column>
-            ))}
-          </Box>
         )}
-      </Card>
-    </Pressable>
+      </SheenSurface>
+    </Tappable>
   );
 }
 
-function Card({
-  busyLabel,
-  children,
-}: {
-  busyLabel?: string;
-  children: ReactNode;
-}) {
+function Tiles({ content }: { content: FitnessCardContent | null }) {
   return (
-    <SheenSurface
-      padding="base"
-      accessible={busyLabel !== undefined}
-      accessibilityLabel={busyLabel}
-      accessibilityState={busyLabel ? { busy: true } : undefined}
-    >
-      {children}
-    </SheenSurface>
+    <Box flexDirection="row" gap="sm">
+      <Box flex={1}>
+        <LeadTile content={content} />
+      </Box>
+      <Box flex={1} gap="sm">
+        <SideTile series="fatigue" content={content} />
+        <SideTile series="form" content={content} />
+      </Box>
+    </Box>
   );
 }
 
-function Column({ index, children }: { index: number; children: ReactNode }) {
+function LeadTile({ content }: { content: FitnessCardContent | null }) {
+  return (
+    <TileSurface
+      series="fitness"
+      muted={!content?.hasData}
+      flexGrow={1}
+      alignItems="center"
+      justifyContent="center"
+      paddingVertical="lg"
+      paddingHorizontal="sm"
+    >
+      <TileNumber series="fitness" content={content} />
+      <TileLabel series="fitness" content={content} />
+    </TileSurface>
+  );
+}
+
+function SideTile({ series, content }: TileProps) {
+  return (
+    <TileSurface
+      series={series}
+      muted={!content?.hasData}
+      flexGrow={1}
+      flexDirection="row"
+      flexWrap="wrap"
+      alignContent="center"
+      alignItems="center"
+      justifyContent="space-between"
+      columnGap="sm"
+      paddingVertical="xs"
+      paddingHorizontal="md"
+    >
+      <TileLabel series={series} content={content} />
+      <TileNumber series={series} content={content} />
+    </TileSurface>
+  );
+}
+
+function TileNumber({ series, content }: TileProps) {
+  return (
+    <TileText
+      loading={content === null}
+      {...NUMBER_TYPE[series]}
+      color={content?.hasData ? 'textPrimary' : 'textSecondary'}
+      style={TABULAR_FIGURES}
+    >
+      {content?.values[series] ?? NUMBER_PLACEHOLDER}
+    </TileText>
+  );
+}
+
+function TileLabel({ series, content }: TileProps) {
+  const { t } = useTranslation(undefined, { keyPrefix: 'fitness' });
+
+  return (
+    <TileText
+      loading={content === null}
+      variant="body-xs-regular"
+      color="textSecondary"
+    >
+      {t(`labels.${series}`)}
+    </TileText>
+  );
+}
+
+function TileSurface({
+  series,
+  muted,
+  ...props
+}: Omit<ComponentProps<typeof Box>, 'style'> & {
+  series: FitnessChartSeries;
+  muted: boolean;
+}) {
+  const { colors } = useAppTheme();
+  const { paint, hairlineStrong } = useSurfaceTreatment({ kind: 'sheen' });
+  const color = colors[FITNESS_SERIES_COLORS[series]];
+  const { tint, border, topEdge } =
+    TILE_ALPHAS[series][muted ? 'muted' : 'lit'];
+  const topEdgeColor = withAlpha(color, topEdge);
+
   return (
     <Box
-      flex={1}
-      alignItems="center"
-      borderLeftWidth={index > 0 ? 1 : 0}
-      borderColor="borderDefault"
-    >
-      {children}
+      {...props}
+      borderRadius="md"
+      borderWidth={1}
+      backgroundColor="bgPrimary"
+      style={[
+        {
+          borderColor: hairlineStrong ? topEdgeColor : withAlpha(color, border),
+          borderTopColor: topEdgeColor,
+        },
+        paint === 'gradient' && {
+          experimental_backgroundImage: `radial-gradient(ellipse 100% 100% at top, ${withAlpha(color, tint)} 0%, ${withAlpha(color, 0)} 100%)`,
+          experimental_backgroundRepeat: 'no-repeat',
+        },
+      ]}
+    />
+  );
+}
+
+function TileText({
+  loading,
+  ...props
+}: ComponentProps<typeof Text> & { loading: boolean }) {
+  if (!loading) return <Text textAlign="center" {...props} />;
+
+  return (
+    <Box>
+      <Text textAlign="center" {...props} color="transparent" />
+      <Box
+        position="absolute"
+        top={0}
+        right={0}
+        bottom={0}
+        left={0}
+        justifyContent="center"
+      >
+        <SkeletonBar width="100%" height="60%" />
+      </Box>
     </Box>
   );
 }

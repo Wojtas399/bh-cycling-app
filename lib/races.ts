@@ -2,6 +2,7 @@ import { EVENT_CATEGORY, type IntervalsCalendarEvent } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import { type LocalDateString, daysBetween } from './localDate';
 import type { LocalTimeString } from './localDateTime';
+import { shownTitle } from './shownTitle';
 
 export type RacePriority = 'A' | 'B' | 'C';
 
@@ -39,7 +40,7 @@ export function toRace(event: IntervalsCalendarEvent): Race | undefined {
 
   return {
     id: event.id,
-    name: event.name,
+    name: shownTitle(event.name, 'race'),
     priority,
     date,
     ...(!isAllDay && { startTime }),
@@ -64,7 +65,7 @@ export function compareRaces(a: Race, b: Race): number {
   );
 }
 
-export const NEXT_RACE_WINDOW_DAYS = 30;
+export const NEXT_RACE_WINDOW_DAYS = 14;
 
 export function nextRace(
   races: Race[],

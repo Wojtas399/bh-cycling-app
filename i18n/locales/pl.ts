@@ -5,6 +5,11 @@ const pl = {
     close: 'Zamknij',
     showPassword: 'Pokaż hasło',
     hidePassword: 'Ukryj hasło',
+    untitled: {
+      workout: 'Trening',
+      activity: 'Aktywność',
+      race: 'Wyścig',
+    },
     withheldActivity: {
       title: {
         strava: 'Aktywność ze Stravy',
@@ -348,6 +353,9 @@ const pl = {
     },
   },
   home: {
+    health: {
+      title: 'Zdrowie',
+    },
     wellness: {
       title: 'Wellness',
       loading: 'Wczytywanie Wellness',
@@ -784,6 +792,9 @@ const pl = {
       privacyPolicy: 'Polityka prywatności',
       ageStatement: 'Mam co najmniej 16 lat',
       agree: 'Zgadzam się',
+      decline: 'Nie, dziękuję',
+      declined: 'Zgodę możesz dać w Ustawieniach',
+      declineError: 'Nie udało się zapisać odmowy. Spróbuj ponownie.',
     },
     healthDataConsentNotGiven:
       'Nie udzielono zgody na dane o zdrowiu, bo Intervals.icu ich nie udostępnia. Zaznacz Wellness na stronie Intervals.icu.',

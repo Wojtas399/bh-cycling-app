@@ -4,6 +4,7 @@ import { RefreshControl, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
+import ContentArrival from '@/components/ContentArrival';
 import GarminAttributionLine from '@/components/GarminAttributionLine';
 import HealthDataConsentPrompt from '@/components/HealthDataConsentPrompt';
 import IntervalsConnectPrompt from '@/components/IntervalsConnectPrompt';
@@ -64,6 +65,8 @@ export default function WellnessDetailsScreen() {
   const insets = useSafeAreaInsets();
   const header = useGlassHeader('pushed');
   const { usesGarmin } = useAthleteUsesGarmin();
+  const chartShownOrLoading =
+    chartArea?.status === 'ready' || chartArea?.status === 'loading';
 
   return (
     <Box flex={1} backgroundColor="bgPrimary">
@@ -71,8 +74,8 @@ export default function WellnessDetailsScreen() {
         {...header.scrollViewProps}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: theme.spacing.sm,
-          paddingTop: header.scrollInsetTop + theme.spacing.sm,
+          paddingHorizontal: theme.spacing.md,
+          paddingTop: header.scrollInsetTop + theme.spacing.md,
           paddingBottom: insets.bottom + theme.spacing.xl,
         }}
         refreshControl={
@@ -113,16 +116,15 @@ export default function WellnessDetailsScreen() {
         )}
       </ScrollView>
       <ScreenHeader title={t('title')} onLayout={header.onLayout}>
-        {(usesGarmin || showsGarminWellness) &&
-          chartArea?.status === 'ready' && (
-            <GarminAttributionLine
-              textAlign="center"
-              paddingHorizontal="lg"
-              paddingBottom="sm"
-            >
-              {t('garminAttribution')}
-            </GarminAttributionLine>
-          )}
+        {(usesGarmin || showsGarminWellness) && chartShownOrLoading && (
+          <GarminAttributionLine
+            textAlign="center"
+            paddingHorizontal="lg"
+            paddingBottom="sm"
+          >
+            {t('garminAttribution')}
+          </GarminAttributionLine>
+        )}
         <IntervalsReconnectBanner />
       </ScreenHeader>
       <LandscapeView
@@ -173,6 +175,7 @@ function WellnessDetailsBody({
   onRetry: () => void;
   onShowInfo: (subject: WellnessInfoSubject) => void;
 }) {
+  const [arrivesAfterSkeleton] = useState(() => state.status !== 'ready');
   const { t } = useTranslation();
   const today = useToday();
 
@@ -202,20 +205,22 @@ function WellnessDetailsBody({
       );
     case 'ready':
       return (
-        <Box gap="md">
-          {state.sections.map(section => (
-            <WellnessSectionCard
-              key={section.key}
-              section={section}
-              range={range}
-              today={today}
-              held={held?.section === section.key ? held : null}
-              onHold={onHold}
-              onExpand={() => onExpand(section.key)}
-              onShowInfo={onShowInfo}
-            />
-          ))}
-        </Box>
+        <ContentArrival afterSkeleton={arrivesAfterSkeleton}>
+          <Box gap="md">
+            {state.sections.map(section => (
+              <WellnessSectionCard
+                key={section.key}
+                section={section}
+                range={range}
+                today={today}
+                held={held?.section === section.key ? held : null}
+                onHold={onHold}
+                onExpand={() => onExpand(section.key)}
+                onShowInfo={onShowInfo}
+              />
+            ))}
+          </Box>
+        </ContentArrival>
       );
   }
 }

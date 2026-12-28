@@ -25,13 +25,13 @@ export default function SettingsSection({
   const rows = Children.toArray(children);
 
   return (
-    <Box marginTop="lg">
+    <Box>
       {title ? (
         <Text
           testID="settings-section-title"
           variant="body-xs-medium"
           color="textTertiary"
-          marginLeft="sm"
+          marginLeft="md"
           marginBottom="xs"
           style={{ textTransform: 'uppercase', letterSpacing: 0.5 }}
         >
@@ -39,7 +39,7 @@ export default function SettingsSection({
         </Text>
       ) : null}
 
-      <SheenSurface marginHorizontal="sm" overflow="hidden">
+      <SheenSurface marginHorizontal="md" overflow="hidden">
         {Children.map(rows, (row, index) => (
           <Fragment>
             {index > 0 ? (
@@ -60,7 +60,7 @@ export default function SettingsSection({
           testID="settings-section-footer"
           variant="body-xs-regular"
           color={footerColor}
-          marginHorizontal="sm"
+          marginHorizontal="md"
           marginTop="xs"
         >
           {footer}

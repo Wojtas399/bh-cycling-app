@@ -73,11 +73,6 @@ function WeightEntryForm({ entry }: { entry: WeightEntry }) {
           {entry.replaces}
         </Text>
       ) : null}
-      {entry.formError ? (
-        <Text variant="body-s-regular" color="danger">
-          {entry.formError}
-        </Text>
-      ) : null}
       <Button
         variant="primary"
         placement="content"
@@ -92,6 +87,11 @@ function WeightEntryForm({ entry }: { entry: WeightEntry }) {
           </Text>
         )}
       </Button>
+      {entry.formError ? (
+        <Text variant="body-s-regular" color="danger">
+          {entry.formError}
+        </Text>
+      ) : null}
       {entry.canDelete ? (
         <Button
           variant="secondary"

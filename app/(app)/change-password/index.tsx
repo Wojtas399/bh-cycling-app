@@ -4,7 +4,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  TouchableOpacity,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,7 +12,9 @@ import Box from '@/components/Box';
 import Button from '@/components/Button';
 import FormTextField from '@/components/FormTextField';
 import ScreenHeader from '@/components/ScreenHeader';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
+import { KEYBOARD_DISMISS_BY_SCROLL } from '@/constants/keyboard';
 import { useAppTheme } from '@/constants/theme';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 
@@ -39,6 +40,7 @@ export default function ChangePasswordScreen() {
             paddingBottom: insets.bottom + theme.spacing.lg,
           }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={KEYBOARD_DISMISS_BY_SCROLL}
         >
           <FormTextField
             form={form}
@@ -104,15 +106,11 @@ export default function ChangePasswordScreen() {
           </Box>
 
           <Box alignItems="center" marginTop="xl">
-            <TouchableOpacity
-              onPress={forgotPassword}
-              disabled={busy}
-              hitSlop={8}
-            >
+            <Tappable onPress={forgotPassword} disabled={busy} hitSlop={12}>
               <Text variant="body-s-regular" color="textSecondary">
                 {t('forgotPassword')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </Box>
         </ScrollView>
       </KeyboardAvoidingView>

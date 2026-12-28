@@ -26,7 +26,7 @@ export default function WellnessDetailsSkeleton() {
       {SKELETON_SECTIONS.map(key => (
         <SheenSurface key={key} padding="base" gap="md">
           <Box gap="xs">
-            <SkeletonBar width={48} height={18} marginVertical={2} />
+            <SkeletonBar width={96} height={20} marginVertical={4} />
             <SkeletonBar width={96} height={24} marginVertical={4} />
             <SkeletonBar width={140} height={14} marginVertical={3} />
           </Box>

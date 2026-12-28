@@ -43,7 +43,7 @@ const pageColor = palette.black;
 const statusGlowOpacity = 0.22;
 const racePriorityBorderOpacity = 0.35;
 
-function withAlpha(hex: string, alpha: number): string {
+export function withAlpha(hex: string, alpha: number): string {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
@@ -160,6 +160,13 @@ const theme = createTheme({
   },
 
   textVariants: {
+    'display-xl': {
+      fontFamily: 'Inter-Bold',
+      fontSize: 48,
+      lineHeight: 56,
+      fontWeight: '700',
+      color: 'textPrimary',
+    },
     display: {
       fontFamily: 'Inter-Bold',
       fontSize: 40,

@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useVerifyEmail } from './useVerifyEmail';
 import Box from '@/components/Box';
 import Button from '@/components/Button';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -68,18 +69,6 @@ export default function VerifyEmailScreen() {
               </Text>
             </Box>
 
-            {!!error && (
-              <Box width="100%" marginTop="xl">
-                <Text
-                  variant="body-s-regular"
-                  color="danger"
-                  textAlign="center"
-                >
-                  {error}
-                </Text>
-              </Box>
-            )}
-
             <Box width="100%" marginTop="xl">
               <Button
                 variant="primary"
@@ -95,6 +84,18 @@ export default function VerifyEmailScreen() {
                   </Text>
                 )}
               </Button>
+
+              {!!error && (
+                <Box width="100%" marginTop="sm">
+                  <Text
+                    variant="body-s-regular"
+                    color="danger"
+                    textAlign="center"
+                  >
+                    {error}
+                  </Text>
+                </Box>
+              )}
             </Box>
 
             <Box width="100%" marginTop="lg">
@@ -104,7 +105,11 @@ export default function VerifyEmailScreen() {
                 onPress={handleResend}
                 disabled={loading || cooldown > 0}
               >
-                <Text variant="body-s-medium" color="textPrimary">
+                <Text
+                  variant="body-s-medium"
+                  color="textPrimary"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
                   {renderResendLabel()}
                 </Text>
               </Button>
@@ -112,7 +117,7 @@ export default function VerifyEmailScreen() {
           </SheenSurface>
 
           <Box marginTop="xl">
-            <TouchableOpacity onPress={handleSignOut}>
+            <Tappable onPress={handleSignOut} hitSlop={12}>
               <Text
                 variant="body-s-regular"
                 color="textSecondary"
@@ -120,7 +125,7 @@ export default function VerifyEmailScreen() {
               >
                 {t('verifyEmail.signOut')}
               </Text>
-            </TouchableOpacity>
+            </Tappable>
           </Box>
         </Box>
       </ScrollView>

@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import Tappable from '@/components/Tappable';
 import { ofmDarkStyle } from '@/constants/ofmDarkStyle';
 import { useAppTheme } from '@/constants/theme';
 import type { Route } from '@/lib/route';
@@ -20,7 +21,8 @@ import {
 const LINE_LAYOUT = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
 const MAPLIBRE_ATTRIBUTION_CORNER = { bottom: 8, left: 8 } as const;
-const ATTRIBUTION_ICON_SIZE = 22;
+
+export const ATTRIBUTION_ICON_SIZE = 22;
 
 interface RouteMapProps {
   route: Route;
@@ -115,7 +117,7 @@ function AttributionFocusableOutsideHiddenMap({
   position: MapProps['attributionPosition'];
 }) {
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -127,6 +129,6 @@ function AttributionFocusableOutsideHiddenMap({
         size={ATTRIBUTION_ICON_SIZE}
         color={color}
       />
-    </Pressable>
+    </Tappable>
   );
 }

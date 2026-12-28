@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { TouchableOpacity } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import Box from '@/components/Box';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import { BANNER_EXIT, bannerEnter } from '@/constants/motion';
 import { useNeedsReconnect } from '@/hooks/useNeedsReconnect';
@@ -20,23 +20,24 @@ export default function IntervalsReconnectBanner() {
 
   return (
     <Animated.View entering={bannerEnter(reduceMotion)} exiting={BANNER_EXIT}>
-      <TouchableOpacity onPress={reconnect} activeOpacity={0.8}>
+      <Tappable shrinksOnPress={false} onPress={reconnect}>
         <Box
           backgroundColor="warning"
           paddingVertical="sm"
+          minHeight={44}
           paddingHorizontal="base"
           flexDirection="row"
           alignItems="center"
-          justifyContent="space-between"
+          gap="base"
         >
-          <Text variant="body-s-regular" color="textInverse">
+          <Text variant="body-s-regular" color="textInverse" flex={1}>
             {t('message')}
           </Text>
           <Text variant="body-s-medium" color="textInverse">
             {t('action')}
           </Text>
         </Box>
-      </TouchableOpacity>
+      </Tappable>
     </Animated.View>
   );
 }

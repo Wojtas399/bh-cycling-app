@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
 
 import Box from '@/components/Box';
 import DatedValue from '@/components/DatedValue';
 import { ExpandToLandscapeButton } from '@/components/LandscapeView';
 import SheenSurface from '@/components/SheenSurface';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import WellnessChart from '@/components/wellness/WellnessChart';
 import { useAppTheme } from '@/constants/theme';
@@ -130,7 +130,7 @@ function InfoButton({
   const theme = useAppTheme();
 
   return (
-    <Pressable
+    <Tappable
       onPress={onPress}
       hitSlop={11}
       accessibilityRole="button"
@@ -141,7 +141,7 @@ function InfoButton({
         size={INFO_ICON_SIZE}
         color={theme.colors.textSecondary}
       />
-    </Pressable>
+    </Tappable>
   );
 }
 

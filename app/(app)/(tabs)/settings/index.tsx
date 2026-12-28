@@ -1,14 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  Switch,
-  TouchableOpacity,
-} from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Switch } from 'react-native';
 
 import Box from '@/components/Box';
 import GlassHeader from '@/components/GlassHeader';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import GarminConnectionRow from '@/components/settings/GarminConnectionRow';
 import SettingsRow from '@/components/settings/SettingsRow';
@@ -90,7 +85,8 @@ export default function SettingsScreen() {
       <ScrollView
         {...header.scrollViewProps}
         contentContainerStyle={{
-          paddingTop: header.scrollInsetTop,
+          gap: theme.spacing.lg,
+          paddingTop: header.scrollInsetTop + theme.spacing.md,
           paddingBottom: theme.spacing['2xl'],
         }}
       >
@@ -136,18 +132,18 @@ export default function SettingsScreen() {
             label={tIntervals('title')}
             subtitle={
               connection.isConnected
-                ? tIntervals('connectedAs', {
-                    name: connection.athleteName ?? '',
-                  })
+                ? connection.athleteName
+                  ? tIntervals('connectedAs', { name: connection.athleteName })
+                  : tIntervals('connected')
                 : undefined
             }
             trailing={
-              <TouchableOpacity
+              <Tappable
                 onPress={
                   connection.isConnected ? handleDisconnect : handleConnect
                 }
                 disabled={busy || connection.loading}
-                hitSlop={8}
+                hitSlop={12}
               >
                 {busy ? (
                   <ActivityIndicator color={theme.colors.textPrimary} />
@@ -161,7 +157,7 @@ export default function SettingsScreen() {
                       : tIntervals('connectButton')}
                   </Text>
                 )}
-              </TouchableOpacity>
+              </Tappable>
             }
           />
           {connection.isConnected ? (
@@ -265,7 +261,7 @@ export default function SettingsScreen() {
       </ScrollView>
 
       <GlassHeader onLayout={header.onLayout}>
-        <Box paddingHorizontal="sm" paddingTop="sm" paddingBottom="md">
+        <Box paddingHorizontal="md" paddingTop="sm" paddingBottom="md">
           <Text variant="h2">{t('title')}</Text>
         </Box>
       </GlassHeader>

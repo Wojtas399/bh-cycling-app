@@ -51,6 +51,8 @@ export default function FitnessChartScreen() {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const header = useGlassHeader('pushed');
+  const chartShownOrLoading =
+    state.status === 'ready' || state.status === 'loading';
 
   return (
     <Box flex={1} backgroundColor="bgPrimary">
@@ -58,8 +60,8 @@ export default function FitnessChartScreen() {
         {...header.scrollViewProps}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: theme.spacing.sm,
-          paddingTop: header.scrollInsetTop + theme.spacing.sm,
+          paddingHorizontal: theme.spacing.md,
+          paddingTop: header.scrollInsetTop + theme.spacing.md,
           paddingBottom: insets.bottom + theme.spacing.xl,
         }}
         refreshControl={
@@ -95,7 +97,7 @@ export default function FitnessChartScreen() {
         })}
         onLayout={header.onLayout}
       >
-        {usesGarmin && state.status === 'ready' && (
+        {usesGarmin && chartShownOrLoading && (
           <GarminAttributionLine
             textAlign="center"
             paddingHorizontal="lg"

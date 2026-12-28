@@ -4,7 +4,6 @@ import {
   Modal,
   type ModalProps,
   type NativeSyntheticEvent,
-  TouchableOpacity,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
@@ -14,6 +13,7 @@ import {
 } from 'react-native-safe-area-context';
 
 import Box from '@/components/Box';
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import { CONTENT_ARRIVAL } from '@/constants/motion';
 import { useAppTheme } from '@/constants/theme';
@@ -149,13 +149,13 @@ function ChartIconButton({
   const { colors } = useAppTheme();
 
   return (
-    <TouchableOpacity
+    <Tappable
       onPress={onPress}
       hitSlop={(MIN_TAP_TARGET - size) / 2}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
       <Ionicons name={icon} size={size} color={colors.textSecondary} />
-    </TouchableOpacity>
+    </Tappable>
   );
 }

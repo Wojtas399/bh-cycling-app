@@ -57,6 +57,13 @@ export function firstSentence(text: string): RegExp {
   return new RegExp(`^${text}(\\.|$)`);
 }
 
+export async function scrollBackUpTo(
+  screen: Screen,
+  target: Locator,
+): Promise<void> {
+  await screen.scrollUntilVisible(target, { direction: 'up', ...LOAD_TIMEOUT });
+}
+
 const SETTLE_POLL_MS = 150;
 const SETTLE_TIMEOUT_MS = 5000;
 

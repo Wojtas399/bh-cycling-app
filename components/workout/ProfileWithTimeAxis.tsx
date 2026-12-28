@@ -45,6 +45,27 @@ const TIME_LABEL_DURATION_SHARES = [0, 0.25, 0.5, 0.75, 1];
 
 const POINTER_WIDTH = 1;
 
+const TIME_LABEL_HEIGHT = 16;
+const STRIP_CAPTION_WITH_GAP_HEIGHT = 20;
+const GAP_BETWEEN_STRIPS = 12;
+
+export function profilePlotHeight(stripCount: number): number {
+  if (stripCount <= 1) {
+    return LONE_STRIP_PLOT_HEIGHT + 2 * END_LABEL_CLEARANCE + TIME_LABEL_HEIGHT;
+  }
+
+  const strip =
+    STRIP_CAPTION_WITH_GAP_HEIGHT +
+    STACKED_STRIP_PLOT_HEIGHT +
+    2 * END_LABEL_CLEARANCE;
+
+  return (
+    stripCount * strip +
+    (stripCount - 1) * GAP_BETWEEN_STRIPS +
+    TIME_LABEL_HEIGHT
+  );
+}
+
 export function flexFillingHeight(fillsHeight: boolean): number | undefined {
   return fillsHeight ? 1 : undefined;
 }
