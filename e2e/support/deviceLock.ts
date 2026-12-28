@@ -264,3 +264,53 @@ export function sessionHoldingAthlete(
       abandonedReason(session, world) === undefined,
   );
 }
+
+export type CheckDataRefusal =
+  | { platform: Platform; reason: 'busy'; holder: CommandHold }
+  | { platform: Platform; reason: 'another worktree'; holder: SessionHold }
+  | { platform: Platform; reason: 'idle'; holder: SessionHold }
+  | { platform: Platform; reason: 'not held' };
+
+function checkDataRefusalOn(
+  platform: Platform,
+  lock: PlatformLock,
+  worktree: string,
+  world: LockWorld,
+): CheckDataRefusal | undefined {
+  const { command, session } = lock;
+
+  if (command && world.isRunning(command.pid)) {
+    return { platform, reason: 'busy', holder: command };
+  }
+
+  if (!session) return { platform, reason: 'not held' };
+
+  const abandoned = abandonedReason(session, world) !== undefined;
+
+  if (session.worktree !== worktree) {
+    return abandoned
+      ? { platform, reason: 'not held' }
+      : { platform, reason: 'another worktree', holder: session };
+  }
+
+  return abandoned ? { platform, reason: 'idle', holder: session } : undefined;
+}
+
+export function checkDataRefusal(
+  state: LockState,
+  worktree: string,
+  world: LockWorld,
+): CheckDataRefusal | undefined {
+  for (const platform of PLATFORMS) {
+    const refusal = checkDataRefusalOn(
+      platform,
+      state[platform] ?? {},
+      worktree,
+      world,
+    );
+
+    if (refusal) return refusal;
+  }
+
+  return undefined;
+}

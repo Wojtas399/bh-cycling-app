@@ -1,5 +1,6 @@
 import {
   type Caller,
+  type CheckDataRefusal,
   type Holder,
   type LockState,
   type LockWorld,
@@ -9,6 +10,7 @@ import {
   type Releaser,
   SESSION_IDLE_LIMIT_HOURS,
   type Verdict,
+  checkDataRefusal,
   decideRelease,
   decideTake,
   sessionHoldingAthlete,
@@ -311,4 +313,33 @@ export function refuseIfAthleteHeldByAnotherWorktree(action: string): void {
       `the e2e devices are held by ${describeHolder(session)}, and ${action} would change the test athlete under it. Run it from that worktree, or wait until it is released.`,
     );
   }
+}
+
+const TAKE_THE_DEVICE_CHECK =
+  'npm run e2e:lock -- take both --for "device check"';
+
+function checkDataRefusalMessage(
+  refusal: CheckDataRefusal,
+  action: string,
+): string {
+  switch (refusal.reason) {
+    case 'busy':
+      return `${describeHolder(refusal.holder)} holds the ${refusal.platform} device, and ${action} would change the test athlete under it. Wait for it to finish.`;
+    case 'another worktree':
+      return `the e2e devices are held by ${describeHolder(refusal.holder)}, and ${action} would change the test athlete under it. Wait until it is released.`;
+    case 'idle':
+      return `nothing used this worktree's ${refusal.holder.purpose} on the ${refusal.platform} device for ${SESSION_IDLE_LIMIT_HOURS} hours, so another worktree may take it over. Renew it with ${TAKE_THE_DEVICE_CHECK}, then run this again.`;
+    case 'not held':
+      return `${action} changes the shared test athlete, so it needs this worktree's device check on both platforms, and this worktree doesn't hold the ${refusal.platform} device. Take both with ${TAKE_THE_DEVICE_CHECK}, then run this again.`;
+  }
+}
+
+export function refuseUnlessDeviceCheckHoldsAthlete(action: string): void {
+  const refusal = checkDataRefusal(
+    readLockState(),
+    currentWorktree(),
+    lockWorld(),
+  );
+
+  if (refusal) throw new Error(checkDataRefusalMessage(refusal, action));
 }
