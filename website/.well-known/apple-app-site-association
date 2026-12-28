@@ -1,0 +1,9 @@
+{
+  "webcredentials": {
+    "apps": [
+      "REPLACE_WITH_APPLE_TEAM_ID.com.wojtas.blackhorsecyclingapp",
+      "REPLACE_WITH_APPLE_TEAM_ID.com.wojtas.blackhorsecyclingapp.staging",
+      "REPLACE_WITH_APPLE_TEAM_ID.com.wojtas.blackhorsecyclingapp.dev"
+    ]
+  }
+}

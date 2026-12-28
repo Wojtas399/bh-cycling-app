@@ -14,7 +14,7 @@ The token stays where it is. Only a Cloud Function writes it, the owner alone ca
 
 - The Intervals.icu consent page shows a READ and a WRITE box for each scope, whatever the app asks for. An athlete who ticks WRITE where the app asked for READ gets a token that can write there, and Intervals.icu stores only the higher scope, such as `WELLNESS:WRITE`. The app accepts that token and counts a write scope as the read scope it covers: refusing it would leave the athlete unable to connect over one box. A leaked token of that kind could change the athlete's data on Intervals.icu, not only read it. The safeguards below still hold, and the risk stays with one athlete.
 
-- The OAuth flow uses PKCE, so an app that intercepts the redirect to the custom scheme can't redeem the code through our function under another account.
+- The OAuth flow uses PKCE, and its redirect is a verified HTTPS address ([ADR 0029](0029-oauth-returns-through-a-verified-https-address.md)).
 - No log line, Sentry event or data export carries the token.
 - Only the controller has access to the Firebase projects.
 
