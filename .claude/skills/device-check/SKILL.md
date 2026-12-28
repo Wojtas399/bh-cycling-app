@@ -93,6 +93,12 @@ Builds take over 10 minutes per platform. Start them with `run_in_background` an
 6. **Sign in** on the platform about to be checked: `npm run e2e:sign-in:<platform>` clears the app's data and leaves it signed in on Home. The first time, open Ustawienia and write the state of the Waga and Wellness switches under Funkcje to the ledger. They belong to the test user, so one reading serves both platforms. A sign-in that fails twice is an environment stop, as in step 5.
 
 7. **Check.** Run the platforms one after the other, iOS first, because they share the seed and the test account. For each platform, sign in (step 6), then start a fresh checker with the `Agent` tool, briefed by [checker.md](checker.md), and wait for it.
+   - Before each checker, look for other users of the devices again, as in step 3. An older branch's build replaces the app without touching the shared stamp, so the build check can't see it, but it leaves a `build-stamp-<platform>.txt` in its own worktree. One newer than your build means the app on the device is no longer yours: wait until nothing else runs, then rebuild (step 5).
+
+     ```sh
+     git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt; do find "$wt/.e2e" -maxdepth 1 -name 'build-stamp-<platform>.txt' -newer ~/.local/state/bh-cycling-app/e2e/build-stamp-<platform>.json 2>/dev/null; done
+     ```
+
    - Round 1 gets the whole list. A later round gets the points that failed and the points the fixes could affect.
    - Fill in only the brief's placeholders. Add nothing about what you changed, how the code works or what you suspect is broken.
    - Read its results file. Give each new point it found a kind and add it to the list.
@@ -106,7 +112,7 @@ Builds take over 10 minutes per platform. Start them with `run_in_background` an
    - Rebuild each platform the fixes reach (step 5), then run step 7 again.
    - Stop after 3 rounds. A point still `FAIL` goes to the owner with every fix tried.
 
-9. **Clean up**, always: after the last round, after a failure, and after a stop at any step from 3 on. Do each part even when an earlier part failed, in this order:
+9. **Clean up**, always once you hold the devices: after the last round, after a failure and after a stop. Do each part even when an earlier part failed, in this order:
    1. Put the Waga and Wellness switches back to the ledger's values. Sign in first (step 6) if the app isn't signed in.
    2. Close this run's device sessions. Leave the devices running.
    3. Put the device settings back to the ledger's values ([devices.md](devices.md#settings)).
@@ -118,12 +124,12 @@ Builds take over 10 minutes per platform. Start them with `run_in_background` an
    A part that fails twice goes first in the report, with the command that finishes it. When the seed fails twice, release anyway: the next e2e run's seed removes the check data.
 
 10. **Report** in chat (below), push the fix commits, and write the PR text into the PR's Evidence section with `gh pr edit <n> --body-file <file>`, replacing an older `Device check:` line. With no PR yet, put the PR text in the report.
-    - The PR is a draft and no A or B point is `FAIL`: run `gh pr ready <n>`.
+    - The PR is a draft and no A or B point is `FAIL`: run `gh pr ready <n>`. C, D and `BLOCKED` points wait for the owner without holding it back.
     - An A or B point is `FAIL`: the PR stays in draft. If it is already ready, say so first in the report.
 
 ## Validity
 
-- A result belongs to the commit it was checked on and to that commit's build stamp: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/buildStamp.ts print`, saved in the ledger and the results file. It holds while the stamp is the same. A later commit to docs, tests or other files outside the bundle leaves it valid, and the PR line keeps its commit.
+- A result belongs to the commit it was checked on and to that commit's build stamp: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/buildStamp.ts print`, saved in the ledger and the results file. It holds while the stamp is the same: when the current stamp matches, report the earlier result and end the run without the devices. A later commit to docs, tests or other files outside the bundle leaves it valid, and the PR line keeps its commit.
 - After a change to app code, repeat only the points that change could affect. Find them from the bundle inputs changed since the checked commit: `git diff --name-only <sha>..HEAD`. The PR line then names the new commit, and the points carried over keep their evidence in the older commit's folder.
 
 ## Report

@@ -37,6 +37,7 @@ Read each value before the run changes it, and put back exactly that value at th
 | Offline           | No switch: the simulator uses the Mac's network                                                                         | `adb -s <serial> shell settings get global airplane_mode_on`, then `adb -s <serial> shell cmd connectivity airplane-mode enable`                      |
 
 - **Restore** with the set command and the value read. On Android, a value never set reads `null`: restore it with `adb -s <serial> shell settings delete system font_scale` or `… settings delete secure high_text_contrast_enabled`. Airplane mode goes back with `cmd connectivity airplane-mode disable` when it read `0`.
+- **agent-device** sets text size and appearance too, with `settings text-size accessibility-extra-extra-extra-large` and `settings appearance light`, where the session's rules ask for it. Restore still uses the exact value read here.
 - **Text size on Android:** _unconfirmed_ that 2.0 is the largest scale the emulator's Settings offer, and that the app grows with it after a relaunch.
 - **Increase Contrast on Android:** the app reads `high_text_contrast_enabled`, the key React Native's AccessibilityInfo reads. _Unconfirmed_ that the shell may write it, and that the app picks it up when it comes back to the foreground.
 - **Appearance and airplane mode on Android:** _unconfirmed_, including what `cmd uimode night` prints when read.
