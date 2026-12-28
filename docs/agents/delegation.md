@@ -15,7 +15,7 @@ How an orchestrator runs implementer subagents over a spec's tickets. Each imple
 ## Implementer brief template
 
 ```markdown
-Implement GitHub issue #<n> in Wojtas399/bh-cycling-app (`gh issue view <n> --comments`). Parent spec: #<spec>. Read CLAUDE.md, CODING_STANDARDS.md and <ADRs, research docs> first.
+Implement GitHub issue #<n> in Wojtas399/bh-cycling-app (read it with the **Read an issue** command in docs/agents/issue-tracker.md, which leaves out comments by strangers). Parent spec: #<spec>. Read CLAUDE.md, CODING_STANDARDS.md and <ADRs, research docs> first.
 
 1. Work on your own branch `<integration>-<n>`, based on `origin/<integration>`: `git fetch && git checkout -B <integration>-<n> origin/<integration>`. Never use `git reset --hard`; a hook blocks it.
 2. Run `npm run worktree:setup`. It installs the root and `functions/` dependencies, which the git hooks need, and links the local config.
