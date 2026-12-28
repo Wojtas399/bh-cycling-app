@@ -13,6 +13,13 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Infer the repo from `git remote -v` — `gh` does this automatically when run inside a clone.
 
+## Device check points when slicing a spec
+
+The kinds A to D are defined in `.claude/skills/device-check/SKILL.md`.
+
+- A point an agent can settle on the simulator or emulator, behaviour (A) or measurable look (B), goes into the implementation ticket it belongs to, as an acceptance criterion. The device check verifies it there.
+- An owner device check ticket holds only what needs the owner: taste (C), and checks on a physical phone or in production (D). Create it only when the spec has such points.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
