@@ -497,7 +497,9 @@ function planAdd(
   }
 
   throw new UsageError(
-    `add takes workout, race, note or activity, not "${kind}".`,
+    kind === ''
+      ? 'add needs a kind: workout, race, note or activity.'
+      : `add takes workout, race, note or activity, not "${kind}".`,
   );
 }
 

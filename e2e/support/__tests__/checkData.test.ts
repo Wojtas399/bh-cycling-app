@@ -419,6 +419,11 @@ describe('planCheckData', () => {
     ],
     ['an unknown command', ['delete'], 'Unknown command "delete".'],
     [
+      'add without a kind',
+      ['add', '--name', 'x'],
+      'add needs a kind: workout, race, note or activity.',
+    ],
+    [
       'an unknown kind',
       ['add', 'ride', '--name', 'x', '--date', 'today'],
       'add takes workout, race, note or activity, not "ride".',

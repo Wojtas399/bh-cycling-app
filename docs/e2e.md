@@ -170,7 +170,7 @@ npm run e2e:check-data -- remove
 - **Only the seed's days.** It refuses a day outside the days the seed cleans, from the start of last month to the end of the month after next, and says why. A day is `YYYY-MM-DD`, `today`, `yesterday`, `tomorrow`, `today+N` or `today-N`, taken from the Mac's clock as the seed takes it.
 - **Only the Weight and Wellness the seed writes back.** `wellness` changes a value only on a day the seed writes or clears it: the Weight on yesterday and today; Readiness, Sleep, Sleep Score, HRV and resting heart rate on today and the five days before; HRV (SDNN) on today. `window` lists the days. `clear` removes a value.
 - **Only under this worktree's device check.** Every command but `window` and `help` needs this worktree's hold on both platforms, and stops while any e2e run or build holds a platform, also one from this worktree. `--dry-run` prints what it would send, needs no lock and changes nothing.
-- An Activity is a TCX ride with power and heart rate, uploaded as the seed uploads its rides. It starts at 07:00 unless `--time` says otherwise, apart from the seeded rides at 09:00 and noon.
+- An Activity is a TCX ride with power and heart rate, uploaded as the seed uploads its rides. It starts at 07:00 unless `--time` says otherwise, apart from the seeded rides at 09:00 and noon. Give two Activities on one day different times, because Intervals.icu may take a second ride at the same time for a duplicate.
 - A value that starts with `-`, such as Workout steps, goes after `=`: `--description="- 20m 60%"`.
 
 A device check runs the seed as its last step, also after a failure. That deletes the check data and writes the Weight and Wellness back.
