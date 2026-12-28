@@ -18,9 +18,9 @@ How to draw the app inside the video. Read the source for anything this file doe
 
 ## The phone
 
-`example-0.3.0/video.html` is the worked example: a 393×852 phone with Home, Ustawienia, a bottom sheet with the iOS number pad, a toast, detail screens with line and bar charts, hold-to-read, the landscape page, a finger that taps, and a pushed-screen transition. Lift pieces from it rather than redrawing them.
+`example-0.4.0/video.html` is the worked example for the format: captions and phone paced by `pace.js`, Home, the Calendar month and week, Workout Details with a map and profiles, the Fitness and Wellness charts with a held day, and a bottom sheet. `example-0.3.0/video.html` uses the old, faster format, so take only its screens: a 393×852 phone with Home, Ustawienia, a bottom sheet with the iOS number pad, a toast, detail screens with line and bar charts, hold-to-read, the landscape page, a finger that taps, and a pushed-screen transition. Lift pieces from it rather than redrawing them.
 
-Its structure: one `render(t)` that picks a scene by time and sets every style from `t`; `window.__ready` waits for fonts and images; `?t=12.3` in the URL renders one moment for a quick look.
+The structure: `render(t)` draws captions and glows in video time and calls `renderPhone(phoneClock(t))` for the phone; `window.__ready` waits for fonts and images; `?t=12.3` in the URL renders one moment for a quick look.
 
 ## Gotchas met before
 
