@@ -1,4 +1,4 @@
-import { isCheckData, planCheckData } from '../checkData';
+import { CHECK_DATA_USAGE, isCheckData, planCheckData } from '../checkData';
 import { planSeed } from '../seedPlan';
 
 const TODAY = new Date(2026, 11, 28, 14, 30);
@@ -189,7 +189,312 @@ describe('planCheckData', () => {
         ),
       ).toEqual({
         refused: `--date "${date}" isn't a day. Write YYYY-MM-DD, today, yesterday, tomorrow, or today+N or today-N for N days from today.`,
+        usage: CHECK_DATA_USAGE,
       });
     },
   );
+
+  it('plans an Activity as a TCX ride with power and heart rate from the chosen start, for the chosen time', () => {
+    const result = planCheckData(
+      [
+        'add',
+        'activity',
+        '--name',
+        'Check Ride',
+        '--date',
+        'yesterday',
+        '--time',
+        '17:30',
+        '--minutes',
+        '45',
+        '--watts',
+        '210',
+        '--heart-rate',
+        '150',
+        '--device',
+        'Garmin Edge 540',
+      ],
+      TODAY,
+      'k3x9',
+    );
+
+    expect(result).toMatchObject({
+      dryRun: false,
+      plan: {
+        action: 'upload activity',
+        activity: {
+          external_id: 'e2e-check-activity-k3x9',
+          name: 'Check Ride',
+          date: '2026-12-27',
+          deviceName: 'Garmin Edge 540',
+        },
+      },
+    });
+
+    const tcx =
+      'plan' in result && 'activity' in result.plan
+        ? result.plan.activity.tcx
+        : '';
+
+    expect(tcx).toContain(
+      `<Id>${new Date(2026, 11, 27, 17, 30).toISOString()}</Id>`,
+    );
+    expect(tcx).toContain('<TotalTimeSeconds>2700</TotalTimeSeconds>');
+    expect(tcx).toContain('<ns3:Watts>210</ns3:Watts>');
+    expect(tcx).toContain('<HeartRateBpm><Value>150</Value></HeartRateBpm>');
+  });
+
+  it('starts an Activity at 07:00 for 30 minutes at 180 W by default, with no device, apart from the seeded rides', () => {
+    const result = plan('add activity --name Check --date today');
+    const activity =
+      'plan' in result && 'activity' in result.plan
+        ? result.plan.activity
+        : undefined;
+
+    expect(activity?.deviceName).toBeUndefined();
+    expect(activity?.tcx).toContain(
+      `<Id>${new Date(2026, 11, 28, 7).toISOString()}</Id>`,
+    );
+    expect(activity?.tcx).toContain(
+      '<TotalTimeSeconds>1800</TotalTimeSeconds>',
+    );
+    expect(activity?.tcx).toContain('<ns3:Watts>180</ns3:Watts>');
+  });
+
+  it("sets yesterday's Weight, which the seed writes back to 71.3 kg", () => {
+    expect(plan('wellness --date yesterday --weight 120.5')).toEqual({
+      dryRun: false,
+      plan: {
+        action: 'write wellness',
+        date: '2026-12-27',
+        values: { weight: 120.5 },
+      },
+    });
+  });
+
+  it('clears values with "clear", as Intervals.icu does with -1', () => {
+    expect(
+      plan('wellness --date today --weight clear --hrv-sdnn clear'),
+    ).toMatchObject({
+      plan: { date: '2026-12-28', values: { weight: -1, hrvSDNN: -1 } },
+    });
+  });
+
+  it('sets every Wellness value of a night the seed writes, with sleep in hours', () => {
+    expect(
+      plan(
+        'wellness --date 2026-12-23 --readiness 99 --sleep-hours 9.5 --sleep-score 100 --hrv 120.5 --resting-hr 38',
+      ),
+    ).toEqual({
+      dryRun: false,
+      plan: {
+        action: 'write wellness',
+        date: '2026-12-23',
+        values: {
+          readiness: 99,
+          sleepSecs: 34_200,
+          sleepScore: 100,
+          hrv: 120.5,
+          restingHR: 38,
+        },
+      },
+    });
+  });
+
+  it('accepts every field on every day the seed writes or clears it', () => {
+    const seed = planSeed(TODAY);
+    const nights = seed.wellness.days.map(day => day.date);
+
+    for (const date of [...nights, seed.wellness.clearedToday.date]) {
+      expect(
+        plan(
+          `wellness --date ${date} --readiness 1 --sleep-hours 1 --sleep-score 1 --hrv 1 --resting-hr 1`,
+        ),
+      ).not.toHaveProperty('refused');
+    }
+
+    for (const date of [seed.weight.date, seed.weightEntry.date]) {
+      expect(plan(`wellness --date ${date} --weight 1`)).not.toHaveProperty(
+        'refused',
+      );
+    }
+  });
+
+  it.each([
+    [
+      '--weight 80 on a day the seed leaves alone',
+      'wellness --date 2026-12-26 --weight 80',
+      "The seed doesn't own --weight on 2026-12-26, so the next seed wouldn't restore it. It owns --weight on 2026-12-27 and 2026-12-28.",
+    ],
+    [
+      '--hrv-sdnn on a night the seed writes without it',
+      'wellness --date yesterday --hrv-sdnn 40',
+      "The seed doesn't own --hrv-sdnn on 2026-12-27, so the next seed wouldn't restore it. It owns --hrv-sdnn on 2026-12-28.",
+    ],
+    [
+      '--readiness a day before the nights the seed writes',
+      'wellness --date today-6 --readiness 50',
+      "The seed doesn't own --readiness on 2026-12-22, so the next seed wouldn't restore it. It owns --readiness on 2026-12-23, 2026-12-24, 2026-12-25, 2026-12-26, 2026-12-27 and 2026-12-28.",
+    ],
+  ])('refuses %s, and names the days it may change', (_, args, refused) => {
+    expect(plan(args)).toEqual({ refused });
+  });
+
+  it.each(['-3', '0', 'abc', '1e3', 'Infinity'])(
+    'refuses the value %s, which is neither a positive number nor clear',
+    value => {
+      expect(
+        planCheckData(
+          ['wellness', '--date', 'yesterday', `--weight=${value}`],
+          TODAY,
+          'k3x9',
+        ),
+      ).toEqual({
+        refused: `--weight "${value}" isn't a positive number or clear.`,
+        usage: CHECK_DATA_USAGE,
+      });
+    },
+  );
+
+  it('refuses a Wellness change with no value to set', () => {
+    expect(plan('wellness --date today')).toEqual({
+      refused:
+        'Name at least one value to set or clear: --weight, --readiness, --sleep-hours, --sleep-score, --hrv, --resting-hr or --hrv-sdnn.',
+      usage: CHECK_DATA_USAGE,
+    });
+  });
+
+  it("plans removing all check data from the seed's window", () => {
+    expect(plan('remove')).toEqual({
+      dryRun: false,
+      plan: {
+        action: 'remove',
+        window: { oldest: '2026-11-01', newest: '2027-02-28' },
+      },
+    });
+  });
+
+  it('shows the window and the Weight and Wellness days the seed owns, without changing anything', () => {
+    expect(plan('window')).toEqual({
+      dryRun: false,
+      plan: {
+        action: 'show window',
+        window: { oldest: '2026-11-01', newest: '2027-02-28' },
+        owned: expect.arrayContaining([
+          { flag: '--weight', days: ['2026-12-27', '2026-12-28'] },
+          { flag: '--hrv-sdnn', days: ['2026-12-28'] },
+          {
+            flag: '--sleep-hours',
+            days: [
+              '2026-12-23',
+              '2026-12-24',
+              '2026-12-25',
+              '2026-12-26',
+              '2026-12-27',
+              '2026-12-28',
+            ],
+          },
+        ]),
+      },
+    });
+  });
+
+  it('marks a dry run, which plans the same change without sending it', () => {
+    expect(plan('add race --name Check --date today --dry-run')).toMatchObject({
+      dryRun: true,
+      plan: { action: 'create event' },
+    });
+  });
+
+  it('plans help', () => {
+    expect(plan('help')).toEqual({ dryRun: false, plan: { action: 'help' } });
+    expect(plan('--help')).toEqual({ dryRun: false, plan: { action: 'help' } });
+  });
+
+  it.each([
+    [
+      'no command',
+      [],
+      'Name a command: add, wellness, remove, window or help.',
+    ],
+    ['an unknown command', ['delete'], 'Unknown command "delete".'],
+    [
+      'an unknown kind',
+      ['add', 'ride', '--name', 'x', '--date', 'today'],
+      'add takes workout, race, note or activity, not "ride".',
+    ],
+    [
+      'an option the kind does not take',
+      ['add', 'workout', '--name', 'x', '--date', 'today', '--priority', 'B'],
+      "--priority doesn't apply to add workout, which takes --name, --date, --time, --type and --description.",
+    ],
+    [
+      'an option remove does not take',
+      ['remove', '--date', 'today'],
+      "--date doesn't apply to remove, which takes no options.",
+    ],
+    [
+      'an unknown option',
+      ['add', 'race', '--name', 'x', '--date', 'today', '--colour', 'red'],
+      expect.stringContaining("Unknown option '--colour'"),
+    ],
+    [
+      'a missing option value',
+      ['add', 'race', '--name'],
+      expect.stringContaining("Option '--name <value>' argument missing"),
+    ],
+    [
+      'an extra word',
+      ['add', 'race', 'now', '--name', 'x', '--date', 'today'],
+      'Unexpected "now".',
+    ],
+    [
+      'a missing name',
+      ['add', 'race', '--date', 'today'],
+      '--name is required.',
+    ],
+    [
+      'an unknown priority',
+      ['add', 'race', '--name', 'x', '--date', 'today', '--priority', 'D'],
+      '--priority "D" isn\'t A, B or C.',
+    ],
+    [
+      'a sport with spaces',
+      ['add', 'race', '--name', 'x', '--date', 'today', '--type', 'Road race'],
+      '--type "Road race" isn\'t an Intervals.icu sport, such as Ride, Run or VirtualRide.',
+    ],
+    [
+      'a time that is not HH:MM',
+      ['add', 'race', '--name', 'x', '--date', 'today', '--time', '7:30'],
+      '--time "7:30" isn\'t a time. Write HH:MM, such as 07:30.',
+    ],
+    [
+      'Activity minutes out of range',
+      ['add', 'activity', '--name', 'x', '--date', 'today', '--minutes', '0'],
+      '--minutes "0" isn\'t a whole number from 1 to 360.',
+    ],
+  ])('refuses %s, with the usage', (_, args, refused) => {
+    expect(planCheckData(args, TODAY, 'k3x9')).toEqual({
+      refused,
+      usage: CHECK_DATA_USAGE,
+    });
+  });
+});
+
+describe('isCheckData', () => {
+  it("leaves the seed's own items and anything without the prefix to the seed", () => {
+    const seed = planSeed(TODAY);
+    const seeded = [
+      ...Object.values(seed.events),
+      seed.ride,
+      seed.completedWorkout.workout,
+      seed.completedWorkout.ride,
+    ];
+
+    expect(seeded.filter(isCheckData)).toEqual([]);
+    expect(isCheckData({ external_id: 'e2e-today' })).toBe(false);
+    expect(isCheckData({ external_id: 'garmin-123' })).toBe(false);
+    expect(isCheckData({ external_id: null })).toBe(false);
+    expect(isCheckData({})).toBe(false);
+  });
 });
