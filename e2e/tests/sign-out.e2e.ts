@@ -10,7 +10,7 @@ test('sign out from Ustawienia → still signed out after a relaunch', async ({
 }) => {
   await signIn(screen);
 
-  await screen.getByText(/Ustawienia/).tap();
+  await screen.getByText(/^Ustawienia/).tap();
 
   const signOutRow = screen.getByText(/Wyloguj się/);
 
@@ -32,7 +32,7 @@ test("sign out, then sign in again without a relaunch → Home loads the athlete
 }) => {
   await signIn(screen);
 
-  await screen.getByText(/Ustawienia/).tap();
+  await screen.getByText(/^Ustawienia/).tap();
 
   const signOutRow = screen.getByText(/Wyloguj się/);
 
