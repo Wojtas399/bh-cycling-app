@@ -104,6 +104,23 @@ const pl = {
       generic: 'Wystąpił błąd. Spróbuj ponownie.',
     },
   },
+  confirmPassword: {
+    title: 'To konto ma też hasło',
+    subtitle:
+      'Do konta {{email}} można zalogować się przez Google albo hasłem. Czy to Ty je ustawiłeś?',
+    mineButton: 'Tak, to moje hasło',
+    notMineButton: 'Nie, to nie ja',
+    confirmTitle: 'Założyć konto od nowa?',
+    confirmBody:
+      'Ktoś inny mógł założyć konto na Twój adres. Usuniemy je razem z hasłem i wylogujemy wszystkie urządzenia. Potem zaloguj się przez Google i połącz Intervals.icu od nowa. Twoje dane na Intervals.icu pozostaną nienaruszone.',
+    confirmButton: 'Usuń i zacznij od nowa',
+    cancelButton: 'Anuluj',
+    startedOver: 'Konto usunięte. Zaloguj się ponownie przez Google.',
+    signInAgainFirst:
+      'Zaloguj się ponownie przez Google i odpowiedz jeszcze raz.',
+    signOut: 'Wyloguj się',
+    error: 'Wystąpił błąd. Spróbuj ponownie.',
+  },
   forgotPassword: {
     title: 'Zapomniałeś hasła',
     subtitle:

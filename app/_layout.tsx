@@ -60,6 +60,9 @@ export default function RootLayout() {
               <Stack.Protected guard={authState === 'verified'}>
                 <Stack.Screen name="(app)" />
               </Stack.Protected>
+              <Stack.Protected guard={authState === 'passwordUnconfirmed'}>
+                <Stack.Screen name="confirm-password/index" />
+              </Stack.Protected>
               <Stack.Protected
                 guard={authState === 'signedOut' || authState === 'unverified'}
               >
