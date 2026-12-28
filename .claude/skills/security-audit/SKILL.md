@@ -23,6 +23,8 @@ The audit is read-only. It ends in one report in chat.
      PATH="$(brew --prefix openjdk@21)/bin:$PATH" firebase emulators:exec --only firestore --project demo-security-audit "node .claude/skills/security-audit/scripts/attack-rules.mjs"
      ```
 
+     The emulator leaves a `firestore-debug.log` in the root: delete it. `.gitignore` is part of the native fingerprint, so the file can't be ignored there.
+
      First compare the script with `firestore.rules`. When a path or a field in the rules has no attack, name the gap in the report and attack it from a copy of the script in the scratchpad. When JDK 21 is missing, report the check as not run.
 
    - **Packages:** `npm audit --omit=dev --json` in the root and in `functions/`.

@@ -18,6 +18,7 @@ function signedInAs(uid) {
   const claims = {
     sub: uid,
     user_id: uid,
+    email_verified: true,
     aud: GCLOUD_PROJECT,
     iss: `https://securetoken.google.com/${GCLOUD_PROJECT}`,
     iat: now,
