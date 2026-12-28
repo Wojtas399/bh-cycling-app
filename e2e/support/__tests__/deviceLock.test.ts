@@ -1,6 +1,7 @@
 import {
   type Caller,
   type LockWorld,
+  checkDataRefusal,
   decideRelease,
   decideTake,
   sessionHoldingAthlete,
@@ -545,5 +546,81 @@ describe('sessionHoldingAthlete', () => {
         world({ worktreeExists: () => false }),
       ),
     ).toBeUndefined();
+  });
+});
+
+describe('checkDataRefusal', () => {
+  const bothHeld = decideTake(
+    {},
+    ['ios', 'android'],
+    session('/wt/a', 'device check'),
+    world(),
+  ).state;
+
+  it("lets check data change the athlete under this worktree's device check on both platforms", () => {
+    expect(checkDataRefusal(bothHeld, '/wt/a', world())).toBeUndefined();
+  });
+
+  it('refuses without a device check on both platforms, naming the platform not held', () => {
+    const iosOnly = decideTake(
+      {},
+      ['ios'],
+      session('/wt/a', 'device check'),
+      world(),
+    ).state;
+
+    expect(checkDataRefusal({}, '/wt/a', world())).toEqual({
+      platform: 'ios',
+      reason: 'not held',
+    });
+    expect(checkDataRefusal(iosOnly, '/wt/a', world())).toEqual({
+      platform: 'android',
+      reason: 'not held',
+    });
+  });
+
+  it("refuses under another worktree's device check and names it", () => {
+    expect(checkDataRefusal(bothHeld, '/wt/b', world())).toEqual({
+      platform: 'ios',
+      reason: 'another worktree',
+      holder: expect.objectContaining({
+        worktree: '/wt/a',
+        purpose: 'device check',
+      }),
+    });
+  });
+
+  it('refuses while any e2e run or build holds a platform, also one from its own worktree', () => {
+    const ownBuild = decideTake(
+      bothHeld,
+      ['android'],
+      command('/wt/a', 'e2e build', 101),
+      world(),
+    ).state;
+
+    expect(checkDataRefusal(ownBuild, '/wt/a', world())).toEqual({
+      platform: 'android',
+      reason: 'busy',
+      holder: expect.objectContaining({ purpose: 'e2e build', pid: 101 }),
+    });
+    expect(
+      checkDataRefusal(
+        ownBuild,
+        '/wt/a',
+        world({ isRunning: pid => pid !== 101 }),
+      ),
+    ).toBeUndefined();
+  });
+
+  it('refuses a device check of its own that nothing used for 2 hours, so another worktree may take it over', () => {
+    const later = world({
+      now: new Date(NOW.getTime() + 2 * 60 * 60 * 1000 + 1),
+    });
+
+    expect(checkDataRefusal(bothHeld, '/wt/a', later)).toEqual({
+      platform: 'ios',
+      reason: 'idle',
+      holder: expect.objectContaining({ worktree: '/wt/a' }),
+    });
   });
 });

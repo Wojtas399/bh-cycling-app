@@ -57,8 +57,8 @@ Other names work too. Set `E2E_IOS_DEVICE` or `E2E_ANDROID_DEVICE` to use them.
 | `E2E_USER_PASSWORD`            | The test user's staging password         | The sign-in helper                 | None, required  |
 | `E2E_UNVERIFIED_USER_EMAIL`    | The unverified user's staging email      | The verify-email test              | None, required  |
 | `E2E_UNVERIFIED_USER_PASSWORD` | The unverified user's staging password   | The verify-email test              | None, required  |
-| `E2E_INTERVALS_API_KEY`        | The test athlete's Intervals.icu API key | The seed                           | None, required  |
-| `E2E_INTERVALS_ATHLETE_ID`     | The test athlete's Intervals.icu id      | The seed                           | None, required  |
+| `E2E_INTERVALS_API_KEY`        | The test athlete's Intervals.icu API key | The seed and check data            | None, required  |
+| `E2E_INTERVALS_ATHLETE_ID`     | The test athlete's Intervals.icu id      | The seed and check data            | None, required  |
 | `E2E_IOS_DEVICE`               | The simulator's name                     | The `ios` target and its build     | `BH e2e iPhone` |
 | `E2E_ANDROID_DEVICE`           | The AVD's name                           | The `android` target and its build | `BH_e2e_Pixel`  |
 | `E2E_IOS_BUILD_ID`             | An `e2e`-profile EAS build's id          | The `ios` target                   | None, local     |
@@ -111,7 +111,7 @@ A plain `npx e2e run` skips the lock and all the checks. Don't use it.
 
 `--debug` adds phase timings and a table of agent steps with their model calls.
 
-The seed brings the test athlete to a known state. It deletes every event and every Activity whose `external_id` starts with `e2e-` from the start of last month to the end of the month after next. Then it creates the Workouts "E2E Sweet Spot" for today and "E2E Endurance" on the 15th of next month, the A Race "E2E Goal Race", a run, for tomorrow, and the Note "E2E Briefing", with one line of text, for today. Next, it uploads "E2E Ride", an 18-minute TCX ride with power from noon today, as an unpaired Activity with the `external_id` `e2e-ride`, so Activity Details has an Activity Profile to draw. Then it creates the Workout "E2E Threshold" for today, three steps over 20 minutes, and uploads "E2E Threshold Ride", a 20-minute ride from 09:00 that follows them, paired to it, with the `external_id` `e2e-threshold-ride`. Intervals.icu calculates its Compliance on upload, so Home, the week view and Workout Details show it. Then it writes the Weight 71.3 kg to yesterday's Wellness Entry, so Home's Waga card and the Waga screen show a measurement from yesterday, and clears the Weight in today's, so the Weight entry test adds a Weight on a day with no measurement. A run that stops after the test saved a Weight leaves it until the next seed clears it. A Wellness Entry has no `external_id`, so the seed sets only the Weight on those two days and clears nothing else: every earlier day it ran keeps its 71.3 kg. Then it writes Readiness, Sleep, Sleep Score, HRV and resting heart rate to the Wellness Entries of the five days before today, so every section of the Wellness screen opens on yesterday's night. It clears all five on today, and HRV (SDNN), which the card shows when HRV is missing, so Home's Wellness card shows no data for today and Home keeps the layout the other tests expect, even when an earlier run or Intervals.icu left a value there. On the days before that, they clear nothing: each day keeps the values of the last run that wrote it. Nothing else on the athlete is touched. If the seed fails, the script stops before any test runs, naming the failed call. The seed is a separate step in the npm scripts because e2e 0.23 has no global setup and its `test.setup` isn't available on mobile.
+The seed brings the test athlete to a known state. It deletes every event and every Activity whose `external_id` starts with `e2e-` from the start of last month to the end of the month after next, which includes the `e2e-check-` items a device check leaves behind. Then it creates the Workouts "E2E Sweet Spot" for today and "E2E Endurance" on the 15th of next month, the A Race "E2E Goal Race", a run, for tomorrow, and the Note "E2E Briefing", with one line of text, for today. Next, it uploads "E2E Ride", an 18-minute TCX ride with power from noon today, as an unpaired Activity with the `external_id` `e2e-ride`, so Activity Details has an Activity Profile to draw. Then it creates the Workout "E2E Threshold" for today, three steps over 20 minutes, and uploads "E2E Threshold Ride", a 20-minute ride from 09:00 that follows them, paired to it, with the `external_id` `e2e-threshold-ride`. Intervals.icu calculates its Compliance on upload, so Home, the week view and Workout Details show it. Then it writes the Weight 71.3 kg to yesterday's Wellness Entry, so Home's Waga card and the Waga screen show a measurement from yesterday, and clears the Weight in today's, so the Weight entry test adds a Weight on a day with no measurement. A run that stops after the test saved a Weight leaves it until the next seed clears it. A Wellness Entry has no `external_id`, so the seed sets only the Weight on those two days and clears nothing else: every earlier day it ran keeps its 71.3 kg. Then it writes Readiness, Sleep, Sleep Score, HRV and resting heart rate to the Wellness Entries of the five days before today, so every section of the Wellness screen opens on yesterday's night. It clears all five on today, and HRV (SDNN), which the card shows when HRV is missing, so Home's Wellness card shows no data for today and Home keeps the layout the other tests expect, even when an earlier run or Intervals.icu left a value there. On the days before that, they clear nothing: each day keeps the values of the last run that wrote it. Nothing else on the athlete is touched. If the seed fails, the script stops before any test runs, naming the failed call. The seed is a separate step in the npm scripts because e2e 0.23 has no global setup and its `test.setup` isn't available on mobile.
 
 Every test starts signed out. The fixture clears the app's state, and on iOS the keychain, where the Firebase session lives. Then it opens the app on the sign-in screen.
 
@@ -130,7 +130,58 @@ Every worktree uses the same simulator, emulator and test athlete, so the device
 - **A lock left behind is taken over by the next command that wants it, which says that it did so.** A run's or a build's lock is left behind when its process is gone. A device check is left behind when its worktree is gone, or when nothing used it for 2 hours: no take, build or run from its worktree on either platform. A device check that drives the devices for longer without those commands takes the hold again to renew it.
 - **Runs on Expo Simulators take no lock and skip the build check,** because they don't use the local devices. Their seed still stops while another worktree's device check holds the devices.
 
-`scripts/e2e-lock.sh` holds the lock for a script: source it and call `hold_e2e_device ios|android "<purpose>"`. A Node script calls `takeDevices` and `releaseDevices`, and `refuseIfAthleteHeldByAnotherWorktree` before it changes the test athlete, from `e2e/deviceLockStore.ts`. `e2e/support/deviceLock.ts` decides every take and release.
+`scripts/e2e-lock.sh` holds the lock for a script: source it and call `hold_e2e_device ios|android "<purpose>"`. A Node script calls `takeDevices` and `releaseDevices` from `e2e/deviceLockStore.ts`. Before it changes the test athlete, the seed calls `refuseIfAthleteHeldByAnotherWorktree`, and check data calls `refuseUnlessDeviceCheckHoldsAthlete`. `e2e/support/deviceLock.ts` decides every take and release, and when check data may change the athlete.
+
+## Prepare a device check
+
+A device check drives the app on the e2e devices outside an e2e run. Two commands put the app and the test athlete into the state it needs. Both load `.env.local` themselves, so the agent that runs them never sees a secret.
+
+### Sign in
+
+```sh
+npm run e2e:sign-in:ios
+npm run e2e:sign-in:android
+```
+
+Each runs `scripts/e2e-sign-in.sh`. It holds the platform's device lock while it runs, so another run, a build or another worktree's device check on that platform stops it at once. Under this worktree's own device check it goes through. On Android it checks the emulator's clock. Then it runs the build check, so it never opens an old bundle or another branch's app. Then it runs `e2e/device-check/sign-in.e2e.ts` under its own config, `e2e.device-check.config.ts`. Like every test, it clears the app's data first, and on iOS the keychain. Then the shared sign-in helper signs the test user in. e2e ends its device session without closing the app, so the app stays installed, signed in and open on Home after the command exits.
+
+- It doesn't seed, so check data stays.
+- It always runs on the local devices, even when a build id is set.
+- It masks both test users' emails and passwords, the Intervals.icu key and any other email address in what it prints.
+- Its report and traces go to `.e2e/sign-in/`, apart from the suite's. A trace holds the test email, so mask it before you quote one.
+- The suite's config reads only `e2e/tests/`, so `npm run e2e:ios|android` and the cloud runs never run it.
+
+### Check data
+
+`npm run e2e:check-data` adds temporary Workouts, Races, Notes and Activities to the test athlete, removes them, and sets or clears the Weight and Wellness values the seed owns. `npm run e2e:check-data -- help` prints every option.
+
+```sh
+npm run e2e:lock -- take both --for "device check"
+npm run e2e:check-data -- add race --name "Check Race" --date tomorrow --priority B --time 09:30
+npm run e2e:check-data -- add workout --name "Check Workout" --date today --description="- 20m 60%"
+npm run e2e:check-data -- add note --name "Camp" --date today --until today+2 --text "Three days in the hills."
+npm run e2e:check-data -- add activity --name "Check Ride" --date yesterday --minutes 45 --watts 210 --device "Garmin Edge 540"
+npm run e2e:check-data -- wellness --date yesterday --weight 120.5 --sleep-hours clear
+npm run e2e:check-data -- window
+npm run e2e:check-data -- remove
+```
+
+- **Only `e2e-check-` items.** Every Workout, Race, Note and Activity it creates gets an `external_id` that starts with `e2e-check-`. `remove` deletes those only, never the seed's own `e2e-` items or anything else. The seed deletes everything that starts with `e2e-`, so the next seed removes them too, Activities included.
+- **Only the seed's days.** It refuses a day outside the days the seed cleans, from the start of last month to the end of the month after next, and says why. A day is `YYYY-MM-DD`, `today`, `yesterday`, `tomorrow`, `today+N` or `today-N`, taken from the Mac's clock as the seed takes it.
+- **Only the Weight and Wellness the seed writes back.** `wellness` changes a value only on a day the seed writes or clears it: the Weight on yesterday and today; Readiness, Sleep, Sleep Score, HRV and resting heart rate on today and the five days before; HRV (SDNN) on today. `window` lists the days. `clear` removes a value.
+- **Only under this worktree's device check.** Every command but `window` and `help` needs this worktree's hold on both platforms, and stops while any e2e run or build holds a platform, also one from this worktree. `--dry-run` prints what it would send, needs no lock and changes nothing.
+- An Activity is a TCX ride with power and heart rate, uploaded as the seed uploads its rides. It starts at 07:00 unless `--time` says otherwise, apart from the seeded rides at 09:00 and noon. Give two Activities on one day different times, because Intervals.icu may take a second ride at the same time for a duplicate.
+- A value that starts with `-`, such as Workout steps, goes after `=`: `--description="- 20m 60%"`.
+
+A device check runs the seed as its last step, also after a failure. That deletes the check data and writes the Weight and Wellness back.
+
+These stay off limits. No command does them, and a device check reports a point that needs one as `BLOCKED`:
+
+- withdrawing Health Data Consent
+- disconnecting Intervals.icu
+- deleting the test account
+- changing its password
+- anything in production
 
 ## Run on Expo Simulators
 
@@ -173,6 +224,7 @@ The JS is bundled into the build, so reuse one only when the app code hasn't cha
 - On iOS, an accessible element hides the elements inside it. A `testID` inside a button, such as `calendar-today` inside a Calendar day, isn't in the tree, so reach the button instead.
 - Scroll to a row below the fold with `screen.scrollUntilVisible(locator)` before you tap it.
 - Let `test` infer its fixture types. Typing them as `any` stops `tsc` checking the `expect` calls.
+- Don't put a suite test in `e2e/device-check/`. It holds the device check's sign-in, which only `e2e.device-check.config.ts` loads.
 - Don't name a support file `test.ts` or `*.test.ts`, because Jest runs any file with that name. Jest tests of e2e support code, such as the seed planner, go in a `__tests__/` folder beside it.
 
 ## Known issues

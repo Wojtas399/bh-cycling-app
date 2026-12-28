@@ -331,7 +331,7 @@ function lastDayOfMonth(year: number, month: number): Date {
   return new Date(year, month + 1, 0);
 }
 
-function toLocalDate(date: Date): LocalDateString {
+export function toLocalDate(date: Date): LocalDateString {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
 
