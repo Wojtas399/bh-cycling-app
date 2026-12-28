@@ -1,7 +1,12 @@
 type Platform = 'ios' | 'android';
 
+export interface LocalTargetPlan {
+  platform: Platform;
+  device: string;
+}
+
 export type TargetPlan =
-  | { platform: Platform; device: string }
+  | LocalTargetPlan
   | {
       platform: Platform;
       expoSimulators: { buildId: string; device: string };
@@ -25,9 +30,19 @@ const PLATFORMS = [
   },
 ] as const;
 
-export function planTargets(
-  env: Readonly<Record<string, string | undefined>>,
-): TargetPlan[] {
+type Env = Readonly<Record<string, string | undefined>>;
+
+function localTarget(
+  platformConfig: (typeof PLATFORMS)[number],
+  env: Env,
+): LocalTargetPlan {
+  return {
+    platform: platformConfig.platform,
+    device: env[platformConfig.localDeviceVar] ?? platformConfig.localDevice,
+  };
+}
+
+export function planTargets(env: Env): TargetPlan[] {
   return PLATFORMS.map(platformConfig => {
     const buildId = env[platformConfig.buildIdVar];
 
@@ -37,10 +52,10 @@ export function planTargets(
           expoSimulators: { buildId, device: platformConfig.cloudDevice },
           videoTouches: false,
         }
-      : {
-          platform: platformConfig.platform,
-          device:
-            env[platformConfig.localDeviceVar] ?? platformConfig.localDevice,
-        };
+      : localTarget(platformConfig, env);
   });
+}
+
+export function planLocalTargets(env: Env): LocalTargetPlan[] {
+  return PLATFORMS.map(platformConfig => localTarget(platformConfig, env));
 }
