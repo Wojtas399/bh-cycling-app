@@ -56,6 +56,19 @@ describe('deleteAccountHandler', () => {
     jest.restoreAllMocks();
   });
 
+  it('rejects a caller whose email is not verified', async () => {
+    await expect(
+      deleteAccountHandler(
+        callableRequest(undefined, {
+          uid: 'user-1',
+          claims: { auth_time: nowSeconds, email_verified: false },
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+
+    expect(callOrder).toEqual([]);
+  });
+
   it('rejects an unauthenticated call', async () => {
     await expect(
       deleteAccountHandler(buildRequest({ uid: '' })),

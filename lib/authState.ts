@@ -1,5 +1,7 @@
+import { endSessionOfEarlierInstall } from '@/lib/earlierInstallSession';
 import { createListeners } from '@/lib/externalStore';
 import { auth } from '@/lib/firebase';
+import { ignoreFailure } from '@/lib/ignoreFailure';
 import type { FirebaseAuthTypes } from '@react-native-firebase/auth';
 
 export type AuthState = 'unknown' | 'signedOut' | 'unverified' | 'verified';
@@ -13,15 +15,23 @@ function followUserThroughReloads(
 }
 
 const listeners = createListeners(() => {
-  const stopFollowing = followUserThroughReloads(user => {
-    if (!user) state = 'signedOut';
-    else state = user.emailVerified ? 'verified' : 'unverified';
+  let stopFollowing: (() => void) | undefined;
+  let stopped = false;
 
-    listeners.notify();
+  void ignoreFailure(endSessionOfEarlierInstall).then(() => {
+    if (stopped) return;
+
+    stopFollowing = followUserThroughReloads(user => {
+      if (!user) state = 'signedOut';
+      else state = user.emailVerified ? 'verified' : 'unverified';
+
+      listeners.notify();
+    });
   });
 
   return () => {
-    stopFollowing();
+    stopped = true;
+    stopFollowing?.();
     state = 'unknown';
   };
 });

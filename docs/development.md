@@ -137,7 +137,9 @@ The release script pulls the Firebase files from EAS, so their variables must ha
 Runs and logs are in the repo's Actions tab, and the builds and updates they start are on expo.dev. The release jobs work like this:
 
 - The workflow passes the ref to `release.sh` as `REF_TYPE` and `REF_NAME`.
-- `eas` runs with the token in the GitHub secret `EXPO_TOKEN`.
+- `eas` runs with the token in the GitHub secret `EXPO_TOKEN`. Only the `release.sh` step gets it, so `npm ci` and the setup actions never see it.
+- The job runs in the GitHub environment `release`. Keep `EXPO_TOKEN` and `SENTRY_AUTH_TOKEN` there, not as repo secrets, and limit the environment to `main`, `rc/*`, `hotfix/*` and `v*` tags.
+- The actions in `release.yml` are pinned to commits and `eas-cli` to a version. Raise the pins by hand.
 - `release.sh` pulls the `production` EAS environment for tags and `development` for branches.
 - For tags, `release.sh` fetches the `rc/` or `hotfix/` branch before checking that the tag is on it. It unshallows a shallow checkout first.
 - A running release is never canceled. A newer push to the same ref waits for it on that platform, and replaces an older push that is still waiting.
@@ -164,10 +166,10 @@ Do these steps once, before the first store build with Sentry. Until you do them
    eas env:set --name SENTRY_AUTH_TOKEN --environment development --environment production --visibility secret
    ```
 
-4. Store the same token as the GitHub Actions repo secret `SENTRY_AUTH_TOKEN`, because `eas env:pull` skips Secret variables:
+4. Store the same token as the secret `SENTRY_AUTH_TOKEN` of the GitHub environment `release`, because `eas env:pull` skips Secret variables:
 
    ```bash
-   gh secret set SENTRY_AUTH_TOKEN
+   gh secret set SENTRY_AUTH_TOKEN --env release
    ```
 
 A build from the `preview` profile uses the `preview` EAS environment. Add the token there too before you build that profile, or the build fails.

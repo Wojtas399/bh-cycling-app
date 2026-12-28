@@ -1,5 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { withGradleProperties } from 'expo/config-plugins';
+import { withAppDelegate, withGradleProperties } from 'expo/config-plugins';
 import type { ConfigPlugin } from 'expo/config-plugins';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -82,6 +82,27 @@ const withGradleMemory: ConfigPlugin = config =>
     return gradle;
   });
 
+const APP_LAUNCH = /didFinishLaunchingWithOptions launchOptions:[^{]*\{\n/;
+
+// iOS writes HTTP responses to a disk cache that outlives sign-out. The
+// privacy policy says Intervals.icu data stays in memory.
+const withoutHttpDiskCache: ConfigPlugin = config =>
+  withAppDelegate(config, delegate => {
+    const { contents } = delegate.modResults;
+
+    if (!APP_LAUNCH.test(contents)) {
+      throw new Error('AppDelegate.swift has no launch method to change.');
+    }
+
+    delegate.modResults.contents = contents.replace(
+      APP_LAUNCH,
+      launch =>
+        `${launch}    URLCache.shared.removeAllCachedResponses()\n    URLCache.shared.diskCapacity = 0\n`,
+    );
+
+    return delegate;
+  });
+
 const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: identity.name,
@@ -113,6 +134,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
       foregroundImage: `./assets/images/android-foreground-${APP_ENV}.png`,
       monochromeImage: `./assets/images/android-monochrome-${APP_ENV}.png`,
     },
+    allowBackup: false,
     predictiveBackGestureEnabled: false,
     package: identity.bundleId,
     googleServicesFile: `./firebase/google-services.${APP_ENV}.json`,
@@ -184,4 +206,4 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
 });
 
 export default (context: ConfigContext): ExpoConfig =>
-  withGradleMemory(appConfig(context));
+  withoutHttpDiskCache(withGradleMemory(appConfig(context)));

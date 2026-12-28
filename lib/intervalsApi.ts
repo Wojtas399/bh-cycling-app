@@ -202,6 +202,8 @@ function commaJoinedParamValue(value: IntervalsParamValue): string {
   return Array.isArray(value) ? value.join(',') : String(value);
 }
 
+const KEEP_OUT_OF_THE_HTTP_DISK_CACHE = { 'Cache-Control': 'no-store' };
+
 async function request<T>(
   path: string,
   token: string,
@@ -219,7 +221,10 @@ async function request<T>(
   }
 
   const response = await fetch(url.toString(), {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...KEEP_OUT_OF_THE_HTTP_DISK_CACHE,
+    },
     signal,
   });
 

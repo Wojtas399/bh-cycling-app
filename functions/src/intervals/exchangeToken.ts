@@ -2,6 +2,8 @@ import {
   healthDataConsentDocPath,
   intervalsIntegrationDocPath,
 } from '../firestorePaths';
+import { requireVerifiedCaller } from '../requireVerifiedCaller';
+import { INTERVALS_TIMEOUT_MS } from './timeout';
 import type {
   ExchangeIntervalsTokenResult,
   HealthDataAction,
@@ -30,9 +32,7 @@ const consentRecordVersionSchema = v.object({ consentVersion: v.number() });
 export async function exchangeIntervalsTokenHandler(
   request: CallableRequest<unknown>,
 ): Promise<ExchangeIntervalsTokenResult> {
-  if (!request.auth) {
-    throw new HttpsError('unauthenticated', 'Sign in required.');
-  }
+  const { uid } = requireVerifiedCaller(request);
 
   const dataParse = v.safeParse(exchangeIntervalsTokenDataSchema, request.data);
 
@@ -57,6 +57,7 @@ export async function exchangeIntervalsTokenHandler(
         code,
         code_verifier: codeVerifier,
       }).toString(),
+      signal: AbortSignal.timeout(INTERVALS_TIMEOUT_MS),
     });
   } catch {
     throw new HttpsError('unavailable', 'Could not reach Intervals.icu.');
@@ -91,15 +92,13 @@ export async function exchangeIntervalsTokenHandler(
     connectedAt: Timestamp.now(),
   };
 
-  await getFirestore()
-    .doc(intervalsIntegrationDocPath(request.auth.uid))
-    .set(integration);
+  await getFirestore().doc(intervalsIntegrationDocPath(uid)).set(integration);
 
   return {
     athleteId: integration.athleteId,
     athleteName: integration.athleteName,
     healthDataConsentGiven: await applyHealthDataAction(
-      request.auth.uid,
+      uid,
       healthData,
       grantsHealthData(integration.scope),
     ),

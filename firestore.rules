@@ -2,20 +2,25 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isVerifiedOwner(userId) {
+      return request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
     match /users/{userId}/integrations/intervals {
-      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow read, delete: if isVerifiedOwner(userId);
       allow create, update: if false;
     }
 
     match /users/{userId}/consents/healthData {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if isVerifiedOwner(userId);
       allow write: if false;
     }
 
     match /users/{userId}/preferences/features {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow create, update: if request.auth != null
-        && request.auth.uid == userId
+      allow read: if isVerifiedOwner(userId);
+      allow create, update: if isVerifiedOwner(userId)
         && request.resource.data.keys().hasAny(['weightEnabled', 'wellnessEnabled', 'declinedHealthDataConsentVersion'])
         && request.resource.data.keys().hasOnly(['weightEnabled', 'wellnessEnabled', 'declinedHealthDataConsentVersion'])
         && (!('weightEnabled' in request.resource.data)

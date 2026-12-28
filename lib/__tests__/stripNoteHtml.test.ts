@@ -23,6 +23,17 @@ describe('stripNoteHtml', () => {
     );
   });
 
+  it.each(['<p ', '<b '])(
+    'stays fast on a long run of unclosed %s tags',
+    unclosed => {
+      const text = unclosed.repeat(50_000);
+      const start = performance.now();
+
+      expect(stripNoteHtml(text)).toBe(text);
+      expect(performance.now() - start).toBeLessThan(1_000);
+    },
+  );
+
   it('leaves plain Markdown unchanged, autolinks like <https://…> included', () => {
     const markdown = [
       '## 🍝 Odżywianie treningowe',
