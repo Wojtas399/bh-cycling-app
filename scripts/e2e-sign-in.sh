@@ -2,10 +2,11 @@
 # Signs the e2e test user in on one platform for a device check, and leaves the
 # app installed, signed in and open on Home.
 #   bash scripts/e2e-sign-in.sh ios|android
-# It holds the platform's shared device lock while it runs, and on Android checks
-# the emulator's clock first. The build check stops it when the installed build
-# has other app code than this worktree. It clears the app's data first, like
-# every e2e test, and doesn't seed. It prints no credential.
+# It holds the platform's shared device lock while it runs, and a signal stops
+# the sign-in before the lock goes. On Android it checks the emulator's clock
+# first. The build check stops it when the installed build has other app code
+# than this worktree. It clears the app's data first, like every e2e test, and
+# doesn't seed. It prints no credential.
 set -euo pipefail
 
 platform="${1:-}"
@@ -35,4 +36,4 @@ if [[ "$platform" == android ]]; then
 fi
 
 npm run e2e:check-build -- "$platform"
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/deviceCheckSignIn.ts "$platform"
+run_e2e_step node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/deviceCheckSignIn.ts "$platform"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the staging Release app, JS bundled in, from a clean prebuild and
 # installs it on the e2e simulator or emulator, holding the platform's shared
-# device lock while it runs.
+# device lock while it runs. A signal stops the build before the lock goes.
 #   bash scripts/e2e-build.sh ios|android
 set -euo pipefail
 
@@ -39,15 +39,15 @@ case "$platform" in
   ios)
     # CocoaPods 1.16 on Ruby 4 crashes in its error reporter without it.
     export LANG=en_US.UTF-8
-    npx expo prebuild --clean --platform ios
-    npx expo run:ios --configuration Release --no-bundler \
+    run_e2e_step npx expo prebuild --clean --platform ios
+    run_e2e_step npx expo run:ios --configuration Release --no-bundler \
       --device "${E2E_IOS_DEVICE:-BH e2e iPhone}"
     ;;
   android)
     # Agent and editor shells often start without it, and Gradle then fails.
     export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
-    npx expo prebuild --clean --platform android
-    npx expo run:android --variant release --no-bundler \
+    run_e2e_step npx expo prebuild --clean --platform android
+    run_e2e_step npx expo run:android --variant release --no-bundler \
       --device "${E2E_ANDROID_DEVICE:-BH_e2e_Pixel}"
     ;;
 esac
