@@ -29,6 +29,7 @@ const PILL_STYLE = {
   position: 'absolute',
   right: 12,
   bottom: 12,
+  maxWidth: '90%',
   flexDirection: 'row',
   alignItems: 'center',
   gap: 6,
@@ -44,7 +45,7 @@ interface RouteBannerProps {
 
 export default function RouteBanner({ mapHref, summary }: RouteBannerProps) {
   const { query, refetch } = useActivityRoute(summary);
-  const bleed = useBleedPastScrollPadding();
+  const { height, ...margins } = useBleedPastScrollPadding();
 
   if (query.data) {
     return <Banner mapHref={mapHref} route={query.data} summary={summary} />;
@@ -52,13 +53,17 @@ export default function RouteBanner({ mapHref, summary }: RouteBannerProps) {
 
   if (query.isError) {
     return (
-      <Box backgroundColor="bgTertiary" justifyContent="center" style={bleed}>
+      <Box
+        backgroundColor="bgTertiary"
+        justifyContent="center"
+        style={[margins, { minHeight: height }]}
+      >
         <RouteLoadError onRetry={() => void refetch()} />
       </Box>
     );
   }
 
-  if (query.isPending) return <RouteSkeleton style={bleed} />;
+  if (query.isPending) return <RouteSkeleton style={{ height, ...margins }} />;
 
   return null;
 }
@@ -112,7 +117,7 @@ function Banner({
             size={14}
             color={theme.colors.textPrimary}
           />
-          <Text variant="body-xs-medium">
+          <Text variant="body-xs-medium" flexShrink={1}>
             {distance ? t('pill', { distance }) : t('showMap')}
           </Text>
         </DistancePill>
