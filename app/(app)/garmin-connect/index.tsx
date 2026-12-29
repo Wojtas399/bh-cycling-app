@@ -67,6 +67,7 @@ function PreConnect({ flow }: { flow: GarminConnectFlow }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'garmin.connect' });
   const theme = useAppTheme();
   const { outcome } = flow;
+  const proceedLabel = flow.needsConsent ? t('giveConsent') : t('goToGarmin');
 
   return (
     <Box gap="xl">
@@ -115,12 +116,17 @@ function PreConnect({ flow }: { flow: GarminConnectFlow }) {
           placement="content"
           onPress={flow.proceed}
           disabled={flow.busy || flow.loading}
+          accessibilityLabel={proceedLabel}
         >
           {flow.busy ? (
             <ActivityIndicator color={theme.colors.textInverse} />
           ) : (
-            <Text variant="body-l-semibold" color="textInverse">
-              {flow.needsConsent ? t('giveConsent') : t('goToGarmin')}
+            <Text
+              variant="body-l-semibold"
+              color="textInverse"
+              textAlign="center"
+            >
+              {proceedLabel}
             </Text>
           )}
         </Button>
