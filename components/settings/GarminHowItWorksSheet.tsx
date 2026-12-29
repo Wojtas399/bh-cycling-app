@@ -31,7 +31,9 @@ export default function GarminHowItWorksSheet({
           placement="content"
           onPress={sheet.connectIntervals}
         >
-          <Text variant="body-l-semibold">{t('connectIntervals')}</Text>
+          <Text variant="body-l-semibold" textAlign="center">
+            {t('connectIntervals')}
+          </Text>
         </Button>
       </Box>
     </BottomSheet>

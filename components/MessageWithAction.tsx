@@ -33,7 +33,9 @@ export default function MessageWithAction({
         </Text>
       )}
       <Button variant="secondary" placement="content" onPress={onAction}>
-        <Text variant="body-l-semibold">{actionLabel}</Text>
+        <Text variant="body-l-semibold" textAlign="center">
+          {actionLabel}
+        </Text>
       </Button>
     </Box>
   );

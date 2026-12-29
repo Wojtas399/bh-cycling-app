@@ -36,6 +36,9 @@ export default function Button({
         accessibilityLabel={accessibilityLabel}
         surfaceStyle={{
           minHeight: MIN_HEIGHT,
+          borderRadius: MIN_HEIGHT / 2,
+          paddingHorizontal: spacing.lg,
+          paddingVertical: spacing.sm,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',

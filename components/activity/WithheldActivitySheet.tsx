@@ -95,7 +95,9 @@ function ConnectGarmin({ onConnect }: { onConnect: () => void }) {
         {t('connectGarminWhy')}
       </Text>
       <Button variant="secondary" placement="content" onPress={onConnect}>
-        <Text variant="body-l-semibold">{t('connectGarmin')}</Text>
+        <Text variant="body-l-semibold" textAlign="center">
+          {t('connectGarmin')}
+        </Text>
       </Button>
     </Box>
   );
@@ -148,7 +150,9 @@ function UploadSteps({ intervalsUrl }: { intervalsUrl: string }) {
         placement="content"
         onPress={() => WebBrowser.openBrowserAsync(intervalsUrl)}
       >
-        <Text variant="body-l-semibold">{t('openIntervals')}</Text>
+        <Text variant="body-l-semibold" textAlign="center">
+          {t('openIntervals')}
+        </Text>
       </Button>
     </Box>
   );
