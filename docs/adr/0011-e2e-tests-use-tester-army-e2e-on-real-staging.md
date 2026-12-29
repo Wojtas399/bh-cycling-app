@@ -14,6 +14,13 @@ Amended 2026-11-13: [tester-army/e2e#1631](https://github.com/tester-army/e2e/is
 
 Amended 2026-12-14 (Spec #549, Spec #587, #592): the seed also writes the athlete's Wellness Entries, which have no `external_id`: the Weight in today's entry, and Readiness, Sleep, Sleep Score, HRV and resting heart rate in the entries of the five days before today. It sets only those fields and clears nothing, so each day keeps the values of the last run that wrote it.
 
+Amended 2026-12-28 (Spec #664, #665–#668): a device check drives the e2e devices outside a run, and the seed is no longer the only writer to the test athlete.
+
+- **Sign-in:** `npm run e2e:sign-in:ios|android` runs one test outside the suite, `e2e/device-check/sign-in.e2e.ts`, under its own config, `e2e.device-check.config.ts`, which loads only `e2e/device-check/`. It clears the app's data, signs the test user in through the shared helper and leaves the app open on Home. It doesn't seed. The suite's tests stay `e2e/tests/**/*.e2e.ts` in `e2e.config.ts`, which never loads the sign-in.
+- **Check data:** under a device check's hold on both platforms, `npm run e2e:check-data` creates Workouts, Races, Notes and Activities whose `external_id` starts with `e2e-check-`, on the days the seed cleans, and sets or clears the Weight and Wellness values the seed owns, on the days it owns them. Before it first changes a value on a day, it records the old value in a Wellness journal in the shared e2e folder, `~/.local/state/bh-cycling-app/e2e/`.
+- **Cleanup:** its `remove`, and every seed, write the journaled values back, then delete `e2e-check-` items from a year before the seed's window to its end. So check data never outlives the next seed, even after the day or the month turns. The seed still deletes its own `e2e-` items only in its window, and writes its own Wellness only on its days.
+- **Shared state:** the device lock, the build stamp and the journal live in that shared folder, because every worktree uses the same devices and test athlete. The seed and check data stop while another worktree's device check holds the devices.
+
 ## Context
 
 Business logic has Jest tests, and `CODING_STANDARDS.md` banned UI tests. So a broken build, a broken sign-in, a Home screen that doesn't load Workouts or a broken navigation only showed up when the dev clicked through the staging app by hand before cutting an `rc/X.Y.Z`. On two platforms that check is slow, easy to skip and never the same twice (Spec #286).

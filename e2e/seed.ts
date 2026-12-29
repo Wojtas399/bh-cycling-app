@@ -1,33 +1,23 @@
-import { athleteFromEnv, intervalsFromEnv } from './support/athlete.ts';
+import { refuseIfAthleteHeldByAnotherWorktree } from './deviceLockStore.ts';
+import { rideUpload, testAthleteOnIntervals } from './intervals.ts';
+import { athleteFromEnv } from './support/athlete.ts';
+import { checkDataBeforeSeedWindow, isCheckData } from './support/checkData.ts';
 import { loadLocalEnv } from './support/env.ts';
 import {
   type SeedNote,
-  type SeedPairedRide,
   type SeedRace,
   type SeedWorkout,
   planSeed,
 } from './support/seedPlan.ts';
+import { restoreJournaledWellness } from './wellnessJournal.ts';
 import * as v from 'valibot';
 
-const BASE_URL = 'https://intervals.icu/api/v1';
-
 loadLocalEnv();
-
-const existingItemsSchema = v.array(
-  v.object({
-    id: v.union([v.number(), v.string()]),
-    external_id: v.nullish(v.string()),
-  }),
-);
 
 const createdEventSchema = v.object({ id: v.number() });
 
 function requireSuiteCredentialsBeforeChangingStaging(): void {
   athleteFromEnv();
-}
-
-function personalApiKeyBasicAuth(apiKey: string): string {
-  return `Basic ${Buffer.from(`API_KEY:${apiKey}`).toString('base64')}`;
 }
 
 function eventBody(event: SeedWorkout | SeedRace | SeedNote) {
@@ -41,82 +31,18 @@ function eventBody(event: SeedWorkout | SeedRace | SeedNote) {
   };
 }
 
-function rideUpload(ride: SeedPairedRide): FormData {
-  const upload = new FormData();
-
-  upload.append(
-    'file',
-    new Blob([ride.tcx], { type: 'application/xml' }),
-    `${ride.external_id}.tcx`,
-  );
-
-  return upload;
-}
-
 try {
+  refuseIfAthleteHeldByAnotherWorktree('the seed');
   requireSuiteCredentialsBeforeChangingStaging();
-  const { apiKey, athleteId } = intervalsFromEnv();
-  const authorization = personalApiKeyBasicAuth(apiKey);
-  const eventsPath = `/athlete/${athleteId}/events`;
-  const activitiesPath = `/athlete/${athleteId}/activities`;
-  const plan = planSeed(new Date());
+  const { call, deleteInWindow, eventsPath, activitiesPath, wellnessPath } =
+    testAthleteOnIntervals();
+  const today = new Date();
+  const plan = planSeed(today);
   const { oldest, newest } = plan.deleteWindow;
-
-  const call = async (
-    method: string,
-    path: string,
-    body?: unknown,
-  ): Promise<unknown> => {
-    const name = `${method} ${path.split('?')[0]}`;
-    const isJson = body !== undefined && !(body instanceof FormData);
-    let response: Response;
-
-    try {
-      response = await fetch(`${BASE_URL}${path}`, {
-        method,
-        headers: {
-          Authorization: authorization,
-          ...(isJson ? { 'Content-Type': 'application/json' } : {}),
-        },
-        body: isJson ? JSON.stringify(body) : body,
-      });
-    } catch (error) {
-      throw new Error(`${name} failed: ${String(error)}`);
-    }
-
-    const text = await response.text();
-
-    if (!response.ok) {
-      throw new Error(
-        `${name} returned ${response.status} ${response.statusText}: ${text.slice(0, 300)}`,
-      );
-    }
-
-    return text ? JSON.parse(text) : undefined;
-  };
-
-  const existing = v.parse(
-    existingItemsSchema,
-    await call('GET', `${eventsPath}?oldest=${oldest}&newest=${newest}`),
-  );
-  const owned = existing.filter(plan.isSeedOwned);
-
-  for (const event of owned) {
-    await call('DELETE', `${eventsPath}/${event.id}`);
-  }
-
-  const activities = v.parse(
-    existingItemsSchema,
-    await call(
-      'GET',
-      `${activitiesPath}?oldest=${oldest}&newest=${newest}T23:59:59&fields=id,external_id`,
-    ),
-  );
-  const ownedActivities = activities.filter(plan.isSeedOwned);
-
-  for (const activity of ownedActivities) {
-    await call('DELETE', `/activity/${activity.id}`);
-  }
+  const restorations = await restoreJournaledWellness(call, wellnessPath);
+  const deleted = await deleteInWindow(plan.deleteWindow, plan.isSeedOwned);
+  const leftBefore = checkDataBeforeSeedWindow(today);
+  const checkDataLeftBefore = await deleteInWindow(leftBefore, isCheckData);
 
   for (const event of Object.values(plan.events)) {
     await call('POST', eventsPath, eventBody(event));
@@ -143,7 +69,6 @@ try {
   );
 
   const { weight, weightEntry } = plan;
-  const wellnessPath = `/athlete/${athleteId}/wellness`;
 
   await call('PUT', `${wellnessPath}/${weightEntry.date}`, { weight: -1 });
   await call(
@@ -174,7 +99,7 @@ try {
     .join(', ');
 
   process.stdout.write(
-    `E2E seed: deleted ${owned.length} e2e- event(s) and ${ownedActivities.length} e2e- Activit(ies) from ${oldest} to ${newest}, created ${created}, paired "${completedWorkout.ride.name}" to "${completedWorkout.workout.name}", wrote the Weight ${weight.shown} on ${weight.date}, cleared the Weight on ${weightEntry.date}, wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}, and cleared it on ${plan.wellness.clearedToday.date}.\n`,
+    `E2E seed: restored the Wellness journal on ${restorations.length} day(s), deleted ${deleted.events.length} e2e- event(s) and ${deleted.activities.length} e2e- Activit(ies) from ${oldest} to ${newest}, and ${checkDataLeftBefore.events.length} e2e-check- event(s) and ${checkDataLeftBefore.activities.length} e2e-check- Activit(ies) from ${leftBefore.oldest} to ${leftBefore.newest}, created ${created}, paired "${completedWorkout.ride.name}" to "${completedWorkout.workout.name}", wrote the Weight ${weight.shown} on ${weight.date}, cleared the Weight on ${weightEntry.date}, wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}, and cleared it on ${plan.wellness.clearedToday.date}.\n`,
   );
 } catch (error) {
   console.error(

@@ -53,6 +53,19 @@ Native config, native dependencies, and app icons change the fingerprint. The Fi
 npm run fingerprint -- origin/main
 ```
 
+### Device check line
+
+A PR labelled `ships: ota` or `ships: store` needs one of these lines in its description, and the PR rules check fails without it:
+
+```text
+Device check: <SHA>, iOS 12/12, Android 11/12
+Device check: not needed, <reason>
+```
+
+A run on one platform names only that platform, as in `Device check: <SHA>, iOS 12/12`. The counts are passed points over the A and B points on the list. List the points that didn't pass below the line. A PR with only `ships: backend` or `ships: none` doesn't need the line.
+
+A line inside an HTML comment doesn't count, and the reason must be a real one, not the `<reason>` placeholder. The check reads the text only. It doesn't compare the SHA with the PR's head, so a docs or test commit after the device check doesn't block the merge. It reruns when you edit the description.
+
 ## Area
 
 The `area:` label tells a reviewer which part of the app changed. Add a label for each area with a change a user or maintainer would notice, not for every folder the diff touches. A shared helper edited for one screen takes that screen's label.
