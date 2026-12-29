@@ -14,7 +14,7 @@ export function callableRequest<T>(
     ...(caller && {
       auth: {
         uid: caller.uid,
-        token: { ...caller.claims } as DecodedIdToken,
+        token: { email_verified: true, ...caller.claims } as DecodedIdToken,
         rawToken: '',
       },
     }),

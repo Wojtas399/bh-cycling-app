@@ -17,8 +17,19 @@ const mockGoogleSignOut = jest.fn(async () => {
   callOrder.push('google.signOut');
 });
 
+const mockTerminate = jest.fn(async () => {
+  callOrder.push('firestore.terminate');
+});
+const mockClearPersistence = jest.fn(async () => {
+  callOrder.push('firestore.clearPersistence');
+});
+
 jest.mock('../firebase', () => ({
   auth: () => ({ signOut: mockAuthSignOut }),
+  firestore: () => ({
+    terminate: mockTerminate,
+    clearPersistence: mockClearPersistence,
+  }),
   GoogleSignin: { signOut: () => mockGoogleSignOut() },
 }));
 
@@ -34,7 +45,7 @@ describe('signOutAndClear', () => {
     });
   });
 
-  it('clears the query client, signs out of Google, then signs out of Firebase', async () => {
+  it("clears the query client, signs out of Google, signs out of Firebase, then deletes Firestore's copy on disk", async () => {
     await signOutAndClear();
 
     expect(queryClientClear).toHaveBeenCalledTimes(1);
@@ -42,6 +53,8 @@ describe('signOutAndClear', () => {
       'queryClient.clear',
       'google.signOut',
       'auth.signOut',
+      'firestore.terminate',
+      'firestore.clearPersistence',
     ]);
   });
 
@@ -59,6 +72,12 @@ describe('signOutAndClear', () => {
     await signOutAndClear();
 
     expect(getHealthDataConsentWithdrawn()).toBe(false);
+  });
+
+  it('resolves when Firestore cannot be cleared, since the athlete is already signed out', async () => {
+    mockTerminate.mockRejectedValueOnce(new Error('firestore busy'));
+
+    await expect(signOutAndClear()).resolves.toBeUndefined();
   });
 
   it('still signs out of Firebase when Google sign-out fails', async () => {

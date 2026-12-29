@@ -10,7 +10,7 @@ test('sign out from Ustawienia → still signed out after a relaunch', async ({
 }) => {
   await signIn(screen);
 
-  await screen.getByText(/Ustawienia/).tap();
+  await screen.getByText(/^Ustawienia/).tap();
 
   const signOutRow = screen.getByText(/Wyloguj się/);
 
@@ -25,4 +25,27 @@ test('sign out from Ustawienia → still signed out after a relaunch', async ({
 
   await app.restart();
   await expect(emailField).toBeVisible(LOAD_TIMEOUT);
+});
+
+test("sign out, then sign in again without a relaunch → Home loads the athlete's data", async ({
+  screen,
+}) => {
+  await signIn(screen);
+
+  await screen.getByText(/^Ustawienia/).tap();
+
+  const signOutRow = screen.getByText(/Wyloguj się/);
+
+  await screen.scrollUntilVisible(signOutRow);
+  await tapClearOfTabBar(screen, signOutRow);
+
+  await tapAlertButton(screen, 'Wyloguj');
+
+  await expect(screen.getByPlaceholder(EMAIL_PLACEHOLDER)).toBeVisible(
+    LOAD_TIMEOUT,
+  );
+
+  await signIn(screen);
+
+  await expect(screen.getByText(/Dziś i jutro/)).toBeVisible(LOAD_TIMEOUT);
 });

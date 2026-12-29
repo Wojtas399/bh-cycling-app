@@ -13,7 +13,12 @@ if (!getApps().length) {
   initializeApp();
 }
 
-setGlobalOptions({ region: 'europe-west1' });
+const MAX_INSTANCES_TO_CAP_THE_BILL = 10;
+
+setGlobalOptions({
+  region: 'europe-west1',
+  maxInstances: MAX_INSTANCES_TO_CAP_THE_BILL,
+});
 
 export const exchangeIntervalsToken = onCall(
   { secrets: [intervalsClientId, intervalsClientSecret] },

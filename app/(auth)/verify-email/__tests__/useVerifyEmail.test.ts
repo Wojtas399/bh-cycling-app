@@ -9,6 +9,7 @@ const mockUser = {
   uid: 'rider',
   email: 'rider@example.com',
   emailVerified: false,
+  getIdToken: jest.fn(),
   reload: jest.fn(),
   sendEmailVerification: jest.fn(),
 };
@@ -61,6 +62,7 @@ describe('useVerifyEmail', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUser.emailVerified = false;
+    mockUser.getIdToken.mockResolvedValue('token');
     mockUser.reload.mockResolvedValue(undefined);
     mockUser.sendEmailVerification.mockResolvedValue(undefined);
     mockSignOut.mockResolvedValue(undefined);
@@ -115,6 +117,24 @@ describe('useVerifyEmail', () => {
     await checkVerified(hook);
 
     expect(hook.result.current.error).toBe('verifyEmail.errors.notVerified');
+  });
+
+  it('has a fresh ID token before the reload opens the app, since the server reads the verified email from it', async () => {
+    const callOrder: string[] = [];
+
+    mockUser.getIdToken.mockImplementation(async (force: boolean) => {
+      callOrder.push(`getIdToken:${force}`);
+    });
+    mockUser.reload.mockImplementation(async () => {
+      callOrder.push('reload');
+      mockUser.emailVerified = true;
+    });
+    const hook = await openWithNoRecentSend();
+
+    await checkVerified(hook);
+
+    expect(callOrder).toEqual(['getIdToken:true', 'reload']);
+    expect(hook.result.current.error).toBe('');
   });
 
   it('clears the check error when a resend starts', async () => {

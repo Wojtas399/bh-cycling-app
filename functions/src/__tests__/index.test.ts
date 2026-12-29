@@ -7,4 +7,11 @@ describe('the deployed Cloud Functions', () => {
       expect(deployedFunction.__endpoint.region).toEqual(['europe-west1']);
     },
   );
+
+  it.each(Object.entries(deployedFunctions))(
+    'caps the instances of %s, so a flood of calls has a bounded cost',
+    (_name, deployedFunction) => {
+      expect(deployedFunction.__endpoint.maxInstances).toBe(10);
+    },
+  );
 });
