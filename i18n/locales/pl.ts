@@ -110,12 +110,12 @@ const pl = {
       'Do konta {{email}} można zalogować się przez Google albo hasłem. Czy to Ty je ustawiłeś?',
     mineButton: 'Tak, to moje hasło',
     notMineButton: 'Nie, to nie ja',
-    confirmTitle: 'Założyć konto od nowa?',
+    confirmTitle: 'Usunąć to hasło?',
     confirmBody:
-      'Ktoś inny mógł założyć konto na Twój adres. Usuniemy je razem z hasłem i wylogujemy wszystkie urządzenia. Potem zaloguj się przez Google i połącz Intervals.icu od nowa. Twoje dane na Intervals.icu pozostaną nienaruszone.',
-    confirmButton: 'Usuń i zacznij od nowa',
+      'Ktoś inny mógł założyć konto na Twój adres. Usuniemy hasło, wylogujemy wszystkie urządzenia, odłączymy Intervals.icu i wycofamy zgodę na dane o zdrowiu. Konto i ustawienia zostaną. Potem zaloguj się przez Google i połącz Intervals.icu od nowa.',
+    confirmButton: 'Usuń hasło',
     cancelButton: 'Anuluj',
-    startedOver: 'Konto usunięte. Zaloguj się ponownie przez Google.',
+    passwordRemoved: 'Hasło usunięte. Zaloguj się ponownie przez Google.',
     signInAgainFirst:
       'Zaloguj się ponownie przez Google i odpowiedz jeszcze raz.',
     signOut: 'Wyloguj się',

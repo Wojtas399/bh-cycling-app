@@ -1,5 +1,6 @@
 import { confirmPasswordHandler } from './account/confirmPassword';
 import { deleteAccountHandler } from './account/deleteAccount';
+import { removeForeignPasswordHandler } from './account/removeForeignPassword';
 import { disconnectIntervalsHandler } from './intervals/disconnect';
 import {
   exchangeIntervalsTokenHandler,
@@ -29,5 +30,7 @@ export const exchangeIntervalsToken = onCall(
 export const disconnectIntervals = onCall(disconnectIntervalsHandler);
 
 export const confirmPassword = onCall(confirmPasswordHandler);
+
+export const removeForeignPassword = onCall(removeForeignPasswordHandler);
 
 export const deleteAccount = onCall(deleteAccountHandler);

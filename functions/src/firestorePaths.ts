@@ -5,3 +5,7 @@ export function intervalsIntegrationDocPath(uid: string): string {
 export function healthDataConsentDocPath(uid: string): string {
   return `users/${uid}/consents/healthData`;
 }
+
+export function endedSessionsDocPath(uid: string): string {
+  return `users/${uid}/security/endedSessions`;
+}

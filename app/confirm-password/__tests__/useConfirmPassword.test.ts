@@ -87,21 +87,21 @@ describe('useConfirmPassword', () => {
     expect(hook.result.current.error).toBe('error');
   });
 
-  it("deletes the account when the password is someone else's, then signs out", async () => {
+  it("removes the password when it is someone else's, then signs out", async () => {
     await answerNotMine(await open(), 'confirmButton');
 
-    expect(callOrder).toEqual(['deleteAccount', 'signOutAndClear']);
-    expect(toast.success).toHaveBeenCalledWith('startedOver');
+    expect(callOrder).toEqual(['removeForeignPassword', 'signOutAndClear']);
+    expect(toast.success).toHaveBeenCalledWith('passwordRemoved');
   });
 
-  it('deletes nothing when the athlete backs out of the alert', async () => {
+  it('changes nothing when the athlete backs out of the alert', async () => {
     await answerNotMine(await open(), 'cancelButton');
 
     expect(callOrder).toEqual([]);
   });
 
-  it('asks for a new sign-in when the last one is too old to delete the account', async () => {
-    mockFailure = { code: 'failed-precondition' };
+  it('asks for a new sign-in when an earlier attempt already ended this session', async () => {
+    mockFailure = { code: 'unauthenticated' };
 
     await answerNotMine(await open(), 'confirmButton');
 
@@ -109,7 +109,7 @@ describe('useConfirmPassword', () => {
     expect(signOutAndClear).toHaveBeenCalledTimes(1);
   });
 
-  it('stays signed in and shows an error when the deletion fails', async () => {
+  it('stays signed in and shows an error when the password stays', async () => {
     mockFailure = { code: 'internal' };
     const hook = await open();
 

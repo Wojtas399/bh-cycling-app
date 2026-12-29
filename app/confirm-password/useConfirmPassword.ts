@@ -9,25 +9,22 @@ import { signOutAndClear } from '@/lib/signOutAndClear';
 import { toast } from '@/lib/toast';
 import { useMutation } from '@tanstack/react-query';
 
-const SIGN_IN_TOO_OLD_TO_DELETE_CODES = [
-  'failed-precondition',
-  'functions/failed-precondition',
-];
+const SESSION_ENDED_CODES = ['unauthenticated', 'functions/unauthenticated'];
 
 async function keepPassword(): Promise<void> {
   await functions().httpsCallable('confirmPassword')();
   await auth().currentUser?.getIdToken(true);
 }
 
-async function deleteAccountWithForeignPassword(): Promise<
-  'deleted' | 'signInAgainFirst'
+async function removeForeignPassword(): Promise<
+  'removed' | 'signInAgainFirst'
 > {
   try {
-    await functions().httpsCallable('deleteAccount')();
+    await functions().httpsCallable('removeForeignPassword')();
 
-    return 'deleted';
+    return 'removed';
   } catch (e) {
-    if (SIGN_IN_TOO_OLD_TO_DELETE_CODES.includes(getErrorCode(e))) {
+    if (SESSION_ENDED_CODES.includes(getErrorCode(e))) {
       return 'signInAgainFirst';
     }
 
@@ -40,18 +37,18 @@ export function useConfirmPassword() {
 
   const keep = useMutation({ mutationFn: keepPassword });
 
-  const startOver = useMutation({
-    mutationFn: deleteAccountWithForeignPassword,
+  const remove = useMutation({
+    mutationFn: removeForeignPassword,
     onSuccess: async outcome => {
-      if (outcome === 'deleted') toast.success(t('startedOver'));
+      if (outcome === 'removed') toast.success(t('passwordRemoved'));
       else toast.warning(t('signInAgainFirst'));
 
       await signOutAndClear();
     },
   });
 
-  const submissions = [keep, startOver];
-  const busy = keep.isPending || startOver.isPending;
+  const submissions = [keep, remove];
+  const busy = keep.isPending || remove.isPending;
 
   function handleMine() {
     if (busy) return;
@@ -69,8 +66,8 @@ export function useConfirmPassword() {
         text: t('confirmButton'),
         style: 'destructive',
         onPress: () => {
-          resetOtherSubmissions(startOver, submissions);
-          startOver.mutate();
+          resetOtherSubmissions(remove, submissions);
+          remove.mutate();
         },
       },
     ]);
@@ -85,7 +82,7 @@ export function useConfirmPassword() {
   return {
     email: auth().currentUser?.email ?? '',
     busy,
-    error: keep.error || startOver.error ? t('error') : '',
+    error: keep.error || remove.error ? t('error') : '',
     handleMine,
     handleNotMine,
     handleSignOut,
