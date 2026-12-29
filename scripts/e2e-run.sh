@@ -2,10 +2,10 @@
 # Runs the e2e suite on one platform, one run at a time per platform.
 #   bash scripts/e2e-run.sh ios|android [e2e/tests/<file>.e2e.ts ...]
 # Runs the build check, the cache leak check and the seed first, and on Android
-# the clock check before them. It holds the platform's shared device lock, so a
-# second run, a build or another worktree's device check on the same platform
-# fails fast instead of fighting over the device. A signal stops the seed or the
-# suite before the lock goes.
+# the clock check and the helper reset before them. It holds the platform's
+# shared device lock, so a second run, a build or another worktree's device check
+# on the same platform fails fast instead of fighting over the device. A signal
+# stops the seed or the suite before the lock goes.
 set -euo pipefail
 
 platform="${1:-}"
@@ -35,6 +35,7 @@ if [[ -z "$build_id" ]]; then
 
   if [[ "$platform" == android ]]; then
     bash scripts/e2e-check-clock.sh
+    bash scripts/e2e-reset-helpers.sh
   fi
 
   npm run e2e:check-build -- "$platform"

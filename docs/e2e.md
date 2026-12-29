@@ -221,6 +221,8 @@ The JS is bundled into the build, so reuse one only when the app code hasn't cha
 
 ## Known issues
 
+- **`ENGINE_FAILURE: perform fill failed: Android fill verification failed`, with the field left empty:** a different agent-device version, such as T3 Code's, installed its own helper keyboard on the emulator, and the e2e engine can't type through it. `scripts/e2e-reset-helpers.sh` removes it before every Android run and sign-in. If it still happens, close the other agent-device session and run again.
+- **iOS taps fail with `display 1 has no usable touchscreen HID service`:** restart the simulator, as the error says. The app keeps its data and sign-in.
 - **`ENGINE_FAILURE: device … is owned by session …`:** another agent-device session holds the device, most often T3's Device panel. Close the Device panel, or the other session, and run again.
 - **iOS keyboard covers the sign-in button.** With the keyboard up, `/^Zaloguj się$/` matches only the screen title, and tapping it just closes the keyboard. The sign-in helper submits with the keyboard's Done key instead, then taps "Nie teraz" (or "Not Now" on Expo Simulators' English iOS) if iOS offers to save the password.
 - **iOS reports a full-screen "Toolbar" over the Calendar header.** A locator tap on "Następny" or "Dziś" fails with "covered by the toolbar", though nothing covers it on screen. The Calendar test taps the middle of the button's bounding box with `screen.tapAt`.

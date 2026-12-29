@@ -2,7 +2,7 @@
 
 How a device check drives the e2e simulator and emulator, changes their settings and captures evidence. Read `docs/agents/e2e-tests.md` too: its device rules hold here.
 
-_Unconfirmed_ marks a command not yet tried on these devices. Ticket #669 tries each one. Until then, when an unconfirmed command fails or has no effect, the point that needs it is `BLOCKED` with the command's output, and #669 turns what isn't reliable into kind D.
+Every command here was tried on both devices on 2026-12-29. When one stops working, the point that needs it is `BLOCKED` with the command's output.
 
 ## The devices
 
@@ -16,13 +16,14 @@ _Unconfirmed_ marks a command not yet tried on these devices. Ticket #669 tries 
 - Otherwise use the repo's agent-device, with a session and the device named on every command: `npx agent-device <command> --session device-check-ios --device "BH e2e iPhone"`, or `--session device-check-android --serial <serial>`.
 - `npx agent-device help manual-qa` shows the routine loop, and `npx agent-device help <command>` the exact flags. The help is local and starts no device. The loop: `open com.wojtas.blackhorsecyclingapp.staging`, `snapshot -i`, `press <ref> --settle`, `fill <ref> "<text>" --settle`, `wait text "<text>"`, `screenshot <path>`, `close`.
 - An open session holds the device. Close it before `npm run e2e:sign-in:<platform>` or a build, or the e2e engine stops with `ENGINE_FAILURE: device … is owned by session …`. Close only your own sessions, and leave the devices running: no `--shutdown`.
+- On iOS, `back` doesn't close a sheet: press "Zamknij".
 - Type no credential. Signing in goes through `npm run e2e:sign-in:<platform>` only.
 
 ## Proving
 
 - **A behaviour:** `wait text`, `is`, `get` or the `--settle` diff shows the expected result. Save a screenshot of the result, and the `snapshot` output when the result is a label or a state.
 - **A persisted choice:** make it, leave the screen and come back, and check. Then relaunch without clearing data, `open com.wojtas.blackhorsecyclingapp.staging --relaunch`, which ends the app and starts it again with its data and the keychain kept, and check again. `npm run e2e:sign-in:<platform>` and `settings clear-app-state` wipe the data, so they never serve this check.
-- **A layout jump:** record the cold start. `record start <evidence folder>/<point>-cold-start.mp4 --scope device`, then `open com.wojtas.blackhorsecyclingapp.staging --relaunch`, `wait stable`, `record stop`. Then `record contact-sheet <evidence folder>/<point>-cold-start.mp4 --out <evidence folder>/<point>-cold-start.png` lays the changed frames side by side: an element that shows and then moves is a `FAIL`. Without a recording, take `snapshot --json` several times in quick succession right after the relaunch and compare the element's rectangle. _Unconfirmed:_ recording across a relaunch.
+- **A layout jump:** record the cold start. `record start <evidence folder>/<point>-cold-start.mp4 --scope device`, then `open com.wojtas.blackhorsecyclingapp.staging --relaunch`, `wait stable`, `record stop`. Then `record contact-sheet <evidence folder>/<point>-cold-start.mp4 --out <evidence folder>/<point>-cold-start.png` lays the changed frames side by side: an element that shows and then moves is a `FAIL`. Without a recording, take `snapshot --json` several times in quick succession right after the relaunch and compare the element's rectangle. The sheet can skip the frames between the splash and the loaded screen. When it does, cut them out with ffmpeg: `ffmpeg -ss <second> -t 3 -i <video> -vf 'fps=10,scale=360:-1,tile=8x4' -frames:v 1 <evidence folder>/<point>-frames.png`. `record start` can save the video to the worktree root whatever path it gets, with a `recording-*.gesture-telemetry.json` beside it: move the video to the evidence folder and delete the JSON file.
 - **A label:** `snapshot` lists each element's role and label. Save its output. It is the accessibility tree, not what VoiceOver or TalkBack say aloud.
 
 ## Settings
@@ -37,10 +38,10 @@ Read each value before the run changes it, and put back exactly that value at th
 | Offline           | No switch: the simulator uses the Mac's network                                                                         | `adb -s <serial> shell settings get global airplane_mode_on`, then `adb -s <serial> shell cmd connectivity airplane-mode enable`                      |
 
 - **Restore** with the set command and the value read. On Android, a value never set reads `null`: restore it with `adb -s <serial> shell settings delete system font_scale` or `… settings delete secure high_text_contrast_enabled`. Airplane mode goes back with `cmd connectivity airplane-mode disable` when it read `0`.
-- **agent-device** sets text size and appearance too, with `settings text-size accessibility-extra-extra-extra-large` and `settings appearance light`, where the session's rules ask for it. Restore still uses the exact value read here.
-- **Text size on Android:** _unconfirmed_ that 2.0 is the largest scale the emulator's Settings offer, and that the app grows with it after a relaunch.
-- **Increase Contrast on Android:** the app reads `high_text_contrast_enabled`, the key React Native's AccessibilityInfo reads. _Unconfirmed_ that the shell may write it, and that the app picks it up when it comes back to the foreground.
-- **Appearance and airplane mode on Android:** _unconfirmed_, including what `cmd uimode night` prints when read.
+- **agent-device** sets text size and appearance too, with `settings text-size <size>` and `settings appearance light`, where the session's rules ask for it. Restore still uses the exact value read here.
+- **Text size on Android:** 2.0 is the largest scale an athlete can set, and the app grows with it after a relaunch. In agent-device it is `settings text-size accessibility-extra-large`; `accessibility-extra-extra-extra-large` sets 3.2, more than any phone, so a fault seen only there isn't a `FAIL`.
+- **Increase Contrast on Android:** the app reads `high_text_contrast_enabled`, the key React Native's AccessibilityInfo reads. The shell may write it, and the app takes it after a relaunch.
+- **Appearance and airplane mode on Android:** `cmd uimode night` prints `Night mode: yes` or `Night mode: no`, and goes back with `cmd uimode night no`. Airplane mode cuts the app off at once.
 - **Offline on iOS:** agent-device's `settings wifi` and `settings airplane` change only the simulator's status bar. Check an offline point on Android. On iOS it is kind D, and only when the change has iOS-only code on that path.
 - **Screen readers:** VoiceOver and TalkBack change how taps work, so they stay off. Labels are checked in the accessibility tree.
 

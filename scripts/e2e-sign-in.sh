@@ -4,9 +4,9 @@
 #   bash scripts/e2e-sign-in.sh ios|android
 # It holds the platform's shared device lock while it runs, and a signal stops
 # the sign-in before the lock goes. On Android it checks the emulator's clock
-# first. The build check stops it when the installed build has other app code
-# than this worktree. It clears the app's data first, like every e2e test, and
-# doesn't seed. It prints no credential.
+# and resets agent-device's helper apps first. The build check stops it when the
+# installed build has other app code than this worktree. It clears the app's data
+# first, like every e2e test, and doesn't seed. It prints no credential.
 set -euo pipefail
 
 platform="${1:-}"
@@ -33,6 +33,7 @@ hold_e2e_device "$platform" "device check sign-in"
 
 if [[ "$platform" == android ]]; then
   bash scripts/e2e-check-clock.sh
+  bash scripts/e2e-reset-helpers.sh
 fi
 
 npm run e2e:check-build -- "$platform"

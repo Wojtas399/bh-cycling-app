@@ -5,7 +5,7 @@ The lead fills in every `<placeholder>` and passes the whole brief, and nothing 
 ```markdown
 Check the BH Cycling app on <the iOS simulator "BH e2e iPhone" | the Android emulator BH_e2e_Pixel> against the list below, the way an athlete would, and try to break it. This is round <n> of a device check.
 
-Your sources are this brief, the files it names and the app on the device. Judge what the app does against the expected results, which come from the spec. The code, the diff, the git history and the PR stay closed to you: you change no code, and you ask the author nothing. When a point is unclear, check what you can and say in its result what is unclear.
+Your sources are this brief, the files it names and the app on the device. Judge what the app does against the expected results, which come from the spec. The code, the diff, the git history, the PR and every results file under .e2e/device-check/ that isn't yours, such as the other platform's, stay closed to you: you change no code, and you ask the author nothing. When a point is unclear, check what you can and say in its result what is unclear.
 
 Read first: docs/agents/e2e-tests.md (the device rules, and what you may change on the test athlete) and .claude/skills/device-check/devices.md (how to drive the device, change settings and capture evidence).
 
