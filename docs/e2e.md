@@ -57,8 +57,8 @@ Other names work too. Set `E2E_IOS_DEVICE` or `E2E_ANDROID_DEVICE` to use them.
 | `E2E_USER_PASSWORD`              | The test user's staging password                        | The sign-in helper                                                    | None, required       |
 | `E2E_UNVERIFIED_USER_EMAIL`      | The unverified user's staging email                     | The verify-email test                                                 | None, required       |
 | `E2E_UNVERIFIED_USER_PASSWORD`   | The unverified user's staging password                  | The verify-email test                                                 | None, required       |
-| `E2E_INTERVALS_API_KEY`          | The test athlete's Intervals.icu API key                | The seed                                                              | None, required       |
-| `E2E_INTERVALS_ATHLETE_ID`       | The test athlete's Intervals.icu id                     | The seed                                                              | None, required       |
+| `E2E_INTERVALS_API_KEY`          | The test athlete's Intervals.icu API key                | The seed and check data                                               | None, required       |
+| `E2E_INTERVALS_ATHLETE_ID`       | The test athlete's Intervals.icu id                     | The seed and check data                                               | None, required       |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Path to the staging admin credentials, outside the repo | The seed's Garmin part, and the Garmin tests to decide whether to run | None, Garmin skipped |
 | `E2E_IOS_DEVICE`                 | The simulator's name                                    | The `ios` target and its build                                        | `BH e2e iPhone`      |
 | `E2E_ANDROID_DEVICE`             | The AVD's name                                          | The `android` target and its build                                    | `BH_e2e_Pixel`       |
@@ -92,7 +92,7 @@ npm run e2e:build:android
 
 Each runs `scripts/e2e-build.sh`. It sets `APP_ENV=staging`, sets `EXPO_PUBLIC_SENTRY_DSN=off` so the build reports nothing to Sentry, skips the Sentry source-map upload (`SENTRY_DISABLE_AUTO_UPLOAD=true`), runs a clean `expo prebuild` for the platform, then builds the Release variant with the JS bundled in and installs it on the dedicated device. On Android, boot the emulator first (`$ANDROID_HOME/emulator/emulator -avd BH_e2e_Pixel`), because the install can fail while the emulator is still cold-booting.
 
-The JS is bundled into the build, so the suite tests the code you last built. Rebuild after you pull or change app code. Test files, `e2e/support/`, docs and other files outside the bundle need no rebuild. On success the script writes a stamp of the app code it built to `.e2e/build-stamp-<platform>.txt`.
+The JS is bundled into the build, so the suite tests the code you last built. Rebuild after you pull or change app code. Test files, `e2e/support/`, docs and other files outside the bundle need no rebuild. The build holds the platform's device lock while it runs (see [Share the devices between worktrees](#share-the-devices-between-worktrees)). It deletes the stamp of the installed build before it starts, because it may replace the app and then fail or be stopped. On success it writes a stamp of the app code it built, and the worktree it built from, to `build-stamp-<platform>.json` in the shared e2e folder.
 
 ## Run
 
@@ -101,7 +101,7 @@ npm run e2e:ios
 npm run e2e:android
 ```
 
-Both scripts go through `scripts/e2e-run.sh`. It takes a per-platform lock in `.e2e/`, so a second run on the same platform stops at once instead of fighting the first for the device and the test account. On Android it then checks that the emulator's clock matches the Mac's. Next it runs the build check (`npm run e2e:check-build -- ios|android`), the cache leak check (`npm run e2e:check-cache`), the seed (`npm run e2e:seed`) and the suite. The build check fails when app code changed since the last local build, so the suite never tests an old bundle. Arguments after `--` go to `e2e run`, so run one file, or the tests whose title matches a pattern, the same way:
+Both scripts go through `scripts/e2e-run.sh`. It holds the platform's device lock, so a second run, a build or another worktree's device check on the same platform stops it at once instead of fighting over the device and the test account. On Android it then checks that the emulator's clock matches the Mac's. Next it runs the build check (`npm run e2e:check-build -- ios|android`), the cache leak check (`npm run e2e:check-cache`), the seed (`npm run e2e:seed`) and the suite. The build check passes only when the build installed last on the device has the same app code as this worktree, whichever worktree built it, so the suite never tests an old bundle or another branch's. Arguments after `--` go to `e2e run`, so run one file, or the tests whose title matches a pattern, the same way:
 
 ```sh
 npm run e2e:ios -- e2e/tests/sign-in.e2e.ts
@@ -112,13 +112,69 @@ A plain `npx e2e run` skips the lock and all the checks. Don't use it.
 
 `--debug` adds phase timings and a table of agent steps with their model calls.
 
-The seed brings the test athlete to a known state. It deletes every event and every Activity whose `external_id` starts with `e2e-` from the start of last month to the end of the month after next. Then it creates the Workouts "E2E Sweet Spot" for today and "E2E Endurance" on the 15th of next month, the A Race "E2E Goal Race", a run, for tomorrow, and the Note "E2E Briefing", with one line of text, for today. Next, it uploads "E2E Ride", an 18-minute TCX ride with power from noon today, as an unpaired Activity with the `external_id` `e2e-ride`, so Activity Details has an Activity Profile to draw. Then it creates the Workout "E2E Threshold" for today, three steps over 20 minutes, and uploads "E2E Threshold Ride", a 20-minute ride from 09:00 that follows them, paired to it, with the `external_id` `e2e-threshold-ride`. Intervals.icu calculates its Compliance on upload, so Home, the week view and Workout Details show it. Then it writes the Weight 71.3 kg to yesterday's Wellness Entry, so Home's Waga card and the Waga screen show a measurement from yesterday, and clears the Weight in today's, so the Weight entry test adds a Weight on a day with no measurement. A run that stops after the test saved a Weight leaves it until the next seed clears it. A Wellness Entry has no `external_id`, so the seed sets only the Weight on those two days and clears nothing else: every earlier day it ran keeps its 71.3 kg. Then it writes Readiness, Sleep, Sleep Score, HRV and resting heart rate to the Wellness Entries of the five days before today, so every section of the Wellness screen opens on yesterday's night. It clears all five on today, and HRV (SDNN), which the card shows when HRV is missing, so Home's Wellness card shows no data for today and Home keeps the layout the other tests expect, even when an earlier run or Intervals.icu left a value there. On the days before that, they clear nothing: each day keeps the values of the last run that wrote it. With `GOOGLE_APPLICATION_CREDENTIALS` set, it then writes the Garmin data to staging Firestore with the Firebase Admin SDK, in the shapes of `docs/garmin-data-contract.md`: the test user's Garmin Connection document, connected since midnight a week ago, and one Garmin Wellness day, yesterday, after deleting every earlier Garmin Wellness day of the test user. That day's Sleep and HRV differ from Intervals.icu's, which win, and its resting heart rate matches yesterday's on Intervals.icu. Last, it clears that resting heart rate on Intervals.icu, so Garmin fills it. Every Wellness section still opens on the same values as without Garmin, and today stays empty. It writes no Garmin Activity, since a Withheld Activity can't be made through Intervals.icu's API. Nothing else on the athlete is touched. If the seed fails, the script stops before any test runs, naming the failed call. The seed is a separate step in the npm scripts because e2e 0.23 has no global setup and its `test.setup` isn't available on mobile.
+The seed brings the test athlete to a known state. First it writes back the Wellness values a device check changed, from the journal described in [Check data](#check-data). It deletes every event and every Activity whose `external_id` starts with `e2e-` from the start of last month to the end of the month after next, and the `e2e-check-` items a device check leaves behind from a year before that. Then it creates the Workouts "E2E Sweet Spot" for today and "E2E Endurance" on the 15th of next month, the A Race "E2E Goal Race", a run, for tomorrow, and the Note "E2E Briefing", with one line of text, for today. Next, it uploads "E2E Ride", an 18-minute TCX ride with power from noon today, as an unpaired Activity with the `external_id` `e2e-ride`, so Activity Details has an Activity Profile to draw. Then it creates the Workout "E2E Threshold" for today, three steps over 20 minutes, and uploads "E2E Threshold Ride", a 20-minute ride from 09:00 that follows them, paired to it, with the `external_id` `e2e-threshold-ride`. Intervals.icu calculates its Compliance on upload, so Home, the week view and Workout Details show it. Then it writes the Weight 71.3 kg to yesterday's Wellness Entry, so Home's Waga card and the Waga screen show a measurement from yesterday, and clears the Weight in today's, so the Weight entry test adds a Weight on a day with no measurement. A run that stops after the test saved a Weight leaves it until the next seed clears it. A Wellness Entry has no `external_id`, so the seed sets only the Weight on those two days and clears nothing else: every earlier day it ran keeps its 71.3 kg. Then it writes Readiness, Sleep, Sleep Score, HRV and resting heart rate to the Wellness Entries of the five days before today, so every section of the Wellness screen opens on yesterday's night. It clears all five on today, and HRV (SDNN), which the card shows when HRV is missing, so Home's Wellness card shows no data for today and Home keeps the layout the other tests expect, even when an earlier run or Intervals.icu left a value there. On the days before that, they clear nothing: each day keeps the values of the last run that wrote it. With `GOOGLE_APPLICATION_CREDENTIALS` set, it then writes the Garmin data to staging Firestore with the Firebase Admin SDK, in the shapes of `docs/garmin-data-contract.md`: the test user's Garmin Connection document, connected since midnight a week ago, and one Garmin Wellness day, yesterday, after deleting every earlier Garmin Wellness day of the test user. That day's Sleep and HRV differ from Intervals.icu's, which win, and its resting heart rate matches yesterday's on Intervals.icu. Last, it clears that resting heart rate on Intervals.icu, so Garmin fills it. Every Wellness section still opens on the same values as without Garmin, and today stays empty. It writes no Garmin Activity, since a Withheld Activity can't be made through Intervals.icu's API. Nothing else on the athlete is touched. If the seed fails, the script stops before any test runs, naming the failed call. The seed is a separate step in the npm scripts because e2e 0.23 has no global setup and its `test.setup` isn't available on mobile.
 
 Every test starts signed out. The fixture clears the app's state, and on iOS the keychain, where the Firebase session lives. Then it opens the app on the sign-in screen.
 
 The output goes to `.e2e/`, which is gitignored except for the replay cache: the run's `report.json` and a `trace.md` page for each failed test in its folder under `.e2e/results/`. Traces contain the test email, so mask it before you paste one anywhere.
 
 The replay cache, `.e2e/cache/`, is committed so another machine can replay recorded agent steps instead of recording them again. The cache leak check fails, naming only the files, when a cache file holds the test email, password or Intervals.icu key. Delete those files and record the step again without typing the value as plain text.
+
+## Share the devices between worktrees
+
+Every worktree uses the same simulator, emulator and test athlete, so the device lock and the build stamp live in one folder outside all worktrees: `~/.local/state/bh-cycling-app/e2e/`. `npm run e2e:lock -- status` prints it and who holds each platform.
+
+- **Runs and builds hold the lock for their command.** `npm run e2e:ios|android` and `npm run e2e:build:ios|android` take the platform's lock when they start and release it when they end, also after a failure. When another run or build holds it, from any worktree, they stop at once and name the holder: its worktree, what it's for and its pid.
+- **A stopped command stops what it started before it releases the lock.** On Ctrl-C, `kill <pid>` or a closed terminal, a run, a build or a sign-in stops the build, seed, suite or sign-in it started, and every process under it, waits up to 20 seconds for them to end, kills what is left, and only then releases the lock. It exits with 128 plus the signal's number, such as 143 for `kill`. `kill -9` skips all of this: the lock frees as soon as the script's pid is gone, while what it started may run on and install over the next holder's app. Stop a command with `kill <pid>`, never `kill -9`.
+- **A device check holds it across commands.** `npm run e2e:lock -- take both --for "device check"` takes both platforms, or neither when either is held. `ios` or `android` takes one. `npm run e2e:lock -- release both` releases them. Only the worktree that took the hold can release it. Taking it again from the same worktree renews it.
+- **Under its own device check, a worktree's commands go through.** Its builds, runs and seed don't stop, and don't release the hold when they end. Two runs or builds on one platform still stop each other, also from the same worktree.
+- **The seed stops while another worktree's device check holds the devices,** on either platform, because it would change the test athlete under the check. Without one, an iOS and an Android run can still go side by side.
+- **A lock left behind is taken over by the next command that wants it, which says that it did so.** A run's or a build's lock is left behind when its process is gone. A device check is left behind when its worktree is gone, or when nothing used it for 2 hours: no take, build or run from its worktree on either platform. A device check that drives the devices for longer without those commands takes the hold again to renew it.
+- **Runs on Expo Simulators take no lock and skip the build check,** because they don't use the local devices. Their seed still stops while another worktree's device check holds the devices.
+
+`scripts/e2e-lock.sh` holds the lock for a script: source it, call `hold_e2e_device ios|android "<purpose>"`, and start each long step with `run_e2e_step <command>`, so a signal reaches it. A Node script calls `takeDevices` and `releaseDevices` from `e2e/deviceLockStore.ts`. Before it changes the test athlete, the seed calls `refuseIfAthleteHeldByAnotherWorktree`, and check data calls `refuseUnlessDeviceCheckHoldsAthlete`. `e2e/support/deviceLock.ts` decides every take and release, and when check data may change the athlete.
+
+## Prepare a device check
+
+A device check drives the app on the e2e devices outside an e2e run. Two commands put the app and the test athlete into the state it needs. Both load `.env.local` themselves, so the agent that runs them never sees a secret. What a device check may change, and what stays off limits, is in [the agent e2e rules](agents/e2e-tests.md#prepare-a-device-check).
+
+### Sign in
+
+```sh
+npm run e2e:sign-in:ios
+npm run e2e:sign-in:android
+```
+
+Each runs `scripts/e2e-sign-in.sh`. It holds the platform's device lock while it runs, so another run, a build or another worktree's device check on that platform stops it at once. Under this worktree's own device check it goes through. On Android it checks the emulator's clock. Then it runs the build check, so it never opens an old bundle or another branch's app. Then it runs `e2e/device-check/sign-in.e2e.ts` under its own config, `e2e.device-check.config.ts`. Like every test, it clears the app's data first, and on iOS the keychain. Then the shared sign-in helper signs the test user in. e2e ends its device session without closing the app, so the app stays installed, signed in and open on Home after the command exits.
+
+- It doesn't seed, so check data stays.
+- It always runs on the local devices, even when a build id is set.
+- It masks both test users' emails and passwords, the Intervals.icu key and any other email address in what it prints.
+- Its report and traces go to `.e2e/sign-in/`, apart from the suite's. A trace holds the test email, so mask it before you quote one.
+- The suite's config reads only `e2e/tests/`, so `npm run e2e:ios|android` and the cloud runs never run it.
+
+### Check data
+
+`npm run e2e:check-data` adds temporary Workouts, Races, Notes and Activities to the test athlete, removes them, and sets or clears the Weight and Wellness values the seed owns. `npm run e2e:check-data -- help` prints every command and option.
+
+```sh
+npm run e2e:lock -- take both --for "device check"
+npm run e2e:check-data -- add race --name "Check Race" --date tomorrow --priority B --time 09:30
+npm run e2e:check-data -- add workout --name "Check Workout" --date today --description="- 20m 60%"
+npm run e2e:check-data -- add note --name "Camp" --date today --until today+2 --text "Three days in the hills."
+npm run e2e:check-data -- add activity --name "Check Ride" --date yesterday --minutes 45 --watts 210 --device "Garmin Edge 540"
+npm run e2e:check-data -- wellness --date yesterday --weight 120.5 --sleep-hours clear
+npm run e2e:check-data -- window
+npm run e2e:check-data -- remove
+```
+
+- **Only `e2e-check-` items.** Every Workout, Race, Note and Activity it creates gets an `external_id` that starts with `e2e-check-`, on a day the seed cleans, from the start of last month to the end of the month after next. It refuses other days and says why. A day is `YYYY-MM-DD`, `today`, `yesterday`, `tomorrow`, `today+N` or `today-N`, taken from the Mac's clock as the seed takes it.
+- **Only the Weight and Wellness the seed owns.** `wellness` changes a value only on a day the seed writes or clears it: the Weight on yesterday and today; Readiness, Sleep, Sleep Score, HRV and resting heart rate on today and the five days before; HRV (SDNN) on today. `window` lists the days. `clear` removes a value.
+- **The Wellness journal.** Before `wellness` first changes a value on a day, it reads the value from Intervals.icu and records it, or that there was none, in `wellness-journal.json` in the shared e2e folder. A later change to the same value keeps the first record. `remove` and every seed write the recorded values back, clearing those that had none, and drop a day from the journal only once its write succeeded, so running either again writes nothing. The seed does it before it writes its own values. So a value set on today or yesterday goes back even when the next seed runs on a later day, when it no longer owns that day.
+- **Leftover items.** `remove` and every seed delete `e2e-check-` items from a year before the seed's window to its end, so an item from the first days of a window goes even after the month turns. `remove` leaves the seed's own `e2e-` items alone, and the seed deletes those only in its window.
+- **Only under this worktree's device check.** Every command but `window` and `help` needs this worktree's hold on both platforms, and stops while any e2e run or build holds a platform, also one from this worktree. `--dry-run` prints what it would send, needs no lock and changes nothing.
+- An Activity is a TCX ride with power and heart rate, uploaded as the seed uploads its rides. It starts at 07:00 unless `--time` says otherwise, apart from the seeded rides at 09:00 and noon. Give two Activities on one day different times, because Intervals.icu may take a second ride at the same time for a duplicate.
+- A value that starts with `-`, such as Workout steps, goes after `=`: `--description="- 20m 60%"`.
 
 ## Run on Expo Simulators
 
@@ -162,10 +218,13 @@ The JS is bundled into the build, so reuse one only when the app code hasn't cha
 - On iOS, an accessible element hides the elements inside it. A `testID` inside a button, such as `calendar-today` inside a Calendar day, isn't in the tree, so reach the button instead.
 - Scroll to a row below the fold with `screen.scrollUntilVisible(locator)` before you tap it.
 - Let `test` infer its fixture types. Typing them as `any` stops `tsc` checking the `expect` calls.
+- Don't put a suite test in `e2e/device-check/`. It holds the device check's sign-in, which only `e2e.device-check.config.ts` loads.
 - Don't name a support file `test.ts` or `*.test.ts`, because Jest runs any file with that name. Jest tests of e2e support code, such as the seed planner, go in a `__tests__/` folder beside it.
 
 ## Known issues
 
+- **`ENGINE_FAILURE: perform fill failed: Android fill verification failed`, with the field left empty:** a different agent-device version, such as T3 Code's, installed its own helper keyboard on the emulator, and the e2e engine can't type through it. `scripts/e2e-reset-helpers.sh` removes it before every Android run and sign-in. If it still happens, close the other agent-device session and run again.
+- **iOS taps fail with `display 1 has no usable touchscreen HID service`:** restart the simulator, as the error says. The app keeps its data and sign-in.
 - **`ENGINE_FAILURE: device … is owned by session …`:** another agent-device session holds the device, most often T3's Device panel. Close the Device panel, or the other session, and run again.
 - **iOS keyboard covers the sign-in button.** With the keyboard up, `/^Zaloguj się$/` matches only the screen title, and tapping it just closes the keyboard. The sign-in helper submits with the keyboard's Done key instead, then taps "Nie teraz" (or "Not Now" on Expo Simulators' English iOS) if iOS offers to save the password.
 - **iOS reports a full-screen "Toolbar" over the Calendar header.** A locator tap on "Następny" or "Dziś" fails with "covered by the toolbar", though nothing covers it on screen. The Calendar test taps the middle of the button's bounding box with `screen.tapAt`.

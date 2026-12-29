@@ -372,7 +372,7 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['e2e/tests/**'],
+    files: ['e2e/tests/**', 'e2e/device-check/**'],
     rules: {
       'no-restricted-imports': restrictImports([
         sonnerPath,

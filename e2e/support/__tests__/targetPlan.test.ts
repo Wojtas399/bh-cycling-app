@@ -1,4 +1,4 @@
-import { planTargets } from '../targetPlan';
+import { planLocalTargets, planTargets } from '../targetPlan';
 
 describe('planTargets', () => {
   it('runs both targets on the local default devices with no build ids', () => {
@@ -71,6 +71,21 @@ describe('planTargets', () => {
         expoSimulators: { buildId: 'android-build-2', device: 'pixel_9' },
         videoTouches: false,
       },
+    ]);
+  });
+});
+
+describe('planLocalTargets', () => {
+  it('keeps a device check on the local devices even with build ids set, so it never leases an Expo Simulator', () => {
+    expect(
+      planLocalTargets({
+        E2E_IOS_BUILD_ID: 'ios-build',
+        E2E_ANDROID_BUILD_ID: 'android-build',
+        E2E_ANDROID_DEVICE: 'Other_Pixel',
+      }),
+    ).toEqual([
+      { platform: 'ios', device: 'BH e2e iPhone' },
+      { platform: 'android', device: 'Other_Pixel' },
     ]);
   });
 });
