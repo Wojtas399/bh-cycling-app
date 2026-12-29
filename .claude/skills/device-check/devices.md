@@ -7,7 +7,7 @@ Every command here was tried on both devices on 2026-12-29. When one stops worki
 ## The devices
 
 - **iOS:** the simulator "BH e2e iPhone". Its UDID and state: `xcrun simctl list devices "BH e2e iPhone"`. Boot it with `xcrun simctl boot <udid>`.
-- **Android:** the emulator `BH_e2e_Pixel`. `adb devices` lists the running emulators, and `adb -s <serial> emu avd name` prints `BH_e2e_Pixel` for the right one. Boot it in the background with `$ANDROID_HOME/emulator/emulator -avd BH_e2e_Pixel`, then `adb -s <serial> wait-for-device`.
+- **Android:** the emulator `BH_e2e_Pixel`. `adb devices` lists the running emulators, and `adb -s <serial> emu avd name` prints `BH_e2e_Pixel` for the right one. Boot it detached, because a background task's time limit would shut it down in the middle of a run: `nohup "$ANDROID_HOME/emulator/emulator" -avd BH_e2e_Pixel >/dev/null 2>&1 </dev/null &`, then `adb -s <serial> wait-for-device`.
 - **The app:** `com.wojtas.blackhorsecyclingapp.staging` on both, the e2e staging Release build. The app sets its own dark look, so the system appearance changes only system UI, such as alerts and the keyboard.
 
 ## Driving the app
