@@ -115,7 +115,7 @@ The app side needs the matching public client ID to build the authorization requ
 Intervals.icu sends the athlete back to `https://bh-cycling.web.app/oauth/intervals` (production), `/oauth/intervals/staging` or `/oauth/intervals/dev`. The website proves which apps may take these addresses ([ADR 0029](adr/0029-oauth-returns-through-a-verified-https-address.md)):
 
 - `website/.well-known/apple-app-site-association` lists `<Apple Team ID>.<bundle ID>` for each app.
-- `website/.well-known/assetlinks.json` lists the SHA-256 fingerprint of each certificate that signs an Android app. An app from Google Play is signed by Play's own key (Play Console → App integrity), and a Dev build by the keystore in EAS (`eas credentials -p android`).
+- `website/.well-known/assetlinks.json` lists the SHA-256 fingerprint of each certificate that signs an Android app. An app from Google Play is signed by Play's own key (Play Console → App integrity), and a Dev build by the keystore in EAS (`eas credentials -p android`). The production app has no entry until its first bundle is in Play Console, which creates its key. Add the entry and deploy the website before the first production release; it needs no new build.
 
 To move from the custom scheme, in this order:
 

@@ -3,14 +3,6 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.wojtas.blackhorsecyclingapp",
-      "sha256_cert_fingerprints": ["REPLACE_WITH_SHA256_OF_PRODUCTION"]
-    }
-  },
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
       "package_name": "com.wojtas.blackhorsecyclingapp.staging",
       "sha256_cert_fingerprints": ["REPLACE_WITH_SHA256_OF_STAGING"]
     }
@@ -20,7 +12,9 @@
     "target": {
       "namespace": "android_app",
       "package_name": "com.wojtas.blackhorsecyclingapp.dev",
-      "sha256_cert_fingerprints": ["REPLACE_WITH_SHA256_OF_DEV"]
+      "sha256_cert_fingerprints": [
+        "CB:40:D5:07:59:1C:D9:9F:36:4C:CF:AC:36:19:6F:60:8C:95:67:8B:84:2E:5B:78:4A:C1:2A:DF:49:9F:BD:FF"
+      ]
     }
   }
 ]
