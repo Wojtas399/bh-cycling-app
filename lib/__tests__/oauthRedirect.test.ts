@@ -1,5 +1,17 @@
 import { INTERVALS_REDIRECT_URI, routeForSystemPath } from '../oauthRedirect';
 
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: {
+    expoConfig: {
+      extra: {
+        intervalsRedirectUri:
+          'https://bh-cycling.web.app/oauth/intervals/staging',
+      },
+    },
+  },
+}));
+
 describe('routeForSystemPath', () => {
   it('keeps the router off the Intervals.icu OAuth redirect, which the auth session handles', () => {
     expect(
@@ -13,6 +25,12 @@ describe('routeForSystemPath', () => {
 
   it('keeps the router off the OAuth redirect when the app cold starts from it', () => {
     expect(routeForSystemPath(INTERVALS_REDIRECT_URI)).toBeNull();
+  });
+
+  it('keeps the router off the custom-scheme redirect of older builds', () => {
+    expect(
+      routeForSystemPath('blackhorsecyclingapp://oauth/intervals?code=abc'),
+    ).toBeNull();
   });
 
   it('passes every other link through unchanged', () => {

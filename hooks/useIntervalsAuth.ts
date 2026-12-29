@@ -86,9 +86,10 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
         codeChallengeMethod: AuthSession.CodeChallengeMethod.S256,
       });
 
-      const result = await request.promptAsync({
-        authorizationEndpoint: AUTHORIZATION_ENDPOINT,
-      });
+      const result = await request.promptAsync(
+        { authorizationEndpoint: AUTHORIZATION_ENDPOINT },
+        { preferUniversalLinks: true },
+      );
 
       if (result.type !== 'success' || !result.params.code) {
         return 'cancelled';
