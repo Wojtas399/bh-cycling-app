@@ -1,35 +1,34 @@
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, TouchableOpacity } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
+import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import GarminHowItWorksSheet from '@/components/settings/GarminHowItWorksSheet';
 import SettingsRow from '@/components/settings/SettingsRow';
 import { useAppTheme } from '@/constants/theme';
 import { useGarminDisconnect } from '@/hooks/useGarminDisconnect';
 import { useGarminHowItWorksSheet } from '@/hooks/useGarminHowItWorksSheet';
-import { useGarminRow } from '@/hooks/useGarminRow';
 import { useNoteDateLabels } from '@/hooks/useNoteDateLabels';
 import { useToday } from '@/hooks/useToday';
 import {
-  type GarminRow,
+  type ShownGarminRow,
   canConnectGarmin,
   garminRowSubtitle,
 } from '@/lib/garminConnection';
 import { useRouter } from 'expo-router';
 
 export interface GarminConnectionRowProps {
+  row: ShownGarminRow;
   onConnectIntervals: () => void;
 }
 
 export default function GarminConnectionRow({
+  row,
   onConnectIntervals,
 }: GarminConnectionRowProps) {
   const { t } = useTranslation(undefined, { keyPrefix: 'garmin' });
-  const row = useGarminRow();
   const sheet = useGarminHowItWorksSheet(onConnectIntervals);
   const subtitle = useRowSubtitle(row);
-
-  if (row.kind === 'hidden') return null;
 
   return (
     <>
@@ -55,16 +54,18 @@ export default function GarminConnectionRow({
 function ConnectButton({ reconnect }: { reconnect: boolean }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'garmin' });
   const router = useRouter();
+  const action = reconnect ? t('reconnectButton') : t('connectButton');
 
   return (
-    <TouchableOpacity
+    <Tappable
+      accessibilityLabel={`${action} ${t('title')}`}
       onPress={() => router.push('/garmin-connect')}
-      hitSlop={8}
+      hitSlop={12}
     >
       <Text variant="body-s-medium" color="accent">
-        {reconnect ? t('reconnectButton') : t('connectButton')}
+        {action}
       </Text>
-    </TouchableOpacity>
+    </Tappable>
   );
 }
 
@@ -74,11 +75,12 @@ function DisconnectButton() {
   const { handleDisconnect, disconnecting } = useGarminDisconnect();
 
   return (
-    <TouchableOpacity
+    <Tappable
       testID="garmin-disconnect"
+      accessibilityLabel={`${t('disconnectButton')} ${t('title')}`}
       onPress={handleDisconnect}
       disabled={disconnecting}
-      hitSlop={8}
+      hitSlop={12}
     >
       {disconnecting ? (
         <ActivityIndicator color={theme.colors.textPrimary} />
@@ -87,11 +89,11 @@ function DisconnectButton() {
           {t('disconnectButton')}
         </Text>
       )}
-    </TouchableOpacity>
+    </Tappable>
   );
 }
 
-function useRowSubtitle(row: GarminRow): string | undefined {
+function useRowSubtitle(row: ShownGarminRow): string | undefined {
   const { t } = useTranslation(undefined, { keyPrefix: 'garmin' });
   const today = useToday();
   const { monthsShort } = useNoteDateLabels();

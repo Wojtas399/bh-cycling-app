@@ -79,6 +79,10 @@ jest.mock('@/components/settings/GarminConnectionRow', () => ({
   default: () => null,
 }));
 
+jest.mock('@/hooks/useGarminRow', () => ({
+  useGarminRow: () => ({ kind: 'hidden' }),
+}));
+
 jest.mock('@/hooks/usePreferences', () => ({
   usePreferences: () => ({
     loading: false,

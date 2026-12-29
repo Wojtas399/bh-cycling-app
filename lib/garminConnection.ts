@@ -32,6 +32,8 @@ export type GarminRow =
     }
   | { kind: 'endedInGarmin' };
 
+export type ShownGarminRow = Exclude<GarminRow, { kind: 'hidden' }>;
+
 export function garminRow(
   garmin: GarminConnection,
   intervals: IntervalsConnectionStatus,
