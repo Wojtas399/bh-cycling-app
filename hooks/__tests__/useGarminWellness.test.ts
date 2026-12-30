@@ -324,6 +324,39 @@ describe('useGarminWellness', () => {
     ]);
   });
 
+  it('keeps the days it has while the read for a new range is on its way', async () => {
+    const { result, rerender } = await renderHook(
+      ({ range }: { range: CalendarRange }) => useGarminWellness(range),
+      { initialProps: { range: CHRISTMAS_WEEK } },
+    );
+
+    await connectGarmin();
+    await emitGarminWellness({ '2026-12-26': NIGHT });
+    await rerender({ range: { oldest: '2026-12-01', newest: '2026-12-27' } });
+
+    expect(result.current).toEqual([{ date: '2026-12-26', ...NIGHT }]);
+
+    await emitGarminWellness({ '2026-12-02': NIGHT });
+
+    expect(result.current).toEqual([{ date: '2026-12-02', ...NIGHT }]);
+  });
+
+  it('drops the days at once when the Garmin Connection ends', async () => {
+    const { result } = await renderHook(() =>
+      useGarminWellness(CHRISTMAS_WEEK),
+    );
+
+    await connectGarmin();
+    await emitGarminWellness({ '2026-12-26': NIGHT });
+    await emitConnection(undefined);
+
+    expect(result.current).toEqual([]);
+
+    await connectGarmin();
+
+    expect(result.current).toEqual([]);
+  });
+
   it('keeps one read and the same list for the same range, however often it re-renders', async () => {
     const { result, rerender } = await renderHook(
       ({ range }: { range: CalendarRange }) => useGarminWellness(range),

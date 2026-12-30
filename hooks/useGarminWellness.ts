@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 
 import { useGarminReadGate } from './useGarminReadGate';
 import type { CalendarRange } from '@/lib/calendarItems';
@@ -22,7 +22,7 @@ const garminWellnessSchema = v.object({
 
 interface GarminWellnessStore {
   subscribe: (onChange: () => void) => () => void;
-  getSnapshot: () => readonly GarminWellnessDay[];
+  getSnapshot: () => readonly GarminWellnessDay[] | null;
 }
 
 interface GarminWellnessDoc {
@@ -55,7 +55,7 @@ function createGarminWellnessStore(
     };
   }
 
-  let days = NO_GARMIN_WELLNESS;
+  let days: readonly GarminWellnessDay[] | null = null;
 
   return {
     getSnapshot: () => days,
@@ -88,5 +88,10 @@ export function useGarminWellness(
     [uid, oldest, newest],
   );
 
-  return useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const loaded = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const [lastLoaded, setLastLoaded] = useState(NO_GARMIN_WELLNESS);
+
+  if (loaded !== null && loaded !== lastLoaded) setLastLoaded(loaded);
+
+  return loaded ?? lastLoaded;
 }
