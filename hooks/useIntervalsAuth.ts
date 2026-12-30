@@ -5,6 +5,7 @@ import {
   type IntervalsAuthMutation,
   mapIntervalsAuthError,
 } from './intervalsAuthErrors';
+import { useGarminConnection } from './useGarminConnection';
 import { useHealthDataConsent } from './useHealthDataConsent';
 import { useIntervalsConnection } from './useIntervalsConnection';
 import {
@@ -13,6 +14,8 @@ import {
 } from '@/constants/legal';
 import { storeDeclinedHealthDataConsent } from '@/lib/featurePreferences';
 import { auth, functions } from '@/lib/firebase';
+import { markCacheClearDueIfGarminSeen } from '@/lib/garminCacheClear';
+import { removeGarminQueries } from '@/lib/garminQueries';
 import type {
   HealthDataAction,
   IntervalsAuthorization,
@@ -69,6 +72,8 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
   const { t } = useTranslation(undefined, { keyPrefix: 'intervals' });
   const connection = useIntervalsConnection();
   const consent = useHealthDataConsent();
+  const garmin = useGarminConnection().status;
+  const garminConnected = garmin === 'connected';
   const queryClient = useQueryClient();
 
   const connect = useMutation({
@@ -86,9 +91,10 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
         codeChallengeMethod: AuthSession.CodeChallengeMethod.S256,
       });
 
-      const result = await request.promptAsync({
-        authorizationEndpoint: AUTHORIZATION_ENDPOINT,
-      });
+      const result = await request.promptAsync(
+        { authorizationEndpoint: AUTHORIZATION_ENDPOINT },
+        { preferUniversalLinks: true },
+      );
 
       if (result.type !== 'success' || !result.params.code) {
         return 'cancelled';
@@ -116,7 +122,11 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
           storeDeclinedHealthDataConsent(auth().currentUser?.uid),
         );
         setHealthDataConsentWithdrawn(true);
-        await removeHealthDataQueries(queryClient);
+        markCacheClearDueIfGarminSeen();
+        await Promise.all([
+          removeHealthDataQueries(queryClient),
+          removeGarminQueries(queryClient),
+        ]);
       } else if (outcome === 'connectedWithHealthDataConsent') {
         setHealthDataConsentWithdrawn(false);
       }
@@ -135,7 +145,14 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
 
       await disconnectIntervals();
     },
-    onSuccess: () => removeIntervalsQueries(queryClient),
+    onSuccess: () => {
+      markCacheClearDueIfGarminSeen();
+
+      return Promise.all([
+        removeIntervalsQueries(queryClient),
+        removeGarminQueries(queryClient),
+      ]);
+    },
     onError: () => toast.error(errorMessage('disconnect')),
   });
 
@@ -180,9 +197,13 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
   }
 
   function confirmWithdraw() {
+    if (garmin === 'loading') return;
+
     Alert.alert(
       t('healthDataConsentSwitch.withdrawTitle'),
-      t('healthDataConsentSwitch.withdrawBody'),
+      garminConnected
+        ? t('healthDataConsentSwitch.withdrawBodyWithGarmin')
+        : t('healthDataConsentSwitch.withdrawBody'),
       [
         { text: t('healthDataConsentSwitch.cancel'), style: 'cancel' },
         {
@@ -219,16 +240,22 @@ export function useIntervalsAuth(): UseIntervalsAuthResult {
   }
 
   function handleDisconnect() {
-    if (!connection.isConnected) return;
+    if (!connection.isConnected || garmin === 'loading') return;
 
-    Alert.alert(t('disconnectConfirmTitle'), t('disconnectConfirmBody'), [
-      { text: t('disconnectCancelButton'), style: 'cancel' },
-      {
-        text: t('disconnectConfirmButton'),
-        style: 'destructive',
-        onPress: confirmDisconnect,
-      },
-    ]);
+    Alert.alert(
+      t('disconnectConfirmTitle'),
+      garminConnected
+        ? t('disconnectConfirmBodyWithGarmin')
+        : t('disconnectConfirmBody'),
+      [
+        { text: t('disconnectCancelButton'), style: 'cancel' },
+        {
+          text: t('disconnectConfirmButton'),
+          style: 'destructive',
+          onPress: confirmDisconnect,
+        },
+      ],
+    );
   }
 
   function confirmDisconnect() {

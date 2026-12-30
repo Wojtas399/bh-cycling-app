@@ -4,12 +4,15 @@ import { Linking } from 'react-native';
 import BottomSheet from '@/components/BottomSheet';
 import Box from '@/components/Box';
 import Button from '@/components/Button';
+import NumberedStep from '@/components/NumberedStep';
 import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import { useAppTheme } from '@/constants/theme';
+import { useGarminRow } from '@/hooks/useGarminRow';
 import type { WithheldActivitySheetController } from '@/hooks/useWithheldActivitySheet';
 import {
   type WithheldActivityHelp,
+  type WithheldActivityRef,
   withheldActivityHelp,
 } from '@/lib/withheldActivity';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,6 +34,7 @@ export default function WithheldActivitySheet({
     <BottomSheet
       visible={sheet.visible}
       onClose={sheet.close}
+      onDismissed={sheet.onDismissed}
       title={activity ? t(`title.${activity.source}`) : undefined}
       testID="withheld-activity-sheet"
     >
@@ -39,22 +43,64 @@ export default function WithheldActivitySheet({
           <Text variant="body-l-regular" color="textSecondary">
             {t('sheet.why')}
           </Text>
-          {withheldActivityHelp(activity).map(help => (
-            <HelpItem key={help.kind} help={help} />
-          ))}
+          <HelpItems
+            activity={activity}
+            onConnectGarmin={sheet.connectGarmin}
+          />
         </Box>
       )}
     </BottomSheet>
   );
 }
 
-function HelpItem({ help }: { help: WithheldActivityHelp }) {
+function HelpItems({
+  activity,
+  onConnectGarmin,
+}: {
+  activity: WithheldActivityRef;
+  onConnectGarmin: () => void;
+}) {
+  const garmin = useGarminRow();
+
+  return withheldActivityHelp(activity, garmin).map(help => (
+    <HelpItem key={help.kind} help={help} onConnectGarmin={onConnectGarmin} />
+  ));
+}
+
+function HelpItem({
+  help,
+  onConnectGarmin,
+}: {
+  help: WithheldActivityHelp;
+  onConnectGarmin: () => void;
+}) {
   switch (help.kind) {
     case 'viewOnStrava':
       return <StravaLink url={help.url} />;
     case 'uploadOriginalFile':
       return <UploadSteps intervalsUrl={help.intervalsUrl} />;
+    case 'connectGarmin':
+      return <ConnectGarmin onConnect={onConnectGarmin} />;
   }
+}
+
+function ConnectGarmin({ onConnect }: { onConnect: () => void }) {
+  const { t } = useTranslation(undefined, {
+    keyPrefix: 'common.withheldActivity.sheet',
+  });
+
+  return (
+    <Box gap="md">
+      <Text variant="body-l-regular" color="textSecondary">
+        {t('connectGarminWhy')}
+      </Text>
+      <Button variant="secondary" placement="content" onPress={onConnect}>
+        <Text variant="body-l-semibold" textAlign="center">
+          {t('connectGarmin')}
+        </Text>
+      </Button>
+    </Box>
+  );
 }
 
 function StravaLink({ url }: { url: string }) {
@@ -97,28 +143,17 @@ function UploadSteps({ intervalsUrl }: { intervalsUrl: string }) {
   return (
     <Box gap="md">
       <Text variant="body-l-semibold">{t('stepsTitle')}</Text>
-      <Step number={1}>{t('downloadStep')}</Step>
-      <Step number={2}>{t('uploadStep')}</Step>
+      <NumberedStep number={1}>{t('downloadStep')}</NumberedStep>
+      <NumberedStep number={2}>{t('uploadStep')}</NumberedStep>
       <Button
         variant="secondary"
         placement="content"
         onPress={() => WebBrowser.openBrowserAsync(intervalsUrl)}
       >
-        <Text variant="body-l-semibold">{t('openIntervals')}</Text>
+        <Text variant="body-l-semibold" textAlign="center">
+          {t('openIntervals')}
+        </Text>
       </Button>
-    </Box>
-  );
-}
-
-function Step({ number, children }: { number: number; children: string }) {
-  return (
-    <Box flexDirection="row" gap="sm">
-      <Text variant="body-l-semibold" color="textSecondary">
-        {`${number}.`}
-      </Text>
-      <Text variant="body-l-regular" style={{ flex: 1 }}>
-        {children}
-      </Text>
     </Box>
   );
 }

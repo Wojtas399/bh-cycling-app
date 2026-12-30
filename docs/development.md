@@ -68,13 +68,14 @@ Expo Go does **not** include this app’s native Firebase stack. Use the dev cli
 
 `overrides` in `package.json` force a fixed version of a transitive package when its parent's range blocks the fix. JSON has no comments, so each override is explained here. Scope a new override to the parent or the version that needs it. Don't run a plain `npm audit fix` in the app, because it also moves Expo, its native modules and MapLibre.
 
-| Override                                          | Why it exists                                                                                                                                                                                                                   | Remove it when                                                                                        |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `@expo/cli` → `zod` `^4.6.6`                      | `@expo/cli` 57.0.27 asks for zod 3, and every zod 3 release is in an advisory. It uses zod only for dev tools plugin schemas, which work on zod 4. `@expo/cli` 57.0.33 drops zod, but it pulls a newer native `expo-constants`. | The Expo SDK 58 upgrade (#680) brings an `@expo/cli` without zod 3.                                   |
-| `glob@13` → `^14.0.6`                             | Every glob 13 release is in an advisory. The Expo 57 tools ask for glob 13: `@expo/cli`, `@expo/config`, `@expo/fingerprint`, `@expo/metro-config` and `expo-updates`. The rule matches only glob 13, so Jest keeps glob 7.     | `npm ls glob` shows no package that asks for glob 13.                                                 |
-| `@expo/fingerprint` → `minimatch@10` `^11.0.8`    | `@expo/fingerprint` 0.20 asks for minimatch 10, and every minimatch 10 release is in an advisory.                                                                                                                               | `@expo/fingerprint` asks for minimatch 11.                                                            |
-| `@firebase/firestore` → `@grpc/grpc-js` `^1.14.5` | `@react-native-firebase/app` pins `firebase` 12.10.0, whose Firestore asks for grpc-js `~1.9.0`. grpc-js runs only in the Node build of Firestore, never in the app.                                                            | React Native Firebase moves to a `firebase` release whose Firestore asks for grpc-js 1.14.5 or later. |
-| `react-native-svg` → `css-select` `^7.0.0`        | css-select 5 asks for css-what 6 and domutils 3, and neither major has a fixed release. css-select 7 uses the fixed css-what 8 and domutils 4. Only `react-native-svg/css` loads css-select, and the app doesn't import it.     | `react-native-svg` asks for css-select 7 or later.                                                    |
+| Override                                                   | Why it exists                                                                                                                                                                                                                   | Remove it when                                                                                        |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `@expo/cli` → `zod` `^4.6.6`                               | `@expo/cli` 57.0.27 asks for zod 3, and every zod 3 release is in an advisory. It uses zod only for dev tools plugin schemas, which work on zod 4. `@expo/cli` 57.0.33 drops zod, but it pulls a newer native `expo-constants`. | The Expo SDK 58 upgrade (#680) brings an `@expo/cli` without zod 3.                                   |
+| `glob@13` → `^14.0.6`                                      | Every glob 13 release is in an advisory. The Expo 57 tools ask for glob 13: `@expo/cli`, `@expo/config`, `@expo/fingerprint`, `@expo/metro-config` and `expo-updates`. The rule matches only glob 13, so Jest keeps glob 7.     | `npm ls glob` shows no package that asks for glob 13.                                                 |
+| `@expo/fingerprint` → `minimatch@10` `^11.0.8`             | `@expo/fingerprint` 0.20 asks for minimatch 10, and every minimatch 10 release is in an advisory.                                                                                                                               | `@expo/fingerprint` asks for minimatch 11.                                                            |
+| `@firebase/firestore` → `@grpc/grpc-js` `^1.14.5`          | `@react-native-firebase/app` pins `firebase` 12.10.0, whose Firestore asks for grpc-js `~1.9.0`. grpc-js runs only in the Node build of Firestore, never in the app.                                                            | React Native Firebase moves to a `firebase` release whose Firestore asks for grpc-js 1.14.5 or later. |
+| `react-native-svg` → `css-select` `^7.0.0`                 | css-select 5 asks for css-what 6 and domutils 3, and neither major has a fixed release. css-select 7 uses the fixed css-what 8 and domutils 4. Only `react-native-svg/css` loads css-select, and the app doesn't import it.     | `react-native-svg` asks for css-select 7 or later.                                                    |
+| `gaxios`, `google-gax`, `teeny-request` → `uuid` `^11.1.1` | These Google Cloud packages under the dev dependency `firebase-admin` ask for uuid 9, which has a buffer bounds bug. Only the e2e scripts load them, never the app. Keep uuid on 11, because later majors ship only ES modules. | All three accept uuid 11.1.1 or later, or drop uuid.                                                  |
 
 The two `decode-uri-component` alerts stay open on purpose. Its fixed release is ESM only, and `query-string` 7, which `expo-router` 57 uses to parse link parameters, loads it with `require`. They close with the Expo SDK 58 upgrade (#680). That upgrade should also check which overrides can go.
 
@@ -97,9 +98,10 @@ Two Firebase projects are registered as aliases in the root `.firebaserc`: `stag
 npx firebase use staging       # or: npx firebase use production
 npx firebase deploy --only functions
 npx firebase deploy --only firestore:rules
+npx firebase deploy --only storage
 ```
 
-`firebase.json` (repo root) points at `functions/` as the functions source and `firestore.rules` (repo root) as the Firestore rules file. The rules file defaults to deny-all; update it per-feature as Firestore-backed features are added.
+`firebase.json` (repo root) points at `functions/` as the functions source, `firestore.rules` (repo root) as the Firestore rules file and `storage.rules` (repo root) as the Cloud Storage rules file. Both rules files default to deny-all; update them per-feature as Firestore or Storage-backed features are added.
 
 ### Public website
 
@@ -123,6 +125,22 @@ npx firebase functions:secrets:set INTERVALS_CLIENT_SECRET
 ```
 
 The app side needs the matching public client ID to build the authorization request: set `EXPO_PUBLIC_INTERVALS_CLIENT_ID` in `.env.local` for local development, and as an EAS environment variable for the `development`, `preview`, and `production` environments (`eas env:create --name EXPO_PUBLIC_INTERVALS_CLIENT_ID --environment <env>` — this hasn't been run yet and needs an authenticated `eas login`).
+
+### Intervals.icu OAuth redirect
+
+Intervals.icu sends the athlete back to `https://bh-cycling.web.app/oauth/intervals` (production), `/oauth/intervals/staging` or `/oauth/intervals/dev`. The website proves which apps may take these addresses ([ADR 0029](adr/0029-oauth-returns-through-a-verified-https-address.md)):
+
+- `website/.well-known/apple-app-site-association` lists `<Apple Team ID>.<bundle ID>` for each app.
+- `website/.well-known/assetlinks.json` lists the SHA-256 fingerprint of each certificate that signs an Android app. An app from Google Play is signed by Play's own keys, a classic and a hybrid one, and both fingerprints go in (Play Console → Protected with Play → Play app signing → App signing key, not the upload key), and a Dev build by the keystore in EAS (`eas credentials -p android`). The production app has no entry until its first bundle is in Play Console, which creates its key. Add the entry and deploy the website before the first production release; it needs no new build.
+
+To move from the custom scheme, in this order:
+
+1. Register the addresses in both Intervals.icu OAuth apps, staging and production, next to `blackhorsecyclingapp://oauth/intervals`.
+2. Put the real Team ID and fingerprints in both files, then deploy the website.
+3. Run `eas credentials -p ios` or one interactive `eas build` per profile, so the provisioning profiles get the Associated Domains capability. Then ship the app build and check that connecting works on both platforms.
+4. Remove `blackhorsecyclingapp://oauth/intervals` from both Intervals.icu apps. Builds older than step 3 can't connect after this.
+
+On Android, `adb shell pm get-app-links <package>` shows whether the address is `verified`.
 
 ## Releasing
 
@@ -151,7 +169,9 @@ The release script pulls the Firebase files from EAS, so their variables must ha
 Runs and logs are in the repo's Actions tab, and the builds and updates they start are on expo.dev. The release jobs work like this:
 
 - The workflow passes the ref to `release.sh` as `REF_TYPE` and `REF_NAME`.
-- `eas` runs with the token in the GitHub secret `EXPO_TOKEN`.
+- `eas` runs with the token in the GitHub secret `EXPO_TOKEN`. Only the `release.sh` step gets it, so `npm ci` and the setup actions never see it.
+- The job runs in the GitHub environment `release`. Keep `EXPO_TOKEN` and `SENTRY_AUTH_TOKEN` there, not as repo secrets, and limit the environment to `main`, `rc/*`, `hotfix/*` and `v*` tags.
+- The actions in `release.yml` are pinned to commits and `eas-cli` to a version. Raise the pins by hand.
 - `release.sh` pulls the `production` EAS environment for tags and `development` for branches.
 - For tags, `release.sh` fetches the `rc/` or `hotfix/` branch before checking that the tag is on it. It unshallows a shallow checkout first.
 - A running release is never canceled. A newer push to the same ref waits for it on that platform, and replaces an older push that is still waiting.
@@ -178,10 +198,10 @@ Do these steps once, before the first store build with Sentry. Until you do them
    eas env:set --name SENTRY_AUTH_TOKEN --environment development --environment production --visibility secret
    ```
 
-4. Store the same token as the GitHub Actions repo secret `SENTRY_AUTH_TOKEN`, because `eas env:pull` skips Secret variables:
+4. Store the same token as the secret `SENTRY_AUTH_TOKEN` of the GitHub environment `release`, because `eas env:pull` skips Secret variables:
 
    ```bash
-   gh secret set SENTRY_AUTH_TOKEN
+   gh secret set SENTRY_AUTH_TOKEN --env release
    ```
 
 A build from the `preview` profile uses the `preview` EAS environment. Add the token there too before you build that profile, or the build fails.

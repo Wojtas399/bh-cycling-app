@@ -21,6 +21,7 @@ import WellnessSectionCard, {
 } from '@/components/wellness/WellnessSectionCard';
 import { useAppTheme } from '@/constants/theme';
 import { useAthleteUsesGarmin } from '@/hooks/useAthleteUsesGarmin';
+import { useGarminReadGate } from '@/hooks/useGarminReadGate';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsRefresh } from '@/hooks/useIntervalsRefresh';
 import { useLandscapeView } from '@/hooks/useLandscapeView';
@@ -41,8 +42,16 @@ import { useRouter } from 'expo-router';
 
 export default function WellnessDetailsScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'wellnessDetails' });
-  const { state, chartArea, range, setRange, held, hold, refetch } =
-    useWellnessDetails();
+  const {
+    state,
+    showsGarminWellness,
+    chartArea,
+    range,
+    setRange,
+    held,
+    hold,
+    refetch,
+  } = useWellnessDetails();
   const { refreshing, refresh } = useIntervalsRefresh();
   const infoSheet = useWellnessInfoSheet();
   const landscapeView = useLandscapeView();
@@ -57,6 +66,8 @@ export default function WellnessDetailsScreen() {
   const insets = useSafeAreaInsets();
   const header = useGlassHeader('pushed');
   const { usesGarmin } = useAthleteUsesGarmin();
+  const creditsGarmin = usesGarmin || showsGarminWellness;
+  const keepsRoomForCredit = useGarminReadGate() === 'open';
   const chartShownOrLoading =
     chartArea?.status === 'ready' || chartArea?.status === 'loading';
 
@@ -108,11 +119,16 @@ export default function WellnessDetailsScreen() {
         )}
       </ScrollView>
       <ScreenHeader title={t('title')} onLayout={header.onLayout}>
-        {usesGarmin && chartShownOrLoading && (
+        {(creditsGarmin || keepsRoomForCredit) && chartShownOrLoading && (
           <GarminAttributionLine
             textAlign="center"
             paddingHorizontal="lg"
             paddingBottom="sm"
+            opacity={creditsGarmin ? 1 : 0}
+            accessibilityElementsHidden={!creditsGarmin}
+            importantForAccessibility={
+              creditsGarmin ? 'auto' : 'no-hide-descendants'
+            }
           >
             {t('garminAttribution')}
           </GarminAttributionLine>

@@ -12,6 +12,7 @@ interface ButtonProps {
   placement: SurfacePlacement;
   onPress: () => void;
   disabled?: boolean;
+  accessibilityLabel?: string;
   children: ReactNode;
 }
 
@@ -20,6 +21,7 @@ export default function Button({
   placement,
   onPress,
   disabled,
+  accessibilityLabel,
   children,
 }: ButtonProps) {
   const { spacing } = useAppTheme();
@@ -31,8 +33,12 @@ export default function Button({
         prominent={variant === 'primary'}
         disabled={disabled}
         onPress={onPress}
+        accessibilityLabel={accessibilityLabel}
         surfaceStyle={{
           minHeight: MIN_HEIGHT,
+          borderRadius: MIN_HEIGHT / 2,
+          paddingHorizontal: spacing.lg,
+          paddingVertical: spacing.sm,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',

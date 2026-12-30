@@ -1,14 +1,19 @@
-type Platform = 'ios' | 'android';
+import type { Platform } from './platform.ts';
+
+export interface LocalTargetPlan {
+  platform: Platform;
+  device: string;
+}
 
 export type TargetPlan =
-  | { platform: Platform; device: string }
+  | LocalTargetPlan
   | {
       platform: Platform;
       expoSimulators: { buildId: string; device: string };
       videoTouches: false;
     };
 
-const PLATFORMS = [
+const TARGETS = [
   {
     platform: 'ios',
     buildIdVar: 'E2E_IOS_BUILD_ID',
@@ -25,10 +30,20 @@ const PLATFORMS = [
   },
 ] as const;
 
-export function planTargets(
-  env: Readonly<Record<string, string | undefined>>,
-): TargetPlan[] {
-  return PLATFORMS.map(platformConfig => {
+type Env = Readonly<Record<string, string | undefined>>;
+
+function localTarget(
+  platformConfig: (typeof TARGETS)[number],
+  env: Env,
+): LocalTargetPlan {
+  return {
+    platform: platformConfig.platform,
+    device: env[platformConfig.localDeviceVar] ?? platformConfig.localDevice,
+  };
+}
+
+export function planTargets(env: Env): TargetPlan[] {
+  return TARGETS.map(platformConfig => {
     const buildId = env[platformConfig.buildIdVar];
 
     return buildId
@@ -37,10 +52,10 @@ export function planTargets(
           expoSimulators: { buildId, device: platformConfig.cloudDevice },
           videoTouches: false,
         }
-      : {
-          platform: platformConfig.platform,
-          device:
-            env[platformConfig.localDeviceVar] ?? platformConfig.localDevice,
-        };
+      : localTarget(platformConfig, env);
   });
+}
+
+export function planLocalTargets(env: Env): LocalTargetPlan[] {
+  return TARGETS.map(platformConfig => localTarget(platformConfig, env));
 }

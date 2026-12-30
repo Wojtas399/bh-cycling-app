@@ -1,11 +1,19 @@
-import { useIntervalsRead } from '@/hooks/useIntervalsRead';
+import { useGarminRoute } from './useGarminRoute';
+import { useIntervalsRead } from './useIntervalsRead';
 import { routeQueryOptions } from '@/lib/intervalsQueries';
+import type { RouteSummary } from '@/lib/route';
 
-export function useActivityRoute(activityId: string | null) {
-  const { query, refetch } = useIntervalsRead({
+export type RouteSource = Pick<RouteSummary, 'activityId' | 'garminRoutePath'>;
+
+export function useActivityRoute(source: RouteSource | null) {
+  const garminRoutePath = source?.garminRoutePath ?? null;
+  const intervals = useIntervalsRead({
     queryOptions: routeQueryOptions,
-    args: [activityId],
+    args: [garminRoutePath === null ? (source?.activityId ?? null) : null],
   });
+  const garmin = useGarminRoute(garminRoutePath);
 
-  return { query, refetch };
+  return garminRoutePath === null
+    ? { query: intervals.query, refetch: intervals.refetch }
+    : garmin;
 }

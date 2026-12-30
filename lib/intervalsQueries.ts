@@ -3,17 +3,17 @@ import {
   type ActivityDetails,
   type ActivityOnDay,
   type StoredActivityDetails,
-  activityDetailsFields,
+  activityDetailsListFields,
   toStoredActivity,
+  toStoredWithheldActivity,
 } from './activityDetails';
 import {
   type CalendarRange,
   type CalendarReads,
-  type StoredCalendarItems,
+  type StoredCalendarRange,
   TILE_ACTIVITY_FIELDS,
+  calendarItemsByDate,
   readCalendarRange,
-  toStoredCalendarItems,
-  withItemStatuses,
 } from './calendarItems';
 import { type CalendarData, type StoredMonth } from './calendarMonth';
 import {
@@ -26,6 +26,8 @@ import {
   toFitnessValues,
 } from './fitness';
 import { GARMIN_USE_FIELDS, usesGarmin } from './garminAttribution';
+import { type GarminActivity, padForGarminMatching } from './garminMatching';
+import { type GarminWellnessDay, fillWellnessDay } from './garminWellness';
 import {
   EVENT_CATEGORY,
   IntervalsApiError,
@@ -75,9 +77,10 @@ import { type WellnessRow, toWellnessRows } from './wellness';
 import {
   WELLNESS_DETAILS_FIELDS,
   type WellnessDay,
+  toWellnessDay,
   toWellnessDays,
 } from './wellnessDetails';
-import { isSharedActivity, toWithheldActivity } from './withheldActivity';
+import { isSharedActivity } from './withheldActivity';
 import {
   type StoredWorkoutDetails,
   type WorkoutDetails,
@@ -285,22 +288,48 @@ export interface TodayEntry {
   wellness: WellnessRow[];
 }
 
+export interface StoredTodayEntry {
+  fitness: FitnessValues | null;
+  wellness: WellnessDay | null;
+}
+
 export type WellnessSwitch = 'notYetRead' | 'on' | 'off';
+
+export type TodayEntrySelect = (stored: StoredTodayEntry) => TodayEntry;
+
+export function selectTodayEntry(
+  { fitness, wellness }: StoredTodayEntry,
+  garminWellness: readonly GarminWellnessDay[],
+): TodayEntry {
+  return {
+    fitness,
+    wellness: wellness
+      ? toWellnessRows(
+          fillWellnessDay(
+            wellness,
+            garminWellness.find(({ date }) => date === wellness.date),
+          ),
+        )
+      : [],
+  };
+}
 
 export function todayQueryOptions(
   credentials: IntervalsCredentials | null,
   today: LocalDateString,
   wellness: WellnessSwitch,
+  select: TodayEntrySelect,
 ) {
   return queryOptions({
     queryKey: intervalsKeys.wellness(credentials?.athleteId, today, wellness),
     queryFn:
       credentials && wellness !== 'notYetRead'
-        ? ({ signal }): Promise<TodayEntry> =>
+        ? ({ signal }): Promise<StoredTodayEntry> =>
             wellness === 'on'
               ? readTodayEntry(credentials, today, signal)
               : readTodayFitness(credentials, today, signal)
         : skipToken,
+    select,
     ...CHANGING_DATA_FRESHNESS,
   });
 }
@@ -309,17 +338,20 @@ async function readTodayEntry(
   { accessToken, athleteId }: IntervalsCredentials,
   today: LocalDateString,
   signal: AbortSignal,
-): Promise<TodayEntry> {
+): Promise<StoredTodayEntry> {
   const entry = await getWellness(accessToken, athleteId, today, { signal });
 
-  return { fitness: toFitnessValues(entry), wellness: toWellnessRows(entry) };
+  return {
+    fitness: toFitnessValues(entry),
+    wellness: toWellnessDay(today, entry),
+  };
 }
 
 async function readTodayFitness(
   { accessToken, athleteId }: IntervalsCredentials,
   today: LocalDateString,
   signal: AbortSignal,
-): Promise<TodayEntry> {
+): Promise<StoredTodayEntry> {
   const [entry] = await getWellnessRange(
     accessToken,
     athleteId,
@@ -327,7 +359,7 @@ async function readTodayFitness(
     { signal },
   );
 
-  return { fitness: entry ? toFitnessValues(entry) : null, wellness: [] };
+  return { fitness: entry ? toFitnessValues(entry) : null, wellness: null };
 }
 
 export function fitnessQueryOptions(
@@ -427,9 +459,10 @@ export type MonthSelect = (month: StoredMonth) => CalendarData;
 export function selectMonth(
   month: StoredMonth,
   today: LocalDateString,
+  garminActivities: readonly GarminActivity[],
 ): CalendarData {
   return {
-    itemsByDate: withItemStatuses(month, today),
+    itemsByDate: calendarItemsByDate(month, today, garminActivities),
     notes: month.notes,
   };
 }
@@ -470,12 +503,17 @@ export type WorkoutDetailsSelect = (
   stored: StoredWorkoutDetails,
 ) => WorkoutDetails;
 
+export type WorkoutDaySelect = (
+  stored: StoredWorkoutDetails,
+) => LocalDateString | null;
+
 export function selectWorkoutDetails(
   stored: StoredWorkoutDetails,
   eventId: number,
   today: LocalDateString,
+  garminActivities: readonly GarminActivity[],
 ): WorkoutDetails {
-  const details = buildWorkoutDetails(stored, eventId, today);
+  const details = buildWorkoutDetails(stored, eventId, today, garminActivities);
 
   if (!details) {
     throw new IntervalsApiError(404, 'The event is not a Workout.');
@@ -489,6 +527,29 @@ export function workoutDetailsQueryOptions(
   eventId: number,
   withHeartRate: boolean,
   select: WorkoutDetailsSelect,
+) {
+  return queryOptions({
+    ...storedWorkoutDetailsQuery(credentials, eventId, withHeartRate),
+    select,
+  });
+}
+
+export function workoutDayQueryOptions(
+  credentials: IntervalsCredentials | null,
+  eventId: number,
+  withHeartRate: boolean,
+  select: WorkoutDaySelect,
+) {
+  return queryOptions({
+    ...storedWorkoutDetailsQuery(credentials, eventId, withHeartRate),
+    select,
+  });
+}
+
+function storedWorkoutDetailsQuery(
+  credentials: IntervalsCredentials | null,
+  eventId: number,
+  withHeartRate: boolean,
 ) {
   return queryOptions({
     queryKey: intervalsKeys.workout(
@@ -511,7 +572,7 @@ export function workoutDetailsQueryOptions(
           );
           const day = eventRead.start_date_local.slice(0, 10);
           const reads = intervalsCalendarReads(credentials, signal);
-          const [paired, rideSettings] = await Promise.all([
+          const [read, rideSettings] = await Promise.all([
             readCalendarRange(
               {
                 ...reads,
@@ -533,10 +594,9 @@ export function workoutDetailsQueryOptions(
             rideSettingsPromise,
           ]);
 
-          return { paired, rideSettings };
+          return { read, rideSettings };
         }
       : skipToken,
-    select,
     ...CHANGING_DATA_FRESHNESS,
   });
 }
@@ -600,14 +660,13 @@ async function readActivityDetails(
   withHeartRate: boolean,
   signal: AbortSignal,
 ): Promise<StoredActivityDetails> {
-  const [listedOnDay, intervals] = await Promise.allSettled([
+  const [listedNearby, intervals] = await Promise.allSettled([
     getActivities(
       accessToken,
       athleteId,
       {
-        oldest: day,
-        newest: day,
-        fields: activityDetailsFields(withHeartRate),
+        ...padForGarminMatching({ oldest: day, newest: day }),
+        fields: activityDetailsListFields(withHeartRate),
       },
       { signal },
     ),
@@ -618,15 +677,16 @@ async function readActivityDetails(
       { signal },
     ),
   ]);
-  const listed = fulfilledValue(listedOnDay).find(
-    activity => activity.id === id,
-  );
+  const listedActivities = fulfilledValue(listedNearby);
+  const listed = listedActivities.find(activity => activity.id === id);
 
   if (!listed) {
     throw new IntervalsApiError(404, 'The Activity is not listed on its day.');
   }
 
-  if (!isSharedActivity(listed)) return toWithheldActivity(listed);
+  if (!isSharedActivity(listed)) {
+    return toStoredWithheldActivity(listed, listedActivities);
+  }
 
   return {
     isWithheldActivity: false,
@@ -714,8 +774,8 @@ async function readStoredCalendarRange(
   range: CalendarRange,
   signal: AbortSignal,
   client: QueryClient,
-): Promise<StoredCalendarItems & { notes: Note[] }> {
-  const [paired, zoneConfig, notes] = await Promise.all([
+): Promise<StoredCalendarRange & { notes: Note[] }> {
+  const [read, zoneConfig, notes] = await Promise.all([
     readCalendarRange(intervalsCalendarReads(credentials, signal), range, {
       activityFields: TILE_ACTIVITY_FIELDS,
     }),
@@ -723,7 +783,7 @@ async function readStoredCalendarRange(
     fetchNotes(credentials, range, signal),
   ]);
 
-  return { ...toStoredCalendarItems(paired, range, zoneConfig), notes };
+  return { read, range, zoneConfig, notes };
 }
 
 async function fetchNotes(

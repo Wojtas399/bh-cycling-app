@@ -1,3 +1,4 @@
+import { markCacheClearDueIfGarminSeen } from '../garminCacheClear';
 import {
   getHealthDataConsentWithdrawn,
   setHealthDataConsentWithdrawn,
@@ -17,9 +18,24 @@ const mockGoogleSignOut = jest.fn(async () => {
   callOrder.push('google.signOut');
 });
 
+const mockTerminate = jest.fn(async () => {
+  callOrder.push('firestore.terminate');
+});
+const mockClearPersistence = jest.fn(async () => {
+  callOrder.push('firestore.clearPersistence');
+});
+
 jest.mock('../firebase', () => ({
   auth: () => ({ signOut: mockAuthSignOut }),
+  firestore: () => ({
+    terminate: mockTerminate,
+    clearPersistence: mockClearPersistence,
+  }),
   GoogleSignin: { signOut: () => mockGoogleSignOut() },
+}));
+
+jest.mock('../garminCacheClear', () => ({
+  markCacheClearDueIfGarminSeen: jest.fn(),
 }));
 
 const queryClientClear = jest.spyOn(queryClient, 'clear');
@@ -34,7 +50,7 @@ describe('signOutAndClear', () => {
     });
   });
 
-  it('clears the query client, signs out of Google, then signs out of Firebase', async () => {
+  it("clears the query client, signs out of Google, signs out of Firebase, then deletes Firestore's copy on disk", async () => {
     await signOutAndClear();
 
     expect(queryClientClear).toHaveBeenCalledTimes(1);
@@ -42,7 +58,15 @@ describe('signOutAndClear', () => {
       'queryClient.clear',
       'google.signOut',
       'auth.signOut',
+      'firestore.terminate',
+      'firestore.clearPersistence',
     ]);
+  });
+
+  it('makes the Firestore cache clear due at the next launch, so no Garmin data stays on the phone', async () => {
+    await signOutAndClear();
+
+    expect(jest.mocked(markCacheClearDueIfGarminSeen)).toHaveBeenCalledTimes(1);
   });
 
   it('resets the reconnect store', async () => {
@@ -59,6 +83,12 @@ describe('signOutAndClear', () => {
     await signOutAndClear();
 
     expect(getHealthDataConsentWithdrawn()).toBe(false);
+  });
+
+  it('resolves when Firestore cannot be cleared, since the athlete is already signed out', async () => {
+    mockTerminate.mockRejectedValueOnce(new Error('firestore busy'));
+
+    await expect(signOutAndClear()).resolves.toBeUndefined();
   });
 
   it('still signs out of Firebase when Google sign-out fails', async () => {

@@ -5,10 +5,12 @@ import Box from '@/components/Box';
 import GlassHeader from '@/components/GlassHeader';
 import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
+import GarminConnectionRow from '@/components/settings/GarminConnectionRow';
 import SettingsRow from '@/components/settings/SettingsRow';
 import SettingsSection from '@/components/settings/SettingsSection';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '@/constants/legal';
 import { useAppTheme } from '@/constants/theme';
+import { useGarminRow } from '@/hooks/useGarminRow';
 import { useGlassHeader } from '@/hooks/useGlassHeader';
 import { useIntervalsAuth } from '@/hooks/useIntervalsAuth';
 import { useIntervalsConnection } from '@/hooks/useIntervalsConnection';
@@ -54,6 +56,7 @@ export default function SettingsScreen() {
     disconnecting,
   } = useIntervalsAuth();
   const preferences = usePreferences();
+  const garminRow = useGarminRow();
 
   const user = auth().currentUser;
   const signInMethods = getSignInMethods(user);
@@ -178,6 +181,12 @@ export default function SettingsScreen() {
               }
             />
           ) : null}
+          {garminRow.kind === 'hidden' ? null : (
+            <GarminConnectionRow
+              row={garminRow}
+              onConnectIntervals={handleConnect}
+            />
+          )}
         </SettingsSection>
 
         <SettingsSection title={t('features.title')}>

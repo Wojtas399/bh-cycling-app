@@ -1,5 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { withGradleProperties } from 'expo/config-plugins';
+import { withAppDelegate, withGradleProperties } from 'expo/config-plugins';
 import type { ConfigPlugin } from 'expo/config-plugins';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -58,6 +58,18 @@ const resolveAppEnv = (env = 'staging'): AppEnv => {
 const APP_ENV = resolveAppEnv(process.env.APP_ENV);
 const identity = IDENTITY[APP_ENV];
 
+const WEBSITE_HOST = 'bh-cycling.web.app';
+
+// Each env has its own path, so Android never offers a choice between two
+// installed apps. A change here needs the same change on Intervals.icu.
+const INTERVALS_REDIRECT_PATHS: Record<AppEnv, string> = {
+  production: '/oauth/intervals',
+  staging: '/oauth/intervals/staging',
+  dev: '/oauth/intervals/dev',
+};
+
+const intervalsRedirectPath = INTERVALS_REDIRECT_PATHS[APP_ENV];
+
 const EAS_PROJECT_ID = 'a5a05625-f7f4-4b0c-89b8-72de6a9dbdd8';
 
 // Slugs from the Sentry project's settings. They aren't secret. They stay
@@ -82,6 +94,27 @@ const withGradleMemory: ConfigPlugin = config =>
     return gradle;
   });
 
+const APP_LAUNCH = /didFinishLaunchingWithOptions launchOptions:[^{]*\{\n/;
+
+// iOS writes HTTP responses to a disk cache that outlives sign-out. The
+// privacy policy says Intervals.icu data stays in memory.
+const withoutHttpDiskCache: ConfigPlugin = config =>
+  withAppDelegate(config, delegate => {
+    const { contents } = delegate.modResults;
+
+    if (!APP_LAUNCH.test(contents)) {
+      throw new Error('AppDelegate.swift has no launch method to change.');
+    }
+
+    delegate.modResults.contents = contents.replace(
+      APP_LAUNCH,
+      launch =>
+        `${launch}    URLCache.shared.removeAllCachedResponses()\n    URLCache.shared.diskCapacity = 0\n`,
+    );
+
+    return delegate;
+  });
+
 const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: identity.name,
@@ -97,6 +130,9 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     icon: `./assets/icons/AppIcon-${APP_ENV}.icon`,
     supportsTablet: true,
+    // The OAuth session accepts an HTTPS redirect from iOS 17.4 on.
+    deploymentTarget: '17.4',
+    associatedDomains: [`webcredentials:${WEBSITE_HOST}`],
     bundleIdentifier: identity.bundleId,
     googleServicesFile: `./firebase/GoogleService-Info.${APP_ENV}.plist`,
     infoPlist: {
@@ -113,6 +149,17 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
       foregroundImage: `./assets/images/android-foreground-${APP_ENV}.png`,
       monochromeImage: `./assets/images/android-monochrome-${APP_ENV}.png`,
     },
+    allowBackup: false,
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        category: ['BROWSABLE', 'DEFAULT'],
+        data: [
+          { scheme: 'https', host: WEBSITE_HOST, path: intervalsRedirectPath },
+        ],
+      },
+    ],
     predictiveBackGestureEnabled: false,
     package: identity.bundleId,
     googleServicesFile: `./firebase/google-services.${APP_ENV}.json`,
@@ -176,6 +223,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     appEnv: APP_ENV,
+    intervalsRedirectUri: `https://${WEBSITE_HOST}${intervalsRedirectPath}`,
     router: {},
     eas: {
       projectId: EAS_PROJECT_ID,
@@ -184,4 +232,4 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
 });
 
 export default (context: ConfigContext): ExpoConfig =>
-  withGradleMemory(appConfig(context));
+  withoutHttpDiskCache(withGradleMemory(appConfig(context)));

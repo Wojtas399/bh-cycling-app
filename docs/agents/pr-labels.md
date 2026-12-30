@@ -44,7 +44,7 @@ Add a label for each way the PR ships. A PR that changes both the app and a Clou
 | ---------------- | ------------------------------------------------------------------- |
 | `ships: ota`     | Changes app JS or assets and leaves the native fingerprint the same |
 | `ships: store`   | Changes the native fingerprint, so it needs a new build             |
-| `ships: backend` | Changes `functions/` or `firestore.rules`                           |
+| `ships: backend` | Changes `functions/`, `firestore.rules` or `storage.rules`          |
 | `ships: none`    | Reaches no user (CI, docs, tests, tooling)                          |
 
 Native config, native dependencies, and app icons change the fingerprint. The Fingerprint workflow compares the PR with its base and fails when `ships: store` doesn't match the result. It reads the labels only when it runs, so after you fix `ships:`, rerun the failed job: `gh run rerun <run-id> --failed`. Check before labelling with:
@@ -52,6 +52,19 @@ Native config, native dependencies, and app icons change the fingerprint. The Fi
 ```sh
 npm run fingerprint -- origin/main
 ```
+
+### Device check line
+
+A PR labelled `ships: ota` or `ships: store` needs one of these lines in its description, and the PR rules check fails without it:
+
+```text
+Device check: <SHA>, iOS 12/12, Android 11/12
+Device check: not needed, <reason>
+```
+
+A run on one platform names only that platform, as in `Device check: <SHA>, iOS 12/12`. The counts are passed points over the A and B points on the list. List the points that didn't pass below the line. A PR with only `ships: backend` or `ships: none` doesn't need the line.
+
+A line inside an HTML comment doesn't count, and the reason must be a real one, not the `<reason>` placeholder. The check reads the text only. It doesn't compare the SHA with the PR's head, so a docs or test commit after the device check doesn't block the merge. It reruns when you edit the description.
 
 ## Area
 

@@ -22,7 +22,7 @@ export function intervalsCalendarEventPath(
 }
 
 export function intervalsActivityPath(activityId: string): string {
-  return `/activity/${activityId}`;
+  return `/activity/${encodeURIComponent(activityId)}`;
 }
 
 export function intervalsActivityIntervalsPath(activityId: string): string {

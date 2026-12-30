@@ -11,7 +11,8 @@ loadLocalEnv();
 
 const athlete = athleteFromEnv();
 const unverified = unverifiedUserFromEnv();
-const app = { bundleId: 'com.wojtas.blackhorsecyclingapp.staging' };
+
+export const app = { bundleId: 'com.wojtas.blackhorsecyclingapp.staging' };
 
 export default {
   tests: 'e2e/tests/**/*.e2e.ts',

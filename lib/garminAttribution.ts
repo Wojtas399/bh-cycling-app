@@ -3,7 +3,7 @@ import { isWithheldActivity, sourceKind } from './withheldActivity';
 
 const GARMIN_DEVICE_NAME = /garmin/i;
 
-function isGarminDeviceName(
+export function isGarminDeviceName(
   deviceName: string | undefined,
 ): deviceName is string {
   return deviceName !== undefined && GARMIN_DEVICE_NAME.test(deviceName);

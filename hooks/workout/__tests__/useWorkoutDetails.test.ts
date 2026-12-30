@@ -4,6 +4,11 @@ import {
   intervalsConnectionLoading,
 } from '@/test-utils/intervalsConnection';
 
+import {
+  garminActivityRanges,
+  showGarminActivities,
+} from '@/test-utils/mockGarminActivities';
+
 import { useWorkoutDetails } from '../useWorkoutDetails';
 import { useToday } from '@/hooks/useToday';
 import {
@@ -20,6 +25,10 @@ import { intervalsKeys, removeIntervalsQueries } from '@/lib/intervalsQueries';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { resolveRideSettings } from '@/lib/rideSettings';
 import type { WorkoutStep } from '@/lib/workoutProfile';
+import {
+  garminActivity,
+  withheldGarminConnectActivity,
+} from '@/test-utils/garminActivities';
 import {
   type IntervalsJson,
   fromIntervalsJson,
@@ -654,6 +663,129 @@ describe('useWorkoutDetails', () => {
 
       expect(fields).toEqual(
         expect.arrayContaining(['name', 'type', 'source']),
+      );
+    });
+  });
+
+  describe('a Withheld Activity matched to a Garmin Activity', () => {
+    const planned = event({
+      start_date_local: '2026-10-16T00:00:00',
+      moving_time: 3600,
+      icu_training_load: 60,
+    });
+
+    beforeEach(() => {
+      connectIntervals();
+      mockGetCalendarEvent.mockResolvedValue(planned);
+      mockGetCalendarEvents.mockResolvedValue([
+        { ...planned, paired_activity_id: 'i90001' },
+      ]);
+      mockGetActivities.mockResolvedValue([
+        withheldGarminConnectActivity('2026-10-16T15:05:00'),
+      ]);
+    });
+
+    it("shows the Garmin ride's metrics and device, with none of the values only Intervals.icu computes", async () => {
+      showGarminActivities([
+        garminActivity({
+          startDateLocal: '2026-10-16T15:05:40',
+          movingTimeSeconds: 5400,
+          distanceMeters: 48_200,
+          averagePowerWatts: 182,
+          averageHeartRateBpm: 141,
+        }),
+      ]);
+
+      const { result } = await renderDetails();
+
+      await waitFor(() =>
+        expect(result.current.query.data).toMatchObject({
+          mode: 'completed',
+          status: 'completed',
+          withheldActivity: null,
+          garminDevice: 'Garmin Edge 540',
+          activityMetrics: [
+            { metric: 'movingTime', value: 5400 },
+            { metric: 'distance', value: 48_200 },
+            { metric: 'averagePower', value: 182 },
+            { metric: 'averageHeartRate', value: 141 },
+          ],
+          comparison: {
+            rows: [
+              {
+                metric: 'duration',
+                planned: 3600,
+                actual: 5400,
+                difference: 1800,
+              },
+            ],
+            compliance: null,
+          },
+          route: null,
+          recordedActivity: { id: 'i90001', day: '2026-10-16' },
+        }),
+      );
+    });
+
+    it("shows the Garmin ride's Route, from the file in the athlete's folder", async () => {
+      showGarminActivities([
+        garminActivity({
+          startDateLocal: '2026-10-16T15:05:40',
+          distanceMeters: 48_200,
+          elapsedTimeSeconds: 6000,
+          routePath: 'users/user-1/garminActivities/25085818414/route.json',
+        }),
+      ]);
+
+      const { result } = await renderDetails();
+
+      await waitFor(() =>
+        expect(result.current.query.data?.route).toEqual({
+          activityId: 'i90001',
+          garminRoutePath:
+            'users/user-1/garminActivities/25085818414/route.json',
+          distanceMeters: 48_200,
+          startLocal: '2026-10-16T15:05:00',
+          finishLocal: '2026-10-16T16:45:00',
+        }),
+      );
+    });
+
+    it('has no Route for a Garmin ride without a Route file, such as one indoors', async () => {
+      showGarminActivities([
+        garminActivity({ startDateLocal: '2026-10-16T15:05:40' }),
+      ]);
+
+      const { result } = await renderDetails();
+
+      await waitFor(() =>
+        expect(result.current.query.data).toMatchObject({
+          garminDevice: 'Garmin Edge 540',
+          route: null,
+        }),
+      );
+    });
+
+    it("reads Garmin Activities a pairing window around the Workout's day once the Workout is read", async () => {
+      const { result } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.data).toBeDefined());
+
+      expect(garminActivityRanges()).toContainEqual({
+        oldest: '2026-10-09',
+        newest: '2026-10-23',
+      });
+    });
+
+    it('shows the Withheld Activity until a Garmin Activity matches it', async () => {
+      const { result } = await renderDetails();
+
+      await waitFor(() =>
+        expect(result.current.query.data).toMatchObject({
+          withheldActivity: { id: 'i90001', source: 'garminConnect' },
+          garminDevice: null,
+          activityMetrics: null,
+        }),
       );
     });
   });

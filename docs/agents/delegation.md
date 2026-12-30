@@ -11,6 +11,7 @@ How an orchestrator runs implementer subagents over a spec's tickets. Each imple
    - Commits pushed: start a fresh child that resumes from `origin/<ticket-branch>`. The dead child's worktree still holds that branch, so `git checkout <ticket-branch>` fails with `already used by worktree`. Remove that worktree first (`git worktree remove <path>`, which refuses while the worktree holds uncommitted changes; `--force` is denied), or have the new child check out under a new local name: `git checkout -B <ticket-branch>-resume origin/<ticket-branch>`, then push to the original name.
 4. **Merge each finished ticket** into the integration branch with a merge commit, then run `npx tsc --noEmit`, `npm run lint` and `npx jest` on the result before you start a ticket that builds on it.
 5. **Remove each ticket's worktree and local branch** once its branch is merged. Check `git worktree list` at the end of the spec. Nothing for this spec should be left.
+6. **Run the device check once,** on the integration branch, after every ticket is merged and the code review is done, before the PR is marked ready: the `device-check` skill. Implementers never run it.
 
 ## Implementer brief template
 
@@ -22,7 +23,7 @@ Implement GitHub issue #<n> in Wojtas399/bh-cycling-app (`gh issue view <n> --co
 3. Build the ticket with the `mattpocock-skills:tdd` skill.
 4. Commit and push your branch after each green step, so an interruption loses nothing.
 5. Before reporting: `git fetch && git merge origin/<integration>`, resolve conflicts, and run `npx tsc --noEmit`, `npm run lint` and `npx jest` (whole suite), all green. Then push.
-6. Run nothing billable: no e2e, simulators, emulators or EAS builds. Say in the report if the ticket needs e2e evidence.
+6. Run nothing billable and leave the devices alone: no e2e, simulators, emulators, EAS builds or device check. The orchestrator runs the device check once on the integration branch. Say in the report if the ticket needs e2e evidence.
 7. Never push to `main`. Open no PRs, and don't close or comment on issues.
 
 Report: branch, head SHA, what changed beyond the ticket, owner calls, and whether e2e evidence is needed.

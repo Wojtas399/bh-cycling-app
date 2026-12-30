@@ -1,8 +1,4 @@
-import {
-  TILE_ACTIVITY_FIELDS,
-  readCalendarRange,
-  toStoredCalendarItems,
-} from '../calendarItems';
+import { TILE_ACTIVITY_FIELDS, readCalendarRange } from '../calendarItems';
 import type {
   IntervalsActivity,
   IntervalsCalendarEvent,
@@ -57,15 +53,16 @@ async function upcomingItems(
   notes: Note[] = [],
 ) {
   const range = upcomingRange(TODAY);
-  const paired = await readCalendarRange(
+  const read = await readCalendarRange(
     fakeCalendarReads({ events, activities }),
     range,
     { activityFields: TILE_ACTIVITY_FIELDS },
   );
 
   return getUpcomingItems(
-    { ...toStoredCalendarItems(paired, range, ZONE_CONFIG), notes },
+    { read, range, zoneConfig: ZONE_CONFIG, notes },
     TODAY,
+    [],
   );
 }
 

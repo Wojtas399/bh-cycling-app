@@ -2,8 +2,10 @@
 # Runs the e2e suite on one platform, one run at a time per platform.
 #   bash scripts/e2e-run.sh ios|android [e2e/tests/<file>.e2e.ts ...]
 # Runs the build check, the cache leak check and the seed first, and on Android
-# the clock check before them. A second run
-# on the same platform fails fast instead of fighting over the device.
+# the clock check and the helper reset before them. It holds the platform's
+# shared device lock, so a second run, a build or another worktree's device check
+# on the same platform fails fast instead of fighting over the device. A signal
+# stops the seed or the suite before the lock goes.
 set -euo pipefail
 
 platform="${1:-}"
@@ -16,32 +18,29 @@ case "$platform" in
     ;;
 esac
 
-lock_dir=".e2e/run-$platform.lock"
-mkdir -p .e2e
+case "$platform" in
+  ios) build_id="${E2E_IOS_BUILD_ID:-}" ;;
+  android)
+    build_id="${E2E_ANDROID_BUILD_ID:-}"
+    export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+    ;;
+esac
 
-if ! mkdir "$lock_dir" 2>/dev/null; then
-  holder="$(cat "$lock_dir/pid" 2>/dev/null || true)"
-  if [[ -n "$holder" ]] && kill -0 "$holder" 2>/dev/null; then
-    echo "e2e: an $platform run is already going (pid $holder). Wait for it to finish." >&2
-    exit 1
-  fi
-  echo "e2e: taking over a stale $platform lock (pid ${holder:-unknown} is gone)." >&2
-  rm -rf "$lock_dir"
-  mkdir "$lock_dir"
-fi
+source scripts/e2e-lock.sh
 
-echo $$ > "$lock_dir/pid"
-trap 'rm -rf "$lock_dir"' EXIT
+# A run on Expo Simulators leaves the local device alone, so it takes no device
+# lock, and the build check, which is about the local device, doesn't apply.
+if [[ -z "$build_id" ]]; then
+  hold_e2e_device "$platform" "e2e run"
 
-if [[ "$platform" == android ]]; then
-  export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
-
-  if [[ -z "${E2E_ANDROID_BUILD_ID:-}" ]]; then
+  if [[ "$platform" == android ]]; then
     bash scripts/e2e-check-clock.sh
+    bash scripts/e2e-reset-helpers.sh
   fi
+
+  npm run e2e:check-build -- "$platform"
 fi
 
-npm run e2e:check-build -- "$platform"
 npm run e2e:check-cache
-npm run e2e:seed
-E2E_TELEMETRY_DISABLED=1 npx e2e run --target "$platform" "$@"
+run_e2e_step npm run e2e:seed
+run_e2e_step env E2E_TELEMETRY_DISABLED=1 npx e2e run --target "$platform" "$@"

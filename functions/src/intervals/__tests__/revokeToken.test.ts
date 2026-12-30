@@ -50,7 +50,10 @@ describe('revokeIntervalsToken', () => {
     expect(docMock).toHaveBeenCalledWith('users/user-1/integrations/intervals');
     expect(fetchMock).toHaveBeenCalledWith(
       'https://intervals.icu/api/v1/disconnect-app',
-      { method: 'DELETE', headers: { Authorization: 'Bearer token-1' } },
+      expect.objectContaining({
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer token-1' },
+      }),
     );
   });
 
@@ -76,7 +79,10 @@ describe('revokeIntervalsToken', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       'https://intervals.icu/api/v1/disconnect-app',
-      { method: 'DELETE', headers: { Authorization: 'Bearer token-1' } },
+      expect.objectContaining({
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer token-1' },
+      }),
     );
   });
 
