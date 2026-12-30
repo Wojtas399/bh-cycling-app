@@ -1,5 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type GarminConnectFlow, useGarminConnect } from './useGarminConnect';
@@ -118,16 +123,19 @@ function PreConnect({ flow }: { flow: GarminConnectFlow }) {
           disabled={flow.busy || flow.loading}
           accessibilityLabel={proceedLabel}
         >
-          {flow.busy ? (
-            <ActivityIndicator color={theme.colors.textInverse} />
-          ) : (
-            <Text
-              variant="body-l-semibold"
-              color="textInverse"
-              textAlign="center"
-            >
-              {proceedLabel}
-            </Text>
+          <Text
+            variant="body-l-semibold"
+            color="textInverse"
+            textAlign="center"
+            opacity={flow.busy ? 0 : 1}
+          >
+            {proceedLabel}
+          </Text>
+          {flow.busy && (
+            <ActivityIndicator
+              color={theme.colors.textInverse}
+              style={StyleSheet.absoluteFill}
+            />
           )}
         </Button>
         {outcome !== null && outcome !== 'connected' && (
