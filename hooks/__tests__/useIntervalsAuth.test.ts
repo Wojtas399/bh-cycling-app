@@ -247,6 +247,20 @@ describe('useIntervalsAuth', () => {
       );
     });
 
+    it('lets the auth session finish on an HTTPS redirect', async () => {
+      mockPromptAsync.mockResolvedValue({ type: 'cancel' });
+
+      const { result } = await renderAuth();
+
+      await act(async () => {
+        result.current.handleConnect();
+      });
+
+      expect(mockPromptAsync).toHaveBeenCalledWith(expect.anything(), {
+        preferUniversalLinks: true,
+      });
+    });
+
     it('asks for Wellness write access too and keeps the consent when reconnecting with a current consent record, so a reconnect after a 401 keeps Wellness and entering Weight', async () => {
       const mockExchange = jest.fn().mockResolvedValue({ data: {} });
 

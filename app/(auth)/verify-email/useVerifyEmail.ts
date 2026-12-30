@@ -19,7 +19,12 @@ function sentWithinCooldown(sentAt: number | null) {
   return sentAt !== null && Date.now() - sentAt < COOLDOWN_SECONDS * 1000;
 }
 
+function refreshIdTokenBeforeReloadOpensTheApp() {
+  return auth().currentUser?.getIdToken(true);
+}
+
 async function reloadThenRejectIfStillUnverified() {
+  await refreshIdTokenBeforeReloadOpensTheApp();
   await auth().currentUser?.reload();
 
   if (!auth().currentUser?.emailVerified) {

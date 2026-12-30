@@ -13,6 +13,11 @@ import {
   updateWellnessWeight,
 } from '../intervalsApi';
 
+const READ_HEADERS = {
+  Authorization: 'Bearer token-1',
+  'Cache-Control': 'no-store',
+};
+
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body));
 }
@@ -41,7 +46,7 @@ describe('intervalsApi', () => {
     expect(result).toEqual(activities);
     expect(global.fetch).toHaveBeenCalledWith(
       'https://intervals.icu/api/v1/athlete/athlete-1/activities?oldest=2026-01-01&newest=2026-01-31',
-      { headers: { Authorization: 'Bearer token-1' } },
+      { headers: READ_HEADERS },
     );
   });
 
@@ -57,7 +62,7 @@ describe('intervalsApi', () => {
     expect(result).toEqual(events);
     expect(global.fetch).toHaveBeenCalledWith(
       'https://intervals.icu/api/v1/athlete/athlete-1/events?oldest=2026-01-01',
-      { headers: { Authorization: 'Bearer token-1' } },
+      { headers: READ_HEADERS },
     );
   });
 
@@ -72,7 +77,7 @@ describe('intervalsApi', () => {
 
     expect(global.fetch).toHaveBeenCalledWith(
       'https://intervals.icu/api/v1/athlete/athlete-1/events?oldest=2026-09-22&newest=2026-10-24&category=NOTE',
-      { headers: { Authorization: 'Bearer token-1' } },
+      { headers: READ_HEADERS },
     );
   });
 
@@ -116,7 +121,7 @@ describe('intervalsApi', () => {
     });
     expect(global.fetch).toHaveBeenCalledWith(
       'https://intervals.icu/api/v1/athlete/0',
-      { headers: { Authorization: 'Bearer token-1' } },
+      { headers: READ_HEADERS },
     );
   });
 
@@ -212,7 +217,7 @@ describe('intervalsApi', () => {
       expect(result).toEqual(event);
       expect(global.fetch).toHaveBeenCalledWith(
         'https://intervals.icu/api/v1/athlete/athlete-1/events/42',
-        { headers: { Authorization: 'Bearer token-1' } },
+        { headers: READ_HEADERS },
       );
     });
 
@@ -248,7 +253,7 @@ describe('intervalsApi', () => {
       expect(result).toEqual(intervals);
       expect(global.fetch).toHaveBeenCalledWith(
         'https://intervals.icu/api/v1/activity/i42/intervals?fields=icu_intervals.start_time%2Cicu_intervals.end_time',
-        { headers: { Authorization: 'Bearer token-1' } },
+        { headers: READ_HEADERS },
       );
     });
 
@@ -289,7 +294,7 @@ describe('intervalsApi', () => {
       expect(result).toEqual(map);
       expect(global.fetch).toHaveBeenCalledWith(
         'https://intervals.icu/api/v1/activity/i42/map',
-        { headers: { Authorization: 'Bearer token-1' } },
+        { headers: READ_HEADERS },
       );
     });
 
@@ -322,7 +327,7 @@ describe('intervalsApi', () => {
       expect(result).toEqual(entry);
       expect(global.fetch).toHaveBeenCalledWith(
         'https://intervals.icu/api/v1/athlete/athlete-1/wellness/2026-11-02',
-        { headers: { Authorization: 'Bearer token-1' } },
+        { headers: READ_HEADERS },
       );
     });
 
@@ -407,7 +412,7 @@ describe('intervalsApi', () => {
       expect(global.fetch).toHaveBeenCalledWith(
         expect.any(String),
         expect.objectContaining({
-          headers: { Authorization: 'Bearer token-1' },
+          headers: READ_HEADERS,
         }),
       );
 

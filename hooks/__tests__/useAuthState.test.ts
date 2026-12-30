@@ -1,6 +1,10 @@
 import { useAuthState } from '../useAuthState';
 import { act, renderHook } from '@testing-library/react-native';
 
+jest.mock('@/lib/earlierInstallSession', () => ({
+  endSessionOfEarlierInstall: async () => undefined,
+}));
+
 type User = { emailVerified: boolean } | null;
 
 const mockOnUserChanged = jest.fn((_listener: (user: User) => void) =>

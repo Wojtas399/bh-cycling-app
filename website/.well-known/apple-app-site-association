@@ -1,0 +1,9 @@
+{
+  "webcredentials": {
+    "apps": [
+      "T5H94HFGND.com.wojtas.blackhorsecyclingapp",
+      "T5H94HFGND.com.wojtas.blackhorsecyclingapp.staging",
+      "T5H94HFGND.com.wojtas.blackhorsecyclingapp.dev"
+    ]
+  }
+}

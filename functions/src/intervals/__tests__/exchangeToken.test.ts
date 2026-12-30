@@ -102,6 +102,26 @@ describe('exchangeIntervalsTokenHandler', () => {
     ).toBe('server-configured-client-id');
   });
 
+  it('rejects a caller whose email is not verified and never calls Intervals.icu', async () => {
+    const fetchSpy = mockTokenResponse(CONNECTION_SCOPE);
+
+    await expect(
+      exchangeIntervalsTokenHandler(
+        callableRequest(
+          {
+            code: 'valid-code',
+            codeVerifier: 'verifier-xyz',
+            healthData: KEEP,
+          },
+          { uid: 'user-1', claims: { email_verified: false } },
+        ),
+      ),
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(mockStoredDocs.size).toBe(0);
+  });
+
   it('forwards the code verifier to Intervals.icu alongside the client secret, so only the app that started the authorization can redeem its code', async () => {
     const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(
       new Response(
