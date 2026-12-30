@@ -18,9 +18,18 @@
   "firestore": {
     "rules": "firestore.rules"
   },
+  "storage": {
+    "rules": "storage.rules"
+  },
   "hosting": {
     "site": "bh-cycling",
     "public": "website",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "**/__tests__/**"
+    ],
     "cleanUrls": true,
     "trailingSlash": false,
     "headers": [

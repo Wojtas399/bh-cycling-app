@@ -5,6 +5,11 @@ import {
 } from '@/test-utils/intervalsConnection';
 
 import {
+  garminActivityRanges,
+  showGarminActivities,
+} from '@/test-utils/mockGarminActivities';
+
+import {
   type UseCalendarRangeConfig,
   useCalendarRange,
 } from '../useCalendarRange';
@@ -24,7 +29,12 @@ import {
   toLocalDateString,
   toYearMonth,
 } from '@/lib/localDate';
+import { resolveZoneConfig } from '@/lib/powerZones';
 import { restoreDefaultFocus } from '@/test-utils/focus';
+import {
+  garminActivity,
+  withheldGarminConnectActivity,
+} from '@/test-utils/garminActivities';
 import {
   createTestQueryClient,
   renderHookWithClient,
@@ -75,7 +85,15 @@ const visibleMonthKey = intervalsKeys.month(
   toYearMonth(new Date()),
 );
 
-const EMPTY_MONTH = { itemsByDate: {}, completedEventIds: [], notes: [] };
+const EMPTY_MONTH = {
+  read: { events: [], activities: [] },
+  range: {
+    oldest: toLocalDateString(startOfMonth(new Date())),
+    newest: toLocalDateString(endOfMonth(new Date())),
+  },
+  zoneConfig: resolveZoneConfig(),
+  notes: [],
+};
 
 function ageVisibleMonth(client: QueryClient, ageMs: number) {
   client.setQueryData(visibleMonthKey, EMPTY_MONTH, {
@@ -156,6 +174,41 @@ describe('useCalendarRange', () => {
 
     expect(result.current.availability).toBe('loading');
     expect(mockGetCalendarEvents).not.toHaveBeenCalled();
+  });
+
+  it('shows a Withheld Activity matched to a Garmin Activity as the Garmin ride, reading Garmin Activities for the visible range', async () => {
+    connectIntervals();
+    mockGetActivities.mockResolvedValue([
+      withheldGarminConnectActivity(`${today}T07:00:00`),
+    ]);
+    showGarminActivities([
+      garminActivity({ startDateLocal: `${today}T07:00:40` }),
+    ]);
+
+    const { result } = await renderHookWithClient(() =>
+      useCalendarRange(monthConfig),
+    );
+
+    await waitFor(() =>
+      expect(result.current.query.data?.itemsByDate[today]).toEqual([
+        {
+          kind: 'activity',
+          activity: {
+            id: 'i90001',
+            date: today,
+            name: 'Kampinos gravel',
+            type: 'Ride',
+            garminDevice: 'Garmin Edge 540',
+            durationSeconds: 5400,
+            distanceMeters: 48_200,
+          },
+        },
+      ]),
+    );
+    expect(garminActivityRanges().at(-1)).toEqual({
+      oldest: toLocalDateString(startOfMonth(new Date())),
+      newest: toLocalDateString(endOfMonth(new Date())),
+    });
   });
 
   it('is pending while the fetch is in flight', async () => {

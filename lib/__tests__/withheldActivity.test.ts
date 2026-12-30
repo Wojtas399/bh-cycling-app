@@ -1,3 +1,8 @@
+import {
+  type GarminConnection,
+  type GarminFeatureSwitch,
+  garminRow,
+} from '../garminConnection';
 import type { IntervalsActivity } from '../intervalsApi';
 import {
   isSharedActivity,
@@ -115,20 +120,85 @@ describe('withheldActivityText', () => {
   });
 });
 
+const SWITCH_ON: GarminFeatureSwitch = { loading: false, enabled: true };
+const SWITCH_OFF: GarminFeatureSwitch = { loading: false, enabled: false };
+const NOT_CONNECTED: GarminConnection = { status: 'notConnected' };
+const INTERVALS_CONNECTED = { loading: false, isConnected: true };
+const UPLOAD = {
+  kind: 'uploadOriginalFile',
+  intervalsUrl: 'https://intervals.icu',
+};
+const CONNECT_GARMIN = { kind: 'connectGarmin' };
+
+function garminOffer(
+  garmin: GarminConnection = NOT_CONNECTED,
+  featureSwitch: GarminFeatureSwitch = SWITCH_ON,
+) {
+  return garminRow(garmin, INTERVALS_CONNECTED, featureSwitch);
+}
+
 describe('withheldActivityHelp', () => {
   it('offers a Strava Activity its Strava page first, by its intervals.icu id, then the upload to Intervals.icu', () => {
-    expect(withheldActivityHelp({ id: '12345', source: 'strava' })).toEqual([
+    expect(
+      withheldActivityHelp({ id: '12345', source: 'strava' }, garminOffer()),
+    ).toEqual([
       { kind: 'viewOnStrava', url: 'https://www.strava.com/activities/12345' },
-      { kind: 'uploadOriginalFile', intervalsUrl: 'https://intervals.icu' },
+      UPLOAD,
     ]);
   });
 
-  it.each([['garminConnect'], ['other']] as const)(
-    'offers a %p Activity only the upload to Intervals.icu, with no Strava link',
-    source => {
-      expect(withheldActivityHelp({ id: '12345', source })).toEqual([
-        { kind: 'uploadOriginalFile', intervalsUrl: 'https://intervals.icu' },
-      ]);
-    },
-  );
+  it('offers an Activity from another Source only the upload to Intervals.icu, with no Strava link or Garmin', () => {
+    expect(
+      withheldActivityHelp({ id: '12345', source: 'other' }, garminOffer()),
+    ).toEqual([UPLOAD]);
+  });
+
+  it('offers a Garmin Connect Activity the upload, then connecting Garmin, while the switch is on', () => {
+    expect(
+      withheldActivityHelp(
+        { id: '12345', source: 'garminConnect' },
+        garminOffer(NOT_CONNECTED, SWITCH_ON),
+      ),
+    ).toEqual([UPLOAD, CONNECT_GARMIN]);
+  });
+
+  it('offers a Garmin Connect Activity only the upload while the switch is off', () => {
+    expect(
+      withheldActivityHelp(
+        { id: '12345', source: 'garminConnect' },
+        garminOffer(NOT_CONNECTED, SWITCH_OFF),
+      ),
+    ).toEqual([UPLOAD]);
+  });
+
+  it('offers connecting Garmin again after the connection was ended in Garmin Connect', () => {
+    expect(
+      withheldActivityHelp(
+        { id: '12345', source: 'garminConnect' },
+        garminOffer({ status: 'endedInGarmin' }),
+      ),
+    ).toEqual([UPLOAD, CONNECT_GARMIN]);
+  });
+
+  it('offers no Garmin to an athlete who is already connected', () => {
+    expect(
+      withheldActivityHelp(
+        { id: '12345', source: 'garminConnect' },
+        garminOffer({
+          status: 'connected',
+          connectedOn: '2026-12-26',
+          partialPermissions: false,
+        }),
+      ),
+    ).toEqual([UPLOAD]);
+  });
+
+  it('offers no Garmin until the Garmin Connection has loaded', () => {
+    expect(
+      withheldActivityHelp(
+        { id: '12345', source: 'garminConnect' },
+        garminOffer({ status: 'loading' }),
+      ),
+    ).toEqual([UPLOAD]);
+  });
 });

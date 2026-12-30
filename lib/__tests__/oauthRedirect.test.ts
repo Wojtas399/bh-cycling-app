@@ -1,4 +1,8 @@
-import { INTERVALS_REDIRECT_URI, routeForSystemPath } from '../oauthRedirect';
+import {
+  GARMIN_REDIRECT_URI,
+  INTERVALS_REDIRECT_URI,
+  routeForSystemPath,
+} from '../oauthRedirect';
 
 jest.mock('expo-constants', () => ({
   __esModule: true,
@@ -25,6 +29,18 @@ describe('routeForSystemPath', () => {
 
   it('keeps the router off the OAuth redirect when the app cold starts from it', () => {
     expect(routeForSystemPath(INTERVALS_REDIRECT_URI)).toBeNull();
+  });
+
+  it('keeps the router off the Garmin redirect, which the auth session handles', () => {
+    expect(
+      routeForSystemPath(`${GARMIN_REDIRECT_URI}?result=connected`),
+    ).toBeNull();
+    expect(routeForSystemPath('/oauth/garmin?result=denied')).toBeNull();
+    expect(routeForSystemPath(GARMIN_REDIRECT_URI)).toBeNull();
+  });
+
+  it('sends the Garmin result to the path the redirect page forwards to', () => {
+    expect(GARMIN_REDIRECT_URI).toBe('blackhorsecyclingapp://oauth/garmin');
   });
 
   it('keeps the router off the custom-scheme redirect of older builds', () => {

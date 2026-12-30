@@ -136,7 +136,7 @@ function RouteBody({
   summary: RouteSummary;
   missingRouteMessage: string;
 }) {
-  const { query, refetch } = useActivityRoute(summary.activityId);
+  const { query, refetch } = useActivityRoute(summary);
 
   if (query.data)
     return <FullScreenRoute route={query.data} summary={summary} />;

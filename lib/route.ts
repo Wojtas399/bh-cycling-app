@@ -1,3 +1,4 @@
+import type { GarminActivity } from './garminMatching';
 import type { IntervalsActivity, IntervalsActivityMap } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 import {
@@ -12,6 +13,7 @@ export interface Route {
 
 export interface RouteSummary {
   activityId: string;
+  garminRoutePath?: string;
   distanceMeters?: number;
   startLocal: LocalDateTimeString;
   finishLocal?: LocalDateTimeString;
@@ -43,12 +45,41 @@ export function summariseRoute(
 
   const { id, distance, start_date_local, elapsed_time } = activity;
 
+  return routeSummaryOf(id, start_date_local, distance, elapsed_time);
+}
+
+export function summariseGarminRoute(
+  { id, start_date_local }: Pick<IntervalsActivity, 'id' | 'start_date_local'>,
+  {
+    sport,
+    routePath,
+    distanceMeters,
+    elapsedTimeSeconds,
+  }: Pick<
+    GarminActivity,
+    'sport' | 'routePath' | 'distanceMeters' | 'elapsedTimeSeconds'
+  >,
+): RouteSummary | null {
+  if (routePath === undefined || sport === 'VirtualRide') return null;
+
   return {
-    activityId: id,
-    ...(isFiniteNumber(distance) && { distanceMeters: distance }),
-    startLocal: start_date_local,
-    ...(isFiniteNumber(elapsed_time) && {
-      finishLocal: addSecondsToLocalDateTime(start_date_local, elapsed_time),
+    ...routeSummaryOf(id, start_date_local, distanceMeters, elapsedTimeSeconds),
+    garminRoutePath: routePath,
+  };
+}
+
+function routeSummaryOf(
+  activityId: string,
+  startLocal: LocalDateTimeString,
+  distanceMeters: number | undefined,
+  elapsedSeconds: number | undefined,
+): RouteSummary {
+  return {
+    activityId,
+    ...(isFiniteNumber(distanceMeters) && { distanceMeters }),
+    startLocal,
+    ...(isFiniteNumber(elapsedSeconds) && {
+      finishLocal: addSecondsToLocalDateTime(startLocal, elapsedSeconds),
     }),
   };
 }

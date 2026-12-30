@@ -31,6 +31,7 @@ import { useWithheldActivitySheet } from '@/hooks/useWithheldActivitySheet';
 import {
   type ActivityDetails,
   type ActivityOnDay,
+  awaitsGarminMatch,
   pairedEventIdOf,
 } from '@/lib/activityDetails';
 import { buildProfileCard } from '@/lib/profileCard';
@@ -43,10 +44,13 @@ export default function ActivityDetailsScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'activityDetails' });
   const { id, day } = useLocalSearchParams<{ id: string; day: string }>();
   const activity = { id, day };
-  const { availability, query } = useActivityDetails(activity);
-  const [arrivesAfterSkeleton] = useState(() => query.data === undefined);
+  const { availability, query, garminSettled } = useActivityDetails(activity);
+  const shown = awaitsGarminMatch(query.data, garminSettled)
+    ? undefined
+    : query.data;
+  const [arrivesAfterSkeleton] = useState(() => shown === undefined);
   const { refreshing, refresh } = useIntervalsRefresh();
-  const pairedRace = usePairedRace(pairedEventIdOf(query.data));
+  const pairedRace = usePairedRace(pairedEventIdOf(shown));
   const raceSheet = useRaceSheet();
   const withheldSheet = useWithheldActivitySheet();
   const theme = useAppTheme();
@@ -60,18 +64,18 @@ export default function ActivityDetailsScreen() {
 
     if (availability === 'unavailable') return <IntervalsConnectPrompt />;
 
-    if (query.data) {
+    if (shown) {
       return (
         <ContentArrival afterSkeleton={arrivesAfterSkeleton}>
-          {query.data.isWithheldActivity ? (
+          {shown.isWithheldActivity ? (
             <ActivityUnavailable
-              activity={query.data}
+              activity={shown}
               onShowHelp={withheldSheet.open}
             />
           ) : (
             <ActivityDetailsContent
               activity={activity}
-              details={query.data}
+              details={shown}
               loadedPairedRace={pairedRace.race}
               onRacePress={raceSheet.open}
             />

@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
 
+export const GARMIN_REDIRECT_URI = 'blackhorsecyclingapp://oauth/garmin';
+
 export const INTERVALS_REDIRECT_URI: string =
   Constants.expoConfig?.extra?.intervalsRedirectUri ?? '';
 

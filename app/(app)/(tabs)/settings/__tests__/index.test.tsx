@@ -74,6 +74,15 @@ jest.mock('@/hooks/useIntervalsAuth', () => ({
   useIntervalsAuth: jest.fn(),
 }));
 
+jest.mock('@/components/settings/GarminConnectionRow', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+
+jest.mock('@/hooks/useGarminRow', () => ({
+  useGarminRow: () => ({ kind: 'hidden' }),
+}));
+
 jest.mock('@/hooks/usePreferences', () => ({
   usePreferences: () => ({
     loading: false,

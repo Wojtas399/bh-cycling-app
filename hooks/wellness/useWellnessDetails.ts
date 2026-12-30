@@ -1,10 +1,16 @@
 import { useState } from 'react';
 
+import { useGarminWellness } from '@/hooks/useGarminWellness';
 import { type IntervalsRead, useIntervalsRead } from '@/hooks/useIntervalsRead';
 import { type Preferences, usePreferences } from '@/hooks/usePreferences';
 import { useStableSelect } from '@/hooks/useStableSelect';
 import { useToday } from '@/hooks/useToday';
-import type { FitnessRange } from '@/lib/fitness';
+import { type FitnessRange, fitnessRangeWindow } from '@/lib/fitness';
+import {
+  type GarminWellnessDay,
+  fillWellnessDays,
+  takesAnyValueFromGarmin,
+} from '@/lib/garminWellness';
 import type { HealthDataConsentPrompt } from '@/lib/healthDataConsent';
 import { wellnessDetailsQueryOptions } from '@/lib/intervalsQueries';
 import type { LocalDateString } from '@/lib/localDate';
@@ -43,9 +49,13 @@ export function useWellnessDetails() {
     args: [today, preferences.wellnessEnabled],
     readsHealthData: true,
   });
+  const garminWellness = useGarminWellness(
+    preferences.wellnessEnabled ? fitnessRangeWindow(today, range) : null,
+  );
   const sections = useStableSelect(
     sectionsInRange,
     read.query.data,
+    garminWellness,
     range,
     today,
   );
@@ -54,6 +64,9 @@ export function useWellnessDetails() {
 
   return {
     state,
+    showsGarminWellness:
+      state.status === 'ready' &&
+      takesAnyValueFromGarmin(read.query.data ?? [], garminWellness),
     chartArea:
       state.status === 'notConnected' || state.status === 'off' ? null : state,
     range,
@@ -72,10 +85,14 @@ export function useWellnessDetails() {
 
 function sectionsInRange(
   year: WellnessDay[] | undefined,
+  garminWellness: readonly GarminWellnessDay[],
   range: FitnessRange,
   today: LocalDateString,
 ): WellnessSection[] | undefined {
-  return year && wellnessSections(year, range, today);
+  return (
+    year &&
+    wellnessSections(fillWellnessDays(year, garminWellness), range, today)
+  );
 }
 
 function toDetailsState(

@@ -4,6 +4,8 @@ import {
   intervalsConnectionLoading,
 } from '@/test-utils/intervalsConnection';
 
+import '@/test-utils/mockGarminActivities';
+
 import { useActivityRoute } from '../useActivityRoute';
 import { useAthleteSettings } from '../useAthleteSettings';
 import { useIntervalsRefresh } from '../useIntervalsRefresh';
@@ -32,6 +34,10 @@ import { act, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/hooks/useToday', () => ({
   useToday: jest.fn(),
+}));
+
+jest.mock('@/lib/firebase', () => ({
+  auth: () => ({ currentUser: null }),
 }));
 
 jest.mock('@/lib/intervalsApi', () => ({
@@ -93,7 +99,7 @@ function renderWorkoutDetailsReads() {
 
 function renderRouteWithRefresh() {
   return renderHookWithClient(() => ({
-    route: useActivityRoute(RECORDED_ACTIVITY_ID),
+    route: useActivityRoute({ activityId: RECORDED_ACTIVITY_ID }),
     screen: useIntervalsRefresh(),
   }));
 }

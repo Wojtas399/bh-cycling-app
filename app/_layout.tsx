@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { Appearance } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
@@ -8,6 +9,11 @@ import { useAuthState } from '@/hooks/useAuthState';
 import '@/i18n';
 import { setupAppFocus } from '@/lib/appFocus';
 import { startErrorReporting } from '@/lib/errorReporting';
+import {
+  isFirestoreReady,
+  startFirestoreCacheClear,
+  subscribeFirestoreReady,
+} from '@/lib/garminCacheClear';
 import { queryClient } from '@/lib/queryClient';
 import { lockUpright } from '@/lib/screenOrientation';
 import { hideSplashScreen } from '@/lib/splashScreen';
@@ -31,6 +37,7 @@ function keepSystemGlassSheetsAndAlertsDark() {
 }
 
 startErrorReporting();
+startFirestoreCacheClear();
 lockUpright();
 keepSystemGlassSheetsAndAlertsDark();
 SplashScreen.preventAutoHideAsync();
@@ -43,10 +50,14 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({ ...Ionicons.font });
   const authState = useAuthState();
+  const firestoreReady = useSyncExternalStore(
+    subscribeFirestoreReady,
+    isFirestoreReady,
+  );
 
   useReactQueryDevTools(queryClient);
 
-  if (!fontsLoaded) return null;
+  if (!fontsLoaded || !firestoreReady) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }} onLayout={hideSplashScreen}>

@@ -3,6 +3,11 @@ import { rideUpload, testAthleteOnIntervals } from './intervals.ts';
 import { athleteFromEnv } from './support/athlete.ts';
 import { checkDataBeforeSeedWindow, isCheckData } from './support/checkData.ts';
 import { loadLocalEnv } from './support/env.ts';
+import { seedGarmin } from './support/garminSeed.ts';
+import {
+  garminSeedTarget,
+  stagingProjectId,
+} from './support/garminSeedTarget.ts';
 import {
   type SeedNote,
   type SeedRace,
@@ -10,14 +15,27 @@ import {
   planSeed,
 } from './support/seedPlan.ts';
 import { restoreJournaledWellness } from './wellnessJournal.ts';
+import { readFileSync } from 'node:fs';
 import * as v from 'valibot';
 
 loadLocalEnv();
 
 const createdEventSchema = v.object({ id: v.number() });
 
-function requireSuiteCredentialsBeforeChangingStaging(): void {
-  athleteFromEnv();
+const FIREBASERC = new URL('../.firebaserc', import.meta.url);
+
+function requireSuiteCredentialsBeforeChangingStaging(): { email: string } {
+  return athleteFromEnv();
+}
+
+function readGarminCredentials(path: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    throw new Error(
+      'GOOGLE_APPLICATION_CREDENTIALS points at no readable JSON file.',
+    );
+  }
 }
 
 function eventBody(event: SeedWorkout | SeedRace | SeedNote) {
@@ -33,7 +51,14 @@ function eventBody(event: SeedWorkout | SeedRace | SeedNote) {
 
 try {
   refuseIfAthleteHeldByAnotherWorktree('the seed');
-  requireSuiteCredentialsBeforeChangingStaging();
+  const { email } = requireSuiteCredentialsBeforeChangingStaging();
+  const garminTarget = garminSeedTarget({
+    env: process.env,
+    stagingProjectId: stagingProjectId(
+      JSON.parse(readFileSync(FIREBASERC, 'utf8')),
+    ),
+    readCredentials: readGarminCredentials,
+  });
   const { call, deleteInWindow, eventsPath, activitiesPath, wellnessPath } =
     testAthleteOnIntervals();
   const today = new Date();
@@ -86,6 +111,25 @@ try {
     await call('PUT', `${wellnessPath}/${date}`, values);
   }
 
+  let garminOutcome: string;
+
+  if (garminTarget.kind === 'skip') {
+    garminOutcome = `skipped the Garmin part: ${garminTarget.reason}`;
+  } else {
+    const seeded = await seedGarmin(plan.garmin, {
+      projectId: garminTarget.projectId,
+      email,
+    });
+    const { gapInIntervals } = plan.garmin;
+
+    await call(
+      'PUT',
+      `${wellnessPath}/${gapInIntervals.date}`,
+      gapInIntervals.values,
+    );
+    garminOutcome = `${seeded}, and cleared the resting heart rate on Intervals.icu on ${gapInIntervals.date} for Garmin to fill`;
+  }
+
   const created = [
     ...Object.values(plan.events),
     ride,
@@ -99,7 +143,7 @@ try {
     .join(', ');
 
   process.stdout.write(
-    `E2E seed: restored the Wellness journal on ${restorations.length} day(s), deleted ${deleted.events.length} e2e- event(s) and ${deleted.activities.length} e2e- Activit(ies) from ${oldest} to ${newest}, and ${checkDataLeftBefore.events.length} e2e-check- event(s) and ${checkDataLeftBefore.activities.length} e2e-check- Activit(ies) from ${leftBefore.oldest} to ${leftBefore.newest}, created ${created}, paired "${completedWorkout.ride.name}" to "${completedWorkout.workout.name}", wrote the Weight ${weight.shown} on ${weight.date}, cleared the Weight on ${weightEntry.date}, wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}, and cleared it on ${plan.wellness.clearedToday.date}.\n`,
+    `E2E seed: restored the Wellness journal on ${restorations.length} day(s), deleted ${deleted.events.length} e2e- event(s) and ${deleted.activities.length} e2e- Activit(ies) from ${oldest} to ${newest}, and ${checkDataLeftBefore.events.length} e2e-check- event(s) and ${checkDataLeftBefore.activities.length} e2e-check- Activit(ies) from ${leftBefore.oldest} to ${leftBefore.newest}, created ${created}, paired "${completedWorkout.ride.name}" to "${completedWorkout.workout.name}", wrote the Weight ${weight.shown} on ${weight.date}, cleared the Weight on ${weightEntry.date}, wrote Wellness on ${wellnessDays[0].date} to ${latestWellness.date}, the latest ${latestWellnessValues}, and cleared it on ${plan.wellness.clearedToday.date}.\nE2E seed: ${garminOutcome}.\n`,
   );
 } catch (error) {
   console.error(

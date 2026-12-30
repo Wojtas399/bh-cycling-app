@@ -1,5 +1,7 @@
 import { connectIntervals } from '@/test-utils/intervalsConnection';
 
+import '@/test-utils/mockGarminActivities';
+
 import { useMonthlyCalendar } from '../useMonthlyCalendar';
 import {
   getActivities,

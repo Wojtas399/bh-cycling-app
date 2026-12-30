@@ -27,6 +27,9 @@ const pl = {
         uploadStep:
           'Wgraj go w Intervals.icu. BH Cycling pokaże wtedy pełne dane aktywności.',
         openIntervals: 'Otwórz Intervals.icu',
+        connectGarminWhy:
+          'Połącz Garmin, a kolejne aktywności z Garmin Connect zobaczysz w całości. Tej aktywności Garmin już nie prześle, więc odzyskasz ją tylko z pliku.',
+        connectGarmin: 'Połącz Garmin',
       },
     },
     retry: 'Spróbuj ponownie',
@@ -679,11 +682,80 @@ const pl = {
     loading: 'Wczytywanie aktywności',
     routeMissing: 'Ta aktywność nie ma zapisanej trasy.',
   },
+  garmin: {
+    title: 'Garmin Connect™',
+    needsIntervals:
+      'BH Cycling działa na Intervals.icu. Garmin uzupełnia tylko to, czego Intervals.icu nie udostępnia.',
+    notConnected: 'Uzupełnia to, czego Intervals.icu nie udostępnia',
+    connectedOn: 'Połączono {{date}}',
+    partialPermissions: 'Część danych jest wyłączona w Garmin Connect',
+    endedInGarmin: 'Połączenie zakończono w Garmin Connect',
+    howItWorks: {
+      title: 'Jak to działa',
+      intervalsFirst: 'Połącz Intervals.icu. Na nim działa BH Cycling.',
+      thenGarmin: 'Potem połącz Garmin Connect™ tutaj, w Ustawieniach.',
+      fromNowOn:
+        'Garmin wysyła dane od chwili połączenia. Wcześniejszych nie prześle.',
+      connectIntervals: 'Połącz Intervals.icu',
+    },
+    connectButton: 'Połącz',
+    reconnectButton: 'Połącz ponownie',
+    disconnectButton: 'Rozłącz',
+    disconnect: {
+      title: 'Rozłączyć Garmin Connect?',
+      body: 'Bezpowrotnie usuniemy wszystkie aktywności, sen, tętno spoczynkowe i HRV otrzymane od Garmin. Garmin nie prześle ich ponownie.',
+      confirm: 'Rozłącz',
+      cancel: 'Anuluj',
+      failed: 'Nie udało się rozłączyć Garmin Connect. Spróbuj ponownie.',
+    },
+    connect: {
+      fromNowOn: {
+        title: 'Dane od chwili połączenia',
+        onlyNew:
+          'Garmin wysyła tylko dane zapisane od chwili połączenia. Wcześniejszych nie prześle.',
+        olderActivities:
+          'Starsze aktywności wgraj do Intervals.icu jako pliki FIT.',
+        emptyHistory:
+          'Po rozłączeniu i ponownym połączeniu historia zaczyna się od nowa, bez wcześniejszych danych.',
+      },
+      stored: {
+        title: 'Co przechowuje BH Cycling',
+        whatLabel: 'Co',
+        what: 'Aktywności, sen, tętno spoczynkowe i HRV, które prześle Garmin.',
+        whereLabel: 'Gdzie',
+        where:
+          'Na serwerach BH Cycling w Unii Europejskiej (Google Firebase). Odczytać je może tylko Twoje konto.',
+        howLongLabel: 'Jak długo',
+        howLong: 'Dopóki połączenie z Garmin trwa.',
+        removeLabel: 'Jak usunąć',
+        remove:
+          'Usuwamy je, gdy rozłączysz Garmin, wycofasz zgodę na dane o zdrowiu, rozłączysz Intervals.icu, usuniesz BH Cycling w Garmin Connect albo usuniesz konto.',
+      },
+      privacyPolicy: 'Polityka prywatności',
+      consentFirst:
+        'Najpierw zgoda na dane o zdrowiu. Po niej Intervals.icu poprosi o potwierdzenie dostępu, a potem połączysz Garmin.',
+      giveConsent: 'Wyraź zgodę',
+      goToGarmin: 'Przejdź do Garmin Connect',
+      outcome: {
+        connectedTitle: 'Połączono z Garmin Connect',
+        connected:
+          'Od teraz Garmin będzie przesyłać nowe aktywności, sen, tętno spoczynkowe i HRV.',
+        done: 'Gotowe',
+        denied:
+          'Nic nie połączono, bo na stronie Garmin nie zezwolono na dostęp.',
+        capReached:
+          'Limit połączeń z Garmin jest wyczerpany. Spróbuj później albo wgraj pliki FIT do Intervals.icu.',
+        error: 'Nie udało się połączyć z Garmin Connect. Spróbuj ponownie.',
+      },
+    },
+  },
   intervals: {
     title: 'Intervals.icu',
     connectPrompt: {
       message: 'Połącz konto Intervals.icu, aby zobaczyć swoje treningi.',
       action: 'Przejdź do ustawień',
+      garminHint:
+        'Używasz Garmina? Najpierw połącz Intervals.icu, Garmin dodasz potem w Ustawieniach.',
     },
     connectButton: 'Połącz',
     disconnectButton: 'Rozłącz',
@@ -692,6 +764,8 @@ const pl = {
     disconnectConfirmTitle: 'Rozłączyć Intervals.icu?',
     disconnectConfirmBody:
       'Twoje konto Intervals.icu zostanie odłączone od aplikacji.',
+    disconnectConfirmBodyWithGarmin:
+      'Twoje konto Intervals.icu zostanie odłączone od aplikacji.\n\nPołączenie z Garmin Connect też zostanie zakończone, a wszystkie dane otrzymane od Garmin bezpowrotnie usunięte.',
     disconnectConfirmButton: 'Rozłącz',
     disconnectCancelButton: 'Anuluj',
     errors: {
@@ -710,7 +784,10 @@ const pl = {
         'Aby pokazać Twój sen, tętno spoczynkowe, HRV i wagę, tętno z Twoich aktywności oraz Fitness, Zmęczenie i Formę, BH Cycling odczyta je z Intervals.icu.',
       whatWeSave:
         'Wagę, którą wpiszesz w aplikacji, BH Cycling zapisze w Intervals.icu.',
-      notStored: 'Nie przechowujemy tych danych na naszych serwerach.',
+      notStored:
+        'Tych danych ani Twoich aktywności nie przechowujemy na naszych serwerach, chyba że połączysz Garmin.',
+      garminStored:
+        'Aktywności, sen, tętno spoczynkowe i HRV otrzymane od Garmin przechowujemy w Unii Europejskiej, dopóki połączenie z Garmin trwa. Wycofanie zgody kończy to połączenie i usuwa te dane.',
       withdraw: 'Zgodę możesz w każdej chwili wycofać w Ustawieniach.',
       privacyPolicy: 'Polityka prywatności',
       ageStatement: 'Mam co najmniej 16 lat',
@@ -731,6 +808,8 @@ const pl = {
       withdrawTitle: 'Wycofać zgodę na dane o zdrowiu?',
       withdrawBody:
         'Intervals.icu poprosi o ponowne potwierdzenie dostępu, tym razem bez danych o zdrowiu. Zostaw zaznaczenia bez zmian i naciśnij OK.\n\nJeśli anulujesz na stronie Intervals.icu, zgoda zostanie zachowana.',
+      withdrawBodyWithGarmin:
+        'Wycofanie zgody zakończy też połączenie z Garmin Connect i bezpowrotnie usunie wszystkie dane otrzymane od Garmin.\n\nIntervals.icu poprosi o ponowne potwierdzenie dostępu, tym razem bez danych o zdrowiu. Zostaw zaznaczenia bez zmian i naciśnij OK.\n\nJeśli anulujesz na stronie Intervals.icu, zgoda i połączenie z Garmin zostaną zachowane.',
       continue: 'Kontynuuj',
     },
     healthDataReauthorizationPrompt: {

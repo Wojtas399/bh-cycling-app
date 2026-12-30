@@ -79,6 +79,18 @@ export interface SeedWellness {
   latestSpoken: Record<WellnessSectionKey, string>;
 }
 
+export interface SeedGarminWellnessValues {
+  sleepSeconds: number;
+  hrvMilliseconds: number;
+  restingHeartRateBpm: number;
+}
+
+export interface SeedGarmin {
+  connectedAt: Date;
+  wellness: { date: LocalDateString; values: SeedGarminWellnessValues };
+  gapInIntervals: { date: LocalDateString; values: { restingHR: number } };
+}
+
 export interface RideEffort {
   seconds: number;
   watts: number;
@@ -104,6 +116,7 @@ export interface SeedPlan {
   weight: SeedWeight;
   weightEntry: WeightEntryPlan;
   wellness: SeedWellness;
+  garmin: SeedGarmin;
   deleteWindow: { oldest: LocalDateString; newest: LocalDateString };
   isSeedOwned: (item: { external_id?: string | null }) => boolean;
 }
@@ -163,13 +176,27 @@ const EVERY_HOME_WELLNESS_CARD_FIELD_CLEARED: Record<
   restingHR: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH,
 };
 
+const LATEST_WELLNESS_NIGHT: SeedWellnessValues = {
+  readiness: 74,
+  sleepSecs: 27_000,
+  sleepScore: 82,
+  hrv: 58,
+  restingHR: 48,
+};
+
 const WELLNESS_NIGHTS_OLDEST_FIRST: SeedWellnessValues[] = [
   { readiness: 62, sleepSecs: 24_000, sleepScore: 70, hrv: 52, restingHR: 51 },
   { readiness: 68, sleepSecs: 26_100, sleepScore: 78, hrv: 55, restingHR: 49 },
   { readiness: 55, sleepSecs: 21_900, sleepScore: 61, hrv: 47, restingHR: 54 },
   { readiness: 71, sleepSecs: 29_400, sleepScore: 88, hrv: 61, restingHR: 47 },
-  { readiness: 74, sleepSecs: 27_000, sleepScore: 82, hrv: 58, restingHR: 48 },
+  LATEST_WELLNESS_NIGHT,
 ];
+
+const GARMIN_NIGHT_BESIDE_THE_LATEST: SeedGarminWellnessValues = {
+  sleepSeconds: 25_200,
+  hrvMilliseconds: 64,
+  restingHeartRateBpm: LATEST_WELLNESS_NIGHT.restingHR,
+};
 
 export function planSeed(today: Date): SeedPlan {
   const year = today.getFullYear();
@@ -178,6 +205,7 @@ export function planSeed(today: Date): SeedPlan {
   const enduranceDay = new Date(year, month + 1, 15);
   const raceDay = new Date(year, month, today.getDate() + 1);
   const weightDay = new Date(year, month, today.getDate() - 1);
+  const yesterday = toLocalDate(new Date(year, month, today.getDate() - 1));
   const rideStartAtLocalNoon = new Date(year, month, today.getDate(), 12);
   const pairedRideStartInTheMorning = new Date(year, month, today.getDate(), 9);
 
@@ -280,6 +308,14 @@ export function planSeed(today: Date): SeedPlan {
         sleepScore: 'Ocena snu 82, Wczoraj',
         hrv: 'HRV 58 ms, Wczoraj',
         restingHr: 'Tętno spoczynkowe 48 bpm, Wczoraj',
+      },
+    },
+    garmin: {
+      connectedAt: new Date(year, month, today.getDate() - 7),
+      wellness: { date: yesterday, values: GARMIN_NIGHT_BESIDE_THE_LATEST },
+      gapInIntervals: {
+        date: yesterday,
+        values: { restingHR: INTERVALS_CLEARS_A_WELLNESS_NUMBER_WITH },
       },
     },
     deleteWindow: {

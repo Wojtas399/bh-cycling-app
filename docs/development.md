@@ -83,9 +83,10 @@ Two Firebase projects are registered as aliases in the root `.firebaserc`: `stag
 npx firebase use staging       # or: npx firebase use production
 npx firebase deploy --only functions
 npx firebase deploy --only firestore:rules
+npx firebase deploy --only storage
 ```
 
-`firebase.json` (repo root) points at `functions/` as the functions source and `firestore.rules` (repo root) as the Firestore rules file. The rules file defaults to deny-all; update it per-feature as Firestore-backed features are added.
+`firebase.json` (repo root) points at `functions/` as the functions source, `firestore.rules` (repo root) as the Firestore rules file and `storage.rules` (repo root) as the Cloud Storage rules file. Both rules files default to deny-all; update them per-feature as Firestore or Storage-backed features are added.
 
 ### Public website
 
