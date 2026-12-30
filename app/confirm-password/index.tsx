@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useConfirmPassword } from './useConfirmPassword';
@@ -15,7 +15,7 @@ export default function ConfirmPasswordScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'confirmPassword' });
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
-  const { email, busy, error, handleMine, handleNotMine, handleSignOut } =
+  const { email, busy, handleMine, handleNotMine, handleSignOut } =
     useConfirmPassword();
 
   return (
@@ -61,13 +61,21 @@ export default function ConfirmPasswordScreen() {
                 placement="content"
                 onPress={handleMine}
                 disabled={busy}
+                accessibilityLabel={t('mineButton')}
               >
-                {busy ? (
-                  <ActivityIndicator color={theme.colors.textInverse} />
-                ) : (
-                  <Text variant="body-l-semibold" color="textInverse">
-                    {t('mineButton')}
-                  </Text>
+                <Text
+                  variant="body-l-semibold"
+                  color="textInverse"
+                  textAlign="center"
+                  opacity={busy ? 0 : 1}
+                >
+                  {t('mineButton')}
+                </Text>
+                {busy && (
+                  <ActivityIndicator
+                    color={theme.colors.textInverse}
+                    style={StyleSheet.absoluteFill}
+                  />
                 )}
               </Button>
             </Box>
@@ -79,23 +87,15 @@ export default function ConfirmPasswordScreen() {
                 onPress={handleNotMine}
                 disabled={busy}
               >
-                <Text variant="body-s-medium" color="textPrimary">
+                <Text
+                  variant="body-s-medium"
+                  color="textPrimary"
+                  textAlign="center"
+                >
                   {t('notMineButton')}
                 </Text>
               </Button>
             </Box>
-
-            {!!error && (
-              <Box width="100%" marginTop="sm">
-                <Text
-                  variant="body-s-regular"
-                  color="danger"
-                  textAlign="center"
-                >
-                  {error}
-                </Text>
-              </Box>
-            )}
           </SheenSurface>
 
           <Box marginTop="xl">

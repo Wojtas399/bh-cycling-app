@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
-import { resetOtherSubmissions } from '@/hooks/formSubmissions';
 import { auth, functions } from '@/lib/firebase';
 import { getErrorCode } from '@/lib/getErrorCode';
 import { ignoreFailure } from '@/lib/ignoreFailure';
@@ -35,7 +34,12 @@ async function removeForeignPassword(): Promise<
 export function useConfirmPassword() {
   const { t } = useTranslation(undefined, { keyPrefix: 'confirmPassword' });
 
-  const keep = useMutation({ mutationFn: keepPassword });
+  const showError = () => toast.error(t('error'));
+
+  const keep = useMutation({
+    mutationFn: keepPassword,
+    onError: showError,
+  });
 
   const remove = useMutation({
     mutationFn: removeForeignPassword,
@@ -45,15 +49,14 @@ export function useConfirmPassword() {
 
       await signOutAndClear();
     },
+    onError: showError,
   });
 
-  const submissions = [keep, remove];
   const busy = keep.isPending || remove.isPending;
 
   function handleMine() {
     if (busy) return;
 
-    resetOtherSubmissions(keep, submissions);
     keep.mutate();
   }
 
@@ -65,10 +68,7 @@ export function useConfirmPassword() {
       {
         text: t('confirmButton'),
         style: 'destructive',
-        onPress: () => {
-          resetOtherSubmissions(remove, submissions);
-          remove.mutate();
-        },
+        onPress: () => remove.mutate(),
       },
     ]);
   }
@@ -82,7 +82,6 @@ export function useConfirmPassword() {
   return {
     email: auth().currentUser?.email ?? '',
     busy,
-    error: keep.error || remove.error ? t('error') : '',
     handleMine,
     handleNotMine,
     handleSignOut,

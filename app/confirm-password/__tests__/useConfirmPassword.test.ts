@@ -84,7 +84,7 @@ describe('useConfirmPassword', () => {
 
     await answerMine(hook);
 
-    expect(hook.result.current.error).toBe('error');
+    expect(toast.error).toHaveBeenCalledWith('error');
   });
 
   it("removes the password when it is someone else's, then signs out", async () => {
@@ -115,7 +115,7 @@ describe('useConfirmPassword', () => {
 
     await answerNotMine(hook, 'confirmButton');
 
-    expect(hook.result.current.error).toBe('error');
+    expect(toast.error).toHaveBeenCalledWith('error');
     expect(signOutAndClear).not.toHaveBeenCalled();
   });
 });
