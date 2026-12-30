@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
@@ -7,6 +8,8 @@ import { ignoreFailure } from '@/lib/ignoreFailure';
 import { signOutAndClear } from '@/lib/signOutAndClear';
 import { toast } from '@/lib/toast';
 import { useMutation } from '@tanstack/react-query';
+
+const ACCIDENTAL_TAP_MS = 700;
 
 const SESSION_ENDED_CODES = ['unauthenticated', 'functions/unauthenticated'];
 
@@ -31,8 +34,40 @@ async function removeForeignPassword(): Promise<
   }
 }
 
+function isAccidentalTap(sinceMs: number): boolean {
+  return Date.now() - sinceMs < ACCIDENTAL_TAP_MS;
+}
+
+interface Warning {
+  title: string;
+  body: string;
+  cancel: string;
+  confirm: string;
+  onConfirm: () => void;
+}
+
+function warnUntilRead(warning: Warning) {
+  const shownAt = Date.now();
+
+  const onceRead = (act?: () => void) => () => {
+    if (isAccidentalTap(shownAt)) warnUntilRead(warning);
+    else act?.();
+  };
+
+  Alert.alert(warning.title, warning.body, [
+    { text: warning.cancel, style: 'cancel', onPress: onceRead() },
+    {
+      text: warning.confirm,
+      style: 'destructive',
+      onPress: onceRead(warning.onConfirm),
+    },
+  ]);
+}
+
 export function useConfirmPassword() {
   const { t } = useTranslation(undefined, { keyPrefix: 'confirmPassword' });
+
+  const keepSentAt = useRef(0);
 
   const showError = () => toast.error(t('error'));
 
@@ -55,22 +90,22 @@ export function useConfirmPassword() {
   const busy = keep.isPending || remove.isPending;
 
   function handleMine() {
-    if (busy) return;
+    if (busy || isAccidentalTap(keepSentAt.current)) return;
 
+    keepSentAt.current = Date.now();
     keep.mutate();
   }
 
   function handleNotMine() {
     if (busy) return;
 
-    Alert.alert(t('confirmTitle'), t('confirmBody'), [
-      { text: t('cancelButton'), style: 'cancel' },
-      {
-        text: t('confirmButton'),
-        style: 'destructive',
-        onPress: () => remove.mutate(),
-      },
-    ]);
+    warnUntilRead({
+      title: t('confirmTitle'),
+      body: t('confirmBody'),
+      cancel: t('cancelButton'),
+      confirm: t('confirmButton'),
+      onConfirm: () => remove.mutate(),
+    });
   }
 
   function handleSignOut() {
