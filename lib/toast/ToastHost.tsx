@@ -30,7 +30,7 @@ export const toasterConfig = {
   toastOptions: {
     style: {
       ...pillSurface,
-      borderRadius: borderRadii.full,
+      borderRadius: borderRadii['2xl'],
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.base,
       marginHorizontal: spacing['2xl'],
