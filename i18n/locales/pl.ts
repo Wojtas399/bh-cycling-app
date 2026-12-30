@@ -115,7 +115,7 @@ const pl = {
     notMineButton: 'Nie, to nie ja',
     confirmTitle: 'Usunąć to hasło?',
     confirmBody:
-      'Ktoś inny mógł założyć konto na Twój adres. Usuniemy hasło, wylogujemy wszystkie urządzenia, odłączymy Intervals.icu i wycofamy zgodę na dane o zdrowiu. Konto i ustawienia zostaną. Potem zaloguj się przez Google i połącz Intervals.icu od nowa.',
+      'Ktoś inny mógł założyć konto na Twój adres. Usuniemy hasło, wylogujemy wszystkie urządzenia i odłączymy Intervals.icu. Konto, ustawienia i dane z Garmin zostaną. Potem zaloguj się przez Google, połącz Intervals.icu i ponownie potwierdź zgodę na dane o zdrowiu.',
     confirmButton: 'Usuń hasło',
     cancelButton: 'Anuluj',
     passwordRemoved: 'Hasło usunięte. Zaloguj się ponownie przez Google.',

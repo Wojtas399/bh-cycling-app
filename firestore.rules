@@ -27,17 +27,17 @@ service cloud.firestore {
     }
 
     match /users/{userId}/integrations/garmin {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if isVerifiedOwner(userId);
       allow write: if false;
     }
 
     match /users/{userId}/garminActivities/{garminActivityId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if isVerifiedOwner(userId);
       allow write: if false;
     }
 
     match /users/{userId}/garminWellness/{date} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if isVerifiedOwner(userId);
       allow write: if false;
     }
 

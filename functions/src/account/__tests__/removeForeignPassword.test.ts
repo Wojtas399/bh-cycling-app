@@ -13,6 +13,7 @@ const EMAIL = 'rider@example.com';
 const INTEGRATION_PATH = 'users/user-1/integrations/intervals';
 const CONSENT_PATH = 'users/user-1/consents/healthData';
 const PREFERENCES_PATH = 'users/user-1/preferences/features';
+const GARMIN_ACTIVITY_PATH = 'users/user-1/garminActivities/1';
 const ENDED_SESSIONS_PATH = 'users/user-1/security/endedSessions';
 
 const mockDocs = new Map<string, unknown>();
@@ -42,6 +43,13 @@ jest.mock('firebase-admin/firestore', () => ({
       const batch = {
         set: ({ path }: { path: string }, data: unknown) => {
           writes.push(() => mockDocs.set(path, data));
+
+          return batch;
+        },
+        update: ({ path }: { path: string }, data: object) => {
+          writes.push(() =>
+            mockDocs.set(path, { ...Object(mockDocs.get(path)), ...data }),
+          );
 
           return batch;
         },
@@ -119,7 +127,8 @@ describe('removeForeignPasswordHandler', () => {
     };
     mockDocs.clear();
     mockDocs.set(INTEGRATION_PATH, { accessToken: 'token' });
-    mockDocs.set(CONSENT_PATH, { consentVersion: 4 });
+    mockDocs.set(CONSENT_PATH, { consentVersion: 5, ageConfirmed: true });
+    mockDocs.set(GARMIN_ACTIVITY_PATH, { name: 'Ride' });
     mockDocs.set(PREFERENCES_PATH, { weightEnabled: true });
   });
 
@@ -145,14 +154,30 @@ describe('removeForeignPasswordHandler', () => {
     });
   });
 
-  it('disconnects Intervals.icu and withdraws the Health Data Consent, but keeps the preferences', async () => {
+  it('disconnects Intervals.icu but keeps the preferences and the Garmin data', async () => {
     await removeForeignPasswordHandler(signedInThrough('google.com'));
 
     expect(mockTokenRevokedWhileStored).toBe(true);
-    expect([...mockDocs.keys()].sort()).toEqual([
-      PREFERENCES_PATH,
-      ENDED_SESSIONS_PATH,
-    ]);
+    expect(mockDocs.has(INTEGRATION_PATH)).toBe(false);
+    expect(mockDocs.get(PREFERENCES_PATH)).toEqual({ weightEnabled: true });
+    expect(mockDocs.has(GARMIN_ACTIVITY_PATH)).toBe(true);
+  });
+
+  it('makes the Health Data Consent outdated instead of deleting it, since the Garmin backend deletes all Garmin data when the record disappears', async () => {
+    await removeForeignPasswordHandler(signedInThrough('google.com'));
+
+    expect(mockDocs.get(CONSENT_PATH)).toEqual({
+      consentVersion: 0,
+      ageConfirmed: true,
+    });
+  });
+
+  it('creates no Health Data Consent for an athlete who never gave one', async () => {
+    mockDocs.delete(CONSENT_PATH);
+
+    await removeForeignPasswordHandler(signedInThrough('google.com'));
+
+    expect(mockDocs.has(CONSENT_PATH)).toBe(false);
   });
 
   it("closes the stranger's way in but keeps a password when it fails halfway, so the app asks again", async () => {

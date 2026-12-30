@@ -10,6 +10,8 @@ import { getFirestore } from 'firebase-admin/firestore';
 import type { CallableRequest } from 'firebase-functions/v2/https';
 import { randomBytes } from 'node:crypto';
 
+const CONSENT_VERSION_THAT_ASKS_AGAIN_BUT_KEEPS_GARMIN_DATA = 0;
+
 export async function removeForeignPasswordHandler(
   request: CallableRequest<unknown>,
 ): Promise<{ success: true }> {
@@ -32,15 +34,21 @@ export async function removeForeignPasswordHandler(
 
 async function endSessionsAndDisconnect(uid: string): Promise<void> {
   const db = getFirestore();
-
-  await db
+  const consentDoc = db.doc(healthDataConsentDocPath(uid));
+  const batch = db
     .batch()
     .set(db.doc(endedSessionsDocPath(uid)), {
       endedAtSeconds: Math.floor(Date.now() / 1000),
     })
-    .delete(db.doc(intervalsIntegrationDocPath(uid)))
-    .delete(db.doc(healthDataConsentDocPath(uid)))
-    .commit();
+    .delete(db.doc(intervalsIntegrationDocPath(uid)));
+
+  if ((await consentDoc.get()).exists) {
+    batch.update(consentDoc, {
+      consentVersion: CONSENT_VERSION_THAT_ASKS_AGAIN_BUT_KEEPS_GARMIN_DATA,
+    });
+  }
+
+  await batch.commit();
 }
 
 async function unlinkPasswordButKeepEmail(
