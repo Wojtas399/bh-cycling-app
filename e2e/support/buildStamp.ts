@@ -17,11 +17,14 @@ const NOT_BUNDLED_DIRS = [
   'test-utils/',
 ];
 
+const E2E_CONFIG = /^e2e(\.[\w-]+)?\.config\.ts$/;
+
 export function isBundleInput(path: string): boolean {
   return (
     !NOT_BUNDLED_DIRS.some(dir => path.startsWith(dir)) &&
     !path.includes('__tests__/') &&
-    !path.endsWith('.md')
+    !path.endsWith('.md') &&
+    !E2E_CONFIG.test(path)
   );
 }
 

@@ -5,7 +5,14 @@ import {
   summariseActivity,
   withHeartRateFields,
 } from './activitySummary';
-import { garminDevice } from './garminAttribution';
+import { garminDevice, isGarminDeviceName } from './garminAttribution';
+import {
+  GARMIN_MATCH_FIELDS,
+  type GarminActivity,
+  type GarminMatchableActivity,
+  garminActivityMetrics,
+  matchedGarminActivity,
+} from './garminMatching';
 import type {
   IntervalsActivity,
   IntervalsActivityInterval,
@@ -18,10 +25,18 @@ import type { LocalDateTimeString } from './localDateTime';
 import { type Zone, isZone } from './powerZones';
 import type { RecordedInterval, RecordedProfile } from './profileCard';
 import { resolveFtp } from './rideSettings';
-import { type RouteSummary, summariseRoute } from './route';
+import {
+  type RouteSummary,
+  summariseGarminRoute,
+  summariseRoute,
+} from './route';
 import { zoneTimesFromIcu } from './timeInZone';
 import { pick } from './typed';
-import type { SharedActivity, WithheldActivity } from './withheldActivity';
+import {
+  type SharedActivity,
+  type WithheldActivity,
+  toWithheldActivity,
+} from './withheldActivity';
 
 export interface ActivityOnDay {
   id: string;
@@ -54,6 +69,17 @@ export function activityDetailsFields(
   return withHeartRateFields(STORED_ACTIVITY_FIELDS, withHeartRate);
 }
 
+export function activityDetailsListFields(
+  withHeartRate: boolean,
+): readonly (StoredActivityField | (typeof GARMIN_MATCH_FIELDS)[number])[] {
+  return [
+    ...new Set([
+      ...activityDetailsFields(withHeartRate),
+      ...GARMIN_MATCH_FIELDS,
+    ]),
+  ];
+}
+
 const STORED_INTERVAL_FIELDS = [
   'start_time',
   'end_time',
@@ -74,9 +100,18 @@ export type StoredActivity = Pick<IntervalsActivity, StoredActivityField> & {
   icu_intervals?: StoredActivityInterval[];
 };
 
+export interface StoredGarminMatch {
+  pairedEventId: number | null;
+  listedNearby: GarminMatchableActivity[];
+}
+
+export type StoredWithheldActivity = WithheldActivity & {
+  garminMatch?: StoredGarminMatch;
+};
+
 export type StoredActivityDetails =
   | { isWithheldActivity: false; activity: StoredActivity }
-  | WithheldActivity;
+  | StoredWithheldActivity;
 
 export type ActivityDetails =
   | {
@@ -109,10 +144,34 @@ export function toStoredActivity(
   };
 }
 
+export function toStoredWithheldActivity(
+  listed: IntervalsActivity,
+  listedNearby: readonly IntervalsActivity[],
+): StoredWithheldActivity {
+  const withheld = toWithheldActivity(listed);
+
+  if (withheld.source !== 'garminConnect') return withheld;
+
+  return {
+    ...withheld,
+    garminMatch: {
+      pairedEventId: listed.paired_event_id ?? null,
+      listedNearby: listedNearby.map(activity =>
+        pick(activity, GARMIN_MATCH_FIELDS),
+      ),
+    },
+  };
+}
+
+const NO_GARMIN_ACTIVITIES: readonly GarminActivity[] = [];
+
 export function buildActivityDetails(
   stored: StoredActivityDetails,
+  garminActivities: readonly GarminActivity[] = NO_GARMIN_ACTIVITIES,
 ): ActivityDetails {
-  if (stored.isWithheldActivity) return stored;
+  if (stored.isWithheldActivity) {
+    return withheldOrFilledFromGarmin(stored, garminActivities);
+  }
 
   const { activity } = stored;
 
@@ -128,6 +187,54 @@ export function buildActivityDetails(
     pairedEventId: activity.paired_event_id ?? null,
     garminDevice: garminDevice(activity),
   };
+}
+
+const NO_RECORDED_PROFILE: RecordedProfile = {
+  intervals: [],
+  endSeconds: 0,
+  icuFtp: null,
+  icuZoneTimes: null,
+};
+
+function withheldOrFilledFromGarmin(
+  { garminMatch, ...withheld }: StoredWithheldActivity,
+  garminActivities: readonly GarminActivity[],
+): ActivityDetails {
+  const listed = garminMatch?.listedNearby.find(({ id }) => id === withheld.id);
+  const garmin =
+    garminMatch &&
+    matchedGarminActivity(
+      garminMatch.listedNearby,
+      garminActivities,
+      withheld.id,
+    );
+
+  if (!listed || !garmin) return withheld;
+
+  return {
+    isWithheldActivity: false,
+    title: garmin.name.trim() || null,
+    type: garmin.sport,
+    startLocal: listed.start_date_local,
+    recorded: NO_RECORDED_PROFILE,
+    metrics: summariseActivity(garminActivityMetrics(garmin)),
+    route: summariseGarminRoute(listed, garmin),
+    pairedEventId: garminMatch.pairedEventId,
+    garminDevice: isGarminDeviceName(garmin.deviceName)
+      ? garmin.deviceName
+      : null,
+  };
+}
+
+export function awaitsGarminMatch(
+  details: ActivityDetails | undefined,
+  garminSettled: boolean,
+): boolean {
+  return (
+    !garminSettled &&
+    details?.isWithheldActivity === true &&
+    details.source === 'garminConnect'
+  );
 }
 
 export function routeOf(

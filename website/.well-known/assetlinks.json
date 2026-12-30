@@ -1,0 +1,23 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.wojtas.blackhorsecyclingapp.staging",
+      "sha256_cert_fingerprints": [
+        "F5:E0:CE:A9:CA:AB:01:D2:58:ED:F7:A5:35:CE:67:12:78:2E:52:2D:AC:40:7E:E9:4F:0B:ED:66:E7:79:16:23",
+        "2A:7C:14:04:AB:A3:5C:50:23:C9:92:9A:A8:0B:BD:26:FE:B8:FE:94:F6:69:22:DA:3A:C1:61:60:55:5D:5D:01"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.wojtas.blackhorsecyclingapp.dev",
+      "sha256_cert_fingerprints": [
+        "CB:40:D5:07:59:1C:D9:9F:36:4C:CF:AC:36:19:6F:60:8C:95:67:8B:84:2E:5B:78:4A:C1:2A:DF:49:9F:BD:FF"
+      ]
+    }
+  }
+]

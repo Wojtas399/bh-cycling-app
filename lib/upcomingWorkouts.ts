@@ -1,10 +1,11 @@
 import {
   type CalendarItem,
   type CalendarRange,
-  type StoredCalendarItems,
+  type StoredCalendarRange,
   calendarItemKey,
-  withItemStatuses,
+  calendarItemsByDate,
 } from './calendarItems';
+import type { GarminActivity } from './garminMatching';
 import {
   type LocalDateString,
   addDays,
@@ -19,7 +20,7 @@ export type UpcomingItem = (CalendarItem | { kind: 'note'; note: Note }) & {
   dayLabel: DayLabel;
 };
 
-export interface StoredUpcoming extends StoredCalendarItems {
+export interface StoredUpcoming extends StoredCalendarRange {
   notes: Note[];
 }
 
@@ -37,9 +38,10 @@ export function upcomingRange(today: LocalDateString): CalendarRange {
 export function getUpcomingItems(
   stored: StoredUpcoming,
   today: LocalDateString,
+  garminActivities: readonly GarminActivity[],
 ): UpcomingItem[] {
   const { newest: tomorrow } = upcomingRange(today);
-  const itemsByDate = withItemStatuses(stored, today);
+  const itemsByDate = calendarItemsByDate(stored, today, garminActivities);
 
   return [
     ...onDay(itemsByDate[today] ?? [], notesOn(stored.notes, today), 'today'),

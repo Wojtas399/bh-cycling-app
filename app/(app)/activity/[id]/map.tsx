@@ -7,14 +7,17 @@ import WithheldActivitySheet from '@/components/activity/WithheldActivitySheet';
 import RouteMapScreen from '@/components/route/RouteMapScreen';
 import { useActivityDetails } from '@/hooks/activity/useActivityDetails';
 import { useWithheldActivitySheet } from '@/hooks/useWithheldActivitySheet';
-import { routeOf } from '@/lib/activityDetails';
+import { awaitsGarminMatch, routeOf } from '@/lib/activityDetails';
 import { useLocalSearchParams } from 'expo-router';
 
 export default function ActivityRouteMapScreen() {
   const { t } = useTranslation(undefined, { keyPrefix: 'activityDetails' });
   const { id, day } = useLocalSearchParams<{ id: string; day: string }>();
   const details = useActivityDetails({ id, day });
-  const { data, isError, error } = details.query;
+  const { isError, error } = details.query;
+  const data = awaitsGarminMatch(details.query.data, details.garminSettled)
+    ? undefined
+    : details.query.data;
   const withheldSheet = useWithheldActivitySheet();
 
   return (

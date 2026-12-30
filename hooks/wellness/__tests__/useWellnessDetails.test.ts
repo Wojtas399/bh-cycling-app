@@ -4,6 +4,8 @@ import {
   intervalsConnectionLoading,
 } from '@/test-utils/intervalsConnection';
 
+import '@/test-utils/mockGarminWellness';
+
 import {
   type WellnessDetailsState,
   useWellnessDetails,

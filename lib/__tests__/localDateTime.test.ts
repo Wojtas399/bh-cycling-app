@@ -1,4 +1,8 @@
-import { addSecondsToLocalDateTime, formatLocalTime } from '../localDateTime';
+import {
+  addSecondsToLocalDateTime,
+  formatLocalTime,
+  secondsBetweenLocalDateTimes,
+} from '../localDateTime';
 
 const BEFORE_EUROPEAN_DST_END_2026 = '2026-10-25T01:30:00';
 const BEFORE_US_DST_END_2026 = '2026-11-01T00:30:00';
@@ -66,5 +70,39 @@ describe('formatLocalTime', () => {
 
   it('shows midnight as 0:00', () => {
     expect(formatLocalTime('2026-10-18T00:00:00')).toBe('0:00');
+  });
+});
+
+describe('secondsBetweenLocalDateTimes', () => {
+  const originalTz = process.env.TZ;
+
+  afterEach(() => {
+    process.env.TZ = originalTz;
+  });
+
+  it('counts the wall-clock seconds from one time to another, negative when the second is earlier', () => {
+    expect(
+      secondsBetweenLocalDateTimes(
+        '2026-12-26T23:59:40',
+        '2026-12-27T00:00:30',
+      ),
+    ).toBe(50);
+    expect(
+      secondsBetweenLocalDateTimes(
+        '2026-12-27T00:00:30',
+        '2026-12-26T23:59:40',
+      ),
+    ).toBe(-50);
+  });
+
+  it('ignores the device timezone across its DST change', () => {
+    process.env.TZ = 'Europe/Warsaw';
+
+    expect(
+      secondsBetweenLocalDateTimes(
+        BEFORE_EUROPEAN_DST_END_2026,
+        '2026-10-25T03:30:00',
+      ),
+    ).toBe(7200);
   });
 });

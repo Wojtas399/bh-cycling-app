@@ -58,6 +58,18 @@ const resolveAppEnv = (env = 'staging'): AppEnv => {
 const APP_ENV = resolveAppEnv(process.env.APP_ENV);
 const identity = IDENTITY[APP_ENV];
 
+const WEBSITE_HOST = 'bh-cycling.web.app';
+
+// Each env has its own path, so Android never offers a choice between two
+// installed apps. A change here needs the same change on Intervals.icu.
+const INTERVALS_REDIRECT_PATHS: Record<AppEnv, string> = {
+  production: '/oauth/intervals',
+  staging: '/oauth/intervals/staging',
+  dev: '/oauth/intervals/dev',
+};
+
+const intervalsRedirectPath = INTERVALS_REDIRECT_PATHS[APP_ENV];
+
 const EAS_PROJECT_ID = 'a5a05625-f7f4-4b0c-89b8-72de6a9dbdd8';
 
 // Slugs from the Sentry project's settings. They aren't secret. They stay
@@ -118,6 +130,9 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     icon: `./assets/icons/AppIcon-${APP_ENV}.icon`,
     supportsTablet: true,
+    // The OAuth session accepts an HTTPS redirect from iOS 17.4 on.
+    deploymentTarget: '17.4',
+    associatedDomains: [`webcredentials:${WEBSITE_HOST}`],
     bundleIdentifier: identity.bundleId,
     googleServicesFile: `./firebase/GoogleService-Info.${APP_ENV}.plist`,
     infoPlist: {
@@ -135,6 +150,16 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: `./assets/images/android-monochrome-${APP_ENV}.png`,
     },
     allowBackup: false,
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        category: ['BROWSABLE', 'DEFAULT'],
+        data: [
+          { scheme: 'https', host: WEBSITE_HOST, path: intervalsRedirectPath },
+        ],
+      },
+    ],
     predictiveBackGestureEnabled: false,
     package: identity.bundleId,
     googleServicesFile: `./firebase/google-services.${APP_ENV}.json`,
@@ -198,6 +223,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     appEnv: APP_ENV,
+    intervalsRedirectUri: `https://${WEBSITE_HOST}${intervalsRedirectPath}`,
     router: {},
     eas: {
       projectId: EAS_PROJECT_ID,

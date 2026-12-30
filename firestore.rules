@@ -26,6 +26,26 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /users/{userId}/integrations/garmin {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    match /users/{userId}/garminActivities/{garminActivityId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    match /users/{userId}/garminWellness/{date} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    match /config/garminConnection {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
     match /users/{userId}/preferences/features {
       allow read: if isVerifiedOwner(userId);
       allow create, update: if isVerifiedOwner(userId)

@@ -83,9 +83,10 @@ Two Firebase projects are registered as aliases in the root `.firebaserc`: `stag
 npx firebase use staging       # or: npx firebase use production
 npx firebase deploy --only functions
 npx firebase deploy --only firestore:rules
+npx firebase deploy --only storage
 ```
 
-`firebase.json` (repo root) points at `functions/` as the functions source and `firestore.rules` (repo root) as the Firestore rules file. The rules file defaults to deny-all; update it per-feature as Firestore-backed features are added.
+`firebase.json` (repo root) points at `functions/` as the functions source, `firestore.rules` (repo root) as the Firestore rules file and `storage.rules` (repo root) as the Cloud Storage rules file. Both rules files default to deny-all; update them per-feature as Firestore or Storage-backed features are added.
 
 ### Public website
 
@@ -109,6 +110,22 @@ npx firebase functions:secrets:set INTERVALS_CLIENT_SECRET
 ```
 
 The app side needs the matching public client ID to build the authorization request: set `EXPO_PUBLIC_INTERVALS_CLIENT_ID` in `.env.local` for local development, and as an EAS environment variable for the `development`, `preview`, and `production` environments (`eas env:create --name EXPO_PUBLIC_INTERVALS_CLIENT_ID --environment <env>` — this hasn't been run yet and needs an authenticated `eas login`).
+
+### Intervals.icu OAuth redirect
+
+Intervals.icu sends the athlete back to `https://bh-cycling.web.app/oauth/intervals` (production), `/oauth/intervals/staging` or `/oauth/intervals/dev`. The website proves which apps may take these addresses ([ADR 0029](adr/0029-oauth-returns-through-a-verified-https-address.md)):
+
+- `website/.well-known/apple-app-site-association` lists `<Apple Team ID>.<bundle ID>` for each app.
+- `website/.well-known/assetlinks.json` lists the SHA-256 fingerprint of each certificate that signs an Android app. An app from Google Play is signed by Play's own keys, a classic and a hybrid one, and both fingerprints go in (Play Console → Protected with Play → Play app signing → App signing key, not the upload key), and a Dev build by the keystore in EAS (`eas credentials -p android`). The production app has no entry until its first bundle is in Play Console, which creates its key. Add the entry and deploy the website before the first production release; it needs no new build.
+
+To move from the custom scheme, in this order:
+
+1. Register the addresses in both Intervals.icu OAuth apps, staging and production, next to `blackhorsecyclingapp://oauth/intervals`.
+2. Put the real Team ID and fingerprints in both files, then deploy the website.
+3. Run `eas credentials -p ios` or one interactive `eas build` per profile, so the provisioning profiles get the Associated Domains capability. Then ship the app build and check that connecting works on both platforms.
+4. Remove `blackhorsecyclingapp://oauth/intervals` from both Intervals.icu apps. Builds older than step 3 can't connect after this.
+
+On Android, `adb shell pm get-app-links <package>` shows whether the address is `verified`.
 
 ## Releasing
 

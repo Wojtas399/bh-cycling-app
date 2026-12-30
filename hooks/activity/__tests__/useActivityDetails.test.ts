@@ -4,7 +4,14 @@ import {
   intervalsConnectionLoading,
 } from '@/test-utils/intervalsConnection';
 
+import {
+  garminActivitiesNotSettled,
+  garminActivityRanges,
+  showGarminActivities,
+} from '@/test-utils/mockGarminActivities';
+
 import { useActivityDetails } from '../useActivityDetails';
+import { awaitsGarminMatch } from '@/lib/activityDetails';
 import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
 import {
   type IntervalsActivity,
@@ -16,6 +23,10 @@ import {
 } from '@/lib/intervalsApi';
 import { intervalsKeys, removeIntervalsQueries } from '@/lib/intervalsQueries';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
+import {
+  garminActivity,
+  withheldGarminConnectActivity,
+} from '@/test-utils/garminActivities';
 import {
   type IntervalsJson,
   fromIntervalsJson,
@@ -62,6 +73,19 @@ function serve(
 ): void {
   mockGetActivities.mockResolvedValue([listed]);
   mockGetActivityIntervals.mockResolvedValue(intervals);
+}
+
+function serveListedByDay(listed: readonly IntervalsActivity[]): void {
+  mockGetActivities.mockImplementation(async (_token, _athlete, range) =>
+    listed.filter(({ start_date_local }) => {
+      const day = start_date_local.slice(0, 10);
+      const oldest = range?.oldest ?? '';
+      const newest = range?.newest ?? '';
+
+      return day >= oldest && day <= newest;
+    }),
+  );
+  mockGetActivityIntervals.mockResolvedValue({});
 }
 
 function renderDetails() {
@@ -831,7 +855,7 @@ describe('useActivityDetails', () => {
       'icu_intervals.zone',
     ];
 
-    it("lists the activities of the Activity's day and reads its intervals, each with only the fields Activity Details stores", async () => {
+    it("lists the activities from the day before the Activity's day to the day after and reads its intervals, each with only the fields Activity Details stores", async () => {
       connectIntervals();
       serve(activity());
 
@@ -843,8 +867,8 @@ describe('useActivityDetails', () => {
         'token-1',
         'athlete-1',
         {
-          oldest: ACTIVITY_DAY,
-          newest: ACTIVITY_DAY,
+          oldest: '2026-10-22',
+          newest: '2026-10-24',
           fields: expect.arrayContaining([
             'id',
             'name',
@@ -1012,6 +1036,359 @@ describe('useActivityDetails', () => {
           metrics: expect.arrayContaining(HEART_RATE_METRICS),
         }),
       );
+    });
+  });
+
+  describe('an Activity matched to a Garmin Activity', () => {
+    const WITHHELD_START = '2026-10-23T08:30:00';
+    const ROUTE_PATH = 'users/user-1/garminActivities/25085818414/route.json';
+    const GARMIN_RIDE = garminActivity({
+      startDateLocal: '2026-10-23T08:30:12',
+      sport: 'GravelRide',
+      name: '  Kampinos gravel ',
+      deviceName: 'Garmin Edge 540',
+      elapsedTimeSeconds: 6000,
+      movingTimeSeconds: 5400,
+      distanceMeters: 48_200,
+      elevationGainMeters: 310,
+      averagePowerWatts: 182,
+      averageHeartRateBpm: 141,
+      maxHeartRateBpm: 176,
+      averageCadenceRpm: 84,
+      routePath: ROUTE_PATH,
+    });
+
+    function withheldFromGarminConnect(
+      fields: Partial<IntervalsActivity> = {},
+    ) {
+      return withheldGarminConnectActivity(WITHHELD_START, {
+        id: ACTIVITY_ID,
+        ...fields,
+      });
+    }
+
+    function awaitingGarminMatch({
+      query,
+      garminSettled,
+    }: ReturnType<typeof useActivityDetails>) {
+      return awaitsGarminMatch(query.data, garminSettled);
+    }
+
+    const WITHHELD = {
+      isWithheldActivity: true,
+      id: ACTIVITY_ID,
+      source: 'garminConnect',
+      startTime: '8:30',
+    };
+
+    it("reads the Garmin Activities around the Activity's day", async () => {
+      await loadedDetailsOf(withheldFromGarminConnect());
+
+      expect(garminActivityRanges()).toContainEqual({
+        oldest: ACTIVITY_DAY,
+        newest: ACTIVITY_DAY,
+      });
+    });
+
+    it('shows it in full from Garmin: name, sport, device line, every metric and the Route', async () => {
+      showGarminActivities([GARMIN_RIDE]);
+
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toEqual({
+        isWithheldActivity: false,
+        title: 'Kampinos gravel',
+        type: 'GravelRide',
+        startLocal: WITHHELD_START,
+        garminDevice: 'Garmin Edge 540',
+        metrics: [
+          { metric: 'movingTime', value: 5400 },
+          { metric: 'distance', value: 48_200 },
+          { metric: 'averagePower', value: 182 },
+          { metric: 'averageHeartRate', value: 141 },
+          { metric: 'maxHeartRate', value: 176 },
+          { metric: 'cadence', value: 84 },
+          { metric: 'elevationGain', value: 310 },
+          { metric: 'elapsedTime', value: 6000 },
+        ],
+        recorded: {
+          intervals: [],
+          endSeconds: 0,
+          icuFtp: null,
+          icuZoneTimes: null,
+        },
+        route: {
+          activityId: ACTIVITY_ID,
+          garminRoutePath: ROUTE_PATH,
+          distanceMeters: 48_200,
+          startLocal: WITHHELD_START,
+          finishLocal: '2026-10-23T10:10:00',
+        },
+        pairedEventId: null,
+      });
+    });
+
+    it('leaves out every metric Garmin did not send, and invents no load, intensity or zones', async () => {
+      showGarminActivities([
+        garminActivity({
+          startDateLocal: WITHHELD_START,
+          sport: 'Ride',
+          name: 'Poranna jazda',
+          movingTimeSeconds: undefined,
+          distanceMeters: undefined,
+        }),
+      ]);
+
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toMatchObject({
+        isWithheldActivity: false,
+        title: 'Poranna jazda',
+        metrics: [],
+        recorded: { intervals: [], icuZoneTimes: null },
+        route: null,
+      });
+    });
+
+    it.each([
+      [
+        'an indoor ride, whose Garmin Activity has no Route file',
+        { sport: 'Ride', routePath: undefined },
+      ],
+      ['a VirtualRide, even with a Route file', { sport: 'VirtualRide' }],
+    ])('has no Route for %s', async (_, overrides) => {
+      showGarminActivities([{ ...GARMIN_RIDE, ...overrides }]);
+
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toMatchObject({
+        isWithheldActivity: false,
+        route: null,
+      });
+    });
+
+    it('opens on the Race the Activity is paired to', async () => {
+      showGarminActivities([GARMIN_RIDE]);
+
+      expect(
+        await loadedDetailsOf(
+          withheldFromGarminConnect({ paired_event_id: 4242 }),
+        ),
+      ).toMatchObject({ isWithheldActivity: false, pairedEventId: 4242 });
+    });
+
+    it('matches by the Garmin id the Withheld Activity carries, however far apart the starts are', async () => {
+      showGarminActivities([
+        { ...GARMIN_RIDE, startDateLocal: '2026-10-23T11:00:00' },
+      ]);
+
+      expect(
+        await loadedDetailsOf(
+          withheldFromGarminConnect({ external_id: GARMIN_RIDE.id }),
+        ),
+      ).toMatchObject({ isWithheldActivity: false, title: 'Kampinos gravel' });
+    });
+
+    it('stays a Withheld Activity with no Garmin Activity to match', async () => {
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toEqual(
+        WITHHELD,
+      );
+    });
+
+    it('keeps a Withheld Activity from Strava withheld, even at the same start', async () => {
+      showGarminActivities([GARMIN_RIDE]);
+
+      expect(
+        await loadedDetailsOf(withheldFromGarminConnect({ source: 'STRAVA' })),
+      ).toMatchObject({
+        isWithheldActivity: true,
+        source: 'strava',
+      });
+    });
+
+    it('stays a Withheld Activity when the athlete uploaded the same ride by hand', async () => {
+      connectIntervals();
+      showGarminActivities([GARMIN_RIDE]);
+      mockGetActivities.mockResolvedValue([
+        withheldFromGarminConnect(),
+        activity({
+          id: 'i90002',
+          name: 'Kampinos gravel',
+          type: 'GravelRide',
+          start_date_local: '2026-10-23T08:30:05',
+          source: 'UPLOAD',
+          device_name: 'Garmin Edge 540',
+        }),
+      ]);
+      mockGetActivityIntervals.mockResolvedValue({});
+
+      const { result } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+      expect(result.current.query.data).toEqual(WITHHELD);
+    });
+
+    describe('near midnight, as its tile matches it', () => {
+      const JUST_BEFORE_MIDNIGHT = '2026-10-23T23:59:00';
+
+      it('leaves a Garmin Activity to the Withheld Activity just after midnight that starts nearer to it', async () => {
+        connectIntervals();
+        showGarminActivities([
+          { ...GARMIN_RIDE, startDateLocal: '2026-10-24T00:00:00' },
+        ]);
+        serveListedByDay([
+          withheldGarminConnectActivity(JUST_BEFORE_MIDNIGHT, {
+            id: ACTIVITY_ID,
+          }),
+          withheldGarminConnectActivity('2026-10-24T00:00:30', {
+            id: 'i90002',
+          }),
+        ]);
+
+        const { result } = await renderDetails();
+
+        await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+        expect(result.current.query.data).toEqual({
+          ...WITHHELD,
+          startTime: '23:59',
+        });
+      });
+
+      it('takes a Garmin Activity from just after midnight when no Withheld Activity starts nearer', async () => {
+        connectIntervals();
+        showGarminActivities([
+          { ...GARMIN_RIDE, startDateLocal: '2026-10-24T00:00:00' },
+        ]);
+        serveListedByDay([
+          withheldGarminConnectActivity(JUST_BEFORE_MIDNIGHT, {
+            id: ACTIVITY_ID,
+          }),
+        ]);
+
+        const { result } = await renderDetails();
+
+        await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+        expect(result.current.query.data).toMatchObject({
+          isWithheldActivity: false,
+          title: 'Kampinos gravel',
+        });
+      });
+
+      it('stays a Withheld Activity when the athlete uploaded the same ride by hand just after midnight', async () => {
+        connectIntervals();
+        showGarminActivities([
+          { ...GARMIN_RIDE, startDateLocal: '2026-10-23T23:59:30' },
+        ]);
+        serveListedByDay([
+          withheldGarminConnectActivity(JUST_BEFORE_MIDNIGHT, {
+            id: ACTIVITY_ID,
+          }),
+          activity({
+            id: 'i90002',
+            start_date_local: '2026-10-24T00:00:10',
+            source: 'UPLOAD',
+            device_name: 'Garmin Edge 540',
+          }),
+        ]);
+
+        const { result } = await renderDetails();
+
+        await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+        expect(result.current.query.data).toEqual({
+          ...WITHHELD,
+          startTime: '23:59',
+        });
+      });
+    });
+
+    it('turns back into a Withheld Activity when the Garmin Activities go, as when the consent is withdrawn', async () => {
+      connectIntervals();
+      showGarminActivities([GARMIN_RIDE]);
+      serve(withheldFromGarminConnect());
+
+      const { result, rerender } = await renderDetails();
+
+      await waitFor(() =>
+        expect(result.current.query.data).toMatchObject({
+          isWithheldActivity: false,
+        }),
+      );
+
+      showGarminActivities([]);
+      await rerender({});
+
+      expect(result.current.query.data).toEqual(WITHHELD);
+    });
+
+    it('awaits the Garmin Activities before showing a Withheld Activity from Garmin Connect as withheld, so the screen does not flash it', async () => {
+      connectIntervals();
+      garminActivitiesNotSettled();
+      serve(withheldFromGarminConnect());
+
+      const { result, rerender } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+      expect(awaitingGarminMatch(result.current)).toBe(true);
+
+      showGarminActivities([GARMIN_RIDE]);
+      await rerender({});
+
+      expect(awaitingGarminMatch(result.current)).toBe(false);
+      expect(result.current.query.data).toMatchObject({
+        isWithheldActivity: false,
+      });
+    });
+
+    it.each([
+      ['an Activity Intervals.icu shares', activity()],
+      [
+        'a Withheld Activity from Strava',
+        withheldGarminConnectActivity(WITHHELD_START, { source: 'STRAVA' }),
+      ],
+    ])('never awaits Garmin for %s', async (_, listed) => {
+      connectIntervals();
+      garminActivitiesNotSettled();
+      serve({ ...listed, id: ACTIVITY_ID });
+
+      const { result } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+      expect(awaitingGarminMatch(result.current)).toBe(false);
+    });
+
+    it('stores only what matching needs from a Withheld Activity from Garmin Connect and the activities around its day', async () => {
+      connectIntervals();
+      mockGetActivities.mockResolvedValue([
+        withheldFromGarminConnect({
+          external_id: '25085818414',
+          paired_event_id: 4242,
+        }),
+        activity({ id: 'i1', device_name: 'Garmin Edge 540', calories: 900 }),
+      ]);
+      mockGetActivityIntervals.mockResolvedValue({});
+
+      const { result, client } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+      expect(
+        client.getQueryData(
+          intervalsKeys.activity('athlete-1', ACTIVITY_ID, true),
+        ),
+      ).toStrictEqual({
+        ...WITHHELD,
+        garminMatch: {
+          pairedEventId: 4242,
+          listedNearby: [
+            {
+              id: ACTIVITY_ID,
+              start_date_local: WITHHELD_START,
+              source: 'GARMIN_CONNECT',
+              external_id: '25085818414',
+            },
+            {
+              id: 'i1',
+              name: 'Popołudniowa jazda',
+              type: 'Ride',
+              start_date_local: '2026-10-23T16:42:00',
+              device_name: 'Garmin Edge 540',
+            },
+          ],
+        },
+      });
     });
   });
 });

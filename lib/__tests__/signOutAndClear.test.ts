@@ -1,3 +1,4 @@
+import { markCacheClearDueIfGarminSeen } from '../garminCacheClear';
 import {
   getHealthDataConsentWithdrawn,
   setHealthDataConsentWithdrawn,
@@ -33,6 +34,10 @@ jest.mock('../firebase', () => ({
   GoogleSignin: { signOut: () => mockGoogleSignOut() },
 }));
 
+jest.mock('../garminCacheClear', () => ({
+  markCacheClearDueIfGarminSeen: jest.fn(),
+}));
+
 const queryClientClear = jest.spyOn(queryClient, 'clear');
 
 describe('signOutAndClear', () => {
@@ -56,6 +61,12 @@ describe('signOutAndClear', () => {
       'firestore.terminate',
       'firestore.clearPersistence',
     ]);
+  });
+
+  it('makes the Firestore cache clear due at the next launch, so no Garmin data stays on the phone', async () => {
+    await signOutAndClear();
+
+    expect(jest.mocked(markCacheClearDueIfGarminSeen)).toHaveBeenCalledTimes(1);
   });
 
   it('resets the reconnect store', async () => {
