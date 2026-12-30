@@ -99,11 +99,12 @@ export default function ConfirmPasswordScreen() {
           </SheenSurface>
 
           <Box marginTop="xl">
-            <Tappable onPress={handleSignOut} hitSlop={12}>
+            <Tappable onPress={handleSignOut} disabled={busy} hitSlop={12}>
               <Text
                 variant="body-s-regular"
                 color="textSecondary"
                 textAlign="center"
+                opacity={busy ? 0.5 : 1}
               >
                 {t('signOut')}
               </Text>
