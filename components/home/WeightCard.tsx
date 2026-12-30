@@ -174,12 +174,12 @@ function RecentTrend({ trend }: { trend: WeightTrend }) {
     <Box marginTop="md">
       <WeightSparkline points={trend.points} />
       <Box flexDirection="row" justifyContent="space-between" marginTop="sm">
-        <Text variant="body-xs-regular" color="textTertiary">
+        <Text variant="body-xs-regular" color="textMuted">
           {t('recentRange')}
         </Text>
         <Text
           variant="body-xs-regular"
-          color="textTertiary"
+          color="textMuted"
           style={{ fontVariant: ['tabular-nums'] }}
         >
           {t('recentAverage', { weight: formatWeight(trend.average) })}
