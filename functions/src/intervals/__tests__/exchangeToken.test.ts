@@ -26,9 +26,9 @@ const CONSENT_PATH = 'users/user-1/consents/healthData';
 const CONNECTION_SCOPE = 'ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ';
 const SCOPE_WITH_WELLNESS = `${CONNECTION_SCOPE},WELLNESS:READ`;
 const SCOPE_WITH_WELLNESS_WRITE_ONLY = `${CONNECTION_SCOPE},WELLNESS:WRITE`;
-const KEEP = { action: 'keep', consentVersion: 4 };
+const KEEP = { action: 'keep', consentVersion: 5 };
 const KEEP_FROM_AN_APP_THAT_SENDS_NO_VERSION = { action: 'keep' };
-const GRANT = { action: 'grant', consentVersion: 4, ageConfirmed: true };
+const GRANT = { action: 'grant', consentVersion: 5, ageConfirmed: true };
 const WITHDRAW = { action: 'withdraw' };
 
 function buildRequest(code: string, healthData: unknown = KEEP) {
@@ -100,6 +100,26 @@ describe('exchangeIntervalsTokenHandler', () => {
     expect(
       new URLSearchParams(String(requestInit?.body)).get('client_id'),
     ).toBe('server-configured-client-id');
+  });
+
+  it('rejects a caller whose email is not verified and never calls Intervals.icu', async () => {
+    const fetchSpy = mockTokenResponse(CONNECTION_SCOPE);
+
+    await expect(
+      exchangeIntervalsTokenHandler(
+        callableRequest(
+          {
+            code: 'valid-code',
+            codeVerifier: 'verifier-xyz',
+            healthData: KEEP,
+          },
+          { uid: 'user-1', claims: { email_verified: false } },
+        ),
+      ),
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(mockStoredDocs.size).toBe(0);
   });
 
   it('forwards the code verifier to Intervals.icu alongside the client secret, so only the app that started the authorization can redeem its code', async () => {
@@ -213,7 +233,7 @@ describe('exchangeIntervalsTokenHandler', () => {
 
       expect(mockStoredDocs.get(CONSENT_PATH)).toEqual({
         givenAt: 'MOCK_TIMESTAMP',
-        consentVersion: 4,
+        consentVersion: 5,
         ageConfirmed: true,
       });
       expect(result.healthDataConsentGiven).toBe(true);
@@ -286,10 +306,10 @@ describe('exchangeIntervalsTokenHandler', () => {
     });
 
     it.each([
-      ['without the age statement', { action: 'grant', consentVersion: 4 }],
+      ['without the age statement', { action: 'grant', consentVersion: 5 }],
       [
         'with a refused age statement',
-        { action: 'grant', consentVersion: 4, ageConfirmed: false },
+        { action: 'grant', consentVersion: 5, ageConfirmed: false },
       ],
       ['without the consent version', { action: 'grant', ageConfirmed: true }],
     ])(
@@ -324,7 +344,7 @@ describe('exchangeIntervalsTokenHandler', () => {
     it('leaves an existing consent record untouched on keep, and says the consent is given while Wellness access is granted', async () => {
       const earlierRecord = {
         givenAt: 'EARLIER_TIMESTAMP',
-        consentVersion: 4,
+        consentVersion: 5,
         ageConfirmed: true,
       };
 
@@ -340,8 +360,8 @@ describe('exchangeIntervalsTokenHandler', () => {
     });
 
     it.each([
-      ['an older', 3],
-      ['a newer', 5],
+      ['an older', 4],
+      ['a newer', 6],
     ])(
       'leaves a record for %s consent version than the app keeps untouched on keep, and says the consent is not given, since only the version the app shows counts',
       async (_case, consentVersion) => {
@@ -406,7 +426,7 @@ describe('exchangeIntervalsTokenHandler', () => {
     it('says the consent is not given on keep when Wellness access is not granted', async () => {
       mockStoredDocs.set(CONSENT_PATH, {
         givenAt: 'EARLIER_TIMESTAMP',
-        consentVersion: 4,
+        consentVersion: 5,
         ageConfirmed: true,
       });
       mockTokenResponse(CONNECTION_SCOPE);
@@ -421,7 +441,7 @@ describe('exchangeIntervalsTokenHandler', () => {
     it('deletes the consent record on withdraw, still saves the token and says the consent is not given', async () => {
       mockStoredDocs.set(CONSENT_PATH, {
         givenAt: 'EARLIER_TIMESTAMP',
-        consentVersion: 4,
+        consentVersion: 5,
         ageConfirmed: true,
       });
       mockTokenResponse(CONNECTION_SCOPE);
@@ -441,7 +461,7 @@ describe('exchangeIntervalsTokenHandler', () => {
     it('keeps the consent record when Intervals.icu rejects the code of a withdraw, so the consent ends only once the Wellness access does', async () => {
       const earlierRecord = {
         givenAt: 'EARLIER_TIMESTAMP',
-        consentVersion: 4,
+        consentVersion: 5,
         ageConfirmed: true,
       };
 

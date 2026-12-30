@@ -1,7 +1,7 @@
-import type { CalendarItemsByDate, StoredCalendarItems } from './calendarItems';
+import type { CalendarItemsByDate, StoredCalendarRange } from './calendarItems';
 import type { Note } from './notes';
 
-export interface StoredMonth extends StoredCalendarItems {
+export interface StoredMonth extends StoredCalendarRange {
   notes: Note[];
 }
 

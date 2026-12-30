@@ -6,10 +6,12 @@ import {
   calendarItemDate,
   calendarItemKey,
   findWorkout,
+  pairCalendarRange,
   readCalendarRange,
   toStoredCalendarItems,
   withItemStatuses,
 } from '../calendarItems';
+import type { GarminActivity } from '../garminMatching';
 import type {
   IntervalsActivity,
   IntervalsCalendarEvent,
@@ -20,6 +22,10 @@ import {
   intervalsActivity,
   intervalsEvent,
 } from '@/test-utils/calendarItems';
+import {
+  garminActivity,
+  withheldGarminConnectActivity,
+} from '@/test-utils/garminActivities';
 import { readIntervalsBody } from '@/test-utils/intervalsJson';
 
 const ZONE_CONFIG = resolveZoneConfig();
@@ -32,6 +38,7 @@ const TWO_OCTOBER_WEEKS: CalendarRange = {
 interface Fixtures {
   events?: IntervalsCalendarEvent[];
   activities?: IntervalsActivity[];
+  garminActivities?: GarminActivity[];
   range?: CalendarRange;
   zoneConfig?: ZoneConfig;
 }
@@ -39,16 +46,21 @@ interface Fixtures {
 async function storedItems({
   events,
   activities,
+  garminActivities = [],
   range = TWO_OCTOBER_WEEKS,
   zoneConfig = ZONE_CONFIG,
 }: Fixtures = {}): Promise<StoredCalendarItems> {
-  const paired = await readCalendarRange(
+  const read = await readCalendarRange(
     fakeCalendarReads({ events, activities }),
     range,
     { activityFields: TILE_ACTIVITY_FIELDS },
   );
 
-  return toStoredCalendarItems(paired, range, zoneConfig);
+  return toStoredCalendarItems(
+    pairCalendarRange(read, garminActivities),
+    range,
+    zoneConfig,
+  );
 }
 
 async function listedItems(fixtures: Fixtures) {
@@ -58,7 +70,7 @@ async function listedItems(fixtures: Fixtures) {
 }
 
 describe('readCalendarRange', () => {
-  it("reads events and Activities a week past each edge of the range, adding the pairing fields to the caller's fields", async () => {
+  it("reads events and Activities a week past each edge of the range, adding the pairing and Garmin matching fields to the caller's fields", async () => {
     const reads = fakeCalendarReads();
 
     await readCalendarRange(reads, TWO_OCTOBER_WEEKS, {
@@ -78,6 +90,8 @@ describe('readCalendarRange', () => {
           'paired_event_id',
           'name',
           'source',
+          'external_id',
+          'device_name',
           'moving_time',
           'icu_average_watts',
         ],
@@ -119,7 +133,7 @@ describe('readCalendarRange', () => {
       id: 7,
       start_date_local: '2026-10-25T08:00:00',
     });
-    const { items, completedEventIds } = await readCalendarRange(
+    const read = await readCalendarRange(
       fakeCalendarReads({
         events: [plannedInRange],
         activities: [
@@ -134,6 +148,7 @@ describe('readCalendarRange', () => {
       TWO_OCTOBER_WEEKS,
       { activityFields: ['icu_average_watts'] },
     );
+    const { items, completedEventIds } = pairCalendarRange(read, []);
 
     expect(items).toEqual([
       {
@@ -153,14 +168,14 @@ describe('readCalendarRange', () => {
     expect(completedEventIds).toEqual([7]);
   });
   it('types the paired Activity to the fields asked for, and returns no other', async () => {
-    const { items } = await readCalendarRange(
+    const read = await readCalendarRange(
       fakeCalendarReads({
         activities: [intervalsActivity({ icu_average_watts: 212 })],
       }),
       TWO_OCTOBER_WEEKS,
       { activityFields: ['moving_time'] },
     );
-    const [unplanned] = items;
+    const [unplanned] = pairCalendarRange(read, []).items;
 
     expect(
       unplanned.kind === 'activity' && unplanned.activity.moving_time,
@@ -1269,8 +1284,179 @@ describe('toStoredCalendarItems', () => {
       { activityFields: ['moving_time', 'distance'] },
     );
 
-    // @ts-expect-error: icu_training_load is optional, so only the fields the read was typed with can catch its absence
-    toStoredCalendarItems(readWithoutLoad, TWO_OCTOBER_WEEKS, ZONE_CONFIG);
+    toStoredCalendarItems(
+      // @ts-expect-error: icu_training_load is optional, so only the fields the read was typed with can catch its absence
+      pairCalendarRange(readWithoutLoad, []),
+      TWO_OCTOBER_WEEKS,
+      ZONE_CONFIG,
+    );
+  });
+});
+
+describe('a Withheld Activity matched to a Garmin Activity', () => {
+  const GARMIN_RIDE = garminActivity({
+    startDateLocal: '2026-10-20T15:05:40',
+    sport: 'GravelRide',
+    name: 'Kampinos gravel',
+    deviceName: 'Garmin Edge 540',
+    movingTimeSeconds: 5400,
+    distanceMeters: 48_200,
+  });
+
+  it('lists an Unplanned one as a shared Activity with its name, sport, metrics and Garmin device, and no load', async () => {
+    const { items } = await listedItems({
+      activities: [withheldGarminConnectActivity('2026-10-20T15:05:00')],
+      garminActivities: [GARMIN_RIDE],
+    });
+
+    expect(items).toEqual([
+      {
+        kind: 'activity',
+        activity: {
+          id: 'i90001',
+          date: '2026-10-20',
+          name: 'Kampinos gravel',
+          type: 'GravelRide',
+          garminDevice: 'Garmin Edge 540',
+          durationSeconds: 5400,
+          distanceMeters: 48_200,
+        },
+      },
+    ]);
+  });
+
+  it('completes the Workout whose event names it, with its Garmin device, no Withheld Activity flag and no Compliance', async () => {
+    const { items, completedEventIds } = await listedItems({
+      events: [
+        intervalsEvent({
+          id: 142,
+          name: 'Gravel Z2',
+          start_date_local: '2026-10-20T00:00:00',
+          paired_activity_id: 'i90001',
+        }),
+      ],
+      activities: [withheldGarminConnectActivity('2026-10-20T15:05:00')],
+      garminActivities: [GARMIN_RIDE],
+    });
+
+    expect(items).toEqual([
+      {
+        kind: 'workout',
+        workout: {
+          id: 142,
+          name: 'Gravel Z2',
+          date: '2026-10-20',
+          blocks: [],
+          completedWithWithheldActivity: null,
+          garminDevice: 'Garmin Edge 540',
+        },
+      },
+    ]);
+    expect(completedEventIds).toEqual([142]);
+  });
+
+  it('completes the Race it names as a shared Activity', async () => {
+    const { items } = await listedItems({
+      events: [
+        intervalsEvent({
+          id: 3,
+          category: 'RACE_B',
+          name: 'Gravel Race',
+          type: 'Ride',
+          start_date_local: '2026-10-20T15:00:00',
+        }),
+      ],
+      activities: [
+        withheldGarminConnectActivity('2026-10-20T15:05:00', {
+          paired_event_id: 3,
+        }),
+      ],
+      garminActivities: [GARMIN_RIDE],
+    });
+
+    expect(items).toEqual([
+      {
+        kind: 'race',
+        race: expect.objectContaining({ id: 3 }),
+        activity: {
+          id: 'i90001',
+          date: '2026-10-20',
+          name: 'Kampinos gravel',
+          type: 'GravelRide',
+          garminDevice: 'Garmin Edge 540',
+          durationSeconds: 5400,
+          distanceMeters: 48_200,
+        },
+      },
+    ]);
+  });
+
+  it('shows a ride the athlete also uploaded by hand once, as the upload, keeping the Workout the Withheld Activity completed', async () => {
+    const upload = intervalsActivity({
+      id: 'i777',
+      name: 'Kampinos (FIT)',
+      type: 'GravelRide',
+      start_date_local: '2026-10-20T15:06:02',
+      device_name: 'Garmin Edge 540',
+      icu_training_load: undefined,
+    });
+    const { items, completedEventIds } = await listedItems({
+      events: [
+        intervalsEvent({
+          id: 142,
+          name: 'Gravel Z2',
+          start_date_local: '2026-10-20T00:00:00',
+          paired_activity_id: 'i90001',
+        }),
+      ],
+      activities: [
+        withheldGarminConnectActivity('2026-10-20T15:05:00'),
+        upload,
+      ],
+      garminActivities: [GARMIN_RIDE],
+    });
+
+    expect(items).toEqual([
+      {
+        kind: 'workout',
+        workout: expect.objectContaining({
+          id: 142,
+          completedWithWithheldActivity: null,
+        }),
+      },
+      {
+        kind: 'activity',
+        activity: expect.objectContaining({
+          id: 'i777',
+          name: 'Kampinos (FIT)',
+        }),
+      },
+    ]);
+    expect(items[0]).not.toHaveProperty(['workout', 'garminDevice']);
+    expect(completedEventIds).toEqual([142]);
+  });
+
+  it('lists the Withheld Activity unchanged when no Garmin Activity matches it', async () => {
+    const withoutGarmin = await listedItems({
+      activities: [withheldGarminConnectActivity('2026-10-20T15:05:00')],
+    });
+    const withUnmatchedGarmin = await listedItems({
+      activities: [withheldGarminConnectActivity('2026-10-20T15:05:00')],
+      garminActivities: [
+        garminActivity({ startDateLocal: '2026-10-20T18:00:00' }),
+      ],
+    });
+
+    expect(withUnmatchedGarmin).toEqual(withoutGarmin);
+    expect(withoutGarmin.items).toEqual([
+      {
+        kind: 'activity',
+        activity: expect.objectContaining({
+          isWithheldActivity: true,
+          source: 'garminConnect',
+        }),
+      },
+    ]);
   });
 });
 
@@ -1354,7 +1540,7 @@ describe('findWorkout', () => {
       id: 42,
       start_date_local: '2026-10-14T08:00:00',
     });
-    const paired = await readCalendarRange(
+    const read = await readCalendarRange(
       fakeCalendarReads({
         events: [intervalsEvent({ id: 7 }), planned],
         activities: [
@@ -1370,7 +1556,7 @@ describe('findWorkout', () => {
       { activityFields: ['icu_average_watts'] },
     );
 
-    expect(findWorkout(paired, 42)).toEqual({
+    expect(findWorkout(pairCalendarRange(read, []), 42)).toEqual({
       kind: 'workout',
       event: planned,
       activity: expect.objectContaining({
@@ -1383,13 +1569,16 @@ describe('findWorkout', () => {
   });
 
   it('finds no Workout for a Race, an Unplanned Activity or an id the read lacks', async () => {
-    const paired = await readCalendarRange(
-      fakeCalendarReads({
-        events: [intervalsEvent({ id: 5, category: 'RACE_A' })],
-        activities: [intervalsActivity({ id: '6' })],
-      }),
-      PLANNED_DAY,
-      { activityFields: [] },
+    const paired = pairCalendarRange(
+      await readCalendarRange(
+        fakeCalendarReads({
+          events: [intervalsEvent({ id: 5, category: 'RACE_A' })],
+          activities: [intervalsActivity({ id: '6' })],
+        }),
+        PLANNED_DAY,
+        { activityFields: [] },
+      ),
+      [],
     );
 
     expect(paired.items).toHaveLength(2);

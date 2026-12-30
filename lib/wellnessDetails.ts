@@ -12,6 +12,7 @@ import { formatHeartRate } from './formatWorkoutMetric';
 import type {
   Bpm,
   IntervalsField,
+  IntervalsWellness,
   IntervalsWellnessDay,
   Milliseconds,
   Seconds,
@@ -43,15 +44,22 @@ export interface WellnessDay {
 }
 
 export function toWellnessDays(rows: IntervalsWellnessDay[]): WellnessDay[] {
-  return rows.map(row => ({
-    date: row.id,
-    readiness: finiteOrNull(row.readiness),
-    sleepSeconds: finiteOrNull(row.sleepSecs),
-    sleepScore: finiteOrNull(row.sleepScore),
-    hrvRmssd: finiteOrNull(row.hrv),
-    hrvSdnn: finiteOrNull(row.hrvSDNN),
-    restingHeartRate: finiteOrNull(row.restingHR),
-  }));
+  return rows.map(row => toWellnessDay(row.id, row));
+}
+
+export function toWellnessDay(
+  date: LocalDateString,
+  entry: IntervalsWellness,
+): WellnessDay {
+  return {
+    date,
+    readiness: finiteOrNull(entry.readiness),
+    sleepSeconds: finiteOrNull(entry.sleepSecs),
+    sleepScore: finiteOrNull(entry.sleepScore),
+    hrvRmssd: finiteOrNull(entry.hrv),
+    hrvSdnn: finiteOrNull(entry.hrvSDNN),
+    restingHeartRate: finiteOrNull(entry.restingHR),
+  };
 }
 
 function finiteOrNull(value: number | null | undefined): number | null {

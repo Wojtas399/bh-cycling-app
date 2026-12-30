@@ -34,6 +34,8 @@ describe('buildStamp', () => {
     'scripts/e2e-build.sh',
     'functions/src/index.ts',
     'test-utils/settle.ts',
+    'e2e.config.ts',
+    'e2e.device-check.config.ts',
   ])('needs no rebuild when only %s changes', path => {
     expect(buildStamp([...app, { path, content: 'changed' }])).toBe(
       buildStamp(app),

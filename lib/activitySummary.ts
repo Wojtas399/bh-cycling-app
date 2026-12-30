@@ -69,7 +69,7 @@ export function withHeartRateFields<Field extends keyof IntervalsActivity>(
 }
 
 export function summariseActivity(
-  activity: Pick<IntervalsActivity, ActivityMetricField>,
+  activity: Partial<Pick<IntervalsActivity, ActivityMetricField>>,
 ): ActivityMetric[] {
   return ACTIVITY_METRIC_FIELDS.flatMap(([metric, field]) => {
     const value = activity[field];

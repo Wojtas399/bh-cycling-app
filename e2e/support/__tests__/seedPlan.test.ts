@@ -1,4 +1,5 @@
 import pl from '../../../i18n/locales/pl';
+import { fillWellnessDays } from '../../../lib/garminWellness';
 import { toLocalDateString } from '../../../lib/localDate';
 import {
   formatWeight,
@@ -11,6 +12,7 @@ import { toWellnessRows } from '../../../lib/wellness';
 import {
   type WellnessReadoutWords,
   formatWellnessSection,
+  toWellnessDay,
   toWellnessDays,
   wellnessSections,
 } from '../../../lib/wellnessDetails';
@@ -523,7 +525,12 @@ describe('planSeed wellness', () => {
     );
 
     expect(
-      toWellnessRows({ ...everyCardFieldFilled, ...clearedFields }),
+      toWellnessRows(
+        toWellnessDay(clearedToday.date, {
+          ...everyCardFieldFilled,
+          ...clearedFields,
+        }),
+      ),
     ).toEqual([]);
   });
 
@@ -555,6 +562,73 @@ describe('planSeed wellness', () => {
       }
     },
   );
+});
+
+describe('planSeed for the Garmin Connection', () => {
+  const today = new Date(2026, 10, 8, 14, 30);
+
+  it('connects Garmin at midnight a week ago and seeds Garmin Wellness for yesterday, never today', () => {
+    const { garmin, wellness } = planSeed(today);
+
+    expect(garmin.connectedAt).toEqual(new Date(2026, 10, 1));
+    expect(garmin.wellness.date).toBe('2026-11-07');
+    expect(garmin.wellness.date).not.toBe(wellness.clearedToday.date);
+  });
+
+  it("seeds Garmin Sleep and HRV unlike Intervals.icu's for the same night, so Intervals.icu winning shows", () => {
+    const { garmin, wellness } = planSeed(today);
+    const intervalsNight = wellness.days.find(
+      ({ date }) => date === garmin.wellness.date,
+    );
+
+    expect(intervalsNight?.values.sleepSecs).not.toBe(
+      garmin.wellness.values.sleepSeconds,
+    );
+    expect(intervalsNight?.values.hrv).not.toBe(
+      garmin.wellness.values.hrvMilliseconds,
+    );
+  });
+
+  it("clears that night's resting heart rate on Intervals.icu and seeds the same value in Garmin Wellness, so Garmin filling the gap shows", () => {
+    const { garmin, wellness } = planSeed(today);
+    const intervalsNight = wellness.days.find(
+      ({ date }) => date === garmin.wellness.date,
+    );
+
+    expect(garmin.gapInIntervals).toEqual({
+      date: garmin.wellness.date,
+      values: { restingHR: -1 },
+    });
+    expect(garmin.wellness.values.restingHeartRateBpm).toBe(
+      intervalsNight?.values.restingHR,
+    );
+  });
+
+  it('keeps every section of the Wellness screen opening as the Wellness test expects, with the Garmin part seeded', () => {
+    const { garmin, wellness } = planSeed(today);
+    const intervalsDays = wellness.days.map(({ date, values }) =>
+      date === garmin.gapInIntervals.date
+        ? { id: date, ...values, restingHR: null }
+        : { id: date, ...values },
+    );
+    const sections = wellnessSections(
+      fillWellnessDays(toWellnessDays(intervalsDays), [
+        { date: garmin.wellness.date, ...garmin.wellness.values },
+      ]),
+      '6w',
+      toLocalDateString(today),
+    );
+
+    for (const section of sections) {
+      expect(
+        formatWellnessSection(
+          section,
+          toLocalDateString(today),
+          POLISH_READOUT_WORDS,
+        ).accessibilityLabel,
+      ).toMatch(firstSentence(wellness.latestSpoken[section.key]));
+    }
+  });
 });
 
 function interpolated(

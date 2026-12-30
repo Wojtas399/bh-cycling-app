@@ -1,4 +1,5 @@
 import { intervalsIntegrationDocPath } from '../firestorePaths';
+import { INTERVALS_TIMEOUT_MS } from './timeout';
 import { intervalsIntegrationSchema } from './types';
 import { getFirestore } from 'firebase-admin/firestore';
 import * as v from 'valibot';
@@ -29,6 +30,7 @@ export async function revokeIntervalsToken(uid: string): Promise<void> {
     const response = await fetch(DISCONNECT_APP_URL, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(INTERVALS_TIMEOUT_MS),
     });
 
     if (!response.ok && response.status !== 401) {

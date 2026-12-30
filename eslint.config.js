@@ -223,9 +223,9 @@ module.exports = defineConfig([
         sentryPath,
         rhfBindingPath,
       ]),
-      // Intervals.icu reads go through useIntervalsRead. This is the
-      // typescript-eslint copy of the rule, so the blocks below that replace
-      // the core rule's paths don't drop it.
+      // Intervals.icu reads go through useIntervalsRead, Garmin files through
+      // useGarminRoute. This is the typescript-eslint copy of the rule, so the
+      // blocks below that replace the core rule's paths don't drop it.
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
@@ -234,7 +234,7 @@ module.exports = defineConfig([
               name: '@tanstack/react-query',
               importNames: ['useQuery', 'useQueries'],
               message:
-                "Read Intervals.icu data through useIntervalsRead from '@/hooks/useIntervalsRead'. Only it and useCalendarRange call useQuery or useQueries.",
+                "Read Intervals.icu data through useIntervalsRead from '@/hooks/useIntervalsRead'. Only it, useCalendarRange and useGarminRoute call useQuery or useQueries.",
             },
           ],
         },
@@ -245,6 +245,7 @@ module.exports = defineConfig([
     files: [
       'hooks/useIntervalsRead.ts',
       'hooks/calendar/useCalendarRange.ts',
+      'hooks/useGarminRoute.ts',
       '**/__tests__/**',
     ],
     rules: {
@@ -371,7 +372,7 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['e2e/tests/**'],
+    files: ['e2e/tests/**', 'e2e/device-check/**'],
     rules: {
       'no-restricted-imports': restrictImports([
         sonnerPath,

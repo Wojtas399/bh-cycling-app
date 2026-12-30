@@ -81,6 +81,19 @@ describe('disconnectIntervalsHandler', () => {
     expect(callOrder).toEqual(['revoke', 'delete']);
   });
 
+  it('rejects a caller whose email is not verified', async () => {
+    await expect(
+      disconnectIntervalsHandler(
+        callableRequest(undefined, {
+          uid: 'user-1',
+          claims: { email_verified: false },
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+
+    expect(revokeIntervalsToken).not.toHaveBeenCalled();
+  });
+
   it('rejects an unauthenticated call', async () => {
     await expect(
       disconnectIntervalsHandler(callableRequest(undefined)),

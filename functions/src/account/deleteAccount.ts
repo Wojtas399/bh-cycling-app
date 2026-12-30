@@ -1,4 +1,5 @@
 import { revokeIntervalsToken } from '../intervals/revokeToken';
+import { requireVerifiedCaller } from '../requireVerifiedCaller';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import type { CallableRequest } from 'firebase-functions/v2/https';
@@ -9,13 +10,11 @@ const MAX_AUTH_AGE_SECONDS = 5 * 60;
 export async function deleteAccountHandler(
   request: CallableRequest<unknown>,
 ): Promise<{ success: true }> {
-  if (!request.auth) {
-    throw new HttpsError('unauthenticated', 'Sign in required.');
-  }
+  const caller = requireVerifiedCaller(request);
 
-  requireRecentSignIn(request.auth);
+  requireRecentSignIn(caller);
 
-  const { uid } = request.auth;
+  const { uid } = caller;
 
   await revokeIntervalsToken(uid);
 

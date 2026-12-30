@@ -1,5 +1,6 @@
 import { Alert, type AlertButton } from 'react-native';
 
+import { useGarminConnection } from '../useGarminConnection';
 import { useHealthDataConsentRecord } from '../useHealthDataConsentRecord';
 import { useIntervalsAuth } from '../useIntervalsAuth';
 import { useIntervalsConnection } from '../useIntervalsConnection';
@@ -9,6 +10,8 @@ import {
   PRIVACY_POLICY_URL,
 } from '@/constants/legal';
 import { reportError } from '@/lib/errorReporting';
+import { markCacheClearDueIfGarminSeen } from '@/lib/garminCacheClear';
+import type { GarminConnection } from '@/lib/garminConnection';
 import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
 import { IntervalsApiError } from '@/lib/intervalsApi';
 import type { IntervalsCredentials } from '@/lib/intervalsQueries';
@@ -60,6 +63,12 @@ jest.mock('@/lib/firebase', () => ({
   functions: () => ({ httpsCallable: mockHttpsCallable }),
 }));
 
+jest.mock('@/lib/garminCacheClear', () => ({
+  markCacheClearDueIfGarminSeen: jest.fn(),
+}));
+
+const mockMarkCacheClearDue = jest.mocked(markCacheClearDueIfGarminSeen);
+
 jest.mock('@/lib/toast', () => ({
   toast: { success: jest.fn(), warning: jest.fn(), error: jest.fn() },
 }));
@@ -70,6 +79,10 @@ jest.mock('../useIntervalsConnection', () => ({
 
 jest.mock('../useHealthDataConsentRecord', () => ({
   useHealthDataConsentRecord: jest.fn(),
+}));
+
+jest.mock('../useGarminConnection', () => ({
+  useGarminConnection: jest.fn(),
 }));
 
 const INTERVALS_KEY = ['intervals', 'athlete-1', 'upcoming', '2026-10-11'];
@@ -98,6 +111,13 @@ const WORKOUT_DETAILS_KEY = [
   { withHeartRate: true },
 ];
 const ROUTE_KEY = ['intervals', 'athlete-1', 'route', 'i42'];
+const GARMIN_STREAMS_KEY = ['garmin', 'user-1', 'streams', '25085818414'];
+
+const GARMIN_CONNECTED: GarminConnection = {
+  status: 'connected',
+  connectedOn: '2026-12-20',
+  partialPermissions: false,
+};
 
 function renderAuth() {
   return renderHookWithClient(() => useIntervalsAuth());
@@ -147,6 +167,7 @@ const mockToast = jest.mocked(toast);
 const mockReportError = jest.mocked(reportError);
 const mockUseIntervalsConnection = jest.mocked(useIntervalsConnection);
 const mockUseHealthDataConsentRecord = jest.mocked(useHealthDataConsentRecord);
+const mockUseGarminConnection = jest.mocked(useGarminConnection);
 const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
 function mockGivenConsent() {
@@ -203,6 +224,7 @@ describe('useIntervalsAuth', () => {
       loading: false,
       record: null,
     });
+    mockUseGarminConnection.mockReturnValue({ status: 'notConnected' });
     mockSetDoc.mockResolvedValue(undefined);
     setNeedsReconnect(false);
     setHealthDataConsentWithdrawn(false);
@@ -223,6 +245,20 @@ describe('useIntervalsAuth', () => {
           scopes: ['ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ'],
         }),
       );
+    });
+
+    it('lets the auth session finish on an HTTPS redirect', async () => {
+      mockPromptAsync.mockResolvedValue({ type: 'cancel' });
+
+      const { result } = await renderAuth();
+
+      await act(async () => {
+        result.current.handleConnect();
+      });
+
+      expect(mockPromptAsync).toHaveBeenCalledWith(expect.anything(), {
+        preferUniversalLinks: true,
+      });
     });
 
     it('asks for Wellness write access too and keeps the consent when reconnecting with a current consent record, so a reconnect after a 401 keeps Wellness and entering Weight', async () => {
@@ -641,6 +677,22 @@ describe('useIntervalsAuth', () => {
         );
       });
 
+      it('names storing Garmin data in the consent dialog, after what stays off the servers and before how to withdraw', async () => {
+        const { result } = await renderAuth();
+
+        await act(() => {
+          result.current.handleHealthDataConsentSwitch(true);
+        });
+
+        expect(mockAlert).toHaveBeenCalledWith(
+          'intervals.healthDataConsentPrompt.title',
+          expect.stringMatching(
+            /healthDataConsentPrompt\.notStored\n\n.*healthDataConsentPrompt\.garminStored\n\n.*healthDataConsentPrompt\.withdraw$/,
+          ),
+          expect.any(Array),
+        );
+      });
+
       it('asks for the consent with the age statement first, and grants it with Wellness write access once the athlete agrees', async () => {
         const mockExchange = jest.fn().mockResolvedValue({ data: {} });
 
@@ -849,6 +901,57 @@ describe('useIntervalsAuth', () => {
         expect(AuthSession.AuthRequest).not.toHaveBeenCalled();
       });
 
+      it('warns that withdrawing also ends the Garmin Connection and deletes its data for good, while Garmin is connected', async () => {
+        mockGivenConsent();
+        mockUseGarminConnection.mockReturnValue(GARMIN_CONNECTED);
+        const { result } = await renderAuth();
+
+        await act(() => {
+          result.current.handleHealthDataConsentSwitch(false);
+        });
+
+        expect(mockAlert).toHaveBeenCalledWith(
+          'intervals.healthDataConsentSwitch.withdrawTitle',
+          'intervals.healthDataConsentSwitch.withdrawBodyWithGarmin',
+          expect.any(Array),
+        );
+      });
+
+      it.each<GarminConnection>([
+        { status: 'notConnected' },
+        { status: 'endedInGarmin' },
+      ])(
+        'says nothing about Garmin when the withdraw would end no Garmin Connection: $status',
+        async garmin => {
+          mockGivenConsent();
+          mockUseGarminConnection.mockReturnValue(garmin);
+          const { result } = await renderAuth();
+
+          await act(() => {
+            result.current.handleHealthDataConsentSwitch(false);
+          });
+
+          expect(mockAlert).toHaveBeenCalledWith(
+            'intervals.healthDataConsentSwitch.withdrawTitle',
+            'intervals.healthDataConsentSwitch.withdrawBody',
+            expect.any(Array),
+          );
+        },
+      );
+
+      it('asks nothing and withdraws nothing until it knows whether Garmin is connected, so the Garmin warning is never skipped', async () => {
+        mockGivenConsent();
+        mockUseGarminConnection.mockReturnValue({ status: 'loading' });
+        const { result } = await renderAuth();
+
+        await act(() => {
+          result.current.handleHealthDataConsentSwitch(false);
+        });
+
+        expect(mockAlert).not.toHaveBeenCalled();
+        expect(mockPromptAsync).not.toHaveBeenCalled();
+      });
+
       it('withdraws nothing when the athlete cancels the dialog, so the consent stays', async () => {
         mockGivenConsent();
         const { result } = await renderAuth();
@@ -943,6 +1046,41 @@ describe('useIntervalsAuth', () => {
         expect(client.getQueryData(WEIGHT_KEY)).toBeUndefined();
         expect(client.getQueryData(WELLNESS_DETAILS_KEY)).toBeUndefined();
         expect(client.getQueryData(INTERVALS_KEY)).toEqual([]);
+      });
+
+      it('keeps no Garmin data in memory once the withdraw succeeds, and leaves ending the Garmin Connection to the backend, which follows the dropped consent record', async () => {
+        mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
+        mockGivenConsent();
+        mockUseGarminConnection.mockReturnValue(GARMIN_CONNECTED);
+        mockPromptAsync.mockResolvedValue({
+          type: 'success',
+          params: { code: 'auth-code' },
+        });
+        const { result, client } = await renderAuth();
+
+        client.setQueryData(GARMIN_STREAMS_KEY, []);
+
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
+
+        await waitFor(() =>
+          expect(client.getQueryState(GARMIN_STREAMS_KEY)).toBeUndefined(),
+        );
+        expect(mockHttpsCallable).not.toHaveBeenCalledWith('disconnectGarmin');
+      });
+
+      it('makes the Firestore cache clear due at the next launch once the withdraw succeeds', async () => {
+        mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
+        mockGivenConsent();
+        mockUseGarminConnection.mockReturnValue(GARMIN_CONNECTED);
+        mockPromptAsync.mockResolvedValue({
+          type: 'success',
+          params: { code: 'auth-code' },
+        });
+        const { result } = await renderAuth();
+
+        await turnConsentOff(result.current.handleHealthDataConsentSwitch);
+
+        await waitFor(() => expect(mockMarkCacheClearDue).toHaveBeenCalled());
       });
 
       it('asks for the consent at once once the withdraw succeeds, before Firestore drops the consent record, rather than asking to authorize again', async () => {
@@ -1134,10 +1272,12 @@ describe('useIntervalsAuth', () => {
 
         client.setQueryData(WELLNESS_KEY, { fitness: null, wellness: [] });
         client.setQueryData(FITNESS_KEY, []);
+        client.setQueryData(GARMIN_STREAMS_KEY, []);
 
         await turnConsentOff(result.current.handleHealthDataConsentSwitch);
 
         expect(mockHttpsCallable).not.toHaveBeenCalled();
+        expect(client.getQueryData(GARMIN_STREAMS_KEY)).toEqual([]);
         expect(client.getQueryData(WELLNESS_KEY)).toEqual({
           fitness: null,
           wellness: [],
@@ -1204,6 +1344,71 @@ describe('useIntervalsAuth', () => {
       expect(mockHttpsCallable).toHaveBeenCalledWith('disconnectIntervals');
     });
 
+    it('makes the Firestore cache clear due at the next launch once the disconnect succeeds', async () => {
+      mockHttpsCallable.mockReturnValue(
+        jest.fn().mockResolvedValue({ data: {} }),
+      );
+
+      const { result } = await renderAuth();
+
+      await act(() => {
+        result.current.handleDisconnect();
+      });
+      await act(async () => {
+        await alertButtons()[1].onPress?.();
+      });
+
+      await waitFor(() => expect(mockMarkCacheClearDue).toHaveBeenCalled());
+    });
+
+    it('asks nothing and disconnects nothing until it knows whether Garmin is connected, so the Garmin warning is never skipped', async () => {
+      mockUseGarminConnection.mockReturnValue({ status: 'loading' });
+      const { result } = await renderAuth();
+
+      await act(() => {
+        result.current.handleDisconnect();
+      });
+
+      expect(mockAlert).not.toHaveBeenCalled();
+      expect(mockHttpsCallable).not.toHaveBeenCalled();
+    });
+
+    it('warns that disconnecting also ends the Garmin Connection and deletes its data for good, while Garmin is connected', async () => {
+      mockUseGarminConnection.mockReturnValue(GARMIN_CONNECTED);
+      const { result } = await renderAuth();
+
+      await act(() => {
+        result.current.handleDisconnect();
+      });
+
+      expect(mockAlert).toHaveBeenCalledWith(
+        'intervals.disconnectConfirmTitle',
+        'intervals.disconnectConfirmBodyWithGarmin',
+        expect.any(Array),
+      );
+    });
+
+    it.each<GarminConnection>([
+      { status: 'notConnected' },
+      { status: 'endedInGarmin' },
+    ])(
+      'says nothing about Garmin when the disconnect would end no Garmin Connection: $status',
+      async garmin => {
+        mockUseGarminConnection.mockReturnValue(garmin);
+        const { result } = await renderAuth();
+
+        await act(() => {
+          result.current.handleDisconnect();
+        });
+
+        expect(mockAlert).toHaveBeenCalledWith(
+          'intervals.disconnectConfirmTitle',
+          'intervals.disconnectConfirmBody',
+          expect.any(Array),
+        );
+      },
+    );
+
     it('drops the cached Intervals data and shows no toast once the disconnect succeeds, so reconnecting the same athlete shows none of it', async () => {
       mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
       const { result, client } = await renderAuth();
@@ -1219,13 +1424,29 @@ describe('useIntervalsAuth', () => {
       expect(mockToast.error).not.toHaveBeenCalled();
     });
 
-    it('shows an error toast and keeps the cached Intervals data when the disconnect fails', async () => {
+    it('keeps no Garmin data in memory once the disconnect succeeds, and leaves ending the Garmin Connection to the backend, which follows the dropped consent record', async () => {
+      mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
+      mockUseGarminConnection.mockReturnValue(GARMIN_CONNECTED);
+      const { result, client } = await renderAuth();
+
+      client.setQueryData(GARMIN_STREAMS_KEY, []);
+
+      await confirmDisconnect(result);
+
+      await waitFor(() =>
+        expect(client.getQueryState(GARMIN_STREAMS_KEY)).toBeUndefined(),
+      );
+      expect(mockHttpsCallable).not.toHaveBeenCalledWith('disconnectGarmin');
+    });
+
+    it('shows an error toast and keeps the cached Intervals and Garmin data when the disconnect fails', async () => {
       mockHttpsCallable.mockReturnValue(
         jest.fn().mockRejectedValue(new Error('boom')),
       );
       const { result, client } = await renderAuth();
 
       client.setQueryData(INTERVALS_KEY, []);
+      client.setQueryData(GARMIN_STREAMS_KEY, []);
 
       await confirmDisconnect(result);
 
@@ -1236,6 +1457,7 @@ describe('useIntervalsAuth', () => {
       );
       expect(mockToast.error).toHaveBeenCalledTimes(1);
       expect(client.getQueryData(INTERVALS_KEY)).toEqual([]);
+      expect(client.getQueryData(GARMIN_STREAMS_KEY)).toEqual([]);
     });
 
     it('does nothing when the user cancels the confirmation', async () => {

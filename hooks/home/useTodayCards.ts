@@ -1,3 +1,4 @@
+import { useGarminWellness } from '@/hooks/useGarminWellness';
 import { type IntervalsRead, useIntervalsRead } from '@/hooks/useIntervalsRead';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useToday } from '@/hooks/useToday';
@@ -6,6 +7,7 @@ import type { HealthDataConsentPrompt } from '@/lib/healthDataConsent';
 import {
   type TodayEntry,
   type WellnessSwitch,
+  selectTodayEntry,
   todayQueryOptions,
 } from '@/lib/intervalsQueries';
 import type { WellnessRow } from '@/lib/wellness';
@@ -33,10 +35,15 @@ export function useTodayCards() {
     : wellnessEnabled
       ? 'on'
       : 'off';
+  const garminWellness = useGarminWellness(
+    wellness === 'on' ? { oldest: today, newest: today } : null,
+  );
   const read = useIntervalsRead({
     queryOptions: todayQueryOptions,
     args: [today, wellness],
     readsHealthData: true,
+    select: selectTodayEntry,
+    selectArgs: [garminWellness],
   });
 
   return {
