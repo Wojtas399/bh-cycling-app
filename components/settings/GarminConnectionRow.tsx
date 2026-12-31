@@ -42,9 +42,11 @@ export default function GarminConnectionRow({
           onPress: sheet.open,
         })}
         {...(canConnectGarmin(row) && {
-          trailing: <ConnectButton reconnect={row.kind === 'endedInGarmin'} />,
+          textAction: (
+            <ConnectButton reconnect={row.kind === 'endedInGarmin'} />
+          ),
         })}
-        {...(row.kind === 'connected' && { trailing: <DisconnectButton /> })}
+        {...(row.kind === 'connected' && { textAction: <DisconnectButton /> })}
       />
       <GarminHowItWorksSheet sheet={sheet} />
     </>
