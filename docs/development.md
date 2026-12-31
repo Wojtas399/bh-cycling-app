@@ -291,6 +291,8 @@ Before you merge a Dependabot PR:
 - Add the Summary, Evidence and Merge Danger headings to the description. The `PR rules` check fails without them.
 - For an app PR, check that no Expo or native package moved: `npm run fingerprint -- origin/main`.
 
+Dependabot ignores `decode-uri-component`, because its only fix moves `expo-router` to 58 while the rest of the app stays on Expo SDK 57. Its two alerts stay open. Remove the `ignore` rule with the Expo SDK 58 upgrade (#680).
+
 Dependabot can't fix a package when its parent's version range blocks the fixed version. The alert then stays open, and you add an npm override by hand.
 
 ## Learn more
