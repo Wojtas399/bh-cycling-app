@@ -106,7 +106,7 @@ npx firebase deploy --only storage
 
 ### Garmin Connect app icon
 
-The Garmin Connect app icon isn't in this repository. The app downloads it from `brand/garmin-connect-app-icon.png` in each project's default Cloud Storage bucket, and the Storage rules let any signed-in athlete with a verified email read it. The owner uploads it by hand as a PNG of at least 112 × 112 px. Until it's there, the app shows the name with an empty space for the icon.
+The Garmin Connect app icon isn't in this repository. The app downloads it from `brand/garmin-connect-app-icon.png` in each project's default Cloud Storage bucket, and the Storage rules let any signed-in athlete with a verified email read it. The owner uploads it by hand as a PNG of at least 112 × 112 px. Upload it and deploy the Storage rules before the app reaches that project's users. Until then, the app shows the name with an empty space for the icon and reports each failed download to Sentry.
 
 The app keeps the downloaded file, so an icon that changes needs a new file name, in `lib/garminConnectAppIcon.ts` and in `storage.rules`.
 

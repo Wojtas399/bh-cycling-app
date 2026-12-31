@@ -29,4 +29,5 @@ async function loadGarminConnectAppIcon(signal: AbortSignal): Promise<string> {
 export const garminConnectAppIconQueryOptions = queryOptions({
   queryKey: ['garminConnectAppIcon'],
   queryFn: ({ signal }) => loadGarminConnectAppIcon(signal),
+  refetchOnWindowFocus: true,
 });
