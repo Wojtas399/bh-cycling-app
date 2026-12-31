@@ -9,7 +9,8 @@ import { signOutAndClear } from '@/lib/signOutAndClear';
 import { toast } from '@/lib/toast';
 import { useMutation } from '@tanstack/react-query';
 
-const ACCIDENTAL_TAP_MS = 700;
+const DOUBLE_TAP_MS = 700;
+const WARNING_READ_MS = 1200;
 
 const SESSION_ENDED_CODES = ['unauthenticated', 'functions/unauthenticated'];
 
@@ -34,8 +35,8 @@ async function removeForeignPassword(): Promise<
   }
 }
 
-function isAccidentalTap(sinceMs: number): boolean {
-  return Date.now() - sinceMs < ACCIDENTAL_TAP_MS;
+function isWithin(durationMs: number, sinceMs: number): boolean {
+  return Date.now() - sinceMs < durationMs;
 }
 
 interface Warning {
@@ -50,7 +51,7 @@ function warnUntilRead(warning: Warning) {
   const shownAt = Date.now();
 
   const onceRead = (act?: () => void) => () => {
-    if (isAccidentalTap(shownAt)) warnUntilRead(warning);
+    if (isWithin(WARNING_READ_MS, shownAt)) warnUntilRead(warning);
     else act?.();
   };
 
@@ -90,7 +91,7 @@ export function useConfirmPassword() {
   const busy = keep.isPending || remove.isPending;
 
   function handleMine() {
-    if (busy || isAccidentalTap(keepSentAt.current)) return;
+    if (busy || isWithin(DOUBLE_TAP_MS, keepSentAt.current)) return;
 
     keepSentAt.current = Date.now();
     keep.mutate();

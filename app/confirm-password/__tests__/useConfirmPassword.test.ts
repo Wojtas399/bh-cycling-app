@@ -65,7 +65,7 @@ async function pressInWarning(button: string) {
 
 async function answerNotMine(hook: Hook, button: string) {
   await act(async () => hook.result.current.handleNotMine());
-  now += 1000;
+  now += 1500;
   await pressInWarning(button);
 }
 
@@ -104,7 +104,7 @@ describe('useConfirmPassword', () => {
 
     expect(callOrder).toEqual(['confirmPassword']);
 
-    now += 1000;
+    now += 1500;
     await answerMine(hook);
 
     expect(callOrder).toEqual(['confirmPassword', 'confirmPassword']);
@@ -116,7 +116,7 @@ describe('useConfirmPassword', () => {
       const hook = await open();
 
       await act(async () => hook.result.current.handleNotMine());
-      now += 300;
+      now += 1000;
       await pressInWarning(button);
 
       expect(callOrder).toEqual([]);
@@ -130,7 +130,7 @@ describe('useConfirmPassword', () => {
     await act(async () => hook.result.current.handleNotMine());
     now += 300;
     await pressInWarning('confirmButton');
-    now += 1000;
+    now += 1500;
     await pressInWarning('confirmButton');
 
     expect(callOrder).toEqual(['removeForeignPassword', 'signOutAndClear']);
