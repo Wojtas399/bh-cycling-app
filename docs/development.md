@@ -251,6 +251,18 @@ CI starts a Dev build only when native code changes, so rebuild by hand:
 - **New iPhone:** `eas device:create`, then `eas build --profile dev --platform ios`. To skip the build queue, re-sign the latest build with `eas build:resign --platform ios --source-profile dev --target-profile dev` instead.
 - **Lost install:** reinstall from the latest build's EAS page, or run `eas build --profile dev --platform <ios|android>`.
 
+## Dependabot security updates
+
+`.github/dependabot.yml` groups security fixes into one PR for the app and one for `functions/`. Routine version updates are off, because the Expo SDK sets most of the app's versions. Security PRs open only while "Dependabot security updates" is on in the repo settings.
+
+Before you merge a Dependabot PR:
+
+- Add the `type:`, `ships:` and `area:` labels (see [PR labels](agents/pr-labels.md)).
+- Add the Summary, Evidence and Merge Danger headings to the description. The `PR rules` check fails without them.
+- For an app PR, check that no Expo or native package moved: `npm run fingerprint -- origin/main`.
+
+Dependabot can't fix a package when its parent's version range blocks the fixed version. The alert then stays open, and you add an npm override by hand.
+
 ## Learn more
 
 - [Expo documentation](https://docs.expo.dev/)
