@@ -104,6 +104,20 @@ npx firebase deploy --only storage
 
 `firebase.json` (repo root) points at `functions/` as the functions source, `firestore.rules` (repo root) as the Firestore rules file and `storage.rules` (repo root) as the Cloud Storage rules file. Both rules files default to deny-all; update them per-feature as Firestore or Storage-backed features are added.
 
+### npm overrides in functions
+
+The `overrides` block in `functions/package.json` forces a fixed version where a parent package still asks for a vulnerable one. JSON has no comments, so this table records why each rule exists. Each rule sits under the parent that needs it, so other copies of the package keep their own version.
+
+| Rule                                                                            | Why it exists                                                                                                                                                                                                            | Remove it when                                       |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `glob@10` to `^15.0.14`, under `@jest/reporters`, `jest-config`, `jest-runtime` | jest 30.4 asks for glob 10. glob 10 needs minimatch 9, and minimatch has no fixed 9.x release. Every glob release below 15.0.14 is in an advisory. The `@10` key keeps the rule off the glob 7 that `test-exclude` uses. | jest asks for glob 15 or later.                      |
+| `uuid` to `^11.1.1`, under `google-gax`, `gaxios`, `teeny-request`              | These Google Cloud packages under `firebase-admin` ask for uuid 9, which has a buffer bounds bug. 11.1.1 is the first fixed release.                                                                                     | All three accept uuid 11.1.1 or later, or drop uuid. |
+
+When you change these rules:
+
+- Keep `uuid` on 11. uuid 12 and later ship only ES modules, and all three parents load uuid with `require`.
+- Don't fix minimatch with a rule under glob 13 or later. Those glob releases bundle their own copy of minimatch, so the rule changes the lockfile but not the code that runs.
+
 ### Public website
 
 `website/` holds the public website: the privacy policy and terms the app links to (`constants/legal.ts`). It is plain HTML, in Polish (binding) and English, served by the Firebase Hosting site `bh-cycling` in the production project at `https://bh-cycling.web.app` (ADR 0024). Staging has no website. Deploy it by hand:
