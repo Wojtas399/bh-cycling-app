@@ -55,7 +55,7 @@ The owner turns it on in production only once the backend, rules, functions and 
 | `startDateLocal`      | string           | Start in local time where the activity began, with no offset, `2026-12-26T08:30:00`. The format of Intervals.icu's `start_date_local`. Range reads query this field.                                                          |
 | `sport`               | string           | An Intervals.icu activity type, such as `Ride`, `VirtualRide`, `GravelRide`, `MountainBikeRide` or `Run`, so the app shows its icon and label. `Other` when the backend can't map it, which the app shows as a generic sport. |
 | `name`                | string           | The activity's name.                                                                                                                                                                                                          |
-| `deviceName`          | string, optional | The recording device as named in Garmin Connect, such as `Garmin Edge 540`. Feeds the Garmin Attribution device line.                                                                                                         |
+| `deviceName`          | string, optional | The recording device as named in Garmin Connect, such as `Garmin Edge 540`, or `Garmin` when the device model isn't known. Feeds the Garmin Attribution device line.                                                          |
 | `elapsedTimeSeconds`  | number, optional | Start to finish, pauses included.                                                                                                                                                                                             |
 | `movingTimeSeconds`   | number, optional | Time in motion.                                                                                                                                                                                                               |
 | `distanceMeters`      | number, optional |                                                                                                                                                                                                                               |
@@ -160,6 +160,10 @@ When the athlete finishes on Garmin's page, the backend sends the browser to `ht
 ### `disconnectGarmin`
 
 Returns `{}`. Ends the backend's access to the athlete's Garmin data and deletes everything listed here for the athlete: the connection document, Garmin Activities, Garmin Wellness and the processed files. Succeeds when nothing is connected, and works while the switch is off.
+
+## When the athlete turns off health data
+
+When the athlete turns off health data in Garmin Connect but keeps the connection, the backend deletes every Garmin Wellness document. Garmin Activities and their processed files stay. The connection document stays `connected`, with `partialPermissions: true`.
 
 ## When the connection ends
 

@@ -41,7 +41,7 @@ An Activity BH Cycling received through the Garmin Connection and stores: its na
 _Avoid_: Garmin ride, Garmin copy, any Activity recorded on a Garmin (that's an Activity from Garmin, which Intervals.icu shares)
 
 **Garmin Wellness**:
-Sleep, HRV and resting heart rate for one day that BH Cycling received through the Garmin Connection and stores. Each value fills that day's Wellness Entry only where Intervals.icu has none, so one day can mix both. Weight from Garmin is never used. It is health data, so BH Cycling reads it only under Health Data Consent.
+Sleep, HRV and resting heart rate for one day that BH Cycling received through the Garmin Connection and stores. Each value fills that day's Wellness Entry only where Intervals.icu has none, so one day can mix both. Weight from Garmin is never used. Turning off health data in Garmin Connect deletes all of it, while Garmin Activities stay. It is health data, so BH Cycling reads it only under Health Data Consent.
 _Avoid_: Garmin sleep, Garmin health data
 
 **Garmin Attribution**:
