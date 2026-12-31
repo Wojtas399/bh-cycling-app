@@ -32,7 +32,7 @@ const consentRecordVersionSchema = v.object({ consentVersion: v.number() });
 export async function exchangeIntervalsTokenHandler(
   request: CallableRequest<unknown>,
 ): Promise<ExchangeIntervalsTokenResult> {
-  const { uid } = requireVerifiedCaller(request);
+  const { uid } = await requireVerifiedCaller(request);
 
   const dataParse = v.safeParse(exchangeIntervalsTokenDataSchema, request.data);
 

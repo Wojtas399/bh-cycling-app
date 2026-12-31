@@ -2,8 +2,22 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
+    function isVerifiedOwner(userId) {
+      return request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true
+        && isSessionOpen(userId);
+    }
+
+    function isSessionOpen(userId) {
+      let endedSessions = /databases/(default)/documents/users/$(userId)/security/endedSessions;
+
+      return !firestore.exists(endedSessions)
+        || request.auth.token.auth_time > firestore.get(endedSessions).data.endedAtSeconds;
+    }
+
     match /users/{userId}/garminActivities/{allPaths=**} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if isVerifiedOwner(userId);
       allow write: if false;
     }
   }

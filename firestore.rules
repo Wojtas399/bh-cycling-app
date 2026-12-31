@@ -5,7 +5,15 @@ service cloud.firestore {
     function isVerifiedOwner(userId) {
       return request.auth != null
         && request.auth.uid == userId
-        && request.auth.token.email_verified == true;
+        && request.auth.token.email_verified == true
+        && isSessionOpen(userId);
+    }
+
+    function isSessionOpen(userId) {
+      let endedSessions = /databases/$(database)/documents/users/$(userId)/security/endedSessions;
+
+      return !exists(endedSessions)
+        || request.auth.token.auth_time > get(endedSessions).data.endedAtSeconds;
     }
 
     match /users/{userId}/integrations/intervals {
@@ -19,17 +27,17 @@ service cloud.firestore {
     }
 
     match /users/{userId}/integrations/garmin {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if isVerifiedOwner(userId);
       allow write: if false;
     }
 
     match /users/{userId}/garminActivities/{garminActivityId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if isVerifiedOwner(userId);
       allow write: if false;
     }
 
     match /users/{userId}/garminWellness/{date} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if isVerifiedOwner(userId);
       allow write: if false;
     }
 

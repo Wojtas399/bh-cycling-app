@@ -10,7 +10,7 @@ const MAX_AUTH_AGE_SECONDS = 5 * 60;
 export async function deleteAccountHandler(
   request: CallableRequest<unknown>,
 ): Promise<{ success: true }> {
-  const caller = requireVerifiedCaller(request);
+  const caller = await requireVerifiedCaller(request);
 
   requireRecentSignIn(caller);
 
