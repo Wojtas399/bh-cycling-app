@@ -10,7 +10,7 @@ import type { CallableRequest } from 'firebase-functions/v2/https';
 export async function disconnectIntervalsHandler(
   request: CallableRequest<unknown>,
 ): Promise<{ success: true }> {
-  const { uid } = requireVerifiedCaller(request);
+  const { uid } = await requireVerifiedCaller(request);
 
   await revokeIntervalsToken(uid);
 

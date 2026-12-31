@@ -3,7 +3,10 @@ import { revokeIntervalsToken } from '../../intervals/revokeToken';
 import { deleteAccountHandler } from '../deleteAccount';
 
 const callOrder: string[] = [];
-const userRef = { path: 'users/user-1' };
+const userRef = {
+  path: 'users/user-1',
+  get: async () => ({ exists: false }),
+};
 const docMock = jest.fn<typeof userRef, [string]>(() => userRef);
 const recursiveDeleteMock = jest.fn<Promise<void>, [unknown]>(async () => {
   callOrder.push('recursiveDelete');

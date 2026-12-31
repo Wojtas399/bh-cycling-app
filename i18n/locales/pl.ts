@@ -107,6 +107,23 @@ const pl = {
       generic: 'Wystąpił błąd. Spróbuj ponownie.',
     },
   },
+  confirmPassword: {
+    title: 'To konto ma też hasło',
+    subtitle:
+      'Do konta {{email}} można zalogować się przez Google albo hasłem. Czy to Ty je ustawiłeś?',
+    mineButton: 'Tak, to moje hasło',
+    notMineButton: 'Nie, to nie ja',
+    confirmTitle: 'Usunąć to hasło?',
+    confirmBody:
+      'Ktoś inny mógł założyć konto na Twój adres. Usuniemy hasło, wylogujemy wszystkie urządzenia i odłączymy Intervals.icu. Konto, ustawienia i dane z Garmin zostaną. Potem zaloguj się przez Google, połącz Intervals.icu i ponownie potwierdź zgodę na dane o zdrowiu.',
+    confirmButton: 'Usuń hasło',
+    cancelButton: 'Anuluj',
+    passwordRemoved: 'Hasło usunięte. Zaloguj się ponownie przez Google.',
+    signInAgainFirst:
+      'Zaloguj się ponownie przez Google i odpowiedz jeszcze raz.',
+    signOut: 'Wyloguj się',
+    error: 'Wystąpił błąd. Spróbuj ponownie.',
+  },
   forgotPassword: {
     title: 'Zapomniałeś hasła',
     subtitle:

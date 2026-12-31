@@ -7,7 +7,10 @@ const mockStoredDocs = new Set<string>();
 
 jest.mock('firebase-admin/firestore', () => ({
   getFirestore: () => ({
-    doc: (path: string) => ({ path }),
+    doc: (path: string) => ({
+      path,
+      get: async () => ({ exists: false }),
+    }),
     batch: () => {
       const deletes: string[] = [];
       const batch = {
