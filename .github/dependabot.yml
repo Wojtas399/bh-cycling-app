@@ -10,6 +10,9 @@ updates:
       app-security:
         applies-to: security-updates
         patterns: ['*']
+    # Its fix moves expo-router to 58 alone. Remove with Expo SDK 58 (#680).
+    ignore:
+      - dependency-name: decode-uri-component
 
   - package-ecosystem: npm
     directory: /functions
