@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type LayoutChangeEvent } from 'react-native';
 
@@ -22,6 +22,7 @@ export interface ScreenHeaderAction {
 
 interface ScreenHeaderProps {
   title: string;
+  titleIcon?: ReactElement;
   backDisabled?: boolean;
   actions?: ScreenHeaderAction[];
   onLayout: (event: LayoutChangeEvent) => void;
@@ -35,6 +36,7 @@ export const LARGEST_FONT_SCALE_FITTING_HEADER_TITLE = 1.35;
 
 export default function ScreenHeader({
   title,
+  titleIcon,
   backDisabled,
   actions = [],
   onLayout,
@@ -78,10 +80,18 @@ export default function ScreenHeader({
           </Tappable>
         </Box>
 
-        <Box flex={1} alignItems="center">
+        <Box
+          flex={1}
+          flexDirection="row"
+          alignItems="center"
+          justifyContent="center"
+          gap="sm"
+        >
+          {titleIcon}
           <CappedText
             variant="h3"
-            numberOfLines={1}
+            numberOfLines={titleIcon ? 2 : 1}
+            flexShrink={1}
             largestFontScale={LARGEST_FONT_SCALE_FITTING_HEADER_TITLE}
           >
             {title}

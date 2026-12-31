@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
 
+import GarminConnectAppIcon from '@/components/GarminConnectAppIcon';
 import Tappable from '@/components/Tappable';
 import Text from '@/components/Text';
 import GarminHowItWorksSheet from '@/components/settings/GarminHowItWorksSheet';
@@ -33,8 +34,7 @@ export default function GarminConnectionRow({
   return (
     <>
       <SettingsRow
-        icon="watch-outline"
-        iconColor="accent"
+        appIcon={<GarminConnectAppIcon />}
         label={t('title')}
         subtitle={subtitle}
         {...(row.kind === 'needsIntervals' && {

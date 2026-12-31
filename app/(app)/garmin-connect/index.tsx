@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type GarminConnectFlow, useGarminConnect } from './useGarminConnect';
 import Box from '@/components/Box';
 import Button from '@/components/Button';
+import GarminConnectAppIcon from '@/components/GarminConnectAppIcon';
 import MessageWithAction from '@/components/MessageWithAction';
 import ScreenHeader from '@/components/ScreenHeader';
 import Text from '@/components/Text';
@@ -61,6 +62,7 @@ export default function GarminConnectScreen() {
 
       <ScreenHeader
         title={t('title')}
+        titleIcon={<GarminConnectAppIcon />}
         backDisabled={flow.busy}
         onLayout={header.onLayout}
       />

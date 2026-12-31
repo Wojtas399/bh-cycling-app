@@ -9,7 +9,7 @@ jest.mock('expo-file-system', () => ({
     document: { uri: 'file:///data/documents/' },
   },
   File: class {
-    readonly uri: string;
+    uri: string;
 
     constructor(directory: { uri: string }, name: string) {
       this.uri = `${directory.uri}${name}`;
@@ -31,6 +31,18 @@ jest.mock('expo-file-system', () => ({
       if (mockFiles.has(this.uri)) throw new Error('The file exists.');
 
       mockFiles.set(this.uri, '');
+    }
+
+    moveSync(destination: { uri: string }) {
+      const text = mockFiles.get(this.uri);
+
+      if (text === undefined) throw new Error('No such file.');
+
+      if (mockFiles.has(destination.uri)) throw new Error('The file exists.');
+
+      mockFiles.delete(this.uri);
+      mockFiles.set(destination.uri, text);
+      this.uri = destination.uri;
     }
 
     delete() {

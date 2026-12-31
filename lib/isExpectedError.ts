@@ -11,6 +11,7 @@ const NETWORK_FAILURE_CODES = [
   'auth/network-request-failed',
   'unavailable',
   'deadline-exceeded',
+  'storage/retry-limit-exceeded',
 ];
 
 const AUTH_CODES_A_SCREEN_SHOWS_AS_A_SPECIFIC_MESSAGE = [

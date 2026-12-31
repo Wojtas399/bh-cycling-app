@@ -2,11 +2,14 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    function isVerifiedOwner(userId) {
+    function isVerified() {
       return request.auth != null
-        && request.auth.uid == userId
         && request.auth.token.email_verified == true
-        && isSessionOpen(userId);
+        && isSessionOpen(request.auth.uid);
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
     }
 
     function isSessionOpen(userId) {
@@ -19,6 +22,11 @@ service firebase.storage {
     match /users/{userId}/garminActivities/{allPaths=**} {
       allow read: if isVerifiedOwner(userId);
       allow write: if false;
+    }
+
+    match /brand/garmin-connect-app-icon.png {
+      allow get: if isVerified();
+      allow list, write: if false;
     }
   }
 }

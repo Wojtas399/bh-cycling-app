@@ -1,8 +1,10 @@
-import { storage } from './firebase';
 import { garminKeys } from './garminQueries';
-import { ignoreFailure } from './ignoreFailure';
 import type { LatLng } from './intervalsApi';
 import { type Route, toRoute } from './route';
+import {
+  deleteIfWritten,
+  downloadThroughStorageRules,
+} from './storageDownload';
 import { queryOptions, skipToken } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { File, Paths } from 'expo-file-system';
@@ -33,37 +35,6 @@ export function isInAthleteGarminFolder(path: string, uid: string): boolean {
     file.length > 0 &&
     [garminActivityId, ...file].every(segment => !UNSAFE_SEGMENTS.has(segment))
   );
-}
-
-function rethrow(error: unknown): never {
-  throw error;
-}
-
-async function downloadThroughStorageRules(
-  path: string,
-  file: File,
-  signal: AbortSignal,
-): Promise<void> {
-  const download = storage().ref(path).writeToFile(file.uri);
-  const finished = download.catch(rethrow);
-
-  function cancelDownload() {
-    ignoreFailure(() => download.cancel());
-  }
-
-  signal.addEventListener('abort', cancelDownload, { once: true });
-
-  if (signal.aborted) cancelDownload();
-
-  try {
-    await finished;
-  } finally {
-    signal.removeEventListener('abort', cancelDownload);
-  }
-}
-
-function deleteIfWritten(file: File): void {
-  if (file.exists) file.delete();
 }
 
 async function downloadGarminJson(

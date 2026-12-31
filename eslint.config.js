@@ -224,7 +224,7 @@ module.exports = defineConfig([
         rhfBindingPath,
       ]),
       // Intervals.icu reads go through useIntervalsRead, Garmin files through
-      // useGarminRoute. This is the typescript-eslint copy of the rule, so the
+      // useGarminRoute and the app icon through useGarminConnectAppIcon. This is the typescript-eslint copy of the rule, so the
       // blocks below that replace the core rule's paths don't drop it.
       '@typescript-eslint/no-restricted-imports': [
         'error',
@@ -234,7 +234,7 @@ module.exports = defineConfig([
               name: '@tanstack/react-query',
               importNames: ['useQuery', 'useQueries'],
               message:
-                "Read Intervals.icu data through useIntervalsRead from '@/hooks/useIntervalsRead'. Only it, useCalendarRange and useGarminRoute call useQuery or useQueries.",
+                "Read Intervals.icu data through useIntervalsRead from '@/hooks/useIntervalsRead'. Only it, useCalendarRange, useGarminRoute and useGarminConnectAppIcon call useQuery or useQueries.",
             },
           ],
         },
@@ -246,6 +246,7 @@ module.exports = defineConfig([
       'hooks/useIntervalsRead.ts',
       'hooks/calendar/useCalendarRange.ts',
       'hooks/useGarminRoute.ts',
+      'hooks/useGarminConnectAppIcon.ts',
       '**/__tests__/**',
     ],
     rules: {
