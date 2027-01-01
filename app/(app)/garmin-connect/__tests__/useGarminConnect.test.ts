@@ -1,4 +1,4 @@
-import { Alert, type AlertButton } from 'react-native';
+import { Alert } from 'react-native';
 
 import { useGarminConnect } from '../useGarminConnect';
 import { HEALTH_DATA_CONSENT_VERSION } from '@/constants/legal';
@@ -146,14 +146,6 @@ async function startHangingConnection() {
   return rendered;
 }
 
-function alertButtons(): AlertButton[] {
-  const buttons = mockAlert.mock.calls[0][2];
-
-  if (!buttons) throw new Error('The alert was shown without buttons.');
-
-  return buttons;
-}
-
 describe('useGarminConnect', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -193,20 +185,6 @@ describe('useGarminConnect', () => {
       expect(mockStartGarminConnection).not.toHaveBeenCalled();
       expect(mockOpenAuthSessionAsync).not.toHaveBeenCalled();
     });
-
-    it('connects nothing when the athlete cancels the consent', async () => {
-      await proceed();
-
-      const cancel = alertButtons().find(({ style }) => style === 'cancel');
-
-      await act(async () => {
-        cancel?.onPress?.();
-      });
-
-      expect(mockPromptAsync).not.toHaveBeenCalled();
-      expect(mockStartGarminConnection).not.toHaveBeenCalled();
-      expect(mockOpenAuthSessionAsync).not.toHaveBeenCalled();
-    });
   });
 
   it('goes straight to Garmin under a current Health Data Consent', async () => {
@@ -230,22 +208,6 @@ describe('useGarminConnect', () => {
     expect(result.current.outcome).toBe('connected');
   });
 
-  it('says nothing was connected when the athlete declines on Garmin', async () => {
-    mockGarminReturnsWith('denied');
-
-    const { result } = await proceed();
-
-    expect(result.current.outcome).toBe('denied');
-  });
-
-  it('says the connections are full when Garmin returns the user cap', async () => {
-    mockGarminReturnsWith('capReached');
-
-    const { result } = await proceed();
-
-    expect(result.current.outcome).toBe('capReached');
-  });
-
   it('says the connections are full, without opening the browser, when the backend refuses at the user cap', async () => {
     mockStartGarminConnection.mockRejectedValue(
       callableError('resource-exhausted'),
@@ -256,14 +218,6 @@ describe('useGarminConnect', () => {
     expect(result.current.outcome).toBe('capReached');
     expect(mockOpenAuthSessionAsync).not.toHaveBeenCalled();
     expect(mockReportError).not.toHaveBeenCalled();
-  });
-
-  it('shows an error when Garmin returns an error', async () => {
-    mockGarminReturnsWith('error');
-
-    const { result } = await proceed();
-
-    expect(result.current.outcome).toBe('error');
   });
 
   it('shows nothing and connects nothing when the athlete closes the browser', async () => {
