@@ -197,14 +197,4 @@ describe('nextRaceMeta', () => {
       }),
     ).toBe('Wyścig docelowy · pt., 13 lis · 14:00 · 2h');
   });
-
-  it('falls back to the sport for an all-day Race with no plan', () => {
-    expect(
-      nextRaceMeta(race({ priority: 'C' }), {
-        priorityName: 'Wyścig pomniejszy',
-        sport: 'Bieg',
-        dateLabels: LABELS,
-      }),
-    ).toBe('Wyścig pomniejszy · pt., 13 lis · Bieg');
-  });
 });

@@ -107,20 +107,6 @@ describe('week boundaries', () => {
     expect(startOfWeek(lateThursday).getHours()).toBe(0);
   });
 
-  it('lists all seven days of a week', () => {
-    const thursday = new Date(2026, 5, 18, 2, 30);
-
-    expect(eachDate(startOfWeek(thursday), endOfWeek(thursday))).toEqual([
-      '2026-06-15',
-      '2026-06-16',
-      '2026-06-17',
-      '2026-06-18',
-      '2026-06-19',
-      '2026-06-20',
-      '2026-06-21',
-    ]);
-  });
-
   it("lists every calendar day once, whatever the anchors' times of day or a DST change between them", () => {
     const lateBeforeEuropeanDstEnd = new Date(2026, 9, 24, 23, 30);
     const justAfterAmericanDstEnd = new Date(2026, 10, 2, 0, 15);

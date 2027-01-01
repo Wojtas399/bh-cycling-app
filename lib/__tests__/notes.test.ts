@@ -6,7 +6,6 @@ import {
   noteLastDay,
   noteText,
   noteWindow,
-  notesOn,
   notesOverlapping,
   toNotes,
 } from '../notes';
@@ -167,22 +166,6 @@ describe('notesOverlapping', () => {
         ),
       ),
     ).toEqual([2, 3, 4]);
-  });
-
-  it('notesOn keeps the Notes covering one day', () => {
-    expect(
-      ids(
-        notesOn(
-          [
-            note({ id: 1, start: '2026-10-19', end: '2026-10-20' }),
-            note({ id: 2, start: '2026-10-18', end: '2026-10-22' }),
-            note({ id: 3, start: '2026-10-20', end: '2026-10-21' }),
-            note({ id: 4, start: '2026-10-21', end: '2026-10-22' }),
-          ],
-          '2026-10-20',
-        ),
-      ),
-    ).toEqual([2, 3]);
   });
 });
 

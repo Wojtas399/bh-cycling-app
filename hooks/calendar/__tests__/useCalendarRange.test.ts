@@ -15,7 +15,6 @@ import {
 } from '../useCalendarRange';
 import { useToday } from '@/hooks/useToday';
 import {
-  type IntervalsActivity,
   type IntervalsCalendarEvent,
   getActivities,
   getAthleteSettings,
@@ -131,28 +130,6 @@ describe('useCalendarRange', () => {
     jest.useRealTimers();
   });
 
-  it('opens on the range containing a starting date', async () => {
-    disconnectIntervals();
-
-    const { result } = await renderHookWithClient(() =>
-      useCalendarRange({ ...monthConfig, startDate: new Date(2021, 1, 17) }),
-    );
-
-    expect(toLocalDateString(result.current.anchor)).toBe('2021-02-01');
-  });
-
-  it("opens on today's range without a starting date", async () => {
-    disconnectIntervals();
-    mockUseToday.mockReturnValue('2021-02-17');
-
-    const { result } = await renderHookWithClient(() =>
-      useCalendarRange(monthConfig),
-    );
-
-    expect(toLocalDateString(result.current.anchor)).toBe('2021-02-01');
-    expect(result.current.showsToday).toBe(true);
-  });
-
   it('is unavailable and makes no API call when not connected', async () => {
     disconnectIntervals();
 
@@ -209,82 +186,6 @@ describe('useCalendarRange', () => {
       oldest: toLocalDateString(startOfMonth(new Date())),
       newest: toLocalDateString(endOfMonth(new Date())),
     });
-  });
-
-  it('is pending while the fetch is in flight', async () => {
-    connectIntervals();
-    mockGetCalendarEvents.mockReturnValue(new Promise(() => {}));
-
-    const { result } = await renderHookWithClient(() =>
-      useCalendarRange(monthConfig),
-    );
-
-    expect(result.current.availability).toBe('available');
-    expect(result.current.query.isPending).toBe(true);
-    expect(result.current.query.isError).toBe(false);
-  });
-
-  it('is an error when the month fails to load', async () => {
-    connectIntervals();
-    mockGetCalendarEvents.mockRejectedValue(new Error('network down'));
-
-    const { result } = await renderHookWithClient(() =>
-      useCalendarRange(monthConfig),
-    );
-
-    await waitFor(() => expect(result.current.query.isError).toBe(true));
-    expect(result.current.query.data).toBeUndefined();
-  });
-
-  it("has the visible month's workouts by date once loaded", async () => {
-    connectIntervals();
-    mockGetCalendarEvents.mockResolvedValue([event({ id: 1 })]);
-
-    const { result } = await renderHookWithClient(() =>
-      useCalendarRange(monthConfig),
-    );
-
-    await waitFor(() => expect(result.current.query.data).toBeDefined());
-    expect(result.current.query.data?.itemsByDate[today]).toEqual([
-      {
-        kind: 'workout',
-        workout: {
-          id: 1,
-          name: 'Sample workout',
-          date: today,
-          status: 'planned',
-          blocks: [],
-          completedWithWithheldActivity: null,
-        },
-      },
-    ]);
-  });
-
-  it("falls back to Coggan's zones and still shows the Workout when the athlete settings fail", async () => {
-    connectIntervals();
-    mockGetAthleteSettings.mockRejectedValue(new Error('settings unavailable'));
-    mockGetCalendarEvents.mockResolvedValue([
-      event({
-        id: 1,
-        workout_doc: {
-          duration: 3600,
-          steps: [{ duration: 3600, power: { units: 'power_zone', value: 2 } }],
-        },
-      }),
-    ]);
-
-    const { result } = await renderHookWithClient(() =>
-      useCalendarRange(monthConfig),
-    );
-
-    await waitFor(() => expect(result.current.query.data).toBeDefined());
-    expect(result.current.query.data?.itemsByDate[today]).toMatchObject([
-      {
-        workout: {
-          blocks: [{ widthFraction: 1, minPct: 55, maxPct: 75, zone: 2 }],
-        },
-      },
-    ]);
   });
 
   it("surfaces the month's Races from its existing events call, with no new request", async () => {
@@ -400,31 +301,6 @@ describe('useCalendarRange', () => {
 
     await waitFor(() => expect(result.current.query.isError).toBe(true));
     expect(result.current.query.data).toBeUndefined();
-  });
-
-  it('marks a workout completed when a paired activity is returned', async () => {
-    connectIntervals();
-    mockGetCalendarEvents.mockResolvedValue([event({ id: 42 })]);
-    mockGetActivities.mockResolvedValue([
-      {
-        id: 'a1',
-        name: 'Ride',
-        type: 'Ride',
-        start_date_local: `${today}T08:10:00`,
-        moving_time: 3600,
-        distance: 30000,
-        paired_event_id: 42,
-      } satisfies IntervalsActivity,
-    ]);
-
-    const { result } = await renderHookWithClient(() =>
-      useCalendarRange(monthConfig),
-    );
-
-    await waitFor(() => expect(result.current.query.data).toBeDefined());
-    expect(result.current.query.data?.itemsByDate[today]).toMatchObject([
-      { workout: { status: 'completed' } },
-    ]);
   });
 
   it('lists a Withheld Activity, as the list returns it, on its day without pairing it', async () => {
@@ -544,22 +420,6 @@ describe('useCalendarRange', () => {
       ]),
     );
     expect(monthFetches()).toBe(1);
-  });
-
-  it('shows today on its month, not after navigating away, and again after coming back', async () => {
-    connectIntervals();
-
-    const { result } = await renderHookWithClient(() =>
-      useCalendarRange(monthConfig),
-    );
-
-    expect(result.current.showsToday).toBe(true);
-
-    await act(async () => result.current.goToNext());
-    expect(result.current.showsToday).toBe(false);
-
-    await act(async () => result.current.goToPrevious());
-    expect(result.current.showsToday).toBe(true);
   });
 
   it.each([

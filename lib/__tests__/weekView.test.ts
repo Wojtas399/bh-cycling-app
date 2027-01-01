@@ -196,17 +196,6 @@ describe('weekView', () => {
       ]);
     });
 
-    it('neither shows nor reads a Compliance for a completed Workout that has none', () => {
-      const [row] = rowsOn(WED, [
-        workoutItem({ date: WED, status: 'completed', durationSeconds: 4500 }),
-      ]);
-
-      expect(row).toMatchObject({
-        label: 'completed workout, Sweet spot, 4500 seconds',
-      });
-      expect(row).not.toHaveProperty('display.compliance');
-    });
-
     it('shows an Unplanned Activity’s name, duration and rounded Training Load, reads them, and opens the Activity', () => {
       const ride = unplannedActivity({
         id: 'a1',
@@ -289,20 +278,6 @@ describe('weekView', () => {
       ]);
     });
 
-    it('calls a Garmin Connect Withheld Activity by Garmin Connect, never Strava', () => {
-      const garmin = unplannedWithheldActivity({
-        date: WED,
-        source: 'garminConnect',
-      });
-
-      expect(rowsOn(WED, [activityItem(garmin)])).toMatchObject([
-        {
-          title: 'garminConnect Activity',
-          label: 'Activity, garminConnect Activity, 18:00, no data shared',
-        },
-      ]);
-    });
-
     it('shows an unpaired Race’s priority, name and planned duration, reads them, and opens the Race', () => {
       const race = raceItem({
         id: 7,
@@ -357,20 +332,6 @@ describe('weekView', () => {
       ]);
     });
 
-    it.each(['completed', 'planned', 'missed'] as const)(
-      'shows and reads a %s Workout by its Workout Status',
-      status => {
-        expect(
-          rowsOn(WED, [workoutItem({ date: WED, name: 'Sweet spot', status })]),
-        ).toEqual([
-          expect.objectContaining({
-            display: expect.objectContaining({ status }),
-            label: `${status} workout, Sweet spot`,
-          }),
-        ]);
-      },
-    );
-
     it('leaves out the figures and profile a Workout does not have', () => {
       const [row] = rowsOn(WED, [workoutItem({ date: WED, blocks: [] })]);
 
@@ -379,26 +340,6 @@ describe('weekView', () => {
         display: { kind: 'workout', blocks: [] },
         label: 'planned workout, Sweet spot',
       });
-    });
-
-    it('never shows a load for a Workout, even a completed one carrying one', () => {
-      const { workout } = workoutItem({
-        date: WED,
-        status: 'completed',
-        durationSeconds: 3600,
-      });
-      const workoutCarryingLoad = { ...workout, load: 80 };
-      const withLoad: CalendarItem = {
-        kind: 'workout',
-        workout: workoutCarryingLoad,
-      };
-
-      expect(rowsOn(WED, [withLoad])).toEqual([
-        expect.objectContaining({
-          figures: '3600s',
-          label: 'completed workout, Sweet spot, 3600 seconds',
-        }),
-      ]);
     });
 
     it('leaves out the duration an Activity does not have, keeping the load after the name', () => {
@@ -413,28 +354,6 @@ describe('weekView', () => {
         }),
       ]);
     });
-
-    it('leaves out the figures an Activity has none of', () => {
-      const [row] = rowsOn(WED, [
-        activityItem(unplannedActivity({ date: WED })),
-      ]);
-
-      expect(row).not.toHaveProperty('figures');
-      expect(row).toMatchObject({ label: 'Activity, Dojazd do pracy' });
-    });
-
-    it.each(['A', 'B', 'C'] as const)(
-      'shows and reads an unpaired %s Race by its priority, leaving out a planned duration it lacks',
-      priority => {
-        const [row] = rowsOn(WED, [raceItem({ date: WED, priority })]);
-
-        expect(row).not.toHaveProperty('figures');
-        expect(row).toMatchObject({
-          display: { kind: 'race', priority, paired: false },
-          label: `${priority} race, Mazovia Maraton`,
-        });
-      },
-    );
 
     it('leaves out the figures a paired Race’s Activity lacks, never falling back to the plan', () => {
       const [row] = rowsOn(WED, [

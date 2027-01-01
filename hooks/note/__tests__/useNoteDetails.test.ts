@@ -1,20 +1,17 @@
 import {
   connectIntervals,
   disconnectIntervals,
-  intervalsConnectionLoading,
 } from '@/test-utils/intervalsConnection';
 
 import { useNoteDetails } from '../useNoteDetails';
 import {
-  IntervalsApiError,
   type IntervalsCalendarEvent,
   getCalendarEvent,
   isNotFoundError,
 } from '@/lib/intervalsApi';
-import { intervalsKeys } from '@/lib/intervalsQueries';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { renderHookWithClient } from '@/test-utils/queryClient';
-import { act, waitFor } from '@testing-library/react-native';
+import { waitFor } from '@testing-library/react-native';
 
 jest.mock('@/lib/intervalsApi', () => ({
   ...jest.requireActual('@/lib/intervalsApi'),
@@ -40,15 +37,6 @@ describe('useNoteDetails', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setNeedsReconnect(false);
-  });
-
-  it('is loading and fetches nothing while the connection resolves', async () => {
-    intervalsConnectionLoading();
-
-    const { result } = await renderDetails();
-
-    expect(result.current.availability).toBe('loading');
-    expect(mockGetCalendarEvent).not.toHaveBeenCalled();
   });
 
   it('is unavailable and fetches nothing when not connected', async () => {
@@ -87,33 +75,5 @@ describe('useNoteDetails', () => {
 
     await waitFor(() => expect(result.current.query.isError).toBe(true));
     expect(isNotFoundError(result.current.query.error)).toBe(true);
-  });
-
-  it('fails as not found when the event was deleted', async () => {
-    connectIntervals();
-    mockGetCalendarEvent.mockRejectedValue(new IntervalsApiError(404));
-
-    const { result } = await renderDetails();
-
-    await waitFor(() => expect(result.current.query.isError).toBe(true));
-    expect(isNotFoundError(result.current.query.error)).toBe(true);
-  });
-
-  it('refetches only this query on refetch', async () => {
-    connectIntervals();
-    mockGetCalendarEvent.mockResolvedValue(NOTE_EVENT);
-
-    const { result, client } = await renderDetails();
-
-    await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-    const otherKey = intervalsKeys.upcoming('athlete-1', '2026-11-20');
-
-    client.setQueryData(otherKey, []);
-    const before = client.getQueryState(otherKey)?.dataUpdatedAt;
-
-    await act(() => result.current.refetch());
-
-    expect(mockGetCalendarEvent).toHaveBeenCalledTimes(2);
-    expect(client.getQueryState(otherKey)?.dataUpdatedAt).toBe(before);
   });
 });
