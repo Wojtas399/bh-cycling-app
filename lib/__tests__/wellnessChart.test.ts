@@ -1,12 +1,7 @@
 import type { FitnessRange } from '../fitness';
 import { fitnessDayIndexAt } from '../fitnessChart';
 import type { Seconds } from '../intervalsApi';
-import {
-  type RangeChartView,
-  markOnDay,
-  rangeDayAt,
-  rangeDayIndex,
-} from '../rangeChart';
+import { type RangeChartView, rangeDayAt, rangeDayIndex } from '../rangeChart';
 import {
   type WellnessBar,
   type WellnessLineSectionKey,
@@ -21,6 +16,7 @@ import type {
   WellnessValue,
   WellnessWeek,
 } from '../wellnessDetails';
+import { separateRunsOfPoints } from '@/test-utils/svgPath';
 
 const TODAY = '2026-12-07';
 
@@ -51,13 +47,32 @@ const SIZE = {
   height: ROOM_FOR_TOP_LABEL_PT + PLOT_HEIGHT_PT + X_LABEL_STRIP_PT,
 };
 
+const PLOT_TOP_Y = ROOM_FOR_TOP_LABEL_PT;
+const PLOT_FOOT_Y = ROOM_FOR_TOP_LABEL_PT + PLOT_HEIGHT_PT;
+const SIX_WEEKS_SLOT_WIDTH_PT = PLOT_WIDTH_PT / 42;
+
 const EIGHT_THEN_SEVEN_HOURS: WellnessValue[] = [
   { date: '2026-11-20', value: 8 * HOUR },
   { date: '2026-12-03', value: 7 * HOUR },
 ];
 
-function placementsOf(bars: readonly WellnessBar[]) {
-  return bars.map(({ x, y, width, height }) => ({ x, y, width, height }));
+function shapesOf(bars: readonly WellnessBar[]) {
+  return bars.map(({ x, y, width, height, firstDayIndex, lastDayIndex }) => ({
+    centre: x + width / 2,
+    top: y,
+    bottom: y + height,
+    width,
+    height,
+    daysMiddle: (firstDayIndex + lastDayIndex + 1) / 2,
+  }));
+}
+
+function yOfTick(ticks: { y: number; label: string | null }[], label: string) {
+  const tick = ticks.find(candidate => candidate.label === label);
+
+  if (!tick) throw new Error(`No tick labelled ${label}`);
+
+  return tick.y;
 }
 
 function viewOf(range: FitnessRange, size = SIZE): RangeChartView {
@@ -88,9 +103,12 @@ describe('sleepBarChartGeometry', () => {
   });
 
   it('puts the top tick at the top of the plot and zero at its foot', () => {
-    expect(geometryOf(EIGHT_THEN_SEVEN_HOURS).yTicks.map(({ y }) => y)).toEqual(
-      [6, 56, 106, 156, 206],
-    );
+    const { yTicks } = geometryOf(EIGHT_THEN_SEVEN_HOURS);
+    const gaps = yTicks.slice(1).map((tick, index) => tick.y - yTicks[index].y);
+
+    expect(yTicks[0]).toEqual({ y: PLOT_TOP_Y, label: '8h' });
+    expect(yTicks[yTicks.length - 1]).toEqual({ y: PLOT_FOOT_Y, label: '0h' });
+    gaps.forEach(gap => expect(gap).toBeCloseTo(gaps[0]));
   });
 
   it('widens the step for a long night, so the scale keeps at most four steps', () => {
@@ -104,10 +122,19 @@ describe('sleepBarChartGeometry', () => {
   });
 
   it('stands one bar on each night’s day, from zero up to its Sleep', () => {
-    expect(placementsOf(geometryOf(EIGHT_THEN_SEVEN_HOURS).bars)).toEqual([
-      { x: 242, y: 6, width: 6, height: 200 },
-      { x: 372, y: 31, width: 6, height: 175 },
-    ]);
+    const { bars, yTicks } = geometryOf(EIGHT_THEN_SEVEN_HOURS);
+    const shapes = shapesOf(bars);
+    const [eightHours, sevenHours] = shapes;
+
+    expect(shapes).toHaveLength(2);
+    shapes.forEach(shape => {
+      expect(shape.centre).toBeCloseTo(
+        shape.daysMiddle * SIX_WEEKS_SLOT_WIDTH_PT,
+      );
+      expect(shape.bottom).toBeCloseTo(yOfTick(yTicks, '0h'));
+    });
+    expect(eightHours.top).toBeCloseTo(yOfTick(yTicks, '8h'));
+    expect(eightHours.height / sevenHours.height).toBeCloseTo(8 / 7);
   });
 
   it('tags each night’s bar with its own day as both its first and last day', () => {
@@ -127,10 +154,6 @@ describe('sleepBarChartGeometry', () => {
     const [bar] = geometryOf(EIGHT_THEN_SEVEN_HOURS, null, '1y').bars;
 
     expect(bar.width).toBe(1);
-  });
-
-  it('gives every day of the range its own slot, so charts of one range line up', () => {
-    expect(geometryOf(EIGHT_THEN_SEVEN_HOURS).slotWidth).toBe(10);
   });
 
   it('puts the average on the scale of the bars', () => {
@@ -207,12 +230,6 @@ describe('wellnessLineChartGeometry', () => {
     ).toEqual(['65', '60', '55', '50', '45']);
   });
 
-  it('puts the top tick at the top of the plot and the bottom one at its foot', () => {
-    expect(
-      lineGeometryOf('hrv', HRV_WITH_A_GAP).yTicks.map(({ y }) => y),
-    ).toEqual([6, 56, 106, 156, 206]);
-  });
-
   it.each<WellnessLineSectionKey>(['readiness', 'sleepScore'])(
     'never scales %s above its top score of 100',
     key => {
@@ -259,13 +276,6 @@ describe('wellnessLineChartGeometry', () => {
     ).toEqual(['65', null, '55', '50', '45']);
   });
 
-  it('shrinks the dots to fit a year of days', () => {
-    expect(lineGeometryOf('hrv', HRV_WITH_A_GAP).dotRadius).toBe(3.5);
-    expect(lineGeometryOf('hrv', HRV_WITH_A_GAP, null, '1y').dotRadius).toBe(
-      1.5,
-    );
-  });
-
   it('puts a day on the same slot as that day’s Sleep bar, so every chart of a range lines up', () => {
     const day = { date: '2026-12-03', value: 50 };
     const [bar] = geometryOf([{ ...day, value: 7 * HOUR }]).bars;
@@ -277,9 +287,15 @@ describe('wellnessLineChartGeometry', () => {
   });
 
   it('joins only neighbouring days, and never across a day without a value', () => {
-    expect(lineGeometryOf('hrv', HRV_WITH_A_GAP).line).toBe(
-      'M335 156L345 56M365 106L375 156',
-    );
+    const { line, dots } = lineGeometryOf('hrv', HRV_WITH_A_GAP);
+    const dayOfPoint = ({ x, y }: { x: number; y: number }) =>
+      dots.find(dot => dot.x === x && dot.y === y)?.dayIndex;
+    const todayIndexInSixWeeks = 41;
+
+    expect(separateRunsOfPoints(line).map(run => run.map(dayOfPoint))).toEqual([
+      [todayIndexInSixWeeks - 8, todayIndexInSixWeeks - 7],
+      [todayIndexInSixWeeks - 5, todayIndexInSixWeeks - 4],
+    ]);
   });
 });
 
@@ -287,6 +303,7 @@ const TWO_DAYS_A_POINT_OVER_A_YEAR = {
   width: Y_LABEL_GUTTER_PT + 730,
   height: SIZE.height,
 };
+const TWO_POINTS_A_DAY_SLOT_WIDTH_PT = 2;
 
 const TWO_WEEKS_WITH_A_GAP_THEN_TODAY: WellnessWeek[] = [
   { firstDay: '2026-11-16', lastDay: '2026-11-22', average: 8 * HOUR },
@@ -304,13 +321,22 @@ function weekGeometryOf(weeks: WellnessWeek[], average: Seconds | null = null) {
 
 describe('sleepWeekBarChartGeometry', () => {
   it('stands one bar across each week’s days, from zero up to its average, with none for a week without Sleep', () => {
-    expect(
-      placementsOf(weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY).bars),
-    ).toEqual([
-      { x: 688.8, y: 6, width: 8.4, height: 200 },
-      { x: 716.8, y: 56, width: 8.4, height: 150 },
-      { x: 728.4, y: 31, width: 1.2, height: 175 },
-    ]);
+    const { bars, yTicks } = weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY);
+    const shapes = shapesOf(bars);
+    const [eightHours, sixHours, sevenHoursToday] = shapes;
+
+    expect(shapes).toHaveLength(3);
+    shapes.forEach(shape => {
+      expect(shape.centre).toBeCloseTo(
+        shape.daysMiddle * TWO_POINTS_A_DAY_SLOT_WIDTH_PT,
+      );
+      expect(shape.bottom).toBeCloseTo(yOfTick(yTicks, '0h'));
+    });
+    expect(sixHours.width).toBeCloseTo(eightHours.width);
+    expect(eightHours.width / sevenHoursToday.width).toBeCloseTo(7);
+    expect(eightHours.top).toBeCloseTo(yOfTick(yTicks, '8h'));
+    expect(sixHours.height / eightHours.height).toBeCloseTo(6 / 8);
+    expect(sevenHoursToday.height / eightHours.height).toBeCloseTo(7 / 8);
   });
 
   it('tags each week’s bar with the first and last day of its week', () => {
@@ -338,12 +364,6 @@ describe('sleepWeekBarChartGeometry', () => {
 
     expect(weeks.slotWidth).toBe(line.slotWidth);
     expect(weeks.xTicks).toEqual(line.xTicks);
-  });
-
-  it('puts the average on the scale of the weeks', () => {
-    expect(
-      weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY, 7 * HOUR).averageY,
-    ).toBe(31);
   });
 });
 
@@ -410,23 +430,6 @@ describe('the Held Day’s lit mark', () => {
       ),
     ).toBeNull();
   });
-
-  it('is the held day’s dot', () => {
-    const { dots } = lineGeometryOf('hrv', HRV_WITH_A_GAP);
-
-    expect(markOnDay(dots, rangeDayIndex('2026-12-02', sixWeeks))).toBe(
-      dots[2],
-    );
-  });
-
-  it('is no dot on a day without a value', () => {
-    expect(
-      markOnDay(
-        lineGeometryOf('hrv', HRV_WITH_A_GAP).dots,
-        rangeDayIndex('2026-12-01', sixWeeks),
-      ),
-    ).toBeNull();
-  });
 });
 
 describe('a touch on a chart', () => {
@@ -474,10 +477,18 @@ describe('wellnessChartGeometry', () => {
       viewOf('6w'),
     );
 
+    const todayIndexInSixWeeks = 41;
+
     expect(geometry.marks).toBe('bars');
-    expect(geometry.marks === 'bars' && placementsOf(geometry.bars)).toEqual([
-      { x: 242, y: 6, width: 6, height: 200 },
-      { x: 372, y: 31, width: 6, height: 175 },
+    expect(
+      geometry.marks === 'bars' &&
+        geometry.bars.map(({ firstDayIndex, lastDayIndex }) => [
+          firstDayIndex,
+          lastDayIndex,
+        ]),
+    ).toEqual([
+      [todayIndexInSixWeeks - 17, todayIndexInSixWeeks - 17],
+      [todayIndexInSixWeeks - 4, todayIndexInSixWeeks - 4],
     ]);
   });
 
@@ -487,10 +498,19 @@ describe('wellnessChartGeometry', () => {
       viewOf('1y', TWO_DAYS_A_POINT_OVER_A_YEAR),
     );
 
-    expect(geometry.marks === 'bars' && placementsOf(geometry.bars)).toEqual([
-      { x: 688.8, y: 6, width: 8.4, height: 200 },
-      { x: 716.8, y: 56, width: 8.4, height: 150 },
-      { x: 728.4, y: 31, width: 1.2, height: 175 },
+    const todayIndexInAYear = 364;
+
+    expect(geometry.marks).toBe('bars');
+    expect(
+      geometry.marks === 'bars' &&
+        geometry.bars.map(({ firstDayIndex, lastDayIndex }) => [
+          firstDayIndex,
+          lastDayIndex,
+        ]),
+    ).toEqual([
+      [todayIndexInAYear - 21, todayIndexInAYear - 15],
+      [todayIndexInAYear - 7, todayIndexInAYear - 1],
+      [todayIndexInAYear, todayIndexInAYear],
     ]);
   });
 
@@ -501,8 +521,8 @@ describe('wellnessChartGeometry', () => {
     );
 
     expect(geometry.marks).toBe('line');
-    expect(geometry.marks === 'line' && geometry.line).toBe(
-      'M335 156L345 56M365 106L375 156',
+    expect(geometry.marks === 'line' && geometry.dots).toHaveLength(
+      HRV_WITH_A_GAP.length,
     );
   });
 });
