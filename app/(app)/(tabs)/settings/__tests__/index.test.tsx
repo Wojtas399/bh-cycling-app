@@ -298,22 +298,39 @@ describe('SettingsScreen — Intervals.icu row', () => {
     expect(mockHandleDisconnect).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a loading indicator while connecting', async () => {
-    mockAuth({ connecting: true });
+  it.each([
+    {
+      action: 'connecting',
+      connection: {},
+      auth: { connecting: true },
+      handler: mockHandleConnect,
+    },
+    {
+      action: 'disconnecting',
+      connection: { isConnected: true, athleteName: 'Jane Rider' },
+      auth: { disconnecting: true },
+      handler: mockHandleDisconnect,
+    },
+  ])(
+    'shows a spinner in place of the button while $action, and ignores a press',
+    async ({ connection, auth, handler }) => {
+      mockConnection(connection);
+      mockAuth(auth);
 
-    await renderScreen();
+      await renderScreen();
 
-    expect(screen.queryByText('intervals.connectButton')).toBeNull();
-  });
+      const spinners =
+        screen.root?.queryAll(node => node.type === 'ActivityIndicator') ?? [];
 
-  it('shows a loading indicator while disconnecting', async () => {
-    mockConnection({ isConnected: true, athleteName: 'Jane Rider' });
-    mockAuth({ disconnecting: true });
+      expect(spinners).toHaveLength(1);
+      expect(screen.queryByText('intervals.connectButton')).toBeNull();
+      expect(screen.queryByText('intervals.disconnectButton')).toBeNull();
 
-    await renderScreen();
+      fireEvent.press(spinners[0]);
 
-    expect(screen.queryByText('intervals.disconnectButton')).toBeNull();
-  });
+      expect(handler).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('SettingsScreen — Log out', () => {
