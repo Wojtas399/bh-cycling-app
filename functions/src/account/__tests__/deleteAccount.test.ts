@@ -1,46 +1,89 @@
 import { callableRequest } from '../../../test-utils/callableRequest';
-import { revokeIntervalsToken } from '../../intervals/revokeToken';
 import { deleteAccountHandler } from '../deleteAccount';
 
-const callOrder: string[] = [];
-const userRef = {
-  path: 'users/user-1',
-  get: async () => ({ exists: false }),
-};
-const docMock = jest.fn<typeof userRef, [string]>(() => userRef);
-const recursiveDeleteMock = jest.fn<Promise<void>, [unknown]>(async () => {
-  callOrder.push('recursiveDelete');
-});
-const deleteUserMock = jest.fn<Promise<void>, [string]>(async () => {
-  callOrder.push('deleteUser');
-});
+const USER_PATH = 'users/user-1';
+const INTEGRATION_PATH = 'users/user-1/integrations/intervals';
+const CONSENT_PATH = 'users/user-1/consents/healthData';
+const NOTE_PATH = 'users/user-1/notes/note-1';
+const OTHER_ATHLETE_PATH = 'users/user-2/integrations/intervals';
+const ALL_PATHS = [
+  USER_PATH,
+  INTEGRATION_PATH,
+  CONSENT_PATH,
+  NOTE_PATH,
+  OTHER_ATHLETE_PATH,
+];
+
+const mockDocs = new Map<string, unknown>();
+const mockAuthUsers = new Set<string>();
+let mockFirestoreDown = false;
+let mockAuthDown = false;
+let mockRevocations: { uid: string; integrationStored: boolean }[] = [];
+let mockDataLeftWhenAuthUserDeleted: string[] | undefined;
+
+function mockPathsOf(uid: string) {
+  return [...mockDocs.keys()].filter(
+    path => path === `users/${uid}` || path.startsWith(`users/${uid}/`),
+  );
+}
+
+jest.mock('../../intervals/revokeToken', () => ({
+  revokeIntervalsToken: async (uid: string) => {
+    mockRevocations.push({
+      uid,
+      integrationStored: mockDocs.has(`users/${uid}/integrations/intervals`),
+    });
+  },
+}));
 
 jest.mock('firebase-admin/firestore', () => ({
-  getFirestore: () => ({ doc: docMock, recursiveDelete: recursiveDeleteMock }),
+  getFirestore: () => ({
+    doc: (path: string) => ({
+      path,
+      get: async () => ({
+        exists: mockDocs.has(path),
+        data: () => mockDocs.get(path),
+      }),
+    }),
+    recursiveDelete: async ({ path }: { path: string }) => {
+      if (mockFirestoreDown) throw new Error('firestore down');
+
+      [...mockDocs.keys()]
+        .filter(stored => stored === path || stored.startsWith(`${path}/`))
+        .forEach(stored => mockDocs.delete(stored));
+    },
+  }),
 }));
 
 jest.mock('firebase-admin/auth', () => ({
-  getAuth: () => ({ deleteUser: deleteUserMock }),
-}));
+  getAuth: () => ({
+    deleteUser: async (uid: string) => {
+      if (mockAuthDown) {
+        throw Object.assign(new Error('internal'), {
+          code: 'auth/internal-error',
+        });
+      }
 
-jest.mock('../../intervals/revokeToken', () => ({
-  revokeIntervalsToken: jest.fn(async () => {
-    callOrder.push('revoke');
+      if (!mockAuthUsers.has(uid)) {
+        throw Object.assign(new Error('not found'), {
+          code: 'auth/user-not-found',
+        });
+      }
+
+      mockDataLeftWhenAuthUserDeleted = mockPathsOf(uid);
+      mockAuthUsers.delete(uid);
+    },
   }),
 }));
 
 const NOW_MS = 1_700_000_000_000;
 const nowSeconds = NOW_MS / 1000;
 
-function buildRequest(
-  options: { uid?: string; authTimeSecondsAgo?: number | null } = {},
-) {
-  const { uid = 'user-1', authTimeSecondsAgo = 10 } = options;
-
-  if (!uid) return callableRequest(undefined);
+function buildRequest(options: { authTimeSecondsAgo?: number | null } = {}) {
+  const { authTimeSecondsAgo = 10 } = options;
 
   return callableRequest(undefined, {
-    uid,
+    uid: 'user-1',
     claims:
       authTimeSecondsAgo === null
         ? {}
@@ -48,11 +91,24 @@ function buildRequest(
   });
 }
 
+function expectNothingTouched() {
+  expect(mockRevocations).toEqual([]);
+  expect([...mockDocs.keys()]).toEqual(ALL_PATHS);
+  expect(mockAuthUsers.has('user-1')).toBe(true);
+}
+
 describe('deleteAccountHandler', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    callOrder.length = 0;
     jest.spyOn(Date, 'now').mockReturnValue(NOW_MS);
+    mockFirestoreDown = false;
+    mockAuthDown = false;
+    mockRevocations = [];
+    mockDataLeftWhenAuthUserDeleted = undefined;
+    mockDocs.clear();
+    ALL_PATHS.forEach(path => mockDocs.set(path, { stored: true }));
+    mockAuthUsers.clear();
+    mockAuthUsers.add('user-1');
+    mockAuthUsers.add('user-2');
   });
 
   afterEach(() => {
@@ -69,15 +125,15 @@ describe('deleteAccountHandler', () => {
       ),
     ).rejects.toMatchObject({ code: 'permission-denied' });
 
-    expect(callOrder).toEqual([]);
+    expectNothingTouched();
   });
 
   it('rejects an unauthenticated call', async () => {
     await expect(
-      deleteAccountHandler(buildRequest({ uid: '' })),
+      deleteAccountHandler(callableRequest(undefined)),
     ).rejects.toMatchObject({ code: 'unauthenticated' });
 
-    expect(callOrder).toEqual([]);
+    expectNothingTouched();
   });
 
   it('rejects a stale auth_time with failed-precondition and deletes nothing, since the Admin SDK skips the recent-login check', async () => {
@@ -85,7 +141,7 @@ describe('deleteAccountHandler', () => {
       deleteAccountHandler(buildRequest({ authTimeSecondsAgo: 5 * 60 + 1 })),
     ).rejects.toMatchObject({ code: 'failed-precondition' });
 
-    expect(callOrder).toEqual([]);
+    expectNothingTouched();
   });
 
   it('rejects a token without auth_time', async () => {
@@ -93,7 +149,7 @@ describe('deleteAccountHandler', () => {
       deleteAccountHandler(buildRequest({ authTimeSecondsAgo: null })),
     ).rejects.toMatchObject({ code: 'failed-precondition' });
 
-    expect(callOrder).toEqual([]);
+    expectNothingTouched();
   });
 
   it('accepts an auth_time exactly at the 5 minute limit', async () => {
@@ -103,18 +159,20 @@ describe('deleteAccountHandler', () => {
   });
 
   it('revokes the integration, deletes users/{uid} recursively, then the Auth user last', async () => {
-    const result = await deleteAccountHandler(buildRequest());
+    await expect(deleteAccountHandler(buildRequest())).resolves.toEqual({
+      success: true,
+    });
 
-    expect(revokeIntervalsToken).toHaveBeenCalledWith('user-1');
-    expect(docMock).toHaveBeenCalledWith('users/user-1');
-    expect(recursiveDeleteMock).toHaveBeenCalledWith(userRef);
-    expect(deleteUserMock).toHaveBeenCalledWith('user-1');
-    expect(callOrder).toEqual(['revoke', 'recursiveDelete', 'deleteUser']);
-    expect(result).toEqual({ success: true });
+    expect(mockRevocations).toEqual([
+      { uid: 'user-1', integrationStored: true },
+    ]);
+    expect(mockDataLeftWhenAuthUserDeleted).toEqual([]);
+    expect([...mockDocs.keys()]).toEqual([OTHER_ATHLETE_PATH]);
+    expect([...mockAuthUsers]).toEqual(['user-2']);
   });
 
   it('succeeds on retry when the Auth user is already deleted', async () => {
-    deleteUserMock.mockRejectedValueOnce({ code: 'auth/user-not-found' });
+    mockAuthUsers.delete('user-1');
 
     await expect(deleteAccountHandler(buildRequest())).resolves.toEqual({
       success: true,
@@ -122,17 +180,17 @@ describe('deleteAccountHandler', () => {
   });
 
   it('keeps the Auth user when the Firestore deletion fails, so a retry still passes the sign-in check', async () => {
-    recursiveDeleteMock.mockRejectedValueOnce(new Error('firestore down'));
+    mockFirestoreDown = true;
 
     await expect(deleteAccountHandler(buildRequest())).rejects.toThrow(
       'firestore down',
     );
 
-    expect(deleteUserMock).not.toHaveBeenCalled();
+    expect(mockAuthUsers.has('user-1')).toBe(true);
   });
 
   it('propagates other Auth deletion errors', async () => {
-    deleteUserMock.mockRejectedValueOnce({ code: 'auth/internal-error' });
+    mockAuthDown = true;
 
     await expect(deleteAccountHandler(buildRequest())).rejects.toMatchObject({
       code: 'auth/internal-error',

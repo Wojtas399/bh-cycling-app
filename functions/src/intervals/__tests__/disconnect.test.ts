@@ -1,15 +1,17 @@
 import { callableRequest } from '../../../test-utils/callableRequest';
 import { disconnectIntervalsHandler } from '../disconnect';
-import { revokeIntervalsToken } from '../revokeToken';
+import type * as firestore from 'firebase-admin/firestore';
 
-const callOrder: string[] = [];
-const mockStoredDocs = new Set<string>();
+const mockStoredDocs = new Map<string, unknown>();
 
 jest.mock('firebase-admin/firestore', () => ({
   getFirestore: () => ({
     doc: (path: string) => ({
       path,
-      get: async () => ({ exists: false }),
+      get: async () => ({
+        exists: mockStoredDocs.has(path),
+        data: () => mockStoredDocs.get(path),
+      }),
     }),
     batch: () => {
       const deletes: string[] = [];
@@ -20,7 +22,6 @@ jest.mock('firebase-admin/firestore', () => ({
           return batch;
         },
         commit: async () => {
-          callOrder.push('delete');
           deletes.forEach(path => mockStoredDocs.delete(path));
         },
       };
@@ -28,26 +29,36 @@ jest.mock('firebase-admin/firestore', () => ({
       return batch;
     },
   }),
-}));
-
-jest.mock('../revokeToken', () => ({
-  revokeIntervalsToken: jest.fn(async () => {
-    callOrder.push('revoke');
-  }),
+  Timestamp: jest.requireActual<typeof firestore>('firebase-admin/firestore')
+    .Timestamp,
 }));
 
 const INTEGRATION_PATH = 'users/user-1/integrations/intervals';
 const CONSENT_PATH = 'users/user-1/consents/healthData';
 const PREFERENCES_PATH = 'users/user-1/preferences/features';
+const DISCONNECT_APP_URL = 'https://intervals.icu/api/v1/disconnect-app';
 
 describe('disconnectIntervalsHandler', () => {
+  let revocations: { url: string; integrationStored: boolean }[];
+
   beforeEach(() => {
-    jest.clearAllMocks();
-    callOrder.length = 0;
     mockStoredDocs.clear();
-    mockStoredDocs.add(INTEGRATION_PATH);
-    mockStoredDocs.add(CONSENT_PATH);
-    mockStoredDocs.add(PREFERENCES_PATH);
+    mockStoredDocs.set(INTEGRATION_PATH, { accessToken: 'token-1' });
+    mockStoredDocs.set(CONSENT_PATH, { consentVersion: 5 });
+    mockStoredDocs.set(PREFERENCES_PATH, { weightEnabled: true });
+    revocations = [];
+    jest.spyOn(global, 'fetch').mockImplementation(async url => {
+      revocations.push({
+        url: String(url),
+        integrationStored: mockStoredDocs.has(INTEGRATION_PATH),
+      });
+
+      return new Response(null, { status: 200 });
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('deletes the calling user integration document', async () => {
@@ -80,8 +91,9 @@ describe('disconnectIntervalsHandler', () => {
       callableRequest(undefined, { uid: 'user-1' }),
     );
 
-    expect(revokeIntervalsToken).toHaveBeenCalledWith('user-1');
-    expect(callOrder).toEqual(['revoke', 'delete']);
+    expect(revocations).toEqual([
+      { url: DISCONNECT_APP_URL, integrationStored: true },
+    ]);
   });
 
   it('rejects a caller whose email is not verified', async () => {
@@ -94,7 +106,12 @@ describe('disconnectIntervalsHandler', () => {
       ),
     ).rejects.toMatchObject({ code: 'permission-denied' });
 
-    expect(revokeIntervalsToken).not.toHaveBeenCalled();
+    expect(revocations).toEqual([]);
+    expect([...mockStoredDocs.keys()]).toEqual([
+      INTEGRATION_PATH,
+      CONSENT_PATH,
+      PREFERENCES_PATH,
+    ]);
   });
 
   it('rejects an unauthenticated call', async () => {
@@ -102,9 +119,11 @@ describe('disconnectIntervalsHandler', () => {
       disconnectIntervalsHandler(callableRequest(undefined)),
     ).rejects.toMatchObject({ code: 'unauthenticated' });
 
-    expect(revokeIntervalsToken).not.toHaveBeenCalled();
-    expect(mockStoredDocs).toEqual(
-      new Set([INTEGRATION_PATH, CONSENT_PATH, PREFERENCES_PATH]),
-    );
+    expect(revocations).toEqual([]);
+    expect([...mockStoredDocs.keys()]).toEqual([
+      INTEGRATION_PATH,
+      CONSENT_PATH,
+      PREFERENCES_PATH,
+    ]);
   });
 });
