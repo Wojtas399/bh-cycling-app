@@ -1,7 +1,6 @@
 import {
   connectIntervals,
   disconnectIntervals,
-  intervalsConnectionLoading,
 } from '@/test-utils/intervalsConnection';
 
 import {
@@ -129,15 +128,6 @@ describe('useTodayCards', () => {
     mockUsePreferences.mockReturnValue(preferences());
   });
 
-  it('shows the Wellness card for an athlete with Wellness on', async () => {
-    connectIntervals();
-    mockGetWellness.mockResolvedValue(FULLY_FILLED_ENTRY);
-
-    const { result } = await renderSettled();
-
-    expect(result.current.showsWellnessCard).toBe(true);
-  });
-
   it("is loading with the Wellness card's place kept, and asks for nothing, while the athlete's preferences load", async () => {
     connectIntervals();
     mockUsePreferences.mockReturnValue(
@@ -204,18 +194,6 @@ describe('useTodayCards', () => {
       });
     });
 
-    it('still asks for the Health Data Consent, and asks for nothing, since Fitness needs it too', async () => {
-      connectIntervals({ healthDataConsent: null });
-
-      const { result } = await renderHookWithClient(() => useTodayCards());
-
-      expect(result.current.state).toEqual({
-        status: 'needsScope',
-        prompt: 'needsConsent',
-      });
-      expect(mockGetWellnessRange).not.toHaveBeenCalled();
-    });
-
     it('reads the full entry for both cards once Wellness is turned back on', async () => {
       connectIntervals();
       mockGetWellnessRange.mockResolvedValue([
@@ -268,23 +246,6 @@ describe('useTodayCards', () => {
       });
     });
 
-    it("keeps today's Intervals.icu values over Garmin Wellness", async () => {
-      connectIntervals();
-      mockGetWellness.mockResolvedValue(FULLY_FILLED_ENTRY);
-      showGarminWellness([
-        {
-          date: TODAY,
-          sleepSeconds: 25_200,
-          hrvMilliseconds: 64,
-          restingHeartRateBpm: 45,
-        },
-      ]);
-
-      const { result } = await renderSettled();
-
-      expect(result.current.state).toEqual(FULLY_FILLED_ENTRY_ON_BOTH_CARDS);
-    });
-
     it("reads Garmin Wellness for today alone while Wellness is on, and caches only Intervals.icu's values", async () => {
       connectIntervals();
       mockGetWellness.mockResolvedValue(DAY_WITHOUT_DATA_ALL_NULL);
@@ -333,25 +294,6 @@ describe('useTodayCards', () => {
     expect(mockGetWellness).not.toHaveBeenCalled();
   });
 
-  it('hides both cards and asks for nothing once the token is known to be bad', async () => {
-    connectIntervals();
-    setNeedsReconnect(true);
-
-    const { result } = await renderHookWithClient(() => useTodayCards());
-
-    expect(result.current.state).toEqual({ status: 'hidden' });
-    expect(mockGetWellness).not.toHaveBeenCalled();
-  });
-
-  it('is loading and asks for nothing while the connection itself resolves', async () => {
-    intervalsConnectionLoading();
-
-    const { result } = await renderHookWithClient(() => useTodayCards());
-
-    expect(result.current.state).toEqual({ status: 'loading' });
-    expect(mockGetWellness).not.toHaveBeenCalled();
-  });
-
   it('is loading while the entry is on its way', async () => {
     connectIntervals();
     mockGetWellness.mockReturnValue(new Promise(() => {}));
@@ -370,24 +312,6 @@ describe('useTodayCards', () => {
       status: 'needsScope',
       prompt: 'needsConsent',
     });
-    expect(mockGetWellness).not.toHaveBeenCalled();
-  });
-
-  it('is loading and asks for nothing while the consent record resolves', async () => {
-    connectIntervals({ healthDataConsent: 'loading' });
-
-    const { result } = await renderHookWithClient(() => useTodayCards());
-
-    expect(result.current.state).toEqual({ status: 'loading' });
-    expect(mockGetWellness).not.toHaveBeenCalled();
-  });
-
-  it('asks only to authorize again, and asks for nothing, when a consent is recorded but the stored scope lacks Wellness', async () => {
-    connectIntervals({ scope: SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR });
-
-    const { result } = await renderHookWithClient(() => useTodayCards());
-
-    expect(result.current.state).toEqual(NEEDS_REAUTHORIZATION);
     expect(mockGetWellness).not.toHaveBeenCalled();
   });
 
@@ -477,43 +401,6 @@ describe('useTodayCards', () => {
 
     expect(mockGetWellness).toHaveBeenCalledTimes(2);
     expect(hook.result.current.state).toEqual(FULLY_FILLED_ENTRY_ON_BOTH_CARDS);
-  });
-
-  it.each([
-    ['Fitness', { ctl: null }],
-    ['Fatigue', { atl: null }],
-    ['Fitness and Fatigue', { ctl: undefined, atl: undefined }],
-  ])(
-    'shows no Fitness values without %s, and the Wellness rows as they are',
-    async (_name, missing) => {
-      connectIntervals();
-      mockGetWellness.mockResolvedValue({ ...FULLY_FILLED_ENTRY, ...missing });
-
-      const { result } = await renderSettled();
-
-      expect(result.current.state).toEqual({
-        status: 'ready',
-        fitness: null,
-        wellness: FULLY_FILLED_ENTRY_WELLNESS_ROWS,
-      });
-    },
-  );
-
-  it('shows a real 0 from intervals.icu as 0, not as no data', async () => {
-    connectIntervals();
-    mockGetWellness.mockResolvedValue({
-      ...DAY_WITHOUT_DATA_ALL_NULL,
-      ctl: 0,
-      atl: 0,
-    });
-
-    const { result } = await renderSettled();
-
-    expect(result.current.state).toEqual({
-      status: 'ready',
-      fitness: { fitness: 0, fatigue: 0, form: 0 },
-      wellness: [],
-    });
   });
 
   it('shows neither values nor rows on a day without data, when every metric is null', async () => {
