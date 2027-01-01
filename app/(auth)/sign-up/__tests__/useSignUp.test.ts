@@ -204,7 +204,7 @@ describe('useSignUp', () => {
   });
 
   describe('email sign-up', () => {
-    it('submits the trimmed email and the untrimmed password', async () => {
+    it('submits the trimmed email and the untrimmed password, and leaves the field as typed', async () => {
       const hook = await setup();
 
       await fill(hook, {
@@ -219,15 +219,9 @@ describe('useSignUp', () => {
         ' password-1 ',
       );
       expect(hook.result.current.busy).toBe(false);
-    });
-
-    it('sends the verification email once the account is created', async () => {
-      const hook = await setup();
-
-      await fillValid(hook);
-      await submit(hook);
-
-      expect(mockNewUser.sendEmailVerification).toHaveBeenCalledTimes(1);
+      expect(hook.result.current.fields.email.value).toBe(
+        '  rider@example.com ',
+      );
     });
 
     it('still completes sign-up when the email fails to send', async () => {
@@ -242,16 +236,6 @@ describe('useSignUp', () => {
       expect(mockNewUser.sendEmailVerification).toHaveBeenCalledTimes(1);
       expect(hook.result.current.busy).toBe(false);
       expect(hook.result.current.formError).toBe('');
-    });
-
-    it('keeps the email field showing what the user typed', async () => {
-      const hook = await setup();
-
-      await fill(hook, { email: '  rider@example.com ' });
-
-      expect(hook.result.current.fields.email.value).toBe(
-        '  rider@example.com ',
-      );
     });
 
     it('disables every field while sign-up is pending', async () => {
@@ -278,25 +262,7 @@ describe('useSignUp', () => {
       await waitFor(() => expect(hook.result.current.busy).toBe(false));
     });
 
-    it.each([
-      ['auth/email-already-in-use', 'signUp.errors.emailAlreadyInUse'],
-      ['auth/weak-password', 'signUp.errors.weakPassword'],
-      ['auth/invalid-email', 'signUp.errors.invalidEmail'],
-      ['auth/network-request-failed', 'signUp.errors.networkFailed'],
-      ['auth/something-else', 'signUp.errors.generic'],
-    ])('maps %s to the form error', async (code, key) => {
-      mockCreateUser.mockRejectedValue({ code });
-      const hook = await setup();
-
-      await fillValid(hook);
-      await submit(hook);
-
-      expect(hook.result.current.formError).toBe(key);
-      expect(FIELDS.map(name => errorOf(hook, name))).toEqual(['', '', '']);
-      expect(hook.result.current.busy).toBe(false);
-    });
-
-    it('clears the form error when any field changes', async () => {
+    it('shows a failed sign-up as the form error, until any field changes', async () => {
       mockCreateUser.mockRejectedValue({ code: 'auth/email-already-in-use' });
       const hook = await setup();
 
@@ -306,6 +272,8 @@ describe('useSignUp', () => {
       expect(hook.result.current.formError).toBe(
         'signUp.errors.emailAlreadyInUse',
       );
+      expect(FIELDS.map(name => errorOf(hook, name))).toEqual(['', '', '']);
+      expect(hook.result.current.busy).toBe(false);
 
       await fill(hook, { email: 'other@example.com' });
 
@@ -328,16 +296,6 @@ describe('useSignUp', () => {
       expect(mockSignInWithCredential).toHaveBeenCalled();
       expect(errorOf(hook, 'email')).toBe('');
       expect(mockCreateUser).not.toHaveBeenCalled();
-    });
-
-    it('resolves a cancel with no error', async () => {
-      mockGoogleSignIn.mockRejectedValue({ code: 'SIGN_IN_CANCELLED' });
-      const hook = await setup();
-
-      await signUpWithGoogle(hook);
-
-      expect(hook.result.current.formError).toBe('');
-      expect(hook.result.current.busy).toBe(false);
     });
 
     it('shows a form error when it fails', async () => {

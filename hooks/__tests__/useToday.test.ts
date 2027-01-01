@@ -21,7 +21,7 @@ describe('useToday', () => {
     expect(result.current).toBe('2026-10-05');
   });
 
-  it('rolls over at midnight while mounted', async () => {
+  it('rolls over at every midnight while mounted, not only the first', async () => {
     jest.setSystemTime(new Date(2026, 9, 5, 23, 59, 30));
 
     const { result } = await renderHook(() => useToday());
@@ -31,16 +31,7 @@ describe('useToday', () => {
     });
 
     expect(result.current).toBe('2026-10-06');
-  });
 
-  it('rolls over at every midnight, not only the first', async () => {
-    jest.setSystemTime(new Date(2026, 9, 5, 23, 59, 30));
-
-    const { result } = await renderHook(() => useToday());
-
-    await act(async () => {
-      jest.advanceTimersByTime(31_000);
-    });
     await act(async () => {
       jest.advanceTimersByTime(24 * 60 * 60 * 1000);
     });

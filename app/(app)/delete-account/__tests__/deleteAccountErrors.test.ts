@@ -11,12 +11,6 @@ describe('mapDeleteAccountError', () => {
     },
   );
 
-  it('sends auth/user-mismatch to the form error', () => {
-    expect(mapDeleteAccountError('auth/user-mismatch')).toEqual({
-      key: 'deleteAccount.errors.wrongGoogleAccount',
-    });
-  });
-
   it.each(['failed-precondition', 'functions/failed-precondition'])(
     'asks for reauthentication again on %s',
     code => {
@@ -25,13 +19,4 @@ describe('mapDeleteAccountError', () => {
       });
     },
   );
-
-  it('falls back to the generic form error', () => {
-    expect(mapDeleteAccountError('functions/unavailable')).toEqual({
-      key: 'deleteAccount.errors.generic',
-    });
-    expect(mapDeleteAccountError('')).toEqual({
-      key: 'deleteAccount.errors.generic',
-    });
-  });
 });

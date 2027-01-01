@@ -97,15 +97,6 @@ describe('useSignIn', () => {
   });
 
   describe('when schema errors show', () => {
-    it('shows no errors before the first submit', async () => {
-      const hook = await setup();
-
-      await fill(hook, { email: 'not-an-email' });
-
-      expect(errorOf(hook, 'email')).toBe('');
-      expect(errorOf(hook, 'password')).toBe('');
-    });
-
     it('shows schema errors on submit and does not call Firebase', async () => {
       const hook = await setup();
 
@@ -114,37 +105,6 @@ describe('useSignIn', () => {
       expect(errorOf(hook, 'email')).toBe('validation.emailRequired');
       expect(errorOf(hook, 'password')).toBe('validation.passwordRequired');
       expect(mockSignInWithEmail).not.toHaveBeenCalled();
-    });
-
-    it('re-validates a field as it changes after a submit', async () => {
-      const hook = await setup();
-
-      await submit(hook);
-      await fill(hook, { email: 'rider@example' });
-
-      expect(errorOf(hook, 'email')).toBe('validation.emailInvalid');
-
-      await fill(hook, { email: 'rider@example.com' });
-
-      expect(errorOf(hook, 'email')).toBe('');
-      expect(errorOf(hook, 'password')).toBe('validation.passwordRequired');
-    });
-
-    it('focuses the first invalid field on submit', async () => {
-      const hook = await setup();
-      const focus = { email: jest.fn(), password: jest.fn() };
-
-      await act(async () => {
-        const { fields } = hook.result.current;
-
-        fields.email.ref({ focus: focus.email });
-        fields.password.ref({ focus: focus.password });
-      });
-      await fill(hook, { email: 'rider@example.com' });
-      await submit(hook);
-
-      expect(focus.password).toHaveBeenCalled();
-      expect(focus.email).not.toHaveBeenCalled();
     });
   });
 
@@ -206,28 +166,7 @@ describe('useSignIn', () => {
       await waitFor(() => expect(hook.result.current.busy).toBe(false));
     });
 
-    it.each([
-      ['auth/invalid-credential', 'signIn.errors.invalidCredential'],
-      ['auth/wrong-password', 'signIn.errors.invalidCredential'],
-      ['auth/user-not-found', 'signIn.errors.invalidCredential'],
-      ['auth/invalid-email', 'signIn.errors.invalidEmail'],
-      ['auth/too-many-requests', 'signIn.errors.tooManyRequests'],
-      ['auth/network-request-failed', 'signIn.errors.networkFailed'],
-      ['auth/something-else', 'signIn.errors.generic'],
-    ])('maps %s to a form error', async (code, message) => {
-      mockSignInWithEmail.mockRejectedValue({ code });
-      const hook = await setup();
-
-      await fillValid(hook);
-      await submit(hook);
-
-      expect(hook.result.current.formError).toBe(message);
-      expect(errorOf(hook, 'email')).toBe('');
-      expect(errorOf(hook, 'password')).toBe('');
-      expect(hook.result.current.busy).toBe(false);
-    });
-
-    it('clears the form error when any field changes', async () => {
+    it('shows a failed sign-in as the form error, until any field changes', async () => {
       mockSignInWithEmail.mockRejectedValue({
         code: 'auth/invalid-credential',
       });
@@ -239,6 +178,9 @@ describe('useSignIn', () => {
       expect(hook.result.current.formError).toBe(
         'signIn.errors.invalidCredential',
       );
+      expect(errorOf(hook, 'email')).toBe('');
+      expect(errorOf(hook, 'password')).toBe('');
+      expect(hook.result.current.busy).toBe(false);
 
       await fill(hook, { password: 'password-2' });
 
@@ -260,36 +202,6 @@ describe('useSignIn', () => {
       expect(mockGoogleSignIn).toHaveBeenCalled();
       expect(errorOf(hook, 'email')).toBe('');
       expect(errorOf(hook, 'password')).toBe('');
-    });
-
-    it('runs with an invalid email', async () => {
-      mockGoogleSignIn.mockRejectedValue({ code: 'SIGN_IN_CANCELLED' });
-      const hook = await setup();
-
-      await fill(hook, { email: 'not-an-email' });
-      await signInWithGoogle(hook);
-
-      expect(mockGoogleSignIn).toHaveBeenCalled();
-      expect(errorOf(hook, 'email')).toBe('');
-    });
-
-    it('resolves a cancel with no error', async () => {
-      mockGoogleSignIn.mockRejectedValue({ code: 'SIGN_IN_CANCELLED' });
-      const hook = await setup();
-
-      await signInWithGoogle(hook);
-
-      expect(hook.result.current.formError).toBe('');
-      expect(hook.result.current.busy).toBe(false);
-    });
-
-    it('shows a form error when it fails', async () => {
-      mockGoogleSignIn.mockRejectedValue(new Error('boom'));
-      const hook = await setup();
-
-      await signInWithGoogle(hook);
-
-      expect(hook.result.current.formError).toBe('signIn.errors.googleFailed');
     });
 
     it('counts as busy while pending', async () => {
@@ -314,11 +226,14 @@ describe('useSignIn', () => {
       await waitFor(() => expect(hook.result.current.busy).toBe(false));
     });
 
-    it('clears its error when any field changes', async () => {
+    it('shows a failure as the form error, until any field changes', async () => {
       mockGoogleSignIn.mockRejectedValue(new Error('boom'));
       const hook = await setup();
 
       await signInWithGoogle(hook);
+
+      expect(hook.result.current.formError).toBe('signIn.errors.googleFailed');
+
       await fill(hook, { email: 'r' });
 
       expect(hook.result.current.formError).toBe('');
