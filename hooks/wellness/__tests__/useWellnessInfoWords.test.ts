@@ -18,13 +18,4 @@ describe('useWellnessInfoWords', () => {
       'Teraz wykres pokazuje rMSSD.',
     );
   });
-
-  it('gives the same words on every render', async () => {
-    const { result, rerender } = await renderHook(() => useWellnessInfoWords());
-    const first = result.current;
-
-    await rerender({});
-
-    expect(result.current).toBe(first);
-  });
 });

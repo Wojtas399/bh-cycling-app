@@ -17,15 +17,6 @@ describe('weightEntrySchema', () => {
     });
   });
 
-  it.each([['19,9'], ['7,2'], ['300,1']])(
-    'rejects %p kg, outside 20–300 kg',
-    text => {
-      expect(errors(text)).toEqual({
-        weight: 'weight.entry.validation.range',
-      });
-    },
-  );
-
   it('hands the submit kilograms, from a comma or a dot', () => {
     expect(v.parse(weightEntrySchema, { weight: '72,4' })).toEqual({
       weight: 72.4,

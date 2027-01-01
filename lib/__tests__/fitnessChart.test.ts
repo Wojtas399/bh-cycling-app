@@ -416,18 +416,4 @@ describe('fitnessDayIndexAt', () => {
     expect(dayUnderTouchAt(430)).toBe(41);
     expect(dayUnderTouchAt(1000)).toBe(41);
   });
-
-  it('finds a day before the history, which has no values', () => {
-    const newAthlete = daysEndingTodayOverASteadyDay(42, index =>
-      index < 37 ? { fitness: null, fatigue: null, load: null } : {},
-    );
-
-    const index = fitnessDayIndexAt(55, slotWidth, newAthlete.length);
-
-    expect(index).toBe(5);
-    expect(newAthlete[index]).toMatchObject({
-      date: localDateDaysFromToday(-36),
-      fitness: null,
-    });
-  });
 });

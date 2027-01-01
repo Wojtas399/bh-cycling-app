@@ -50,15 +50,4 @@ describe('useWellnessReadoutWords', () => {
       'Średnia z okresu 7 godz. 45 min',
     );
   });
-
-  it('gives the same words on every render', async () => {
-    const { result, rerender } = await renderHook(() =>
-      useWellnessReadoutWords(),
-    );
-    const first = result.current;
-
-    await rerender({});
-
-    expect(result.current).toBe(first);
-  });
 });

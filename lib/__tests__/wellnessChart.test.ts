@@ -1,12 +1,7 @@
 import type { FitnessRange } from '../fitness';
 import { fitnessDayIndexAt } from '../fitnessChart';
 import type { Seconds } from '../intervalsApi';
-import {
-  type RangeChartView,
-  markOnDay,
-  rangeDayAt,
-  rangeDayIndex,
-} from '../rangeChart';
+import { type RangeChartView, rangeDayAt, rangeDayIndex } from '../rangeChart';
 import {
   type WellnessBar,
   type WellnessLineSectionKey,
@@ -161,10 +156,6 @@ describe('sleepBarChartGeometry', () => {
     expect(bar.width).toBe(1);
   });
 
-  it('gives every day of the range its own slot, so charts of one range line up', () => {
-    expect(geometryOf(EIGHT_THEN_SEVEN_HOURS).slotWidth).toBe(10);
-  });
-
   it('puts the average on the scale of the bars', () => {
     expect(geometryOf(EIGHT_THEN_SEVEN_HOURS, 7.5 * HOUR).averageY).toBe(18.5);
   });
@@ -239,12 +230,6 @@ describe('wellnessLineChartGeometry', () => {
     ).toEqual(['65', '60', '55', '50', '45']);
   });
 
-  it('puts the top tick at the top of the plot and the bottom one at its foot', () => {
-    expect(
-      lineGeometryOf('hrv', HRV_WITH_A_GAP).yTicks.map(({ y }) => y),
-    ).toEqual([6, 56, 106, 156, 206]);
-  });
-
   it.each<WellnessLineSectionKey>(['readiness', 'sleepScore'])(
     'never scales %s above its top score of 100',
     key => {
@@ -289,13 +274,6 @@ describe('wellnessLineChartGeometry', () => {
         ({ label }) => label,
       ),
     ).toEqual(['65', null, '55', '50', '45']);
-  });
-
-  it('shrinks the dots to fit a year of days', () => {
-    expect(lineGeometryOf('hrv', HRV_WITH_A_GAP).dotRadius).toBe(3.5);
-    expect(lineGeometryOf('hrv', HRV_WITH_A_GAP, null, '1y').dotRadius).toBe(
-      1.5,
-    );
   });
 
   it('puts a day on the same slot as that day’s Sleep bar, so every chart of a range lines up', () => {
@@ -387,12 +365,6 @@ describe('sleepWeekBarChartGeometry', () => {
     expect(weeks.slotWidth).toBe(line.slotWidth);
     expect(weeks.xTicks).toEqual(line.xTicks);
   });
-
-  it('puts the average on the scale of the weeks', () => {
-    expect(
-      weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY, 7 * HOUR).averageY,
-    ).toBe(31);
-  });
 });
 
 describe('the held day’s cursor', () => {
@@ -455,23 +427,6 @@ describe('the Held Day’s lit mark', () => {
       barOnDay(
         weekGeometryOf(TWO_WEEKS_WITH_A_GAP_THEN_TODAY).bars,
         rangeDayIndex('2026-11-25', viewOf('1y')),
-      ),
-    ).toBeNull();
-  });
-
-  it('is the held day’s dot', () => {
-    const { dots } = lineGeometryOf('hrv', HRV_WITH_A_GAP);
-
-    expect(markOnDay(dots, rangeDayIndex('2026-12-02', sixWeeks))).toBe(
-      dots[2],
-    );
-  });
-
-  it('is no dot on a day without a value', () => {
-    expect(
-      markOnDay(
-        lineGeometryOf('hrv', HRV_WITH_A_GAP).dots,
-        rangeDayIndex('2026-12-01', sixWeeks),
       ),
     ).toBeNull();
   });

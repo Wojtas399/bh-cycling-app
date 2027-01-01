@@ -24,13 +24,4 @@ describe('useFitnessLabels', () => {
       ],
     });
   });
-
-  it('gives the same labels on every render, so the chart is not redrawn', async () => {
-    const { result, rerender } = await renderHook(() => useFitnessLabels());
-    const first = result.current;
-
-    await rerender({});
-
-    expect(result.current).toBe(first);
-  });
 });

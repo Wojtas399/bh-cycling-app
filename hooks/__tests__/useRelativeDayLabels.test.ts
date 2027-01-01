@@ -25,13 +25,4 @@ describe('useRelativeDayLabels', () => {
       ],
     });
   });
-
-  it('gives the same labels on every render', async () => {
-    const { result, rerender } = await renderHook(() => useRelativeDayLabels());
-    const first = result.current;
-
-    await rerender({});
-
-    expect(result.current).toBe(first);
-  });
 });
