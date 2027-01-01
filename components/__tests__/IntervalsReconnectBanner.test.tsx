@@ -1,11 +1,19 @@
 import IntervalsReconnectBanner from '../IntervalsReconnectBanner';
 import theme from '@/constants/theme';
-import { useNeedsReconnect } from '@/hooks/useNeedsReconnect';
+import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
+import { createTestQueryClient } from '@/test-utils/queryClient';
 import { ThemeProvider } from '@shopify/restyle';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { QueryClientProvider } from '@tanstack/react-query';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 
 const mockPush = jest.fn();
-const mockHandleConnect = jest.fn();
+const mockPromptAsync = jest.fn();
 
 jest.mock('react-i18next', () => ({
   useTranslation: (_ns?: string, options?: { keyPrefix?: string }) => ({
@@ -18,12 +26,29 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-jest.mock('@/hooks/useIntervalsAuth', () => ({
-  useIntervalsAuth: () => ({ handleConnect: mockHandleConnect }),
+jest.mock('expo-auth-session', () => ({
+  AuthRequest: jest.fn().mockImplementation(() => ({
+    promptAsync: mockPromptAsync,
+    codeVerifier: 'verifier-xyz',
+  })),
+  CodeChallengeMethod: { S256: 'S256' },
+  ResponseType: { Code: 'code' },
 }));
 
-jest.mock('@/hooks/useNeedsReconnect', () => ({
-  useNeedsReconnect: jest.fn(),
+jest.mock('expo-web-browser', () => ({
+  maybeCompleteAuthSession: jest.fn(),
+}));
+
+jest.mock('@/lib/firebase', () => ({
+  auth: () => ({ currentUser: { uid: 'user-1' } }),
+  firestore: () => ({
+    doc: () => ({ onSnapshot: () => () => {} }),
+  }),
+  functions: () => ({ httpsCallable: jest.fn() }),
+}));
+
+jest.mock('@/lib/toast', () => ({
+  toast: { success: jest.fn(), warning: jest.fn(), error: jest.fn() },
 }));
 
 jest.mock('react-native-reanimated', () => ({
@@ -37,23 +62,24 @@ jest.mock('@/constants/motion', () => ({
   BANNER_EXIT: undefined,
 }));
 
-const mockUseNeedsReconnect = jest.mocked(useNeedsReconnect);
-
 function renderBanner() {
   return render(
-    <ThemeProvider theme={theme}>
-      <IntervalsReconnectBanner />
-    </ThemeProvider>,
+    <QueryClientProvider client={createTestQueryClient()}>
+      <ThemeProvider theme={theme}>
+        <IntervalsReconnectBanner />
+      </ThemeProvider>
+    </QueryClientProvider>,
   );
 }
 
 describe('IntervalsReconnectBanner', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPromptAsync.mockResolvedValue({ type: 'cancel' });
   });
 
   it('renders nothing when reconnect is not needed', async () => {
-    mockUseNeedsReconnect.mockReturnValue(false);
+    setNeedsReconnect(false);
 
     await renderBanner();
 
@@ -61,15 +87,17 @@ describe('IntervalsReconnectBanner', () => {
   });
 
   it('renders the banner and invokes handleConnect after navigating to Settings on tap', async () => {
-    mockUseNeedsReconnect.mockReturnValue(true);
+    setNeedsReconnect(true);
 
     await renderBanner();
 
     expect(screen.getByText('intervals.reconnectBanner.message')).toBeTruthy();
 
-    fireEvent.press(screen.getByText('intervals.reconnectBanner.action'));
+    await act(() => {
+      fireEvent.press(screen.getByText('intervals.reconnectBanner.action'));
+    });
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/(tabs)/settings');
-    expect(mockHandleConnect).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockPromptAsync).toHaveBeenCalledTimes(1));
   });
 });

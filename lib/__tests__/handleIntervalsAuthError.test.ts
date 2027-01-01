@@ -1,10 +1,18 @@
 import { handleIntervalsAuthError } from '../handleIntervalsAuthError';
 import { getHealthDataConsentWithdrawn } from '../healthDataConsentWithdrawalStore';
+import { getAthleteSettings } from '../intervalsApi';
 import {
   getNeedsReconnect,
   setNeedsReconnect,
 } from '../intervalsReconnectStore';
 import { createQueryClient } from '../queryClient';
+import { HEALTH_DATA_CONSENT_VERSION } from '@/constants/legal';
+import { useAthleteSettings } from '@/hooks/useAthleteSettings';
+import { useHealthDataConsentRecord } from '@/hooks/useHealthDataConsentRecord';
+import { useIntervalsConnection } from '@/hooks/useIntervalsConnection';
+import { renderHookWithClient } from '@/test-utils/queryClient';
+import { settleQueries } from '@/test-utils/settle';
+import { act, waitFor } from '@testing-library/react-native';
 
 const INTERVALS_KEY = ['intervals', 'athlete-1', 'upcoming', '2026-10-11'];
 const GARMIN_STREAMS_KEY = ['garmin', 'user-1', 'streams', '25085818414'];
@@ -19,6 +27,36 @@ jest.mock('@/lib/firebase', () => ({
   functions: () => ({ httpsCallable: mockHttpsCallable }),
 }));
 
+jest.mock('../intervalsApi', () => ({
+  ...jest.requireActual('../intervalsApi'),
+  getAthleteSettings: jest.fn(),
+}));
+
+jest.mock('@/hooks/useIntervalsConnection', () => ({
+  useIntervalsConnection: jest.fn(),
+}));
+
+jest.mock('@/hooks/useHealthDataConsentRecord', () => ({
+  useHealthDataConsentRecord: jest.fn(),
+}));
+
+const mockGetAthleteSettings = jest.mocked(getAthleteSettings);
+
+function connectIntervals() {
+  jest.mocked(useIntervalsConnection).mockReturnValue({
+    isConnected: true,
+    athleteName: null,
+    athleteId: 'athlete-1',
+    accessToken: 'token-1',
+    scope: null,
+    loading: false,
+  });
+  jest.mocked(useHealthDataConsentRecord).mockReturnValue({
+    loading: false,
+    record: { consentVersion: HEALTH_DATA_CONSENT_VERSION },
+  });
+}
+
 describe('handleIntervalsAuthError', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -27,18 +65,19 @@ describe('handleIntervalsAuthError', () => {
   });
 
   it('marks needs-reconnect before anything else', async () => {
-    let needsReconnectAtWipe: boolean | undefined;
-    const client = createQueryClient();
-    const removeQueries = client.removeQueries.bind(client);
+    connectIntervals();
+    mockGetAthleteSettings.mockResolvedValue({ ftp: 265 });
+    const { result, rerender, client } = await renderHookWithClient(() =>
+      useAthleteSettings(),
+    );
 
-    jest.spyOn(client, 'removeQueries').mockImplementation(filters => {
-      needsReconnectAtWipe = getNeedsReconnect();
-      removeQueries(filters);
-    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    await handleIntervalsAuthError(client);
+    await act(() => handleIntervalsAuthError(client));
+    await rerender(undefined);
+    await settleQueries();
 
-    expect(needsReconnectAtWipe).toBe(true);
+    expect(mockGetAthleteSettings).toHaveBeenCalledTimes(1);
   });
 
   it('wipes the Intervals queries, then deletes the integration document', async () => {

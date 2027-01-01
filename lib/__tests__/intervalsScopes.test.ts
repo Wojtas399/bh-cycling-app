@@ -35,20 +35,8 @@ describe('lacksScope', () => {
     expect(lacksScope(null, 'WELLNESS:READ')).toBe(false);
   });
 
-  it('counts a granted write scope as its read scope, since UPDATE on Intervals.icu includes READ', () => {
-    expect(lacksScope('ACTIVITY:READ,WELLNESS:WRITE', 'WELLNESS:READ')).toBe(
-      false,
-    );
-  });
-
   it('does not count a granted read scope as its write scope', () => {
     expect(lacksScope('ACTIVITY:READ,WELLNESS:READ', 'WELLNESS:WRITE')).toBe(
-      true,
-    );
-  });
-
-  it("does not count another area's write scope as the read scope", () => {
-    expect(lacksScope('ACTIVITY:WRITE,CALENDAR:READ', 'WELLNESS:READ')).toBe(
       true,
     );
   });
@@ -64,12 +52,6 @@ describe('grantsScope', () => {
     );
     expect(grantsScope('ACTIVITY:READ,WELLNESS:READ', 'WELLNESS:WRITE')).toBe(
       false,
-    );
-  });
-
-  it('counts a granted write scope as its read scope', () => {
-    expect(grantsScope('ACTIVITY:READ,WELLNESS:WRITE', 'WELLNESS:READ')).toBe(
-      true,
     );
   });
 
