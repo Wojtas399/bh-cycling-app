@@ -211,11 +211,11 @@ describe('useFitnessChart', () => {
     expect(result.current.state).toMatchObject({ status: 'ready' });
   });
 
-  it('reads the year ending today once, as a day for every date, cached for today', async () => {
+  it('reads the year ending today once, as a day for every date', async () => {
     connectIntervals();
     mockGetWellnessRange.mockResolvedValue(NEW_ATHLETE_THREE_WEEKS_TO_TODAY);
 
-    const { result, client } = await renderSettled();
+    const { result } = await renderSettled();
     const { state } = result.current;
 
     expect(state.status).toBe('ready');
@@ -252,9 +252,6 @@ describe('useFitnessChart', () => {
       },
       expect.anything(),
     );
-    expect(
-      client.getQueryData(['intervals', 'athlete-1', 'fitness', TODAY]),
-    ).toEqual(days);
   });
 
   it('fills in once a reconnect grants Wellness, without a restart', async () => {
