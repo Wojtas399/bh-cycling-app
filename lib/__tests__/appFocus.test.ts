@@ -3,15 +3,10 @@ import { AppState, type AppStateStatus, Platform } from 'react-native';
 import { setupAppFocus } from '../appFocus';
 import { focusManager } from '@tanstack/react-query';
 
-type FocusSetup = Parameters<typeof focusManager.setEventListener>[0];
-
-const keepSetupWithoutRunningIt = () => undefined;
-
 describe('setupAppFocus', () => {
   const originalOS = Platform.OS;
   const remove = jest.fn();
-  let appStateListener: (state: AppStateStatus) => void;
-  let focusSetupCapture: jest.SpyInstance;
+  let appStateListener: (state: AppStateStatus) => void = () => {};
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -22,44 +17,35 @@ describe('setupAppFocus', () => {
 
         return { remove };
       });
-    focusSetupCapture = jest
-      .spyOn(focusManager, 'setEventListener')
-      .mockImplementation(keepSetupWithoutRunningIt);
   });
 
   afterEach(() => {
     Platform.OS = originalOS;
+    focusManager.setFocused(undefined);
     jest.restoreAllMocks();
   });
 
-  function runSetup(handleFocus: jest.Mock) {
-    setupAppFocus();
+  it.each([
+    { state: 'active', before: false, after: true },
+    { state: 'background', before: true, after: false },
+  ] as const)(
+    'reports focused $after when AppState turns $state',
+    ({ state, before, after }) => {
+      focusManager.setFocused(before);
+      setupAppFocus();
 
-    const setup: FocusSetup = focusSetupCapture.mock.calls[0][0];
+      appStateListener(state);
 
-    return setup(handleFocus);
-  }
-
-  it('reports focus when the app becomes active', () => {
-    const handleFocus = jest.fn();
-
-    runSetup(handleFocus);
-    appStateListener('active');
-
-    expect(handleFocus).toHaveBeenCalledWith(true);
-  });
-
-  it('reports blur when the app goes to the background', () => {
-    const handleFocus = jest.fn();
-
-    runSetup(handleFocus);
-    appStateListener('background');
-
-    expect(handleFocus).toHaveBeenCalledWith(false);
-  });
+      expect(focusManager.isFocused()).toBe(after);
+    },
+  );
 
   it('unsubscribes from AppState', () => {
-    const unsubscribe = runSetup(jest.fn());
+    const setEventListener = jest.spyOn(focusManager, 'setEventListener');
+
+    setupAppFocus();
+
+    const unsubscribe = setEventListener.mock.calls[0][0](jest.fn());
 
     unsubscribe?.();
 
@@ -67,10 +53,12 @@ describe('setupAppFocus', () => {
   });
 
   it("leaves the library's own listener in place on web", () => {
+    const setEventListener = jest.spyOn(focusManager, 'setEventListener');
+
     Platform.OS = 'web';
 
     setupAppFocus();
 
-    expect(focusSetupCapture).not.toHaveBeenCalled();
+    expect(setEventListener).not.toHaveBeenCalled();
   });
 });
