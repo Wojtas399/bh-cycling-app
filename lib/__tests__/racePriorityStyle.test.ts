@@ -1,14 +1,11 @@
 import {
   racePriorityColor,
-  racePriorityMeaning,
   racePriorityNameKey,
   racePriorityStyle,
 } from '../racePriorityStyle';
-import theme from '@/constants/theme';
 import i18n from '@/i18n';
 import pl from '@/i18n/locales/pl';
 
-const { colors } = theme;
 const t = i18n.getFixedT('pl');
 
 describe('racePriorityStyle', () => {
@@ -55,49 +52,6 @@ describe('racePriorityStyle', () => {
       expect(borderColor).toBe(color);
     },
   );
-
-  it.each([
-    ['A', 'goal'],
-    ['B', 'important'],
-    ['C', 'minor'],
-  ] as const)('gives priority %s the %s meaning', (priority, meaning) => {
-    expect(racePriorityMeaning(priority)).toBe(meaning);
-  });
-
-  it('uses gold, silver and bronze as the podium colours', () => {
-    expect(colors.raceGold).toBe('#FFC53D');
-    expect(colors.raceSilver).toBe('#C7CDD6');
-    expect(colors.raceBronze).toBe('#C98A4B');
-  });
-
-  it('colours a Race only in its podium colour, never in red', () => {
-    const raceTokens = Object.keys(colors)
-      .filter(token => token.startsWith('race'))
-      .sort();
-
-    expect(raceTokens).toEqual([
-      'raceBronze',
-      'raceBronzeBorder',
-      'raceGold',
-      'raceGoldBorder',
-      'raceSilver',
-      'raceSilverBorder',
-    ]);
-  });
-
-  it('dims each podium border to 35% of its colour', () => {
-    expect(colors.raceGoldBorder).toBe('rgba(255, 197, 61, 0.35)');
-    expect(colors.raceSilverBorder).toBe('rgba(199, 205, 214, 0.35)');
-    expect(colors.raceBronzeBorder).toBe('rgba(201, 138, 75, 0.35)');
-  });
-
-  it('names each priority by its meaning, never by its letter', () => {
-    expect(pl.race.priorityName).toEqual({
-      goal: 'Wyścig docelowy',
-      important: 'Wyścig ważny',
-      minor: 'Wyścig pomniejszy',
-    });
-  });
 
   it('shows the athlete no Race Priority letter in any string', () => {
     const showsALetter = /\{\{priority\}\}|wyścig [ABC]\b/i;

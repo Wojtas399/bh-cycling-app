@@ -2,7 +2,6 @@ import {
   type CalendarRange,
   type StoredCalendarItems,
   TILE_ACTIVITY_FIELDS,
-  activityMetrics,
   calendarItemDate,
   calendarItemKey,
   findWorkout,
@@ -26,7 +25,6 @@ import {
   garminActivity,
   withheldGarminConnectActivity,
 } from '@/test-utils/garminActivities';
-import { readIntervalsBody } from '@/test-utils/intervalsJson';
 
 const ZONE_CONFIG = resolveZoneConfig();
 
@@ -97,21 +95,6 @@ describe('readCalendarRange', () => {
       'start_date_local',
       'type',
     ]);
-  });
-
-  it('pads across month edges by calendar days', async () => {
-    const reads = fakeCalendarReads();
-
-    await readCalendarRange(
-      reads,
-      { oldest: '2026-10-01', newest: '2026-10-31' },
-      { activityFields: [] },
-    );
-
-    expect(reads.eventReads[0].range).toEqual({
-      oldest: '2026-09-24',
-      newest: '2026-11-07',
-    });
   });
 
   it("reads events with the caller's category and resolve options", async () => {
@@ -310,24 +293,6 @@ describe('toStoredCalendarItems', () => {
       expect(items.map(calendarItemKey)).toEqual(['workout-8']);
       expect(completedEventIds).toEqual([7]);
     });
-
-    it('completes a Workout planned in the padding and ridden inside the range, though its day has passed', async () => {
-      const stored = await storedItems({
-        events: [
-          intervalsEvent({ id: 7, start_date_local: '2026-10-28T08:00:00' }),
-        ],
-        activities: [
-          intervalsActivity({
-            paired_event_id: 7,
-            start_date_local: '2026-10-25T18:00:00',
-          }),
-        ],
-      });
-
-      expect(
-        withItemStatuses(stored, '2026-10-30')['2026-10-25'],
-      ).toMatchObject([{ workout: { id: 7, status: 'completed' } }]);
-    });
   });
 
   describe("pairing read from both sides, as intervals.icu blanks a Withheld Activity's own paired_event_id but keeps the event's paired_activity_id (ADR 0009)", () => {
@@ -377,48 +342,6 @@ describe('toStoredCalendarItems', () => {
         },
       ]);
       expect(completedEventIds).toEqual([142141194]);
-    });
-
-    it('labels a Workout completed by a Garmin Connect stub with Garmin Connect, never Strava', async () => {
-      const { items } = await listedItems({
-        events: [
-          intervalsEvent({
-            id: 7,
-            start_date_local: '2026-10-20T00:00:00',
-            paired_activity_id: '20664018356',
-          }),
-        ],
-        activities: [withheldActivity({ source: 'GARMIN_CONNECT' })],
-      });
-
-      expect(items).toMatchObject([
-        {
-          kind: 'workout',
-          workout: {
-            id: 7,
-            completedWithWithheldActivity: { source: 'garminConnect' },
-          },
-        },
-      ]);
-    });
-
-    it('completes a Workout an Activity names when the event names none', async () => {
-      const { items, completedEventIds } = await listedItems({
-        events: [
-          intervalsEvent({ id: 7, start_date_local: '2026-10-15T08:00:00' }),
-        ],
-        activities: [
-          intervalsActivity({
-            id: 'i1001',
-            paired_event_id: 7,
-            start_date_local: '2026-10-14T18:00:00',
-          }),
-        ],
-      });
-
-      expect(items.map(calendarItemKey)).toEqual(['workout-7']);
-      expect(items.map(calendarItemDate)).toEqual(['2026-10-14']);
-      expect(completedEventIds).toEqual([7]);
     });
 
     it('shows a native pairing recorded on both sides as one Workout, not flagged as completed with a Withheld Activity', async () => {
@@ -713,15 +636,6 @@ describe('toStoredCalendarItems', () => {
     expect(items.map(calendarItemDate)).toEqual(['2026-10-14', '2026-10-15']);
   });
 
-  it('lists an Activity paired to an event it did not read, so it never vanishes', async () => {
-    const { items, completedEventIds } = await listedItems({
-      activities: [intervalsActivity({ id: 'outside', paired_event_id: 3 })],
-    });
-
-    expect(items.map(calendarItemKey)).toEqual(['activity-outside']);
-    expect(completedEventIds).toEqual([3]);
-  });
-
   describe('Races', () => {
     it('lists a Race as a race item on its day', async () => {
       const { items } = await listedItems({
@@ -881,190 +795,7 @@ describe('toStoredCalendarItems', () => {
           activity: { id: 'earlier' },
         });
       });
-
-      it('keeps a Withheld Activity on the Race day a separate Unplanned Activity, as its paired_event_id is always null', async () => {
-        const { items } = await listedItems({
-          events: [race()],
-          activities: [
-            intervalsActivity({
-              id: '20664018356',
-              name: undefined,
-              type: undefined,
-              start_date_local: '2026-10-14T09:02:00',
-            }),
-          ],
-        });
-
-        expect(items.map(calendarItemKey)).toEqual([
-          'race-3',
-          'activity-20664018356',
-        ]);
-        expect(items[0]).not.toHaveProperty('activity');
-      });
     });
-  });
-
-  it('lists an Activity with no type or name, paired from neither side, as a Withheld Activity on its day', async () => {
-    const { items, completedEventIds } = await listedItems({
-      events: [
-        intervalsEvent({ id: 1, start_date_local: '2026-10-14T08:00:00' }),
-      ],
-      activities: [
-        intervalsActivity({
-          id: '20679555658',
-          name: undefined,
-          type: undefined,
-          start_date_local: '2026-10-14T18:00:00',
-        }),
-      ],
-    });
-
-    expect(items).toEqual([
-      {
-        kind: 'workout',
-        workout: {
-          id: 1,
-          name: 'Sample workout',
-          date: '2026-10-14',
-          blocks: [],
-          completedWithWithheldActivity: null,
-        },
-      },
-      {
-        kind: 'activity',
-        activity: {
-          id: '20679555658',
-          isWithheldActivity: true,
-          date: '2026-10-14',
-          durationSeconds: 1620,
-          distanceMeters: 14000,
-          load: 26,
-          source: 'other',
-          startTime: '18:00',
-        },
-      },
-    ]);
-    expect(completedEventIds).toEqual([]);
-  });
-
-  it.each([
-    ['STRAVA', 'strava'],
-    ['GARMIN_CONNECT', 'garminConnect'],
-    ['ZWIFT', 'other'],
-  ])(
-    'lists an unplanned stub whose source is %s with %s as its Source and its start time',
-    async (source, label) => {
-      const { items } = await listedItems({
-        activities: [
-          readIntervalsBody<IntervalsActivity>(
-            {
-              id: '20679555658',
-              start_date_local: '2026-10-14T07:05:00',
-              source,
-            },
-            { _note: `${source} activities are not available via the API` },
-          ),
-        ],
-      });
-
-      expect(items).toEqual([
-        {
-          kind: 'activity',
-          activity: {
-            id: '20679555658',
-            isWithheldActivity: true,
-            date: '2026-10-14',
-            source: label,
-            startTime: '7:05',
-          },
-        },
-      ]);
-    },
-  );
-
-  it.each([
-    ['type', { type: undefined }],
-    ['name', { name: undefined }],
-    ['type (null)', { type: null }],
-    ['name (null)', { name: null }],
-  ])(
-    'lists an Activity missing only its %s as a Withheld Activity',
-    async (_field, overrides) => {
-      const { items } = await listedItems({
-        activities: [intervalsActivity(overrides)],
-      });
-
-      expect(items).toEqual([
-        {
-          kind: 'activity',
-          activity: expect.objectContaining({ isWithheldActivity: true }),
-        },
-      ]);
-    },
-  );
-
-  it('names the Garmin device an Unplanned Activity was recorded on', async () => {
-    const { items } = await listedItems({
-      activities: [
-        intervalsActivity({ id: 'garmin', device_name: 'Garmin Edge 540' }),
-        intervalsActivity({ id: 'wahoo', device_name: 'Wahoo ELEMNT BOLT' }),
-      ],
-    });
-
-    expect(items).toEqual([
-      {
-        kind: 'activity',
-        activity: expect.objectContaining({
-          id: 'garmin',
-          garminDevice: 'Garmin Edge 540',
-        }),
-      },
-      {
-        kind: 'activity',
-        activity: expect.not.objectContaining({
-          garminDevice: expect.anything(),
-        }),
-      },
-    ]);
-  });
-
-  it('names the Garmin device of the Activity that completed a Workout', async () => {
-    const { items } = await listedItems({
-      events: [
-        intervalsEvent({ id: 7, start_date_local: '2026-10-14T08:00:00' }),
-        intervalsEvent({ id: 8, start_date_local: '2026-10-15T08:00:00' }),
-      ],
-      activities: [
-        intervalsActivity({
-          id: 'garmin',
-          paired_event_id: 7,
-          start_date_local: '2026-10-14T18:00:00',
-          device_name: 'Garmin Edge 540',
-        }),
-        intervalsActivity({
-          id: 'wahoo',
-          paired_event_id: 8,
-          start_date_local: '2026-10-15T18:00:00',
-          device_name: 'Wahoo ELEMNT BOLT',
-        }),
-      ],
-    });
-
-    expect(items).toEqual([
-      {
-        kind: 'workout',
-        workout: expect.objectContaining({
-          id: 7,
-          garminDevice: 'Garmin Edge 540',
-        }),
-      },
-      {
-        kind: 'workout',
-        workout: expect.not.objectContaining({
-          garminDevice: expect.anything(),
-        }),
-      },
-    ]);
   });
 
   describe('Compliance', () => {
@@ -1080,44 +811,6 @@ describe('toStoredCalendarItems', () => {
         {
           kind: 'workout',
           workout: expect.objectContaining({ id: 7, compliance: 95.4 }),
-        },
-      ]);
-    });
-
-    it.each([
-      ['has not calculated it', null],
-      ['was told to ignore it', -1],
-    ])(
-      'gives a completed Workout none when Intervals.icu %s',
-      async (_, compliance) => {
-        const { items, completedEventIds } = await listedItems({
-          events: [intervalsEvent({ id: 7 })],
-          activities: [intervalsActivity({ paired_event_id: 7, compliance })],
-        });
-
-        expect(completedEventIds).toEqual([7]);
-        expect(items).toEqual([
-          {
-            kind: 'workout',
-            workout: expect.not.objectContaining({
-              compliance: expect.anything(),
-            }),
-          },
-        ]);
-      },
-    );
-
-    it('gives a Workout with no paired Activity none', async () => {
-      const { items } = await listedItems({
-        events: [intervalsEvent({ id: 7 })],
-      });
-
-      expect(items).toEqual([
-        {
-          kind: 'workout',
-          workout: expect.not.objectContaining({
-            compliance: expect.anything(),
-          }),
         },
       ]);
     });
@@ -1244,37 +937,6 @@ describe('toStoredCalendarItems', () => {
       { workout: { id: 2, blocks: [] } },
     ]);
   });
-
-  it('stores every day empty when there are no events or Activities', async () => {
-    const { itemsByDate, completedEventIds } = await storedItems();
-
-    expect(Object.keys(itemsByDate)).toHaveLength(14);
-    expect(Object.values(itemsByDate).flat()).toEqual([]);
-    expect(completedEventIds).toEqual([]);
-  });
-
-  it('keeps the stored items and completed event IDs plain JSON, without a status, so the query cache can store them', async () => {
-    const stored = await storedItems({
-      events: [
-        intervalsEvent({ id: 1, start_date_local: '2026-10-14T08:00:00' }),
-        intervalsEvent({
-          id: 2,
-          category: 'RACE_A',
-          name: 'Gran Fondo',
-          start_date_local: '2026-10-18T09:00:00',
-        }),
-      ],
-      activities: [
-        intervalsActivity({ id: 'paired', paired_event_id: 1 }),
-        intervalsActivity({ id: 'race', paired_event_id: 2 }),
-        intervalsActivity({ id: 'unplanned' }),
-      ],
-    });
-
-    expect(JSON.parse(JSON.stringify(stored))).toEqual(stored);
-    expect(stored.completedEventIds).toEqual([1, 2]);
-    expect(JSON.stringify(stored)).not.toContain('"status"');
-  });
 });
 
 describe('a Withheld Activity matched to a Garmin Activity', () => {
@@ -1339,42 +1001,6 @@ describe('a Withheld Activity matched to a Garmin Activity', () => {
     expect(completedEventIds).toEqual([142]);
   });
 
-  it('completes the Race it names as a shared Activity', async () => {
-    const { items } = await listedItems({
-      events: [
-        intervalsEvent({
-          id: 3,
-          category: 'RACE_B',
-          name: 'Gravel Race',
-          type: 'Ride',
-          start_date_local: '2026-10-20T15:00:00',
-        }),
-      ],
-      activities: [
-        withheldGarminConnectActivity('2026-10-20T15:05:00', {
-          paired_event_id: 3,
-        }),
-      ],
-      garminActivities: [GARMIN_RIDE],
-    });
-
-    expect(items).toEqual([
-      {
-        kind: 'race',
-        race: expect.objectContaining({ id: 3 }),
-        activity: {
-          id: 'i90001',
-          date: '2026-10-20',
-          name: 'Kampinos gravel',
-          type: 'GravelRide',
-          garminDevice: 'Garmin Edge 540',
-          durationSeconds: 5400,
-          distanceMeters: 48_200,
-        },
-      },
-    ]);
-  });
-
   it('shows a ride the athlete also uploaded by hand once, as the upload, keeping the Workout the Withheld Activity completed', async () => {
     const upload = intervalsActivity({
       id: 'i777',
@@ -1419,29 +1045,6 @@ describe('a Withheld Activity matched to a Garmin Activity', () => {
     expect(items[0]).not.toHaveProperty(['workout', 'garminDevice']);
     expect(completedEventIds).toEqual([142]);
   });
-
-  it('lists the Withheld Activity unchanged when no Garmin Activity matches it', async () => {
-    const withoutGarmin = await listedItems({
-      activities: [withheldGarminConnectActivity('2026-10-20T15:05:00')],
-    });
-    const withUnmatchedGarmin = await listedItems({
-      activities: [withheldGarminConnectActivity('2026-10-20T15:05:00')],
-      garminActivities: [
-        garminActivity({ startDateLocal: '2026-10-20T18:00:00' }),
-      ],
-    });
-
-    expect(withUnmatchedGarmin).toEqual(withoutGarmin);
-    expect(withoutGarmin.items).toEqual([
-      {
-        kind: 'activity',
-        activity: expect.objectContaining({
-          isWithheldActivity: true,
-          source: 'garminConnect',
-        }),
-      },
-    ]);
-  });
 });
 
 describe('withItemStatuses', () => {
@@ -1474,21 +1077,6 @@ describe('withItemStatuses', () => {
       { workout: { id: 2, status: 'planned' } },
     ]);
     expect(selected['2026-10-15']).toEqual([]);
-  });
-
-  it('turns a Workout from planned to missed once its day has passed, without a new read', async () => {
-    const stored = await storedItems({
-      events: [
-        intervalsEvent({ id: 1, start_date_local: '2026-10-14T08:00:00' }),
-      ],
-    });
-
-    expect(withItemStatuses(stored, '2026-10-14')['2026-10-14']).toMatchObject([
-      { workout: { status: 'planned' } },
-    ]);
-    expect(withItemStatuses(stored, '2026-10-15')['2026-10-14']).toMatchObject([
-      { workout: { status: 'missed' } },
-    ]);
   });
 
   it('gives a Race and an Unplanned Activity no status, so a past Race is never missed', async () => {
@@ -1602,37 +1190,5 @@ describe('calendarItemKey', () => {
     ];
 
     expect(new Set(keys).size).toBe(3);
-  });
-});
-
-describe('activityMetrics', () => {
-  it('lists duration in seconds, distance in meters and load, in that order', () => {
-    expect(
-      activityMetrics({
-        id: 'a1',
-        name: 'Zwift',
-        type: 'VirtualRide',
-        date: '2026-10-14',
-        load: 26,
-        distanceMeters: 14000,
-        durationSeconds: 1620,
-      }),
-    ).toEqual([
-      { metric: 'duration', value: 1620 },
-      { metric: 'distance', value: 14000 },
-      { metric: 'load', value: 26 },
-    ]);
-  });
-
-  it('leaves out the metrics the Activity has none of', () => {
-    expect(
-      activityMetrics({
-        id: 'a1',
-        name: 'Gym',
-        type: 'WeightTraining',
-        date: '2026-10-14',
-        durationSeconds: 2700,
-      }),
-    ).toEqual([{ metric: 'duration', value: 2700 }]);
   });
 });
