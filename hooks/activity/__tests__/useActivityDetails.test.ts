@@ -1190,6 +1190,50 @@ describe('useActivityDetails', () => {
       });
     });
 
+    it('shows a Garmin run with the metrics of a Foot Activity, and no cadence', async () => {
+      showGarminActivities([
+        garminActivity({
+          startDateLocal: WITHHELD_START,
+          sport: 'Run',
+          name: 'Bieg',
+          movingTimeSeconds: 2700,
+          distanceMeters: 9000,
+          averagePowerWatts: 246,
+          averageCadenceRpm: 86,
+          elapsedTimeSeconds: 2760,
+        }),
+      ]);
+
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toMatchObject({
+        isWithheldActivity: false,
+        metrics: [
+          { metric: 'movingTime', value: 2700 },
+          { metric: 'distance', value: 9000 },
+          { metric: 'averagePower', value: 246 },
+          { metric: 'elapsedTime', value: 2760 },
+        ],
+      });
+    });
+
+    it('shows a Garmin strength session its time alone, with no zero distance or power', async () => {
+      showGarminActivities([
+        garminActivity({
+          startDateLocal: WITHHELD_START,
+          sport: 'WeightTraining',
+          name: 'Siłownia',
+          movingTimeSeconds: 3480,
+          distanceMeters: 0,
+          averagePowerWatts: 0,
+          elapsedTimeSeconds: 3480,
+        }),
+      ]);
+
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toMatchObject({
+        isWithheldActivity: false,
+        metrics: [{ metric: 'time', value: 3480 }],
+      });
+    });
+
     it.each([
       [
         'an indoor ride, whose Garmin Activity has no Route file',
