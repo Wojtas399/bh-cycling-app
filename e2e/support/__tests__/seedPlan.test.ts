@@ -49,12 +49,27 @@ describe('planSeed', () => {
     expect(planSeed(today).events.race.date).toBe(raceDate);
   });
 
-  it('plans E2E Briefing for today and gives each event the local midnight of its date as a Date, so a test needs no date parsing', () => {
+  it('plans each event as the kind the e2e tests open, E2E Briefing for today, and gives each event the local midnight of its date as a Date, so a test needs no date parsing', () => {
     const { events } = planSeed(new Date(2026, 11, 31, 23, 59));
 
-    expect(events.sweetSpot.day).toEqual(new Date(2026, 11, 31));
-    expect(events.endurance.day).toEqual(new Date(2027, 0, 15));
-    expect(events.note.date).toBe('2026-12-31');
+    expect(events).toMatchObject({
+      sweetSpot: {
+        category: 'WORKOUT',
+        type: 'Ride',
+        day: new Date(2026, 11, 31),
+      },
+      endurance: {
+        category: 'WORKOUT',
+        type: 'Ride',
+        day: new Date(2027, 0, 15),
+      },
+      race: { category: 'RACE_A', type: 'Run' },
+      note: {
+        category: 'NOTE',
+        date: '2026-12-31',
+        description: expect.stringMatching(/\S/),
+      },
+    });
 
     for (const event of Object.values(events)) {
       expect(event.day).toEqual(fromLocalDateString(event.date));
@@ -191,10 +206,20 @@ describe('planSeed', () => {
       expect(isSeedOwned({ external_id: null })).toBe(false);
     });
 
-    it('owns every Workout it plans', () => {
-      for (const workout of Object.values(planSeed(new Date()).events)) {
+    it('owns every Workout it plans, each under its own external_id, so none overwrites another', () => {
+      const plan = planSeed(new Date(2026, 10, 8));
+      const planned = [
+        ...Object.values(plan.events),
+        plan.completedWorkout.workout,
+      ];
+
+      for (const workout of planned) {
         expect(isSeedOwned(workout)).toBe(true);
       }
+
+      expect(new Set(planned.map(({ external_id }) => external_id)).size).toBe(
+        planned.length,
+      );
     });
   });
 });

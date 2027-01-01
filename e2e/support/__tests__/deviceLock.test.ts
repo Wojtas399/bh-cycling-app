@@ -509,6 +509,39 @@ describe('decideRelease', () => {
     ]);
   });
 
+  it('releases nothing when another worktree holds one of the platforms', () => {
+    const ios = decideTake(
+      {},
+      ['ios'],
+      session('/wt/a', 'device check'),
+      world(),
+    );
+    const android = decideTake(
+      ios.state,
+      ['android'],
+      session('/wt/b', 'device check'),
+      world(),
+    );
+    const release = decideRelease(
+      android.state,
+      ['ios', 'android'],
+      session('/wt/b', 'device check'),
+    );
+    const third = decideTake(
+      release.state,
+      ['android'],
+      session('/wt/c', 'device check'),
+      world(),
+    );
+
+    expect(release.verdicts).toContainEqual(
+      expect.objectContaining({ platform: 'ios', action: 'refuse' }),
+    );
+    expect(third.verdicts).toEqual([
+      expect.objectContaining({ platform: 'android', action: 'refuse' }),
+    ]);
+  });
+
   it('says a platform was not held when there is nothing of the caller to release', () => {
     expect(
       decideRelease({}, ['android'], session('/wt/a', 'device check')).verdicts,
