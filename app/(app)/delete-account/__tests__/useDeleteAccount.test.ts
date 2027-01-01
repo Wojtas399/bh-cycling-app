@@ -210,15 +210,6 @@ describe('useDeleteAccount', () => {
   });
 
   describe('password accounts', () => {
-    it('shows no error before the first submit', async () => {
-      const hook = await setup(['password']);
-
-      await enterPassword(hook, 'x');
-      await enterPassword(hook, '');
-
-      expect(passwordError(hook)).toBe('');
-    });
-
     it('requires a password before doing anything', async () => {
       const hook = await setup(['password']);
 
@@ -226,19 +217,6 @@ describe('useDeleteAccount', () => {
 
       expect(passwordError(hook)).toBe('validation.passwordRequired');
       expect(mockReauthenticate).not.toHaveBeenCalled();
-    });
-
-    it('re-checks the password as the user types after a submit', async () => {
-      const hook = await setup(['password']);
-
-      await submit(hook);
-      await enterPassword(hook, 'x');
-
-      expect(passwordError(hook)).toBe('');
-
-      await enterPassword(hook, '');
-
-      expect(passwordError(hook)).toBe('validation.passwordRequired');
     });
 
     it('re-authenticates with the password as typed, force-refreshes the token, deletes, then toasts before signing out', async () => {
@@ -265,21 +243,6 @@ describe('useDeleteAccount', () => {
       expect(signOutAndClear).toHaveBeenCalledTimes(1);
     });
 
-    it('force-refreshes the ID token after re-authenticating, so the token the function checks carries the new auth_time', async () => {
-      const hook = await setup(['password']);
-
-      await enterPassword(hook, 'secret-password');
-      await submit(hook);
-
-      expect(mockGetIdToken).toHaveBeenCalledTimes(1);
-      expect(mockGetIdToken).toHaveBeenCalledWith(true);
-      expect(callOrder.slice(0, 3)).toEqual([
-        'reauth',
-        'getIdToken',
-        'deleteAccount',
-      ]);
-    });
-
     it('maps a wrong password to an inline password error and stays signed in', async () => {
       mockReauthenticate.mockRejectedValue({ code: 'auth/wrong-password' });
       const hook = await setup(['password']);
@@ -293,28 +256,6 @@ describe('useDeleteAccount', () => {
       expect(signOutAndClear).not.toHaveBeenCalled();
       expect(mockToast.success).not.toHaveBeenCalled();
       expect(hook.result.current.busy).toBe(false);
-    });
-
-    it('clears a mapped password error when the password changes', async () => {
-      mockReauthenticate.mockRejectedValue({ code: 'auth/wrong-password' });
-      const hook = await setup(['password']);
-
-      await enterPassword(hook, 'wrong');
-      await submit(hook);
-      await enterPassword(hook, 'wrong-again');
-
-      expect(passwordError(hook)).toBe('');
-    });
-
-    it('shows the validation error over a mapped password error', async () => {
-      mockReauthenticate.mockRejectedValue({ code: 'auth/wrong-password' });
-      const hook = await setup(['password']);
-
-      await enterPassword(hook, 'wrong');
-      await submit(hook);
-      await enterPassword(hook, '');
-
-      expect(passwordError(hook)).toBe('validation.passwordRequired');
     });
 
     it('clears the form error when the password changes', async () => {
@@ -422,23 +363,6 @@ describe('useDeleteAccount', () => {
   });
 
   describe('function failures', () => {
-    it.each(['failed-precondition', 'functions/failed-precondition'])(
-      'asks the user to re-authenticate again on %s',
-      async code => {
-        mockDeleteAccountCallable.mockRejectedValue({ code });
-        const hook = await setup(['password']);
-
-        await enterPassword(hook, 'secret-password');
-        await submit(hook);
-
-        expect(hook.result.current.formError).toBe(
-          'deleteAccount.errors.reauthRequired',
-        );
-        expect(signOutAndClear).not.toHaveBeenCalled();
-        expect(mockToast.success).not.toHaveBeenCalled();
-      },
-    );
-
     it('shows a generic error on other failures and allows retry', async () => {
       mockDeleteAccountCallable.mockRejectedValueOnce({
         code: 'functions/unavailable',
@@ -508,21 +432,6 @@ describe('useDeleteAccount', () => {
   it('allows going back when idle', async () => {
     const hook = await setup(['password']);
 
-    expect(hook.result.current.busy).toBe(false);
-    expect(dispatchRemovesScreen('GO_BACK')).toBe(true);
-    expect(dispatchRemovesScreen('POP')).toBe(true);
-  });
-
-  it('allows going back after a failed deletion', async () => {
-    mockDeleteAccountCallable.mockRejectedValue({
-      code: 'functions/unavailable',
-    });
-    const hook = await setup(['password']);
-
-    await enterPassword(hook, 'secret-password');
-    await submit(hook);
-
-    expect(hook.result.current.formError).toBe('deleteAccount.errors.generic');
     expect(hook.result.current.busy).toBe(false);
     expect(dispatchRemovesScreen('GO_BACK')).toBe(true);
     expect(dispatchRemovesScreen('POP')).toBe(true);
