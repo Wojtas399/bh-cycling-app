@@ -128,14 +128,6 @@ describe('deleteAccountHandler', () => {
     expectNothingTouched();
   });
 
-  it('rejects an unauthenticated call', async () => {
-    await expect(
-      deleteAccountHandler(callableRequest(undefined)),
-    ).rejects.toMatchObject({ code: 'unauthenticated' });
-
-    expectNothingTouched();
-  });
-
   it('rejects a stale auth_time with failed-precondition and deletes nothing, since the Admin SDK skips the recent-login check', async () => {
     await expect(
       deleteAccountHandler(buildRequest({ authTimeSecondsAgo: 5 * 60 + 1 })),

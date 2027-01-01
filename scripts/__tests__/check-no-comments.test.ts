@@ -30,6 +30,7 @@ describe('findBannedComments', () => {
   });
 
   it.each([
+    '// eslint-disable-next-line react/no-array-index-key',
     '// eslint-disable-next-line react/no-array-index-key --',
     '// eslint-disable-next-line -- index keys are stable here',
     '// eslint-disable-next-line',
@@ -66,12 +67,6 @@ describe('findBannedComments', () => {
       '// eslint-disable-line @typescript-eslint/consistent-type-assertions -- the SDK types are wrong';
 
     expect(bannedIn(`const a = b as C; ${directive}\n`)).toEqual([directive]);
-  });
-
-  it('rejects eslint-disable-next-line without a reason', () => {
-    expect(
-      bannedIn('// eslint-disable-next-line react/no-array-index-key\nf();\n'),
-    ).toEqual(['// eslint-disable-next-line react/no-array-index-key']);
   });
 
   it('allows @ts-expect-error with a colon and a reason', () => {

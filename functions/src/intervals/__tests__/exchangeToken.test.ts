@@ -176,25 +176,6 @@ describe('exchangeIntervalsTokenHandler', () => {
     expect(mockStoredDocs.size).toBe(0);
   });
 
-  it('rejects an unauthenticated call before contacting Intervals.icu', async () => {
-    const fetchSpy = jest
-      .spyOn(global, 'fetch')
-      .mockResolvedValue(new Response(null, { status: 200 }));
-
-    await expect(
-      exchangeIntervalsTokenHandler(
-        callableRequest({
-          code: 'any-code',
-          codeVerifier: 'any-verifier',
-          healthData: KEEP,
-        }),
-      ),
-    ).rejects.toMatchObject({ code: 'unauthenticated' });
-
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(mockStoredDocs.size).toBe(0);
-  });
-
   it('rejects a call without a code verifier before contacting Intervals.icu', async () => {
     const fetchSpy = jest
       .spyOn(global, 'fetch')

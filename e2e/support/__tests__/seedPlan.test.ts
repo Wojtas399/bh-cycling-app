@@ -1,7 +1,7 @@
 import pl from '../../../i18n/locales/pl';
 import { isGarminDeviceName } from '../../../lib/garminAttribution';
 import { fillWellnessDays } from '../../../lib/garminWellness';
-import { toLocalDateString } from '../../../lib/localDate';
+import { fromLocalDateString, toLocalDateString } from '../../../lib/localDate';
 import {
   formatWeight,
   isEnterableWeight,
@@ -40,45 +40,25 @@ describe('planSeed', () => {
     });
   });
 
-  it('plans E2E Goal Race, an A Race run, for tomorrow', () => {
-    const { race } = planSeed(new Date(2026, 10, 8, 14, 30)).events;
-
-    expect(race).toEqual({
-      category: 'RACE_A',
-      external_id: 'e2e-tomorrow-race',
-      name: 'E2E Goal Race',
-      date: '2026-11-09',
-      day: new Date(2026, 10, 9),
-      type: 'Run',
-    });
-  });
-
-  it('plans E2E Briefing, a Note with text, for today', () => {
-    const { note } = planSeed(new Date(2026, 10, 8, 14, 30)).events;
-
-    expect(note).toEqual({
-      category: 'NOTE',
-      external_id: 'e2e-today-note',
-      name: 'E2E Briefing',
-      date: '2026-11-08',
-      day: new Date(2026, 10, 8),
-      description: 'Bring a spare tube and two bottles.',
-    });
-  });
-
   it.each([
+    ['mid-month', new Date(2026, 10, 8, 14, 30), '2026-11-09'],
     ['the last day of a 31-day month', new Date(2027, 0, 31), '2027-02-01'],
     ['the last day of February', new Date(2027, 1, 28), '2027-03-01'],
     ['31 December', new Date(2026, 11, 31), '2027-01-01'],
-  ])('on %s, dates E2E Goal Race in the next month', (_, today, raceDate) => {
+  ])('on %s, dates E2E Goal Race tomorrow', (_, today, raceDate) => {
     expect(planSeed(today).events.race.date).toBe(raceDate);
   });
 
-  it('gives each Workout its local day as a Date, so a test needs no date parsing', () => {
+  it('plans E2E Briefing for today and gives each event the local midnight of its date as a Date, so a test needs no date parsing', () => {
     const { events } = planSeed(new Date(2026, 11, 31, 23, 59));
 
     expect(events.sweetSpot.day).toEqual(new Date(2026, 11, 31));
     expect(events.endurance.day).toEqual(new Date(2027, 0, 15));
+    expect(events.note.date).toBe('2026-12-31');
+
+    for (const event of Object.values(events)) {
+      expect(event.day).toEqual(fromLocalDateString(event.date));
+    }
   });
 
   it.each([

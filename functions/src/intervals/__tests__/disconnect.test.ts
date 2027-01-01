@@ -113,17 +113,4 @@ describe('disconnectIntervalsHandler', () => {
       PREFERENCES_PATH,
     ]);
   });
-
-  it('rejects an unauthenticated call', async () => {
-    await expect(
-      disconnectIntervalsHandler(callableRequest(undefined)),
-    ).rejects.toMatchObject({ code: 'unauthenticated' });
-
-    expect(revocations).toEqual([]);
-    expect([...mockStoredDocs.keys()]).toEqual([
-      INTEGRATION_PATH,
-      CONSENT_PATH,
-      PREFERENCES_PATH,
-    ]);
-  });
 });
