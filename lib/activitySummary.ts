@@ -2,7 +2,7 @@ import type { IntervalsActivity } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 
 export type ActivityMetricKey =
-  | 'movingTime'
+  | 'ridingTime'
   | 'distance'
   | 'load'
   | 'intensity'
@@ -23,7 +23,7 @@ export interface ActivityMetric {
 }
 
 const ACTIVITY_METRIC_FIELDS = [
-  ['movingTime', 'moving_time'],
+  ['ridingTime', 'moving_time'],
   ['distance', 'distance'],
   ['load', 'icu_training_load'],
   ['intensity', 'icu_intensity'],

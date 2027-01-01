@@ -7,7 +7,7 @@ import {
 describe('formatMetric', () => {
   it('reads times as hours and minutes', () => {
     expect(formatMetric('duration', 4500)).toBe('1h 15m');
-    expect(formatMetric('movingTime', 3000)).toBe('50m');
+    expect(formatMetric('ridingTime', 3000)).toBe('50m');
     expect(formatMetric('elapsedTime', 7200)).toBe('2h');
   });
 

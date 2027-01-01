@@ -5,23 +5,55 @@ import {
   withHeartRateFields,
 } from '../activitySummary';
 
+const EVERY_METRIC = {
+  moving_time: 5520,
+  distance: 48_200,
+  icu_training_load: 92,
+  icu_intensity: 81,
+  icu_average_watts: 198,
+  icu_weighted_avg_watts: 221,
+  average_heartrate: 146,
+  max_heartrate: 178,
+  average_cadence: 88,
+  total_elevation_gain: 640,
+  calories: 1094,
+  average_speed: 8.7,
+  elapsed_time: 6180,
+  icu_variability_index: 1.12,
+};
+
 describe('summariseActivity', () => {
-  it('lists the metrics the Activity has, in display order', () => {
-    expect(
-      summariseActivity({
-        type: 'Ride',
-        icu_variability_index: 1.04,
-        icu_average_watts: 182,
-        distance: 30_500,
-        moving_time: 3600,
-      }),
-    ).toEqual([
-      { metric: 'movingTime', value: 3600 },
-      { metric: 'distance', value: 30_500 },
-      { metric: 'averagePower', value: 182 },
-      { metric: 'variabilityIndex', value: 1.04 },
-    ]);
-  });
+  it.each([
+    'Ride',
+    'VirtualRide',
+    'GravelRide',
+    'MountainBikeRide',
+    'EBikeRide',
+    'EMountainBikeRide',
+    'TrackRide',
+    'Velomobile',
+    'Handcycle',
+  ])(
+    'shows every metric of a %s, a Cycling Activity, with its riding time',
+    type => {
+      expect(summariseActivity({ type, ...EVERY_METRIC })).toEqual([
+        { metric: 'ridingTime', value: 5520 },
+        { metric: 'distance', value: 48_200 },
+        { metric: 'load', value: 92 },
+        { metric: 'intensity', value: 81 },
+        { metric: 'averagePower', value: 198 },
+        { metric: 'normalizedPower', value: 221 },
+        { metric: 'averageHeartRate', value: 146 },
+        { metric: 'maxHeartRate', value: 178 },
+        { metric: 'cadence', value: 88 },
+        { metric: 'elevationGain', value: 640 },
+        { metric: 'calories', value: 1094 },
+        { metric: 'averageSpeed', value: 8.7 },
+        { metric: 'elapsedTime', value: 6180 },
+        { metric: 'variabilityIndex', value: 1.12 },
+      ]);
+    },
+  );
 
   it('drops a metric the Activity lacks but keeps a 0 that is a result', () => {
     expect(
@@ -32,7 +64,7 @@ describe('summariseActivity', () => {
         icu_average_watts: undefined,
       }),
     ).toEqual([
-      { metric: 'movingTime', value: 0 },
+      { metric: 'ridingTime', value: 0 },
       { metric: 'load', value: 0 },
     ]);
   });
@@ -50,7 +82,7 @@ describe('summariseActivity', () => {
         average_heartrate: 138,
       }),
     ).toEqual([
-      { metric: 'movingTime', value: 3600 },
+      { metric: 'ridingTime', value: 3600 },
       { metric: 'averageHeartRate', value: 138 },
     ]);
   });

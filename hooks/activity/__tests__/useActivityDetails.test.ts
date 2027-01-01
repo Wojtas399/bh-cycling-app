@@ -305,7 +305,7 @@ describe('useActivityDetails', () => {
       );
 
       expect(details.metrics).toEqual([
-        { metric: 'movingTime', value: 5520 },
+        { metric: 'ridingTime', value: 5520 },
         { metric: 'distance', value: 48_200 },
         { metric: 'load', value: 92 },
         { metric: 'intensity', value: 81 },
@@ -334,7 +334,7 @@ describe('useActivityDetails', () => {
       );
 
       expect(details.metrics).toEqual([
-        { metric: 'movingTime', value: 2400 },
+        { metric: 'ridingTime', value: 2400 },
         { metric: 'distance', value: 7100 },
         { metric: 'averageHeartRate', value: 152 },
         { metric: 'elapsedTime', value: 2460 },
@@ -367,7 +367,7 @@ describe('useActivityDetails', () => {
       );
 
       expect(details.metrics).toEqual([
-        { metric: 'movingTime', value: 3480 },
+        { metric: 'ridingTime', value: 3480 },
         { metric: 'elapsedTime', value: 3480 },
       ]);
     });
@@ -975,7 +975,7 @@ describe('useActivityDetails', () => {
         );
         expect(result.current.query.data).toMatchObject({
           metrics: [
-            { metric: 'movingTime', value: 5520 },
+            { metric: 'ridingTime', value: 5520 },
             { metric: 'distance', value: 48_200 },
           ],
         });
@@ -1014,7 +1014,7 @@ describe('useActivityDetails', () => {
       );
       expect(result.current.query.data).toMatchObject({
         metrics: [
-          { metric: 'movingTime', value: 5520 },
+          { metric: 'ridingTime', value: 5520 },
           { metric: 'distance', value: 48_200 },
         ],
       });
@@ -1100,7 +1100,7 @@ describe('useActivityDetails', () => {
         startLocal: WITHHELD_START,
         garminDevice: 'Garmin Edge 540',
         metrics: [
-          { metric: 'movingTime', value: 5400 },
+          { metric: 'ridingTime', value: 5400 },
           { metric: 'distance', value: 48_200 },
           { metric: 'averagePower', value: 182 },
           { metric: 'averageHeartRate', value: 141 },

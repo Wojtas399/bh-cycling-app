@@ -22,7 +22,7 @@ export interface PlanMetric {
 
 const METRIC_FORMATS: Record<WorkoutMetric, (value: number) => string> = {
   duration: formatDuration,
-  movingTime: formatDuration,
+  ridingTime: formatDuration,
   elapsedTime: formatDuration,
   distance: value => `${withPolishDecimalComma(value / 1000, 1)} km`,
   load: value => whole(value),

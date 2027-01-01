@@ -13,10 +13,14 @@ const RIDE_TYPES: ReadonlySet<string> = new Set([
   'Handcycle',
 ]);
 
+export function isRideType(type: string): boolean {
+  return RIDE_TYPES.has(type);
+}
+
 export function isCyclingWorkout({
   type,
 }: Pick<IntervalsCalendarEvent, 'type'>): boolean {
-  return type === undefined || RIDE_TYPES.has(type);
+  return type === undefined || isRideType(type);
 }
 
 export function rideSteps(

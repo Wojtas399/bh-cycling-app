@@ -705,7 +705,7 @@ describe('useWorkoutDetails', () => {
           withheldActivity: null,
           garminDevice: 'Garmin Edge 540',
           activityMetrics: [
-            { metric: 'movingTime', value: 5400 },
+            { metric: 'ridingTime', value: 5400 },
             { metric: 'distance', value: 48_200 },
             { metric: 'averagePower', value: 182 },
             { metric: 'averageHeartRate', value: 141 },
@@ -918,7 +918,7 @@ describe('useWorkoutDetails', () => {
       });
 
       expect(metrics).toEqual([
-        { metric: 'movingTime', value: 3500 },
+        { metric: 'ridingTime', value: 3500 },
         { metric: 'distance', value: 32_000 },
         { metric: 'load', value: 75 },
         { metric: 'intensity', value: 82 },
@@ -944,7 +944,7 @@ describe('useWorkoutDetails', () => {
       });
 
       expect(metrics).toEqual([
-        { metric: 'movingTime', value: 3500 },
+        { metric: 'ridingTime', value: 3500 },
         { metric: 'distance', value: 32_000 },
         { metric: 'averagePower', value: 190 },
       ]);

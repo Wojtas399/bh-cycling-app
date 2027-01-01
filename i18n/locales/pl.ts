@@ -632,7 +632,7 @@ const pl = {
     activity: {
       title: 'Wykonanie',
       metrics: {
-        movingTime: 'Czas jazdy',
+        ridingTime: 'Czas jazdy',
         distance: 'Dystans',
         load: 'Obciążenie',
         intensity: 'Intensywność',
