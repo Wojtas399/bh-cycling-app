@@ -1,17 +1,6 @@
 import { useFitnessLabels } from '../useFitnessLabels';
+import '@/i18n';
 import { renderHook } from '@testing-library/react-native';
-
-const mockMonthsShort = ['sty', 'lut', 'mar'];
-
-function mockT(key: string) {
-  if (key === 'fitness.chart.today') return 'Dziś';
-
-  return key === 'note.monthsShort' ? mockMonthsShort : key;
-}
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: mockT }),
-}));
 
 describe('useFitnessLabels', () => {
   it('names today "Dziś" and the months by their short names', async () => {
@@ -19,7 +8,20 @@ describe('useFitnessLabels', () => {
 
     expect(result.current).toEqual({
       today: 'Dziś',
-      monthsShort: ['sty', 'lut', 'mar'],
+      monthsShort: [
+        'sty',
+        'lut',
+        'mar',
+        'kwi',
+        'maj',
+        'cze',
+        'lip',
+        'sie',
+        'wrz',
+        'paź',
+        'lis',
+        'gru',
+      ],
     });
   });
 

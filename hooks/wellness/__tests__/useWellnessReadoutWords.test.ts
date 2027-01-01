@@ -1,44 +1,6 @@
 import { useWellnessReadoutWords } from '../useWellnessReadoutWords';
+import '@/i18n';
 import { renderHook } from '@testing-library/react-native';
-
-const mockMonthsShort = ['sty', 'lut', 'mar'];
-
-function mockT(key: string, options?: Record<string, unknown>) {
-  switch (key) {
-    case 'relativeDay.today':
-      return 'Dziś';
-    case 'relativeDay.yesterday':
-      return 'Wczoraj';
-    case 'note.monthsShort':
-      return mockMonthsShort;
-    case 'wellnessDetails.spoken.hours':
-      return `${String(options?.hours)} godz.`;
-    case 'wellnessDetails.spoken.minutes':
-      return `${String(options?.minutes)} min`;
-    case 'wellnessDetails.sections.readiness':
-      return 'Gotowość';
-    case 'wellnessDetails.sections.sleep':
-      return 'Sen';
-    case 'wellnessDetails.sections.sleepScore':
-      return 'Ocena snu';
-    case 'wellnessDetails.sections.hrv':
-      return 'HRV';
-    case 'wellnessDetails.sections.restingHr':
-      return 'Tętno spoczynkowe';
-    case 'wellnessDetails.noData':
-      return 'Brak danych w tym okresie';
-    case 'wellnessDetails.spoken.latest':
-      return `${String(options?.section)} ${String(options?.value)}, ${String(options?.date)}`;
-    case 'wellnessDetails.spoken.average':
-      return `Średnia z okresu ${String(options?.average)}`;
-    default:
-      return key;
-  }
-}
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: mockT }),
-}));
 
 describe('useWellnessReadoutWords', () => {
   it('names the dates like the Waga screen, and speaks durations in hours and minutes', async () => {
@@ -47,7 +9,20 @@ describe('useWellnessReadoutWords', () => {
     expect(result.current.dates).toEqual({
       today: 'Dziś',
       yesterday: 'Wczoraj',
-      monthsShort: ['sty', 'lut', 'mar'],
+      monthsShort: [
+        'sty',
+        'lut',
+        'mar',
+        'kwi',
+        'maj',
+        'cze',
+        'lip',
+        'sie',
+        'wrz',
+        'paź',
+        'lis',
+        'gru',
+      ],
     });
     expect(result.current.spokenDuration.hours(7)).toBe('7 godz.');
     expect(result.current.spokenDuration.minutes(45)).toBe('45 min');
