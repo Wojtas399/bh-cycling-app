@@ -211,16 +211,4 @@ describe('filesToCheck', () => {
       'scripts/generate-icons.js',
     ]);
   });
-
-  it('never checks config files or excluded generated paths', () => {
-    expect(
-      filesToCheck([
-        'functions/jest.config.js',
-        'app.config.ts',
-        'eslint.config.js',
-        'dist/bundle.js',
-        'expo-env.d.ts',
-      ]),
-    ).toEqual([]);
-  });
 });

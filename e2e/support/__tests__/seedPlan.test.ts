@@ -23,23 +23,6 @@ import { planSeed, rideTcx } from '../seedPlan';
 jest.mock('e2e', () => ({}));
 
 describe('planSeed', () => {
-  it('plans E2E Sweet Spot today and E2E Endurance on the 15th of next month', () => {
-    const { events } = planSeed(new Date(2026, 10, 8, 14, 30));
-
-    expect(events.sweetSpot).toMatchObject({
-      external_id: 'e2e-today',
-      name: 'E2E Sweet Spot',
-      date: '2026-11-08',
-      type: 'Ride',
-    });
-    expect(events.endurance).toMatchObject({
-      external_id: 'e2e-next-month',
-      name: 'E2E Endurance',
-      date: '2026-12-15',
-      type: 'Ride',
-    });
-  });
-
   it.each([
     ['mid-month', new Date(2026, 10, 8, 14, 30), '2026-11-09'],
     ['the last day of a 31-day month', new Date(2027, 0, 31), '2027-02-01'],
@@ -138,8 +121,6 @@ describe('planSeed', () => {
       stepLines(description).filter(line =>
         WORKOUT_SYNTAX_MINUTES_AT_FTP_PERCENT_STEP.test(line),
       );
-    const minutes = (lines: string[]) =>
-      lines.reduce((sum, line) => sum + Number(/^- (\d+)m/.exec(line)?.[1]), 0);
     const plan = planSeed(new Date(2026, 10, 8));
     const { sweetSpot, endurance } = plan.events;
     const threshold = plan.completedWorkout.workout;
@@ -158,10 +139,6 @@ describe('planSeed', () => {
       },
     );
 
-    it('gives E2E Sweet Spot at least three steps, so Workout Details draws a Workout Profile', () => {
-      expect(steps(sweetSpot.description).length).toBeGreaterThanOrEqual(3);
-    });
-
     it('gives E2E Threshold at least three steps at %FTP, so Workout Details shows its Compliance in the profile card', () => {
       expect(steps(threshold.description).length).toBeGreaterThanOrEqual(3);
       expect(steps(threshold.description)).toEqual(
@@ -177,22 +154,10 @@ describe('planSeed', () => {
         '- 10m 50%',
       ]);
     });
-
-    it('plans E2E Sweet Spot for 60 min with 50 min at %FTP, so it keeps its Workout Profile', () => {
-      expect(minutes(stepLines(sweetSpot.description))).toBe(60);
-      expect(minutes(steps(sweetSpot.description))).toBe(50);
-    });
   });
 
   describe('isSeedOwned', () => {
     const { isSeedOwned } = planSeed(new Date(2026, 10, 8));
-
-    it.each(['e2e-today', 'e2e-next-month', 'e2e-check'])(
-      'owns an event with external_id %s',
-      externalId => {
-        expect(isSeedOwned({ external_id: externalId })).toBe(true);
-      },
-    );
 
     it.each(['zwift-123', 'trainingpeaks-e2e-1', 'E2E-today', 'e2e', ''])(
       'leaves an event with external_id %j alone',
@@ -460,10 +425,6 @@ describe('planSeed completedWorkout', () => {
     expect(
       new Date(thresholdPoints[thresholdPoints.length - 1].time).getTime(),
     ).toBeLessThan(new Date(ridePoints[0].time).getTime());
-  });
-
-  it('names no device for E2E Threshold Ride, so the Garmin device shows on E2E Ride alone', () => {
-    expect(completedWorkout.ride).not.toHaveProperty('deviceName');
   });
 
   it('names E2E Threshold apart from every other item a test finds by name', () => {

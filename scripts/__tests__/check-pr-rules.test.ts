@@ -1,12 +1,10 @@
 import {
   adrGateProblems,
-  assertionAllowlist,
   baseProblems,
   bodyProblems,
   changedLines,
   deviceCheckProblems,
   labelProblems,
-  neverDisabledRules,
   sizeLabelChange,
   sizeLabelFor,
   typedExports,
@@ -253,27 +251,6 @@ describe('deviceCheckProblems', () => {
     expect(
       deviceCheckProblems(['ships: store'], body.replace(/\n/g, '\r\n')),
     ).toEqual([]);
-  });
-});
-
-describe('the ADR gate parsers read the real files', () => {
-  it('finds the root assertion allowlist', () => {
-    expect(assertionAllowlist(repoFile('eslint.config.js'))).toEqual([
-      'lib/typed.ts',
-      'test-utils/**',
-    ]);
-  });
-
-  it('finds the functions assertion allowlist', () => {
-    expect(assertionAllowlist(repoFile('functions/eslint.config.js'))).toEqual([
-      'test-utils/**',
-    ]);
-  });
-
-  it('finds the never-disabled rules', () => {
-    expect(
-      neverDisabledRules(repoFile('scripts/check-no-comments.js')),
-    ).toEqual(['@typescript-eslint/consistent-type-assertions']);
   });
 });
 

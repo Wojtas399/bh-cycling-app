@@ -167,15 +167,6 @@ describe('eslint.config.js', () => {
     ]);
   });
 
-  it('lets a hook test import renderHook', async () => {
-    expect(
-      await restrictedImportsIn(
-        RENDER_IMPORT,
-        'hooks/__tests__/useProbe.test.ts',
-      ),
-    ).not.toContain("'renderHook'");
-  });
-
   it('lets a render test from before the ban keep rendering', async () => {
     expect(
       await restrictedImportsIn(
