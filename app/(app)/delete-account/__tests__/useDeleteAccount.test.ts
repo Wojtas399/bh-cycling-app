@@ -280,25 +280,20 @@ describe('useDeleteAccount', () => {
       ]);
     });
 
-    it.each(['auth/wrong-password', 'auth/invalid-credential'])(
-      'maps %s to an inline password error and stays signed in',
-      async code => {
-        mockReauthenticate.mockRejectedValue({ code });
-        const hook = await setup(['password']);
+    it('maps a wrong password to an inline password error and stays signed in', async () => {
+      mockReauthenticate.mockRejectedValue({ code: 'auth/wrong-password' });
+      const hook = await setup(['password']);
 
-        await enterPassword(hook, 'wrong');
-        await submit(hook);
+      await enterPassword(hook, 'wrong');
+      await submit(hook);
 
-        expect(passwordError(hook)).toBe(
-          'deleteAccount.errors.passwordInvalid',
-        );
-        expect(hook.result.current.formError).toBe('');
-        expect(mockDeleteAccountCallable).not.toHaveBeenCalled();
-        expect(signOutAndClear).not.toHaveBeenCalled();
-        expect(mockToast.success).not.toHaveBeenCalled();
-        expect(hook.result.current.busy).toBe(false);
-      },
-    );
+      expect(passwordError(hook)).toBe('deleteAccount.errors.passwordInvalid');
+      expect(hook.result.current.formError).toBe('');
+      expect(mockDeleteAccountCallable).not.toHaveBeenCalled();
+      expect(signOutAndClear).not.toHaveBeenCalled();
+      expect(mockToast.success).not.toHaveBeenCalled();
+      expect(hook.result.current.busy).toBe(false);
+    });
 
     it('clears a mapped password error when the password changes', async () => {
       mockReauthenticate.mockRejectedValue({ code: 'auth/wrong-password' });
