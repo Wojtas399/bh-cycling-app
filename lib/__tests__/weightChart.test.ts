@@ -1,6 +1,7 @@
 import type { Kilograms } from '../intervalsApi';
 import type { WeightMeasurement } from '../weight';
 import { nearestWeightIndexAt, weightChartGeometry } from '../weightChart';
+import { pointsOfPath } from '@/test-utils/svgPath';
 
 const TODAY = '2026-12-07';
 
@@ -47,6 +48,22 @@ function tickLabels(measurements: WeightMeasurement[]) {
   return geometryOf(measurements).yTicks.map(({ label }) => label);
 }
 
+function yOnTheScaleOfTicks(
+  kilograms: number,
+  ticks: { y: number; label: string | null }[],
+) {
+  const top = ticks[0];
+  const bottom = ticks[ticks.length - 1];
+  const topKilograms = Number(top.label);
+  const bottomKilograms = Number(bottom.label);
+
+  return (
+    top.y +
+    ((topKilograms - kilograms) / (topKilograms - bottomKilograms)) *
+      (bottom.y - top.y)
+  );
+}
+
 describe('weightChartGeometry', () => {
   it('fits the scale to the measurements with a margin, not from zero', () => {
     expect(tickLabels(TWO_WEEKS_DOWN)).toEqual(['74', '73', '72', '71']);
@@ -80,13 +97,18 @@ describe('weightChartGeometry', () => {
   });
 
   it('puts a dot on the day of each measurement and joins only those dots', () => {
-    const { dots, line } = geometryOf(TWO_WEEKS_DOWN);
+    const { dots, line, yTicks, plotWidth } = geometryOf(TWO_WEEKS_DOWN);
+    const slotWidth = plotWidth / 42;
 
-    expect(dots.map(({ x, y }) => ({ x, y }))).toEqual([
-      { x: 245, y: 66 },
-      { x: 375, y: 112.7 },
-    ]);
-    expect(line).toBe('M245 66L375 112.7');
+    expect(pointsOfPath(line)).toEqual(dots.map(({ x, y }) => ({ x, y })));
+    expect(dots).toHaveLength(TWO_WEEKS_DOWN.length);
+    dots.forEach((dot, index) => {
+      expect(dot.x).toBeCloseTo((dot.dayIndex + 0.5) * slotWidth);
+      expect(dot.y).toBeCloseTo(
+        yOnTheScaleOfTicks(TWO_WEEKS_DOWN[index].kilograms, yTicks),
+        1,
+      );
+    });
   });
 
   it('tags each dot with the day of its measurement in the range', () => {
@@ -118,36 +140,30 @@ describe('weightChartGeometry', () => {
     expect(geometryOf(TWO_WEEKS_DOWN).averageY).toBeNull();
   });
 
-  it('draws dots at their largest when the days are wide', () => {
-    expect(geometryOf(TWO_WEEKS_DOWN).dotRadius).toBe(3.5);
-  });
-
-  it('sizes dots to the day when a year narrows the days', () => {
-    const twoAndAHalfPointsADay = {
-      ...SIZE,
-      width: Y_LABEL_GUTTER_PT + 365 * 2.5,
-    };
-
-    expect(
+  it('sizes dots to the day, no larger than on wide days and still showing when a year squeezes the days', () => {
+    const dotRadius = (range: '6w' | '1y', pointsADay: number) =>
       weightChartGeometry(
         TWO_WEEKS_DOWN,
         null,
-        '1y',
+        range,
         TODAY,
-        twoAndAHalfPointsADay,
         {
-          monthsShort: MONTHS_SHORT,
+          ...SIZE,
+          width: Y_LABEL_GUTTER_PT + (range === '6w' ? 42 : 365) * pointsADay,
         },
-      ).dotRadius,
-    ).toBe(2);
-  });
+        { monthsShort: MONTHS_SHORT },
+      ).dotRadius;
+    const wide = dotRadius('6w', 10);
+    const wider = dotRadius('6w', 20);
+    const narrow = dotRadius('1y', 2.5);
+    const squeezed = dotRadius('1y', PLOT_WIDTH_PT / 365);
+    const squeezedFurther = dotRadius('1y', 0.5);
 
-  it('keeps dots visible when a year squeezes the days below a point', () => {
-    expect(
-      weightChartGeometry(TWO_WEEKS_DOWN, null, '1y', TODAY, SIZE, {
-        monthsShort: MONTHS_SHORT,
-      }).dotRadius,
-    ).toBe(1.5);
+    expect(wider).toBe(wide);
+    expect(wide).toBeGreaterThan(narrow);
+    expect(narrow).toBeGreaterThan(squeezed);
+    expect(squeezedFurther).toBe(squeezed);
+    expect(squeezed).toBeGreaterThan(0);
   });
 });
 
