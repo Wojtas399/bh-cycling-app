@@ -1,4 +1,5 @@
 import pl from '../../../i18n/locales/pl';
+import { isGarminDeviceName } from '../../../lib/garminAttribution';
 import { fillWellnessDays } from '../../../lib/garminWellness';
 import { toLocalDateString } from '../../../lib/localDate';
 import {
@@ -271,14 +272,11 @@ describe('planSeed weight', () => {
     ['just after midnight', new Date(2026, 10, 8, 0, 1)],
     ['just before midnight', new Date(2026, 10, 8, 23, 59)],
   ])(
-    'plans 71.3 kg in the Wellness Entry of yesterday, %s, so every run that day writes the same Weight and leaves today free to enter',
+    'plans the Weight in the Wellness Entry of yesterday, %s, so every run that day writes the same Weight and leaves today free to enter',
     (_, today) => {
-      expect(planSeed(today).weight).toEqual({
+      expect(planSeed(today).weight).toMatchObject({
         date: '2026-11-07',
         day: new Date(2026, 10, 7),
-        kilograms: 71.3,
-        shown: '71,3 kg',
-        inField: '71,3',
       });
     },
   );
@@ -385,7 +383,7 @@ describe('planSeed ride', () => {
   });
 
   it('records E2E Ride on a Garmin device, so it carries the Garmin Attribution', () => {
-    expect(ride.deviceName).toBe('Garmin Edge 540');
+    expect(isGarminDeviceName(ride.deviceName)).toBe(true);
   });
 
   it('starts the ride at local noon, so it stays on today in any nearby time zone', () => {

@@ -270,19 +270,34 @@ describe('the ADR gate parsers read the real files', () => {
     ]);
   });
 
-  it('finds the lib/typed.ts wrappers', () => {
-    expect(typedExports(repoFile('lib/typed.ts'))).toEqual([
-      'entries',
-      'fromEntries',
-      'pick',
-      'readJson',
-    ]);
-  });
-
   it('finds the never-disabled rules', () => {
     expect(
       neverDisabledRules(repoFile('scripts/check-no-comments.js')),
     ).toEqual(['@typescript-eslint/consistent-type-assertions']);
+  });
+});
+
+describe('typedExports', () => {
+  it('finds every exported function, generator, constant and class by name, but no type or local function', () => {
+    const source = [
+      'export function pick() {}',
+      'export async function readJson() {}',
+      'export function* walk() {}',
+      'export const cast = 1;',
+      'export let mutable = 2;',
+      'export class Box {}',
+      'export type Entry = [string, unknown];',
+      'function helper() {}',
+    ].join('\n');
+
+    expect(typedExports(source)).toEqual([
+      'Box',
+      'cast',
+      'mutable',
+      'pick',
+      'readJson',
+      'walk',
+    ]);
   });
 });
 

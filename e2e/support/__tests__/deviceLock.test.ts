@@ -478,6 +478,12 @@ describe('decideRelease', () => {
       ['ios', 'android'],
       session('/wt/a', 'device check'),
     );
+    const third = decideTake(
+      foreign.state,
+      ['ios', 'android'],
+      session('/wt/c', 'device check'),
+      world(),
+    );
     const next = decideTake(
       own.state,
       ['ios', 'android'],
@@ -489,7 +495,10 @@ describe('decideRelease', () => {
       expect.objectContaining({ platform: 'ios', action: 'refuse' }),
       expect.objectContaining({ platform: 'android', action: 'refuse' }),
     ]);
-    expect(foreign.state).toBe(check.state);
+    expect(third.verdicts).toEqual([
+      expect.objectContaining({ platform: 'ios', action: 'refuse' }),
+      expect.objectContaining({ platform: 'android', action: 'refuse' }),
+    ]);
     expect(own.verdicts).toEqual([
       { platform: 'ios', action: 'release' },
       { platform: 'android', action: 'release' },

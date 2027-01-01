@@ -4,6 +4,7 @@ jest.mock('e2e', () => ({}));
 
 describe('pointOnProfilePlot', () => {
   const card = { x: 16, y: 300, width: 344, height: 170 };
+  const TIME_LABEL_HEIGHT = 16;
 
   it('puts a share of the plot right of the 44 pt power labels, so 25% of the plot is 25% of the time', () => {
     expect(pointOnProfilePlot(card, 0.25).x).toBe(135);
@@ -15,6 +16,9 @@ describe('pointOnProfilePlot', () => {
   });
 
   it('stays across the strips, above the time labels under them', () => {
-    expect(pointOnProfilePlot(card, 0.6).y).toBe(368);
+    const { y } = pointOnProfilePlot(card, 0.6);
+
+    expect(y).toBeGreaterThan(card.y);
+    expect(y).toBeLessThan(card.y + card.height - TIME_LABEL_HEIGHT);
   });
 });

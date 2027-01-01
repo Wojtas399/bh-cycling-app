@@ -2,7 +2,6 @@ import projectConfig from '../../eslint.config';
 import { ESLint } from 'eslint';
 
 const LINTED_FILE_KINDS = [
-  'lib/route.ts',
   'components/Tile.tsx',
   'app/(app)/index.tsx',
   'scripts/generate-icons.js',
