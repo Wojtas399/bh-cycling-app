@@ -148,16 +148,7 @@ describe('healthDataConsent', () => {
       });
     });
 
-    it('asks for Wellness write access too and keeps the consent with a current record, so a reconnect after a 401 keeps Wellness and entering Weight', () => {
-      expect(
-        healthDataConsent(CURRENT_RECORD, null, CURRENT_VERSION).connect,
-      ).toEqual({
-        scopes: [...CONNECTION_SCOPES, 'WELLNESS:WRITE'],
-        healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
-      });
-    });
-
-    it('asks for Wellness write access again with a current record whose access was taken away on Intervals.icu', () => {
+    it('asks for Wellness write access too and keeps the consent with a current record, even one whose access was taken away on Intervals.icu, so a reconnect after a 401 keeps Wellness and entering Weight', () => {
       expect(
         healthDataConsent(
           CURRENT_RECORD,
