@@ -1,4 +1,9 @@
-import { markCacheClearDueIfGarminSeen } from '../garminCacheClear';
+import '@/test-utils/mockFileSystem';
+
+import {
+  noteGarminConnection,
+  startFirestoreCacheClear,
+} from '../garminCacheClear';
 import {
   getHealthDataConsentWithdrawn,
   setHealthDataConsentWithdrawn,
@@ -34,29 +39,27 @@ jest.mock('../firebase', () => ({
   GoogleSignin: { signOut: () => mockGoogleSignOut() },
 }));
 
-jest.mock('../garminCacheClear', () => ({
-  markCacheClearDueIfGarminSeen: jest.fn(),
-}));
-
-const queryClientClear = jest.spyOn(queryClient, 'clear');
-
 describe('signOutAndClear', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     callOrder.length = 0;
     setNeedsReconnect(false);
-    queryClientClear.mockImplementation(() => {
-      callOrder.push('queryClient.clear');
-    });
   });
 
-  it("clears the query client, signs out of Google, signs out of Firebase, then deletes Firestore's copy on disk", async () => {
+  it("drops the athlete's data from memory, signs out of Google and Firebase, then deletes Firestore's copy on disk", async () => {
+    const intervalsKey = ['intervals', 'athlete-1', 'wellness', '2026-11-02'];
+    const garminKey = ['garmin', 'user-1', 'streams', '25085818414'];
+
+    queryClient.setQueryData(intervalsKey, { restingHR: 48 });
+    queryClient.setQueryData(garminKey, { heartRate: [120, 130] });
+
     await signOutAndClear();
 
-    expect(queryClientClear).toHaveBeenCalledTimes(1);
-    expect(callOrder).toEqual([
-      'queryClient.clear',
-      'google.signOut',
+    expect(queryClient.getQueryData(intervalsKey)).toBeUndefined();
+    expect(queryClient.getQueryData(garminKey)).toBeUndefined();
+    expect(queryClient.getQueryCache().getAll()).toEqual([]);
+    expect(mockGoogleSignOut).toHaveBeenCalledTimes(1);
+    expect(callOrder.filter(call => call !== 'google.signOut')).toEqual([
       'auth.signOut',
       'firestore.terminate',
       'firestore.clearPersistence',
@@ -64,9 +67,13 @@ describe('signOutAndClear', () => {
   });
 
   it('makes the Firestore cache clear due at the next launch, so no Garmin data stays on the phone', async () => {
-    await signOutAndClear();
+    noteGarminConnection(true);
 
-    expect(jest.mocked(markCacheClearDueIfGarminSeen)).toHaveBeenCalledTimes(1);
+    await signOutAndClear();
+    mockClearPersistence.mockClear();
+    await startFirestoreCacheClear();
+
+    expect(mockClearPersistence).toHaveBeenCalledTimes(1);
   });
 
   it('resets the reconnect store', async () => {
