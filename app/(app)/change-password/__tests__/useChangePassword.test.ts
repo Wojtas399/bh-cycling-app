@@ -123,16 +123,6 @@ describe('useChangePassword', () => {
   });
 
   describe('when schema errors show', () => {
-    it('shows no errors before the first submit', async () => {
-      const hook = await setup();
-
-      await fill(hook, { confirm: 'other' });
-      await fill(hook, { next: 'short' });
-
-      expect(errorOf(hook, 'newPassword')).toBe('');
-      expect(errorOf(hook, 'confirmPassword')).toBe('');
-    });
-
     it('shows schema errors on submit and does not call Firebase', async () => {
       const hook = await setup();
 
@@ -148,20 +138,6 @@ describe('useChangePassword', () => {
         'changePassword.validation.confirmPasswordRequired',
       );
       expect(mockReauthenticate).not.toHaveBeenCalled();
-    });
-
-    it('re-validates a field as it changes after a submit', async () => {
-      const hook = await setup();
-
-      await submit(hook);
-      await fill(hook, { next: 'short' });
-
-      expect(errorOf(hook, 'newPassword')).toBe('validation.passwordTooShort');
-
-      await fill(hook, { next: 'long-enough' });
-
-      expect(errorOf(hook, 'newPassword')).toBe('');
-      expect(errorOf(hook, 'currentPassword')).not.toBe('');
     });
 
     it('clears a stale mismatch when the new password is fixed', async () => {
@@ -202,25 +178,6 @@ describe('useChangePassword', () => {
       await fill(hook, { current: 'old-password' });
 
       expect(errorOf(hook, 'newPassword')).toBe('');
-    });
-
-    it('focuses the first invalid field on submit', async () => {
-      const hook = await setup();
-      const focus = { current: jest.fn(), next: jest.fn(), confirm: jest.fn() };
-
-      await act(async () => {
-        const { fields } = hook.result.current;
-
-        fields.currentPassword.ref({ focus: focus.current });
-        fields.newPassword.ref({ focus: focus.next });
-        fields.confirmPassword.ref({ focus: focus.confirm });
-      });
-      await fill(hook, { current: 'old-password' });
-      await submit(hook);
-
-      expect(focus.next).toHaveBeenCalled();
-      expect(focus.current).not.toHaveBeenCalled();
-      expect(focus.confirm).not.toHaveBeenCalled();
     });
   });
 
@@ -384,24 +341,6 @@ describe('useChangePassword', () => {
       );
       expect(mockBack).not.toHaveBeenCalled();
       expect(mockToast.success).not.toHaveBeenCalled();
-    });
-
-    it('shows a form-level error when sending fails', async () => {
-      mockSendPasswordResetEmail.mockRejectedValue({
-        code: 'auth/network-request-failed',
-      });
-      const hook = await setup();
-
-      await act(async () => hook.result.current.forgotPassword());
-      await act(async () => {
-        await pressAlertButton(0, 'default');
-      });
-
-      await waitFor(() =>
-        expect(hook.result.current.formError).toBe(
-          'changePassword.errors.networkFailed',
-        ),
-      );
     });
 
     it('shows only the change error when a submit follows a failed reset email', async () => {

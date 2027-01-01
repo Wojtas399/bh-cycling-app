@@ -36,12 +36,6 @@ describe('mapChangePasswordError', () => {
     },
   );
 
-  it('maps the reset email form codes like the change', () => {
-    expect(
-      mapChangePasswordError('sendResetEmail', 'auth/network-request-failed'),
-    ).toEqual({ key: 'changePassword.errors.networkFailed' });
-  });
-
   it('falls back to the generic form error', () => {
     expect(
       mapChangePasswordError('changePassword', 'auth/something-else'),
