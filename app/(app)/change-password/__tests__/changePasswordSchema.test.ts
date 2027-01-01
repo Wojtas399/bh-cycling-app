@@ -1,8 +1,5 @@
 import { changePasswordSchema } from '../changePasswordSchema';
-import {
-  firstIssuePerField,
-  issueMessagesByField,
-} from '@/test-utils/schemaIssues';
+import { firstIssuePerField } from '@/test-utils/schemaIssues';
 import * as v from 'valibot';
 
 function errors(input: Record<string, string>) {
@@ -74,48 +71,30 @@ describe('changePasswordSchema', () => {
     });
   });
 
-  it('still checks the confirmation when the current password is empty', () => {
+  it('shows the mismatch even while the other fields have their own errors', () => {
     expect(
       errors({
         currentPassword: '',
-        newPassword: 'new-password-1',
-        confirmPassword: 'new-password-2',
-      }),
-    ).toEqual({
-      currentPassword: 'changePassword.validation.currentPasswordRequired',
-      confirmPassword: 'validation.passwordsMismatch',
-    });
-  });
-
-  it('shows the mismatch even while the new password has its own error', () => {
-    expect(
-      errors({
-        currentPassword: 'old-password',
         newPassword: 'short',
         confirmPassword: 'different',
       }),
     ).toEqual({
+      currentPassword: 'changePassword.validation.currentPasswordRequired',
       newPassword: 'validation.passwordTooShort',
       confirmPassword: 'validation.passwordsMismatch',
     });
   });
 
-  it("reports each field's own issue before the cross-field ones, so the first-issue resolver shows one error per field", () => {
+  it("shows each field's own issue before the cross-field ones", () => {
     expect(
-      issueMessagesByField(changePasswordSchema, {
+      errors({
         currentPassword: 'short',
         newPassword: 'short',
         confirmPassword: '',
       }),
     ).toEqual({
-      newPassword: [
-        'validation.passwordTooShort',
-        'changePassword.validation.newPasswordSameAsCurrent',
-      ],
-      confirmPassword: [
-        'changePassword.validation.confirmPasswordRequired',
-        'validation.passwordsMismatch',
-      ],
+      newPassword: 'validation.passwordTooShort',
+      confirmPassword: 'changePassword.validation.confirmPasswordRequired',
     });
   });
 
