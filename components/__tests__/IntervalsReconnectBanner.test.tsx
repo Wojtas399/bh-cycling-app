@@ -86,7 +86,7 @@ describe('IntervalsReconnectBanner', () => {
     expect(screen.queryByText('intervals.reconnectBanner.message')).toBeNull();
   });
 
-  it('renders the banner and invokes handleConnect after navigating to Settings on tap', async () => {
+  it('renders the banner, and on tap goes to Settings and opens the Intervals.icu sign-in', async () => {
     setNeedsReconnect(true);
 
     await renderBanner();

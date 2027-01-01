@@ -64,7 +64,7 @@ describe('handleIntervalsAuthError', () => {
     mockDelete.mockResolvedValue(undefined);
   });
 
-  it('marks needs-reconnect before anything else', async () => {
+  it('stops a mounted read, so no further request goes out with the refused token', async () => {
     connectIntervals();
     mockGetAthleteSettings.mockResolvedValue({ ftp: 265 });
     const { result, rerender, client } = await renderHookWithClient(() =>

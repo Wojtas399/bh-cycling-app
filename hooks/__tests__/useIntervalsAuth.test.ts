@@ -444,7 +444,7 @@ describe('useIntervalsAuth', () => {
       },
     );
 
-    it('re-enables the gated Intervals queries before invalidating them, so they refetch under the new consent', async () => {
+    it('reads the gated Intervals queries again, once, after the athlete reconnects', async () => {
       setNeedsReconnect(true);
       mockHttpsCallable.mockReturnValue(jest.fn().mockResolvedValue({}));
       mockPromptAsync.mockResolvedValue({
