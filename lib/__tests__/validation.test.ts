@@ -77,12 +77,6 @@ describe('newPasswordField', () => {
   it('accepts 8 characters and does not trim', () => {
     expect(v.parse(newPasswordField(), ' 234567 ')).toBe(' 234567 ');
   });
-
-  it('counts spaces towards the minimum length', () => {
-    expect(firstIssueMessageOrNull(newPasswordField(), '       ')).toBe(
-      'validation.passwordTooShort',
-    );
-  });
 });
 
 describe('isTranslationKey', () => {

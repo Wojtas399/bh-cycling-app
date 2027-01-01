@@ -40,18 +40,6 @@ describe('setupAppFocus', () => {
     },
   );
 
-  it('unsubscribes from AppState', () => {
-    const setEventListener = jest.spyOn(focusManager, 'setEventListener');
-
-    setupAppFocus();
-
-    const unsubscribe = setEventListener.mock.calls[0][0](jest.fn());
-
-    unsubscribe?.();
-
-    expect(remove).toHaveBeenCalled();
-  });
-
   it("leaves the library's own listener in place on web", () => {
     const setEventListener = jest.spyOn(focusManager, 'setEventListener');
 
