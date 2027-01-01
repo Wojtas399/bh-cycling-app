@@ -140,7 +140,7 @@ describe('garminCacheClear', () => {
     });
 
     it('starts the app anyway when the clear hangs, and keeps it due', async () => {
-      mockClearPersistence.mockReturnValue(new Promise(() => {}));
+      mockClearPersistence.mockReturnValueOnce(new Promise(() => {}));
 
       const launched = launch();
 
@@ -148,7 +148,10 @@ describe('garminCacheClear', () => {
       await launched;
 
       expect(isFirestoreReady()).toBe(true);
-      expect(filesIn(DOCUMENT_DIRECTORY)).not.toEqual([]);
+
+      await launch();
+
+      expect(mockClearPersistence).toHaveBeenCalledTimes(2);
     });
   });
 });
