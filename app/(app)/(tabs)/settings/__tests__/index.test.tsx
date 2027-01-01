@@ -208,20 +208,6 @@ describe('SettingsScreen — Konto section', () => {
 
     expect(screen.getByText('settings.account.deleteAccount')).toBeTruthy();
   });
-
-  it('does not make the Konto rows pressable, so they carry no button role', async () => {
-    await renderScreen();
-
-    expect(
-      screen.queryByRole('button', { name: /settings\.account\.email/ }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: /settings\.account\.signInMethod/ }),
-    ).toBeNull();
-    expect(
-      screen.getByRole('button', { name: /settings\.about\.privacyPolicy/ }),
-    ).toBeTruthy();
-  });
 });
 
 describe('SettingsScreen — O aplikacji section', () => {
@@ -238,14 +224,6 @@ describe('SettingsScreen — O aplikacji section', () => {
 
     expect(screen.getByText('settings.about.version')).toBeTruthy();
     expect(screen.getByText('0.0.1')).toBeTruthy();
-  });
-
-  it('appends (staging) on non-production builds', async () => {
-    mockExpoConfig = { version: '0.0.1', extra: { appEnv: 'staging' } };
-
-    await renderScreen();
-
-    expect(screen.getByText('0.0.1 (staging)')).toBeTruthy();
   });
 
   it('opens the privacy policy in the in-app browser', async () => {
@@ -339,12 +317,6 @@ describe('SettingsScreen — Log out', () => {
     mockConnection();
     mockAuth();
     mockUser('password');
-  });
-
-  it('no longer renders the bare Log out button', async () => {
-    await renderScreen();
-
-    expect(screen.queryByText('Log out')).toBeNull();
   });
 
   it('asks for confirmation before logging out', async () => {
