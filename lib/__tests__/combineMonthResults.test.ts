@@ -86,6 +86,7 @@ describe('combineMonthResults', () => {
   });
 
   it('merges a week spanning two months and slices it to the week', () => {
+    const june30 = workout(3, '2026-06-30');
     const july3 = workout(2, '2026-07-03');
     const july = {
       itemsByDate: {
@@ -102,11 +103,22 @@ describe('combineMonthResults', () => {
     const result = combineMonthResults(
       new Date(2026, 5, 29),
       new Date(2026, 6, 5),
-    )([month({ data: JUNE }), month({ data: july })]);
+    )([
+      month({
+        data: {
+          itemsByDate: {
+            ...EVERY_JUNE_2026_DAY_WITH_A_WORKOUT_ON_THE_10TH,
+            '2026-06-30': [june30],
+          },
+          notes: [],
+        },
+      }),
+      month({ data: july }),
+    ]);
 
     expect(result.data?.itemsByDate).toEqual({
       '2026-06-29': [],
-      '2026-06-30': [],
+      '2026-06-30': [june30],
       '2026-07-01': [],
       '2026-07-02': [],
       '2026-07-03': [july3],
