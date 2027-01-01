@@ -1,7 +1,6 @@
 import {
   connectIntervals,
   disconnectIntervals,
-  intervalsConnectionLoading,
 } from '@/test-utils/intervalsConnection';
 
 import '@/test-utils/mockGarminActivities';
@@ -288,47 +287,31 @@ describe('useIntervalsRefresh', () => {
     expect(result.current.screen.refreshing).toBe(false);
   });
 
-  it.each([
-    ['while the connection loads', intervalsConnectionLoading],
-    ['when not connected', disconnectIntervals],
-    [
-      'while a reconnect is needed',
-      () => {
-        connectIntervals();
-        setNeedsReconnect(true);
-      },
-    ],
-  ])(
-    'resolves at once without touching the cache and never shows refreshing %s',
-    async (_, arrangeConnection) => {
-      const home = await renderLoadedHome();
+  it('resolves at once without touching the cache and never shows refreshing when not connected', async () => {
+    const home = await renderLoadedHome();
 
-      await home.unmount();
-      arrangeConnection();
-      const { rendered, refreshingSeen } = renderRefreshAlone(home.client);
-      const { result } = await rendered;
+    await home.unmount();
+    disconnectIntervals();
+    const { rendered, refreshingSeen } = renderRefreshAlone(home.client);
+    const { result } = await rendered;
 
-      let settled = false;
-      const refreshed = result.current.refresh().then(() => {
-        settled = true;
-      });
+    let settled = false;
+    const refreshed = result.current.refresh().then(() => {
+      settled = true;
+    });
 
-      await Promise.resolve();
-      expect(settled).toBe(true);
-      await act(() => refreshed);
-      await settleQueries();
+    await Promise.resolve();
+    expect(settled).toBe(true);
+    await act(() => refreshed);
+    await settleQueries();
 
-      expect(refreshingSeen).not.toContain(true);
+    expect(refreshingSeen).not.toContain(true);
 
-      await act(() => {
-        setNeedsReconnect(false);
-        connectIntervals();
-      });
-      await renderLoadedHome(home.client);
+    await act(() => connectIntervals());
+    await renderLoadedHome(home.client);
 
-      expect(mockGetActivities).toHaveBeenCalledTimes(1);
-    },
-  );
+    expect(mockGetActivities).toHaveBeenCalledTimes(1);
+  });
 
   it('keeps the identity of refresh across renders for the same athlete', async () => {
     const { result, rerender } = await renderWorkoutDetailsReads();

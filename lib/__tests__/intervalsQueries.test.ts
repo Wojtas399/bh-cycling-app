@@ -16,6 +16,8 @@ import {
   todayQueryOptions,
   upcomingQueryOptions,
   usesGarminQueryOptions,
+  weightQueryOptions,
+  wellnessDetailsQueryOptions,
   workoutDayQueryOptions,
   workoutDetailsQueryOptions,
 } from '../intervalsQueries';
@@ -24,6 +26,7 @@ import { workoutDay } from '../workoutDetails';
 import { type QueryKey, skipToken } from '@tanstack/react-query';
 
 const TODAY = '2026-02-11';
+const OTHER_DAY = '2026-02-12';
 const CREDENTIALS = { accessToken: 'token-1', athleteId: 'athlete-1' };
 const ACTIVITY = { id: 'i42', day: '2026-02-10' };
 
@@ -155,6 +158,135 @@ describe('query keys', () => {
     },
   );
 
+  it.each([
+    [
+      'the upcoming items of another day',
+      upcomingQueryOptions(CREDENTIALS, TODAY, stored =>
+        getUpcomingItems(stored, TODAY, []),
+      ).queryKey,
+      upcomingQueryOptions(CREDENTIALS, OTHER_DAY, stored =>
+        getUpcomingItems(stored, OTHER_DAY, []),
+      ).queryKey,
+    ],
+    [
+      'the next Race seen from another day',
+      nextRaceQueryOptions(CREDENTIALS, TODAY).queryKey,
+      nextRaceQueryOptions(CREDENTIALS, OTHER_DAY).queryKey,
+    ],
+    [
+      "another day's Wellness Entry",
+      todayQueryOptions(CREDENTIALS, TODAY, 'on', stored =>
+        selectTodayEntry(stored, []),
+      ).queryKey,
+      todayQueryOptions(CREDENTIALS, OTHER_DAY, 'on', stored =>
+        selectTodayEntry(stored, []),
+      ).queryKey,
+    ],
+    [
+      "today's Fitness read alone, without Wellness",
+      todayQueryOptions(CREDENTIALS, TODAY, 'on', stored =>
+        selectTodayEntry(stored, []),
+      ).queryKey,
+      todayQueryOptions(CREDENTIALS, TODAY, 'off', stored =>
+        selectTodayEntry(stored, []),
+      ).queryKey,
+    ],
+    [
+      'the Fitness year up to another day',
+      fitnessQueryOptions(CREDENTIALS, TODAY).queryKey,
+      fitnessQueryOptions(CREDENTIALS, OTHER_DAY).queryKey,
+    ],
+    [
+      'the Weight read up to another day',
+      weightQueryOptions(CREDENTIALS, TODAY, true).queryKey,
+      weightQueryOptions(CREDENTIALS, OTHER_DAY, true).queryKey,
+    ],
+    [
+      'the Wellness details up to another day',
+      wellnessDetailsQueryOptions(CREDENTIALS, TODAY, true).queryKey,
+      wellnessDetailsQueryOptions(CREDENTIALS, OTHER_DAY, true).queryKey,
+    ],
+    [
+      'whether the athlete uses Garmin, seen from another day',
+      usesGarminQueryOptions(CREDENTIALS, TODAY).queryKey,
+      usesGarminQueryOptions(CREDENTIALS, OTHER_DAY).queryKey,
+    ],
+    [
+      'another month',
+      monthQueryOptions(CREDENTIALS, '2026-02', stored =>
+        selectMonth(stored, TODAY, []),
+      ).queryKey,
+      monthQueryOptions(CREDENTIALS, '2026-03', stored =>
+        selectMonth(stored, TODAY, []),
+      ).queryKey,
+    ],
+    [
+      "another Workout's details",
+      workoutDetailsQueryOptions(CREDENTIALS, 42, true, stored =>
+        selectWorkoutDetails(stored, 42, TODAY, []),
+      ).queryKey,
+      workoutDetailsQueryOptions(CREDENTIALS, 43, true, stored =>
+        selectWorkoutDetails(stored, 43, TODAY, []),
+      ).queryKey,
+    ],
+    [
+      "a Workout's details without its Activity's heart rate",
+      workoutDetailsQueryOptions(CREDENTIALS, 42, true, stored =>
+        selectWorkoutDetails(stored, 42, TODAY, []),
+      ).queryKey,
+      workoutDetailsQueryOptions(CREDENTIALS, 42, false, stored =>
+        selectWorkoutDetails(stored, 42, TODAY, []),
+      ).queryKey,
+    ],
+    [
+      'another Note',
+      noteDetailsQueryOptions(CREDENTIALS, 42).queryKey,
+      noteDetailsQueryOptions(CREDENTIALS, 43).queryKey,
+    ],
+    [
+      "another Activity's details",
+      activityDetailsQueryOptions(
+        CREDENTIALS,
+        ACTIVITY,
+        true,
+        buildActivityDetails,
+      ).queryKey,
+      activityDetailsQueryOptions(
+        CREDENTIALS,
+        { ...ACTIVITY, id: 'i43' },
+        true,
+        buildActivityDetails,
+      ).queryKey,
+    ],
+    [
+      "an Activity's details without its heart rate",
+      activityDetailsQueryOptions(
+        CREDENTIALS,
+        ACTIVITY,
+        true,
+        buildActivityDetails,
+      ).queryKey,
+      activityDetailsQueryOptions(
+        CREDENTIALS,
+        ACTIVITY,
+        false,
+        buildActivityDetails,
+      ).queryKey,
+    ],
+    [
+      'another paired Race',
+      raceQueryOptions(CREDENTIALS, 42).queryKey,
+      raceQueryOptions(CREDENTIALS, 43).queryKey,
+    ],
+    [
+      "another Activity's Route",
+      routeQueryOptions(CREDENTIALS, 'i42').queryKey,
+      routeQueryOptions(CREDENTIALS, 'i43').queryKey,
+    ],
+  ])('gives a key of its own to %s', (_, queryKey, otherQueryKey) => {
+    expect(queryKey).not.toEqual(otherQueryKey);
+  });
+
   it('keys a query skipped for want of credentials under no athlete', () => {
     expect(athleteSettingsQueryOptions(null).queryKey).toEqual([
       'intervals',
@@ -282,37 +414,6 @@ describe('fitnessQueryOptions', () => {
 });
 
 describe('activityDetailsQueryOptions', () => {
-  it("keys the Activity by its id and by whether it holds heart rate, under the athlete's prefix", () => {
-    expect(
-      activityDetailsQueryOptions(
-        CREDENTIALS,
-        ACTIVITY,
-        false,
-        buildActivityDetails,
-      ).queryKey,
-    ).toEqual([
-      'intervals',
-      'athlete-1',
-      'activity',
-      'i42',
-      { withHeartRate: false },
-    ]);
-    expect(
-      activityDetailsQueryOptions(
-        CREDENTIALS,
-        ACTIVITY,
-        true,
-        buildActivityDetails,
-      ).queryKey,
-    ).toEqual([
-      'intervals',
-      'athlete-1',
-      'activity',
-      'i42',
-      { withHeartRate: true },
-    ]);
-  });
-
   it('is skipped without credentials', () => {
     expect(
       activityDetailsQueryOptions(null, ACTIVITY, true, buildActivityDetails)

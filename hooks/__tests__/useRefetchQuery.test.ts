@@ -40,16 +40,24 @@ describe('useRefetchQuery', () => {
     expect(result.current).toBe(first);
   });
 
-  it('returns a new function once the key changes', async () => {
+  it('refetches the query under the new key once the key changes', async () => {
+    const fetchFirst = jest.fn().mockResolvedValue('first');
+    const fetchSecond = jest.fn().mockResolvedValue('second');
     let queryKey: QueryKey = ['note', 1];
-    const { result, rerender } = await renderHookWithClient(() =>
-      useRefetchQuery(queryKey),
-    );
-    const first = result.current;
+    const { result, rerender } = await renderHookWithClient(() => {
+      useQuery({ queryKey: ['note', 1], queryFn: fetchFirst });
+      useQuery({ queryKey: ['note', 2], queryFn: fetchSecond });
 
+      return useRefetchQuery(queryKey);
+    });
+
+    await settleQueries();
     queryKey = ['note', 2];
     await rerender(undefined);
+    await act(() => result.current());
+    await settleQueries();
 
-    expect(result.current).not.toBe(first);
+    expect(fetchSecond).toHaveBeenCalledTimes(2);
+    expect(fetchFirst).toHaveBeenCalledTimes(1);
   });
 });

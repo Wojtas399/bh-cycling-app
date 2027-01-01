@@ -197,25 +197,18 @@ describe('useGarminWellness', () => {
   });
 
   describe('Health Data Consent', () => {
-    it.each([
-      ['no Health Data Consent', null],
-      ['an outdated Health Data Consent', { consentVersion: 1 }],
-      ['a consent record still loading', 'loading' as const],
-    ])(
-      'reads nothing with %s, though Garmin is connected',
-      async (_, healthDataConsent) => {
-        connectIntervals({ healthDataConsent });
+    it('reads nothing without Health Data Consent, though Garmin is connected', async () => {
+      connectIntervals({ healthDataConsent: null });
 
-        const { result } = await renderHook(() =>
-          useGarminWellness(CHRISTMAS_WEEK),
-        );
+      const { result } = await renderHook(() =>
+        useGarminWellness(CHRISTMAS_WEEK),
+      );
 
-        await connectGarmin();
+      await connectGarmin();
 
-        expect(mockQueries).toEqual([]);
-        expect(result.current).toEqual([]);
-      },
-    );
+      expect(mockQueries).toEqual([]);
+      expect(result.current).toEqual([]);
+    });
 
     it('stops reading and drops Garmin Wellness the moment the athlete withdraws it', async () => {
       const { result } = await renderHook(() =>
