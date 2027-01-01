@@ -9,6 +9,7 @@ describe('summariseActivity', () => {
   it('lists the metrics the Activity has, in display order', () => {
     expect(
       summariseActivity({
+        type: 'Ride',
         icu_variability_index: 1.04,
         icu_average_watts: 182,
         distance: 30_500,
@@ -22,16 +23,35 @@ describe('summariseActivity', () => {
     ]);
   });
 
-  it('drops a metric the Activity lacks but keeps a 0', () => {
+  it('drops a metric the Activity lacks but keeps a 0 that is a result', () => {
     expect(
       summariseActivity({
+        type: 'Ride',
         moving_time: 0,
-        distance: 0,
+        icu_training_load: 0,
         icu_average_watts: undefined,
       }),
     ).toEqual([
       { metric: 'movingTime', value: 0 },
-      { metric: 'distance', value: 0 },
+      { metric: 'load', value: 0 },
+    ]);
+  });
+
+  it('drops a zero distance, speed, elevation gain, average power and NP, which only mean nothing was recorded', () => {
+    expect(
+      summariseActivity({
+        type: 'VirtualRide',
+        moving_time: 3600,
+        distance: 0,
+        average_speed: 0,
+        total_elevation_gain: 0,
+        icu_average_watts: 0,
+        icu_weighted_avg_watts: 0,
+        average_heartrate: 138,
+      }),
+    ).toEqual([
+      { metric: 'movingTime', value: 3600 },
+      { metric: 'averageHeartRate', value: 138 },
     ]);
   });
 });

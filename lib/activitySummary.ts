@@ -68,12 +68,31 @@ export function withHeartRateFields<Field extends keyof IntervalsActivity>(
   return withHeartRate ? [...fields, ...ACTIVITY_HEART_RATE_FIELDS] : fields;
 }
 
+const FIELDS_WHOSE_ZERO_MEANS_NOT_RECORDED: ReadonlySet<ActivityMetricField> =
+  new Set([
+    'distance',
+    'average_speed',
+    'total_elevation_gain',
+    'icu_average_watts',
+    'icu_weighted_avg_watts',
+  ]);
+
+export type SummarisedActivity = Partial<
+  Pick<IntervalsActivity, ActivityMetricField>
+> & { type: string };
+
 export function summariseActivity(
-  activity: Partial<Pick<IntervalsActivity, ActivityMetricField>>,
+  activity: SummarisedActivity,
 ): ActivityMetric[] {
   return ACTIVITY_METRIC_FIELDS.flatMap(([metric, field]) => {
     const value = activity[field];
 
-    return isFiniteNumber(value) ? [{ metric, value }] : [];
+    return isFiniteNumber(value) && isRecorded(field, value)
+      ? [{ metric, value }]
+      : [];
   });
+}
+
+function isRecorded(field: ActivityMetricField, value: number): boolean {
+  return value > 0 || !FIELDS_WHOSE_ZERO_MEANS_NOT_RECORDED.has(field);
 }
