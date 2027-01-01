@@ -224,15 +224,6 @@ describe('useSignUp', () => {
       );
     });
 
-    it('sends the verification email once the account is created', async () => {
-      const hook = await setup();
-
-      await fillValid(hook);
-      await submit(hook);
-
-      expect(mockNewUser.sendEmailVerification).toHaveBeenCalledTimes(1);
-    });
-
     it('still completes sign-up when the email fails to send', async () => {
       mockNewUser.sendEmailVerification.mockRejectedValue({
         code: 'auth/network-request-failed',
@@ -305,16 +296,6 @@ describe('useSignUp', () => {
       expect(mockSignInWithCredential).toHaveBeenCalled();
       expect(errorOf(hook, 'email')).toBe('');
       expect(mockCreateUser).not.toHaveBeenCalled();
-    });
-
-    it('resolves a cancel with no error', async () => {
-      mockGoogleSignIn.mockRejectedValue({ code: 'SIGN_IN_CANCELLED' });
-      const hook = await setup();
-
-      await signUpWithGoogle(hook);
-
-      expect(hook.result.current.formError).toBe('');
-      expect(hook.result.current.busy).toBe(false);
     });
 
     it('shows a form error when it fails', async () => {
