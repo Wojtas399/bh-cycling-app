@@ -7,10 +7,17 @@ import { useHealthDataConsentRecord } from '../useHealthDataConsentRecord';
 import { useIntervalsAuth } from '../useIntervalsAuth';
 import { useIntervalsConnection } from '../useIntervalsConnection';
 import { useIntervalsRead } from '../useIntervalsRead';
+import { usePreferences } from '../usePreferences';
+import { useToday } from '../useToday';
 import {
   HEALTH_DATA_CONSENT_VERSION,
   PRIVACY_POLICY_URL,
 } from '@/constants/legal';
+import { useFitnessChart } from '@/hooks/fitness/useFitnessChart';
+import { useTodayCards } from '@/hooks/home/useTodayCards';
+import { useWeightCard } from '@/hooks/home/useWeightCard';
+import { useWeightChart } from '@/hooks/weight/useWeightChart';
+import { useWellnessDetails } from '@/hooks/wellness/useWellnessDetails';
 import { reportError } from '@/lib/errorReporting';
 import {
   noteGarminConnection,
@@ -18,13 +25,18 @@ import {
 } from '@/lib/garminCacheClear';
 import type { GarminConnection } from '@/lib/garminConnection';
 import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
-import { IntervalsApiError } from '@/lib/intervalsApi';
+import {
+  IntervalsApiError,
+  getWellness,
+  getWellnessRange,
+} from '@/lib/intervalsApi';
 import type { IntervalsCredentials } from '@/lib/intervalsQueries';
 import {
   getNeedsReconnect,
   setNeedsReconnect,
 } from '@/lib/intervalsReconnectStore';
 import { toast } from '@/lib/toast';
+import { preferences } from '@/test-utils/preferences';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { settleQueries } from '@/test-utils/settle';
 import { queryOptions, skipToken } from '@tanstack/react-query';
@@ -84,6 +96,72 @@ jest.mock('../useHealthDataConsentRecord', () => ({
 jest.mock('../useGarminConnection', () => ({
   useGarminConnection: jest.fn(),
 }));
+
+jest.mock('../usePreferences', () => ({
+  usePreferences: jest.fn(),
+}));
+
+jest.mock('../useToday', () => ({
+  useToday: jest.fn(),
+}));
+
+jest.mock('@/lib/intervalsApi', () => ({
+  ...jest.requireActual('@/lib/intervalsApi'),
+  getWellness: jest.fn(),
+  getWellnessRange: jest.fn(),
+}));
+
+const TODAY = '2026-10-11';
+
+const mockGetWellness = jest.mocked(getWellness);
+const mockGetWellnessRange = jest.mocked(getWellnessRange);
+
+function serveHealthData() {
+  mockGetWellness.mockResolvedValue({
+    ctl: 42.6,
+    atl: 50.4,
+    readiness: 63,
+    sleepSecs: 28620,
+    hrv: 52,
+    restingHR: 48,
+  });
+  mockGetWellnessRange.mockImplementation(async (_token, _athleteId, range) => {
+    if (range.fields?.includes('weight')) {
+      return [
+        { id: '2026-10-04', weight: 71.2 },
+        { id: TODAY, weight: 70.8 },
+      ];
+    }
+
+    if (range.fields?.includes('sleepSecs')) {
+      return [{ id: TODAY, readiness: 63, sleepSecs: 28620, hrv: 52 }];
+    }
+
+    return [
+      { id: '2026-10-10', ctl: 41.8, atl: 47.9, ctlLoad: 64 },
+      { id: TODAY, ctl: 42.6, atl: 50.4, ctlLoad: null },
+    ];
+  });
+}
+
+function healthDataRequests(): number {
+  return (
+    mockGetWellness.mock.calls.length + mockGetWellnessRange.mock.calls.length
+  );
+}
+
+function renderAuthWithHealthDataScreens() {
+  return renderHookWithClient(() => ({
+    auth: useIntervalsAuth(),
+    screens: {
+      home: useTodayCards().state,
+      homeWeight: useWeightCard().state,
+      fitness: useFitnessChart().state,
+      wellness: useWellnessDetails().state,
+      weight: useWeightChart(() => {}).state,
+    },
+  }));
+}
 
 const INTERVALS_KEY = ['intervals', 'athlete-1', 'upcoming', '2026-10-11'];
 const WELLNESS_KEY = ['intervals', 'athlete-1', 'wellness', '2026-10-11'];
@@ -191,6 +269,7 @@ const mockReportError = jest.mocked(reportError);
 const mockUseIntervalsConnection = jest.mocked(useIntervalsConnection);
 const mockUseHealthDataConsentRecord = jest.mocked(useHealthDataConsentRecord);
 const mockUseGarminConnection = jest.mocked(useGarminConnection);
+const mockUsePreferences = jest.mocked(usePreferences);
 const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
 function mockGivenConsent() {
@@ -256,6 +335,8 @@ describe('useIntervalsAuth', () => {
       record: null,
     });
     mockUseGarminConnection.mockReturnValue({ status: 'notConnected' });
+    jest.mocked(useToday).mockReturnValue(TODAY);
+    mockUsePreferences.mockReturnValue(preferences());
     mockSetDoc.mockResolvedValue(undefined);
     mockClearPersistence.mockResolvedValue();
     setNeedsReconnect(false);
@@ -1048,6 +1129,64 @@ describe('useIntervalsAuth', () => {
         expect(client.getQueryData(WEIGHT_KEY)).toBeUndefined();
         expect(client.getQueryData(WELLNESS_DETAILS_KEY)).toBeUndefined();
         expect(client.getQueryData(INTERVALS_KEY)).toEqual([]);
+      });
+
+      it('takes the Wellness, Weight, Fitness, Fatigue and Form already on screen off every screen once the withdraw succeeds, and asks Intervals.icu for no more health data', async () => {
+        mockHttpsCallable.mockReturnValue(
+          jest.fn().mockResolvedValue({
+            data: { healthDataConsentGiven: false },
+          }),
+        );
+        mockGivenConsent();
+        mockUsePreferences.mockReturnValue(
+          preferences({ weightEnabled: true }),
+        );
+        serveHealthData();
+        mockPromptAsync.mockResolvedValue({
+          type: 'success',
+          params: { code: 'auth-code' },
+        });
+        const { result } = await renderAuthWithHealthDataScreens();
+
+        await waitFor(() =>
+          expect(result.current.screens).toEqual({
+            home: {
+              status: 'ready',
+              fitness: { fitness: 43, fatigue: 50, form: -7 },
+              wellness: expect.arrayContaining([
+                { key: 'readiness', value: '63' },
+              ]),
+            },
+            homeWeight: expect.objectContaining({
+              status: 'ready',
+              latest: { date: TODAY, kilograms: 70.8 },
+            }),
+            fitness: expect.objectContaining({ status: 'ready' }),
+            wellness: expect.objectContaining({ status: 'ready' }),
+            weight: expect.objectContaining({ status: 'ready' }),
+          }),
+        );
+        const requestsBeforeWithdrawing = healthDataRequests();
+
+        await turnConsentOff(result.current.auth.handleHealthDataConsentSwitch);
+        await waitFor(() =>
+          expect(result.current.auth.healthDataConsentGiven).toBe(false),
+        );
+        await settleQueries();
+
+        const consentAskedFor = {
+          status: 'needsScope',
+          prompt: 'needsConsent',
+        };
+
+        expect(result.current.screens).toEqual({
+          home: consentAskedFor,
+          homeWeight: consentAskedFor,
+          fitness: consentAskedFor,
+          wellness: consentAskedFor,
+          weight: consentAskedFor,
+        });
+        expect(healthDataRequests()).toBe(requestsBeforeWithdrawing);
       });
 
       it('keeps no Garmin data in memory once the withdraw succeeds, and leaves ending the Garmin Connection to the backend, which follows the dropped consent record', async () => {
