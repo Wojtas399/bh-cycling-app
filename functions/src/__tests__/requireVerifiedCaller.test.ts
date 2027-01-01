@@ -25,6 +25,12 @@ describe('requireVerifiedCaller', () => {
     mockStoredDocs.clear();
   });
 
+  it('rejects a call with no signed-in user', async () => {
+    await expect(
+      requireVerifiedCaller(callableRequest(undefined)),
+    ).rejects.toMatchObject({ code: 'unauthenticated' });
+  });
+
   it('accepts any session of an athlete who never ended their sessions', async () => {
     await expect(requireVerifiedCaller(signedInAt(100))).resolves.toMatchObject(
       { uid: 'user-1' },
