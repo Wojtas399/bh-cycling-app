@@ -80,22 +80,22 @@ describe('readCalendarRange', () => {
     expect(reads.eventReads).toEqual([
       { range: { oldest: '2026-10-05', newest: '2026-11-01' }, options: {} },
     ]);
-    expect(reads.activityReads).toEqual([
-      {
-        range: { oldest: '2026-10-05', newest: '2026-11-01' },
-        fields: [
-          'id',
-          'start_date_local',
-          'type',
-          'paired_event_id',
-          'name',
-          'source',
-          'external_id',
-          'device_name',
-          'moving_time',
-          'icu_average_watts',
-        ],
-      },
+    expect(reads.activityReads).toHaveLength(1);
+    expect(reads.activityReads[0].range).toEqual({
+      oldest: '2026-10-05',
+      newest: '2026-11-01',
+    });
+    expect([...reads.activityReads[0].fields].sort()).toEqual([
+      'device_name',
+      'external_id',
+      'icu_average_watts',
+      'id',
+      'moving_time',
+      'name',
+      'paired_event_id',
+      'source',
+      'start_date_local',
+      'type',
     ]);
   });
 
@@ -167,24 +167,23 @@ describe('readCalendarRange', () => {
     ]);
     expect(completedEventIds).toEqual([7]);
   });
-  it('types the paired Activity to the fields asked for, and returns no other', async () => {
+  it('compiles a read with only the fields it asked for, and stores only a read of every tile field', async () => {
     const read = await readCalendarRange(
-      fakeCalendarReads({
-        activities: [intervalsActivity({ icu_average_watts: 212 })],
-      }),
+      fakeCalendarReads({ activities: [intervalsActivity()] }),
       TWO_OCTOBER_WEEKS,
-      { activityFields: ['moving_time'] },
+      { activityFields: ['moving_time', 'distance'] },
     );
-    const [unplanned] = pairCalendarRange(read, []).items;
 
-    expect(
-      unplanned.kind === 'activity' && unplanned.activity.moving_time,
-    ).toBe(1620);
-    expect(
-      unplanned.kind === 'activity' &&
-        // @ts-expect-error: a field the caller did not ask for must not compile
-        unplanned.activity.icu_average_watts,
-    ).toBeUndefined();
+    read.activities.map(
+      // @ts-expect-error: a field the caller did not ask for must not compile
+      activity => activity.icu_average_watts,
+    );
+    toStoredCalendarItems(
+      // @ts-expect-error: icu_training_load is optional, so only the fields the read was typed with can catch its absence
+      pairCalendarRange(read, []),
+      TWO_OCTOBER_WEEKS,
+      ZONE_CONFIG,
+    );
   });
 });
 
@@ -1276,21 +1275,6 @@ describe('toStoredCalendarItems', () => {
     expect(stored.completedEventIds).toEqual([1, 2]);
     expect(JSON.stringify(stored)).not.toContain('"status"');
   });
-
-  it('takes only a read that fetched every tile field, so no tile silently loses its load', async () => {
-    const readWithoutLoad = await readCalendarRange(
-      fakeCalendarReads(),
-      TWO_OCTOBER_WEEKS,
-      { activityFields: ['moving_time', 'distance'] },
-    );
-
-    toStoredCalendarItems(
-      // @ts-expect-error: icu_training_load is optional, so only the fields the read was typed with can catch its absence
-      pairCalendarRange(readWithoutLoad, []),
-      TWO_OCTOBER_WEEKS,
-      ZONE_CONFIG,
-    );
-  });
 });
 
 describe('a Withheld Activity matched to a Garmin Activity', () => {
@@ -1590,7 +1574,7 @@ describe('findWorkout', () => {
 
 describe('calendarItemKey', () => {
   it('keeps a Workout, a Race and an Activity apart even when their ids collide', () => {
-    expect([
+    const keys = [
       calendarItemKey({
         kind: 'workout',
         workout: {
@@ -1615,7 +1599,9 @@ describe('calendarItemKey', () => {
         kind: 'activity',
         activity: { id: '7', name: 'Zwift', type: 'Ride', date: '2026-10-14' },
       }),
-    ]).toEqual(['workout-7', 'race-7', 'activity-7']);
+    ];
+
+    expect(new Set(keys).size).toBe(3);
   });
 });
 

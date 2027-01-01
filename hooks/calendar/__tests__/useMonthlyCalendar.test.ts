@@ -38,6 +38,8 @@ describe('useMonthlyCalendar', () => {
     mockGetActivities.mockResolvedValue([]);
   });
 
+  afterEach(() => jest.useRealTimers());
+
   it('exposes the visible calendar month and fetches it', async () => {
     const { result, client } = await renderHookWithClient(() =>
       useMonthlyCalendar(),
@@ -76,22 +78,23 @@ describe('useMonthlyCalendar', () => {
   });
 
   it('goToNextMonth/goToPreviousMonth step by calendar month', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 15, 12));
+
     const { result } = await renderHookWithClient(() => useMonthlyCalendar());
 
     await waitFor(() => expect(result.current.query.data).toBeDefined());
 
-    const currentMonth = result.current.month;
+    expect(toLocalDateString(result.current.month)).toBe('2026-12-01');
 
     await act(async () => result.current.goToNextMonth());
     await waitFor(() => expect(result.current.query.data).toBeDefined());
 
-    expect(result.current.month).toEqual(
-      new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1),
-    );
+    expect(toLocalDateString(result.current.month)).toBe('2027-01-01');
 
     await act(async () => result.current.goToPreviousMonth());
 
-    expect(result.current.month).toEqual(currentMonth);
+    expect(toLocalDateString(result.current.month)).toBe('2026-12-01');
   });
 
   it("goToToday goes back to today's month", async () => {
