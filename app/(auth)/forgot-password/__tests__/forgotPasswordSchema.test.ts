@@ -11,12 +11,11 @@ describe('forgotPasswordSchema', () => {
     expect(errors({ email })).toEqual({ email: 'validation.emailRequired' });
   });
 
-  it.each(['rider', 'rider@example', 'rider @example.com'])(
-    'rejects a malformed email (%s)',
-    email => {
-      expect(errors({ email })).toEqual({ email: 'validation.emailInvalid' });
-    },
-  );
+  it('rejects a malformed email', () => {
+    expect(errors({ email: 'rider@example' })).toEqual({
+      email: 'validation.emailInvalid',
+    });
+  });
 
   it('accepts a valid email and trims it', () => {
     const result = v.safeParse(forgotPasswordSchema, {

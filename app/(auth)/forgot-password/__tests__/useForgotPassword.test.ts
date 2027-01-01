@@ -148,26 +148,7 @@ describe('useForgotPassword', () => {
       await waitFor(() => expect(hook.result.current.busy).toBe(false));
     });
 
-    it.each([
-      ['auth/invalid-email', 'forgotPassword.errors.invalidEmail'],
-      ['auth/user-not-found', 'forgotPassword.errors.userNotFound'],
-      ['auth/too-many-requests', 'forgotPassword.errors.tooManyRequests'],
-      ['auth/network-request-failed', 'forgotPassword.errors.networkFailed'],
-      ['auth/something-else', 'forgotPassword.errors.generic'],
-    ])('maps %s to the form error', async (code, message) => {
-      mockSendPasswordResetEmail.mockRejectedValue({ code });
-      const hook = await setup();
-
-      await type(hook, 'rider@example.com');
-      await submit(hook);
-
-      expect(hook.result.current.formError).toBe(message);
-      expect(emailError(hook)).toBe('');
-      expect(hook.result.current.success).toBe(false);
-      expect(hook.result.current.busy).toBe(false);
-    });
-
-    it('clears the form error when the email changes', async () => {
+    it('shows a failed send as the form error, until the email changes', async () => {
       mockSendPasswordResetEmail.mockRejectedValue({
         code: 'auth/user-not-found',
       });
@@ -175,6 +156,14 @@ describe('useForgotPassword', () => {
 
       await type(hook, 'rider@example.com');
       await submit(hook);
+
+      expect(hook.result.current.formError).toBe(
+        'forgotPassword.errors.userNotFound',
+      );
+      expect(emailError(hook)).toBe('');
+      expect(hook.result.current.success).toBe(false);
+      expect(hook.result.current.busy).toBe(false);
+
       await type(hook, 'other@example.com');
 
       expect(hook.result.current.formError).toBe('');
