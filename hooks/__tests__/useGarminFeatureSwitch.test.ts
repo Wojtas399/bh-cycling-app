@@ -62,18 +62,13 @@ describe('useGarminFeatureSwitch', () => {
     expect(result.current).toEqual(OFF);
   });
 
-  it('is off when the document has no enabled field', async () => {
+  it.each([
+    ['no enabled field', {}],
+    ['an enabled that is not a boolean', { enabled: 'true' }],
+  ])('is off when the document has %s', async (_, data) => {
     const { result } = await renderHook(() => useGarminFeatureSwitch());
 
-    await emitSnapshot({});
-
-    expect(result.current).toEqual(OFF);
-  });
-
-  it('is off when enabled is not a boolean', async () => {
-    const { result } = await renderHook(() => useGarminFeatureSwitch());
-
-    await emitSnapshot({ enabled: 'true' });
+    await emitSnapshot(data);
 
     expect(result.current).toEqual(OFF);
   });

@@ -166,6 +166,7 @@ describe('useGarminActivities', () => {
         maxHeartRateBpm: 176,
         averageCadenceRpm: 84,
         streamsPath: 'users/user-1/garminActivities/1/streams.json',
+        routePath: 'users/user-1/garminActivities/1/route.json',
         lapCount: 3,
       },
     });
@@ -185,28 +186,8 @@ describe('useGarminActivities', () => {
         averageHeartRateBpm: 141,
         maxHeartRateBpm: 176,
         averageCadenceRpm: 84,
-      },
-    ]);
-  });
-
-  it('keeps the path of the Route file, so Activity Details can download it', async () => {
-    const { result } = await renderHook(() =>
-      useGarminActivities(CHRISTMAS_WEEK),
-    );
-
-    await connectGarmin();
-    await emitGarminActivities({
-      '1': {
-        ...RIDE,
         routePath: 'users/user-1/garminActivities/1/route.json',
       },
-    });
-
-    expect(result.current).toEqual([
-      expect.objectContaining({
-        id: '1',
-        routePath: 'users/user-1/garminActivities/1/route.json',
-      }),
     ]);
   });
 
@@ -369,20 +350,7 @@ describe('useGarminActivities', () => {
     ]);
   });
 
-  it('keeps one read for the same range, however often it re-renders', async () => {
-    const { rerender } = await renderHook(
-      ({ range }: { range: CalendarRange }) => useGarminActivities(range),
-      { initialProps: { range: CHRISTMAS_WEEK } },
-    );
-
-    await connectGarmin();
-    await rerender({ range: { ...CHRISTMAS_WEEK } });
-    await rerender({ range: { ...CHRISTMAS_WEEK } });
-
-    expect(mockQueries).toHaveLength(1);
-  });
-
-  it('keeps the same list between snapshots, so a select built on it stays put', async () => {
+  it('keeps one read and the same list for the same range, however often it re-renders', async () => {
     const { result, rerender } = await renderHook(
       ({ range }: { range: CalendarRange }) => useGarminActivities(range),
       { initialProps: { range: CHRISTMAS_WEEK } },
@@ -394,7 +362,9 @@ describe('useGarminActivities', () => {
     const first = result.current;
 
     await rerender({ range: { ...CHRISTMAS_WEEK } });
+    await rerender({ range: { ...CHRISTMAS_WEEK } });
 
+    expect(mockQueries).toHaveLength(1);
     expect(result.current).toBe(first);
   });
 

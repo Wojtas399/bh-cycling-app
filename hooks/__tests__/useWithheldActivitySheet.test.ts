@@ -15,15 +15,11 @@ const GARMIN_RIDE: WithheldActivityRef = {
 };
 
 describe('useWithheldActivitySheet', () => {
-  it('starts closed, with no Activity', async () => {
+  it('starts closed, with no Activity, and opens for the tapped Activity', async () => {
     const { result } = await renderHook(() => useWithheldActivitySheet());
 
     expect(result.current.visible).toBe(false);
     expect(result.current.activity).toBeNull();
-  });
-
-  it('opens for the tapped Activity', async () => {
-    const { result } = await renderHook(() => useWithheldActivitySheet());
 
     await act(async () => result.current.open(STRAVA_RIDE));
 

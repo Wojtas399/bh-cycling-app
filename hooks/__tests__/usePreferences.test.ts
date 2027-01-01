@@ -59,7 +59,7 @@ describe('usePreferences', () => {
     expect(mockDoc).toHaveBeenCalledWith('users/user-1/preferences/features');
   });
 
-  it('keeps Weight off for an athlete who never set their preferences', async () => {
+  it('turns Wellness on and keeps Weight off for an athlete who never set their preferences', async () => {
     const { result } = await renderHookWithClient(() => usePreferences());
 
     await emitSnapshot(undefined);
@@ -67,16 +67,6 @@ describe('usePreferences', () => {
     expect(result.current).toMatchObject({
       loading: false,
       weightEnabled: false,
-    });
-  });
-
-  it('turns Wellness on for an athlete who never set their preferences', async () => {
-    const { result } = await renderHookWithClient(() => usePreferences());
-
-    await emitSnapshot(undefined);
-
-    expect(result.current).toMatchObject({
-      loading: false,
       wellnessEnabled: true,
     });
   });

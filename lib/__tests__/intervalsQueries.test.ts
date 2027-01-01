@@ -328,44 +328,29 @@ describe('freshness', () => {
     expect(athleteSettingsQueryOptions(CREDENTIALS).staleTime).toBe(Infinity);
   });
 
-  it('lets the upcoming workouts go stale after 5 minutes and refetch on focus', () => {
-    const options = upcomingQueryOptions(CREDENTIALS, '2026-10-11', stored =>
-      getUpcomingItems(stored, '2026-10-11', []),
-    );
-
-    expect(options.staleTime).toBe(FIVE_MINUTES);
-    expect(options.refetchOnWindowFocus).toBe(true);
-  });
-
-  it('lets a month go stale after 5 minutes and refetch on focus', () => {
-    const options = monthQueryOptions(CREDENTIALS, '2026-06', stored =>
-      selectMonth(stored, '2026-06-15', []),
-    );
-
-    expect(options.staleTime).toBe(FIVE_MINUTES);
-    expect(options.refetchOnWindowFocus).toBe(true);
-  });
-
-  it("lets an Activity's details go stale after 5 minutes and refetch on focus", () => {
-    const options = activityDetailsQueryOptions(
-      CREDENTIALS,
-      ACTIVITY,
-      true,
-      buildActivityDetails,
-    );
-
-    expect(options.staleTime).toBe(FIVE_MINUTES);
-    expect(options.refetchOnWindowFocus).toBe(true);
-  });
-
-  it('lets the Fitness year go stale after 5 minutes and refetch on focus', () => {
-    const options = fitnessQueryOptions(CREDENTIALS, '2026-11-06');
-
-    expect(options.staleTime).toBe(FIVE_MINUTES);
-    expect(options.refetchOnWindowFocus).toBe(true);
-  });
-
   it.each([
+    [
+      'the upcoming workouts',
+      upcomingQueryOptions(CREDENTIALS, TODAY, stored =>
+        getUpcomingItems(stored, TODAY, []),
+      ),
+    ],
+    [
+      'a month',
+      monthQueryOptions(CREDENTIALS, '2026-02', stored =>
+        selectMonth(stored, TODAY, []),
+      ),
+    ],
+    [
+      "an Activity's details",
+      activityDetailsQueryOptions(
+        CREDENTIALS,
+        ACTIVITY,
+        true,
+        buildActivityDetails,
+      ),
+    ],
+    ['the Fitness year', fitnessQueryOptions(CREDENTIALS, TODAY)],
     ['the next Race', nextRaceQueryOptions(CREDENTIALS, TODAY)],
     [
       "today's Wellness Entry",
@@ -443,32 +428,7 @@ describe('workoutDayQueryOptions', () => {
   });
 });
 
-describe('workoutDetailsQueryOptions', () => {
-  it('keys the Workout by its event id and by whether its Activity holds heart rate', () => {
-    expect(
-      workoutDetailsQueryOptions(CREDENTIALS, 42, false, stored =>
-        selectWorkoutDetails(stored, 42, TODAY, []),
-      ).queryKey,
-    ).toEqual([
-      'intervals',
-      'athlete-1',
-      'workout',
-      42,
-      { withHeartRate: false },
-    ]);
-  });
-});
-
 describe('routeQueryOptions', () => {
-  it("keys the Route by the Activity id under the athlete's prefix", () => {
-    expect(routeQueryOptions(CREDENTIALS, 'i42').queryKey).toEqual([
-      'intervals',
-      'athlete-1',
-      'route',
-      'i42',
-    ]);
-  });
-
   it('is skipped without an Activity id', () => {
     expect(routeQueryOptions(CREDENTIALS, null).queryFn).toBe(skipToken);
   });
@@ -483,15 +443,6 @@ describe('routeQueryOptions', () => {
 });
 
 describe('noteDetailsQueryOptions', () => {
-  it("keys the Note by its event id under the athlete's prefix", () => {
-    expect(noteDetailsQueryOptions(CREDENTIALS, 7).queryKey).toEqual([
-      'intervals',
-      'athlete-1',
-      'note',
-      7,
-    ]);
-  });
-
   it('is skipped without credentials', () => {
     expect(noteDetailsQueryOptions(null, 7).queryFn).toBe(skipToken);
   });

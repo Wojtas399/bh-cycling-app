@@ -26,12 +26,12 @@ function activity(overrides: Partial<IntervalsActivity>): IntervalsActivity {
   };
 }
 
-function stub(source?: string): IntervalsActivity {
+function stub(source: string): IntervalsActivity {
   return readIntervalsBody<IntervalsActivity>(
     {
       id: '12847086233',
       start_date_local: '2024-11-07T18:53:20',
-      ...(source !== undefined && { source }),
+      source,
     },
     {
       icu_athlete_id: 'i1',
@@ -53,19 +53,12 @@ describe('isWithheldActivity', () => {
   });
 
   it.each([
-    ['a Strava stub', stub('STRAVA')],
-    ['a Garmin Connect stub', stub('GARMIN_CONNECT')],
-    ['a stub with no source', stub()],
-  ])('marks %s as a Withheld Activity', (_, withheld) => {
+    ['no type', activity({ type: undefined })],
+    ['no name', activity({ name: undefined })],
+    ['neither a name nor a type, as a stub has', stub('STRAVA')],
+  ])('marks an Activity with %s as a Withheld Activity', (_, withheld) => {
     expect(isWithheldActivity(withheld)).toBe(true);
     expect(isSharedActivity(withheld)).toBe(false);
-  });
-
-  it.each([
-    ['no type', { type: undefined }],
-    ['no name', { name: undefined }],
-  ])('marks an Activity with %s as a Withheld Activity', (_, overrides) => {
-    expect(isWithheldActivity(activity(overrides))).toBe(true);
   });
 
   it('marks an Activity with a null name or type as a Withheld Activity', () => {

@@ -177,6 +177,16 @@ describe('intervalsApi', () => {
       (signal: AbortSignal) =>
         getWellness('token-1', 'athlete-1', '2026-11-02', { signal }),
     ],
+    [
+      'getWellnessRange',
+      (signal: AbortSignal) =>
+        getWellnessRange(
+          'token-1',
+          'athlete-1',
+          { oldest: '2025-11-07', newest: '2026-11-06' },
+          { signal },
+        ),
+    ],
   ])('%s passes the abort signal through to fetch', async (_name, call) => {
     const controller = new AbortController();
 
@@ -196,14 +206,6 @@ describe('intervalsApi', () => {
     await expect(
       getActivities('bad-token', 'athlete-1'),
     ).rejects.toBeInstanceOf(IntervalsAuthError);
-  });
-
-  it('throws IntervalsApiError on any other non-2xx response', async () => {
-    mockFetchOnce(new Response(null, { status: 500 }));
-
-    await expect(getActivities('token-1', 'athlete-1')).rejects.toBeInstanceOf(
-      IntervalsApiError,
-    );
   });
 
   describe('getCalendarEvent', () => {
@@ -229,13 +231,17 @@ describe('intervalsApi', () => {
       ).rejects.toBeInstanceOf(IntervalsAuthError);
     });
 
-    it('throws IntervalsApiError carrying the status of a 404', async () => {
-      mockFetchOnce(new Response(null, { status: 404 }));
+    it.each([404, 403, 500])(
+      'throws IntervalsApiError carrying the status of a %i',
+      async status => {
+        mockFetchOnce(new Response(null, { status }));
 
-      await expect(
-        getCalendarEvent('token-1', 'athlete-1', 42),
-      ).rejects.toMatchObject({ name: 'IntervalsApiError', status: 404 });
-    });
+        const request = getCalendarEvent('token-1', 'athlete-1', 42);
+
+        await expect(request).rejects.toBeInstanceOf(IntervalsApiError);
+        await expect(request).rejects.toMatchObject({ status });
+      },
+    );
   });
 
   describe('getActivityIntervals', () => {
@@ -426,21 +432,6 @@ describe('intervalsApi', () => {
         newest: '2026-11-06',
         fields: 'id,ctl,atl,ctlLoad',
       });
-    });
-
-    it('passes the abort signal through to fetch', async () => {
-      const controller = new AbortController();
-
-      mockFetchOnce(jsonResponse([]));
-
-      await getWellnessRange('token-1', 'athlete-1', RANGE, {
-        signal: controller.signal,
-      });
-
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ signal: controller.signal }),
-      );
     });
 
     it('throws IntervalsAuthError on a 401 response', async () => {

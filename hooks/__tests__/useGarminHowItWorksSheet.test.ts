@@ -6,14 +6,10 @@ async function renderSheet(connectIntervals: () => void = jest.fn()) {
 }
 
 describe('useGarminHowItWorksSheet', () => {
-  it('starts closed', async () => {
+  it('starts closed, opens and closes', async () => {
     const { result } = await renderSheet();
 
     expect(result.current.visible).toBe(false);
-  });
-
-  it('opens and closes', async () => {
-    const { result } = await renderSheet();
 
     await act(async () => result.current.open());
 
