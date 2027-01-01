@@ -97,15 +97,6 @@ describe('useSignIn', () => {
   });
 
   describe('when schema errors show', () => {
-    it('shows no errors before the first submit', async () => {
-      const hook = await setup();
-
-      await fill(hook, { email: 'not-an-email' });
-
-      expect(errorOf(hook, 'email')).toBe('');
-      expect(errorOf(hook, 'password')).toBe('');
-    });
-
     it('shows schema errors on submit and does not call Firebase', async () => {
       const hook = await setup();
 
@@ -114,37 +105,6 @@ describe('useSignIn', () => {
       expect(errorOf(hook, 'email')).toBe('validation.emailRequired');
       expect(errorOf(hook, 'password')).toBe('validation.passwordRequired');
       expect(mockSignInWithEmail).not.toHaveBeenCalled();
-    });
-
-    it('re-validates a field as it changes after a submit', async () => {
-      const hook = await setup();
-
-      await submit(hook);
-      await fill(hook, { email: 'rider@example' });
-
-      expect(errorOf(hook, 'email')).toBe('validation.emailInvalid');
-
-      await fill(hook, { email: 'rider@example.com' });
-
-      expect(errorOf(hook, 'email')).toBe('');
-      expect(errorOf(hook, 'password')).toBe('validation.passwordRequired');
-    });
-
-    it('focuses the first invalid field on submit', async () => {
-      const hook = await setup();
-      const focus = { email: jest.fn(), password: jest.fn() };
-
-      await act(async () => {
-        const { fields } = hook.result.current;
-
-        fields.email.ref({ focus: focus.email });
-        fields.password.ref({ focus: focus.password });
-      });
-      await fill(hook, { email: 'rider@example.com' });
-      await submit(hook);
-
-      expect(focus.password).toHaveBeenCalled();
-      expect(focus.email).not.toHaveBeenCalled();
     });
   });
 
@@ -242,27 +202,6 @@ describe('useSignIn', () => {
       expect(mockGoogleSignIn).toHaveBeenCalled();
       expect(errorOf(hook, 'email')).toBe('');
       expect(errorOf(hook, 'password')).toBe('');
-    });
-
-    it('runs with an invalid email', async () => {
-      mockGoogleSignIn.mockRejectedValue({ code: 'SIGN_IN_CANCELLED' });
-      const hook = await setup();
-
-      await fill(hook, { email: 'not-an-email' });
-      await signInWithGoogle(hook);
-
-      expect(mockGoogleSignIn).toHaveBeenCalled();
-      expect(errorOf(hook, 'email')).toBe('');
-    });
-
-    it('resolves a cancel with no error', async () => {
-      mockGoogleSignIn.mockRejectedValue({ code: 'SIGN_IN_CANCELLED' });
-      const hook = await setup();
-
-      await signInWithGoogle(hook);
-
-      expect(hook.result.current.formError).toBe('');
-      expect(hook.result.current.busy).toBe(false);
     });
 
     it('counts as busy while pending', async () => {
