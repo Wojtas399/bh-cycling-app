@@ -97,8 +97,8 @@ describe('weightChartGeometry', () => {
   });
 
   it('puts a dot on the day of each measurement and joins only those dots', () => {
-    const { dots, line, yTicks, plotWidth } = geometryOf(TWO_WEEKS_DOWN);
-    const slotWidth = plotWidth / 42;
+    const { dots, line, yTicks } = geometryOf(TWO_WEEKS_DOWN);
+    const slotWidth = PLOT_WIDTH_PT / 42;
 
     expect(pointsOfPath(line)).toEqual(dots.map(({ x, y }) => ({ x, y })));
     expect(dots).toHaveLength(TWO_WEEKS_DOWN.length);
