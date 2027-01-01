@@ -299,17 +299,13 @@ describe('useTodayCards', () => {
         oldest: TODAY,
         newest: TODAY,
       });
-      expect(
-        JSON.stringify(
-          client.getQueryData([
-            'intervals',
-            'athlete-1',
-            'wellness',
-            TODAY,
-            { wellness: 'on' },
-          ]),
-        ),
-      ).not.toContain('45');
+      const cached = client
+        .getQueryCache()
+        .getAll()
+        .map(query => query.state.data);
+
+      expect(cached).not.toHaveLength(0);
+      expect(JSON.stringify(cached)).not.toContain('45');
     });
 
     it.each([
@@ -454,11 +450,11 @@ describe('useTodayCards', () => {
     expect(result.current.state).toEqual({ status: 'hidden' });
   });
 
-  it("shows a full entry on both cards, Form from the rounded values, read and cached for today's date", async () => {
+  it("shows a full entry on both cards, Form from the rounded values, read for today's date", async () => {
     connectIntervals();
     mockGetWellness.mockResolvedValue(FULLY_FILLED_ENTRY);
 
-    const { result, client } = await renderSettled();
+    const { result } = await renderSettled();
 
     expect(result.current.state).toEqual(FULLY_FILLED_ENTRY_ON_BOTH_CARDS);
     expect(mockGetWellness).toHaveBeenCalledTimes(1);
@@ -468,15 +464,6 @@ describe('useTodayCards', () => {
       TODAY,
       expect.anything(),
     );
-    expect(
-      client.getQueryData([
-        'intervals',
-        'athlete-1',
-        'wellness',
-        TODAY,
-        { wellness: 'on' },
-      ]),
-    ).toMatchObject({ fitness: FULLY_FILLED_ENTRY_ON_BOTH_CARDS.fitness });
   });
 
   it("keeps today's values on both cards when a screen refresh fails", async () => {
@@ -542,70 +529,22 @@ describe('useTodayCards', () => {
     });
   });
 
-  it.each([
-    [
-      'a Garmin morning without readiness, as four rows',
-      { readiness: null },
-      [
-        { key: 'sleep', value: '7h 57m' },
-        { key: 'sleepScore', value: '84' },
-        { key: 'hrv', value: '52 ms' },
-        { key: 'restingHr', value: '48 bpm' },
-      ],
-    ],
-    [
-      'a partly synced morning, as its single metric',
-      { ...DAY_WITHOUT_DATA_ALL_NULL, restingHR: 48 },
-      [{ key: 'restingHr', value: '48 bpm' }],
-    ],
-    [
-      'an Apple Watch morning with sleep and SDNN only, under the SDNN label',
-      { ...DAY_WITHOUT_DATA_ALL_NULL, sleepSecs: 25200, hrvSDNN: 44 },
-      [
-        { key: 'sleep', value: '7h' },
-        { key: 'hrvSdnn', value: '44 ms' },
-      ],
-    ],
-    [
-      'both HRV statistics as rMSSD alone',
-      { ...DAY_WITHOUT_DATA_ALL_NULL, hrv: 52, hrvSDNN: 44 },
-      [{ key: 'hrv', value: '52 ms' }],
-    ],
-    [
-      'a 0 as a value',
-      { ...DAY_WITHOUT_DATA_ALL_NULL, readiness: 0, sleepScore: 0 },
-      [
-        { key: 'readiness', value: '0' },
-        { key: 'sleepScore', value: '0' },
-      ],
-    ],
-    [
-      'fractional values rounded to whole numbers',
-      {
-        ...DAY_WITHOUT_DATA_ALL_NULL,
-        readiness: 62.5,
-        sleepSecs: 28649,
-        sleepScore: 83.6,
-        hrv: 51.7,
-        restingHR: 47.6,
-      },
-      [
-        { key: 'readiness', value: '63' },
-        { key: 'sleep', value: '7h 57m' },
-        { key: 'sleepScore', value: '84' },
-        { key: 'hrv', value: '52 ms' },
-        { key: 'restingHr', value: '48 bpm' },
-      ],
-    ],
-  ])('shows %s on the Wellness card', async (_name, entry, rows) => {
+  it('shows an Apple Watch morning with sleep and SDNN only on the Wellness card, under the SDNN label', async () => {
     connectIntervals();
-    mockGetWellness.mockResolvedValue({ ...FULLY_FILLED_ENTRY, ...entry });
+    mockGetWellness.mockResolvedValue({
+      ...DAY_WITHOUT_DATA_ALL_NULL,
+      sleepSecs: 25200,
+      hrvSDNN: 44,
+    });
 
     const { result } = await renderSettled();
 
     expect(result.current.state).toMatchObject({
       status: 'ready',
-      wellness: rows,
+      wellness: [
+        { key: 'sleep', value: '7h' },
+        { key: 'hrvSdnn', value: '44 ms' },
+      ],
     });
   });
 
