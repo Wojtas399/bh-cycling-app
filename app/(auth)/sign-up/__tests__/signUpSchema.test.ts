@@ -78,27 +78,15 @@ describe('signUpSchema', () => {
     ).toEqual({ confirmPassword: 'signUp.validation.confirmPasswordRequired' });
   });
 
-  it('still checks the confirmation when the email is invalid', () => {
+  it('shows the mismatch even while the other fields have their own errors', () => {
     expect(
       errors({
         email: '',
-        password: 'password-1',
-        confirmPassword: 'password-2',
-      }),
-    ).toEqual({
-      email: 'validation.emailRequired',
-      confirmPassword: 'validation.passwordsMismatch',
-    });
-  });
-
-  it('shows the mismatch even while the password has its own error', () => {
-    expect(
-      errors({
-        email: 'rider@example.com',
         password: 'short',
         confirmPassword: 'different',
       }),
     ).toEqual({
+      email: 'validation.emailRequired',
       password: 'validation.passwordTooShort',
       confirmPassword: 'validation.passwordsMismatch',
     });
