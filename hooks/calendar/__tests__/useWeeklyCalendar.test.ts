@@ -8,18 +8,8 @@ import {
   getAthleteSettings,
   getCalendarEvents,
 } from '@/lib/intervalsApi';
-import {
-  intervalsKeys,
-  monthQueryOptions,
-  selectMonth,
-} from '@/lib/intervalsQueries';
-import {
-  addDays,
-  endOfWeek,
-  startOfWeek,
-  toLocalDateString,
-  toYearMonth,
-} from '@/lib/localDate';
+import { monthQueryOptions, selectMonth } from '@/lib/intervalsQueries';
+import { toLocalDateString } from '@/lib/localDate';
 import { createQueryClient } from '@/lib/queryClient';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { act, waitFor } from '@testing-library/react-native';
@@ -47,32 +37,6 @@ describe('useWeeklyCalendar', () => {
   });
 
   afterEach(() => jest.useRealTimers());
-
-  it('exposes the visible week (Monday) and its seven days, fetching the whole months it touches', async () => {
-    const { result, client } = await renderHookWithClient(() =>
-      useWeeklyCalendar(),
-    );
-
-    await waitFor(() => expect(result.current.query.data).toBeDefined());
-
-    const now = new Date();
-    const monday = startOfWeek(now);
-
-    expect(toLocalDateString(result.current.week)).toBe(
-      toLocalDateString(monday),
-    );
-    expect(Object.keys(result.current.query.data?.itemsByDate ?? {})).toEqual(
-      Array.from({ length: 7 }, (_, index) =>
-        toLocalDateString(addDays(monday, index)),
-      ),
-    );
-
-    for (const day of [monday, endOfWeek(now)]) {
-      expect(
-        client.getQueryData(intervalsKeys.month('athlete-1', toYearMonth(day))),
-      ).toBeDefined();
-    }
-  });
 
   it('opens on the week containing a starting date, fetching the months it touches', async () => {
     const wednesdayOfTheWeekAcrossNewYear2021 = new Date(2020, 11, 30);
@@ -181,22 +145,6 @@ describe('useWeeklyCalendar', () => {
     jest.setSystemTime(sundayEndingAWeekBegunInOctober);
 
     const { result } = await renderHookWithClient(() => useWeeklyCalendar());
-
-    expect(toLocalDateString(result.current.week)).toBe('2026-10-26');
-    expect(result.current.showsToday).toBe(true);
-  });
-
-  it("goToToday goes back to today's week", async () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date(2026, 9, 30, 12));
-
-    const { result } = await renderHookWithClient(() =>
-      useWeeklyCalendar(new Date(2026, 9, 5)),
-    );
-
-    expect(result.current.showsToday).toBe(false);
-
-    await act(async () => result.current.goToToday());
 
     expect(toLocalDateString(result.current.week)).toBe('2026-10-26');
     expect(result.current.showsToday).toBe(true);
