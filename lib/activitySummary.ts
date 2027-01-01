@@ -46,6 +46,28 @@ const ACTIVITY_METRIC_FIELDS = [
 
 export type ActivityMetricField = (typeof ACTIVITY_METRIC_FIELDS)[number];
 
+export const ACTIVITY_HEART_RATE_FIELDS = [
+  'average_heartrate',
+  'max_heartrate',
+] as const satisfies readonly ActivityMetricField[];
+
+export type ActivityHeartRateField =
+  (typeof ACTIVITY_HEART_RATE_FIELDS)[number];
+
+const HEART_RATE_FIELDS: ReadonlySet<ActivityMetricField> = new Set(
+  ACTIVITY_HEART_RATE_FIELDS,
+);
+
+export const ACTIVITY_METRIC_FIELD_NAMES: readonly ActivityMetricField[] =
+  ACTIVITY_METRIC_FIELDS.filter(field => !HEART_RATE_FIELDS.has(field));
+
+export function withHeartRateFields<Field extends keyof IntervalsActivity>(
+  fields: readonly Field[],
+  withHeartRate: boolean,
+): readonly (Field | ActivityHeartRateField)[] {
+  return withHeartRate ? [...fields, ...ACTIVITY_HEART_RATE_FIELDS] : fields;
+}
+
 type ActivityKind = 'cycling' | 'foot' | 'other';
 
 const FOOT_TYPES: ReadonlySet<string> = new Set([
@@ -107,28 +129,6 @@ const METRICS_BY_KIND: Record<
   ],
 };
 
-export const ACTIVITY_HEART_RATE_FIELDS = [
-  'average_heartrate',
-  'max_heartrate',
-] as const satisfies readonly ActivityMetricField[];
-
-export type ActivityHeartRateField =
-  (typeof ACTIVITY_HEART_RATE_FIELDS)[number];
-
-const HEART_RATE_FIELDS: ReadonlySet<ActivityMetricField> = new Set(
-  ACTIVITY_HEART_RATE_FIELDS,
-);
-
-export const ACTIVITY_METRIC_FIELD_NAMES: readonly ActivityMetricField[] =
-  ACTIVITY_METRIC_FIELDS.filter(field => !HEART_RATE_FIELDS.has(field));
-
-export function withHeartRateFields<Field extends keyof IntervalsActivity>(
-  fields: readonly Field[],
-  withHeartRate: boolean,
-): readonly (Field | ActivityHeartRateField)[] {
-  return withHeartRate ? [...fields, ...ACTIVITY_HEART_RATE_FIELDS] : fields;
-}
-
 const FIELDS_WHOSE_ZERO_MEANS_NOT_RECORDED: ReadonlySet<ActivityMetricField> =
   new Set([
     'distance',
@@ -138,7 +138,7 @@ const FIELDS_WHOSE_ZERO_MEANS_NOT_RECORDED: ReadonlySet<ActivityMetricField> =
     'icu_weighted_avg_watts',
   ]);
 
-export type SummarisedActivity = Partial<
+type SummarisedActivity = Partial<
   Pick<IntervalsActivity, ActivityMetricField>
 > & { type: string };
 
