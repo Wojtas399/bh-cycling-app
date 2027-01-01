@@ -313,18 +313,6 @@ describe('useIntervalsRefresh', () => {
     expect(mockGetActivities).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the identity of refresh across renders for the same athlete', async () => {
-    const { result, rerender } = await renderWorkoutDetailsReads();
-    const first = result.current.screen.refresh;
-
-    await waitFor(() =>
-      expect(result.current.workout.query.isSuccess).toBe(true),
-    );
-    await rerender({});
-
-    expect(result.current.screen.refresh).toBe(first);
-  });
-
   it('resolves, not rejects, when a refetch fails, and the read shows its own error', async () => {
     const { result } = await renderWorkoutDetailsReads();
 

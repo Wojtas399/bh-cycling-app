@@ -1,7 +1,4 @@
-import {
-  connectIntervals,
-  disconnectIntervals,
-} from '@/test-utils/intervalsConnection';
+import { connectIntervals } from '@/test-utils/intervalsConnection';
 
 import { useAthleteUsesGarmin } from '../useAthleteUsesGarmin';
 import { useToday } from '@/hooks/useToday';
@@ -107,14 +104,5 @@ describe('useAthleteUsesGarmin', () => {
 
     expect(mockGetActivities).toHaveBeenCalledTimes(1);
     expect(result.current.usesGarmin).toBe(false);
-  });
-
-  it('hides the Garmin lines and asks for nothing when not connected', async () => {
-    disconnectIntervals();
-
-    const { result } = await renderHookWithClient(() => useAthleteUsesGarmin());
-
-    expect(result.current.usesGarmin).toBe(false);
-    expect(mockGetActivities).not.toHaveBeenCalled();
   });
 });

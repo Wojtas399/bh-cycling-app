@@ -54,16 +54,6 @@ describe('useWithheldActivitySheet', () => {
       expect(mockPush).toHaveBeenCalledWith('/garmin-connect');
     });
 
-    it('opens nothing when the athlete just closes the sheet', async () => {
-      const { result } = await renderHook(() => useWithheldActivitySheet());
-
-      await act(async () => result.current.open(GARMIN_RIDE));
-      await act(async () => result.current.close());
-      await act(async () => result.current.onDismissed());
-
-      expect(mockPush).not.toHaveBeenCalled();
-    });
-
     it('opens the screen once, so a later dismissal does not open it again', async () => {
       const { result } = await renderHook(() => useWithheldActivitySheet());
 

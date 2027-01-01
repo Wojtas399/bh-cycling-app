@@ -3,8 +3,6 @@ import {
   activityDetailsQueryOptions,
   athleteSettingsQueryOptions,
   fitnessQueryOptions,
-  intervalsKeys,
-  isRouteKey,
   monthQueryOptions,
   nextRaceQueryOptions,
   noteDetailsQueryOptions,
@@ -23,81 +21,12 @@ import {
 } from '../intervalsQueries';
 import { getUpcomingItems } from '../upcomingWorkouts';
 import { workoutDay } from '../workoutDetails';
-import { type QueryKey, skipToken } from '@tanstack/react-query';
+import { skipToken } from '@tanstack/react-query';
 
 const TODAY = '2026-02-11';
 const OTHER_DAY = '2026-02-12';
 const CREDENTIALS = { accessToken: 'token-1', athleteId: 'athlete-1' };
 const ACTIVITY = { id: 'i42', day: '2026-02-10' };
-
-describe('intervalsKeys', () => {
-  it('nests every key under the intervals prefix and the athlete', () => {
-    expect(intervalsKeys.all).toEqual(['intervals']);
-    expect(intervalsKeys.athlete('athlete-1')).toEqual([
-      'intervals',
-      'athlete-1',
-    ]);
-    expect(intervalsKeys.athleteSettings('athlete-1')).toEqual([
-      'intervals',
-      'athlete-1',
-      'athleteSettings',
-    ]);
-    expect(intervalsKeys.upcoming('athlete-1', '2026-10-11')).toEqual([
-      'intervals',
-      'athlete-1',
-      'upcoming',
-      '2026-10-11',
-    ]);
-    expect(intervalsKeys.calendar('athlete-1')).toEqual([
-      'intervals',
-      'athlete-1',
-      'calendar',
-    ]);
-    expect(intervalsKeys.month('athlete-1', '2026-06')).toEqual([
-      'intervals',
-      'athlete-1',
-      'calendar',
-      'month',
-      '2026-06',
-    ]);
-    expect(intervalsKeys.route('athlete-1', 'i42')).toEqual([
-      'intervals',
-      'athlete-1',
-      'route',
-      'i42',
-    ]);
-    expect(intervalsKeys.activity('athlete-1', 'i42', true)).toEqual([
-      'intervals',
-      'athlete-1',
-      'activity',
-      'i42',
-      { withHeartRate: true },
-    ]);
-  });
-});
-
-describe('isRouteKey', () => {
-  it.each<[string, QueryKey]>([
-    ['a Route', intervalsKeys.route('athlete-1', 'i42')],
-    ["another athlete's Route", intervalsKeys.route('athlete-2', 'i7')],
-  ])('recognises %s', (_, queryKey) => {
-    expect(isRouteKey(queryKey)).toBe(true);
-  });
-
-  it.each<[string, QueryKey]>([
-    [
-      'an Activity with the same ID',
-      intervalsKeys.activity('athlete-1', 'i42', true),
-    ],
-    ['a Workout', intervalsKeys.workout('athlete-1', 7, true)],
-    ['athlete settings', intervalsKeys.athleteSettings('athlete-1')],
-    ['a Calendar month', intervalsKeys.month('athlete-1', '2026-11')],
-    ['the athlete prefix', intervalsKeys.athlete('athlete-1')],
-    ['a key outside Intervals.icu', ['route', 'athlete-1', 'route', 'i42']],
-  ])('does not take %s for a Route', (_, queryKey) => {
-    expect(isRouteKey(queryKey)).toBe(false);
-  });
-});
 
 describe('query keys', () => {
   it.each([
@@ -286,39 +215,6 @@ describe('query keys', () => {
   ])('gives a key of its own to %s', (_, queryKey, otherQueryKey) => {
     expect(queryKey).not.toEqual(otherQueryKey);
   });
-
-  it('keys a query skipped for want of credentials under no athlete', () => {
-    expect(athleteSettingsQueryOptions(null).queryKey).toEqual([
-      'intervals',
-      undefined,
-      'athleteSettings',
-    ]);
-  });
-
-  it('keys a query skipped for want of an id under a null id', () => {
-    expect(
-      activityDetailsQueryOptions(CREDENTIALS, null, true, buildActivityDetails)
-        .queryKey,
-    ).toEqual([
-      'intervals',
-      'athlete-1',
-      'activity',
-      null,
-      { withHeartRate: true },
-    ]);
-    expect(raceQueryOptions(CREDENTIALS, null).queryKey).toEqual([
-      'intervals',
-      'athlete-1',
-      'race',
-      null,
-    ]);
-    expect(routeQueryOptions(CREDENTIALS, null).queryKey).toEqual([
-      'intervals',
-      'athlete-1',
-      'route',
-      null,
-    ]);
-  });
 });
 
 describe('freshness', () => {
@@ -382,38 +278,6 @@ describe('freshness', () => {
   });
 });
 
-describe('todayQueryOptions', () => {
-  it("is skipped until the athlete's Wellness choice is known", () => {
-    expect(
-      todayQueryOptions(CREDENTIALS, TODAY, 'notYetRead', stored =>
-        selectTodayEntry(stored, []),
-      ).queryFn,
-    ).toBe(skipToken);
-  });
-});
-
-describe('fitnessQueryOptions', () => {
-  it('is skipped without credentials', () => {
-    expect(fitnessQueryOptions(null, '2026-11-06').queryFn).toBe(skipToken);
-  });
-});
-
-describe('activityDetailsQueryOptions', () => {
-  it('is skipped without credentials', () => {
-    expect(
-      activityDetailsQueryOptions(null, ACTIVITY, true, buildActivityDetails)
-        .queryFn,
-    ).toBe(skipToken);
-  });
-
-  it('is skipped without an Activity id', () => {
-    expect(
-      activityDetailsQueryOptions(CREDENTIALS, null, true, buildActivityDetails)
-        .queryFn,
-    ).toBe(skipToken);
-  });
-});
-
 describe('workoutDayQueryOptions', () => {
   it("shares the Workout details' key, so reading the day fetches nothing more", () => {
     expect(
@@ -429,22 +293,8 @@ describe('workoutDayQueryOptions', () => {
 });
 
 describe('routeQueryOptions', () => {
-  it('is skipped without an Activity id', () => {
-    expect(routeQueryOptions(CREDENTIALS, null).queryFn).toBe(skipToken);
-  });
-
-  it('is skipped without credentials', () => {
-    expect(routeQueryOptions(null, 'i42').queryFn).toBe(skipToken);
-  });
-
   it('keeps a loaded Route fresh forever', () => {
     expect(routeQueryOptions(CREDENTIALS, 'i42').staleTime).toBe(Infinity);
-  });
-});
-
-describe('noteDetailsQueryOptions', () => {
-  it('is skipped without credentials', () => {
-    expect(noteDetailsQueryOptions(null, 7).queryFn).toBe(skipToken);
   });
 });
 

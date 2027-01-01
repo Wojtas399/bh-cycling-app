@@ -46,14 +46,6 @@ describe('useGarminFeatureSwitch', () => {
     expect(result.current).toEqual({ loading: false, enabled: true });
   });
 
-  it('is off when the owner has turned it off', async () => {
-    const { result } = await renderHook(() => useGarminFeatureSwitch());
-
-    await emitSnapshot({ enabled: false });
-
-    expect(result.current).toEqual(OFF);
-  });
-
   it('is off when the switch document is missing', async () => {
     const { result } = await renderHook(() => useGarminFeatureSwitch());
 

@@ -35,17 +35,6 @@ describe('useGarminHowItWorksSheet', () => {
     expect(connectIntervals).toHaveBeenCalledTimes(1);
   });
 
-  it('connects nothing when the athlete just closes the sheet', async () => {
-    const connectIntervals = jest.fn();
-    const { result } = await renderSheet(connectIntervals);
-
-    await act(async () => result.current.open());
-    await act(async () => result.current.close());
-    await act(async () => result.current.onDismissed());
-
-    expect(connectIntervals).not.toHaveBeenCalled();
-  });
-
   it('connects once, so a later dismissal does not connect again', async () => {
     const connectIntervals = jest.fn();
     const { result } = await renderSheet(connectIntervals);

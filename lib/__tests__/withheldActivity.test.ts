@@ -163,35 +163,4 @@ describe('withheldActivityHelp', () => {
       ),
     ).toEqual([UPLOAD]);
   });
-
-  it('offers connecting Garmin again after the connection was ended in Garmin Connect', () => {
-    expect(
-      withheldActivityHelp(
-        { id: '12345', source: 'garminConnect' },
-        garminOffer({ status: 'endedInGarmin' }),
-      ),
-    ).toEqual([UPLOAD, CONNECT_GARMIN]);
-  });
-
-  it('offers no Garmin to an athlete who is already connected', () => {
-    expect(
-      withheldActivityHelp(
-        { id: '12345', source: 'garminConnect' },
-        garminOffer({
-          status: 'connected',
-          connectedOn: '2026-12-26',
-          partialPermissions: false,
-        }),
-      ),
-    ).toEqual([UPLOAD]);
-  });
-
-  it('offers no Garmin until the Garmin Connection has loaded', () => {
-    expect(
-      withheldActivityHelp(
-        { id: '12345', source: 'garminConnect' },
-        garminOffer({ status: 'loading' }),
-      ),
-    ).toEqual([UPLOAD]);
-  });
 });

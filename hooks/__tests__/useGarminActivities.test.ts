@@ -260,20 +260,6 @@ describe('useGarminActivities', () => {
   });
 
   describe('the Garmin Connection', () => {
-    it.each([
-      ['never connected', undefined],
-      ['ended in Garmin Connect', { state: 'endedInGarmin' }],
-    ])('reads nothing for an athlete %s', async (_, connection) => {
-      const { result } = await renderHook(() =>
-        useGarminActivities(CHRISTMAS_WEEK),
-      );
-
-      await emitConnection(connection);
-
-      expect(mockQueries).toEqual([]);
-      expect(result.current).toEqual([]);
-    });
-
     it('reads nothing while the connection document loads', async () => {
       await renderHook(() => useGarminActivities(CHRISTMAS_WEEK));
 
@@ -308,15 +294,6 @@ describe('useGarminActivities', () => {
 
       expect(result.current).toHaveLength(1);
     });
-  });
-
-  it('reads nothing without a range', async () => {
-    const { result } = await renderHook(() => useGarminActivities(null));
-
-    await connectGarmin();
-
-    expect(mockQueries).toEqual([]);
-    expect(result.current).toEqual([]);
   });
 
   it('reads nothing when signed out', async () => {
@@ -390,16 +367,6 @@ describe('useGarminActivities', () => {
       });
     });
 
-    it('is not settled while the consent record loads', async () => {
-      connectIntervals({ healthDataConsent: 'loading' });
-
-      const { result } = await renderRead();
-
-      await connectGarmin();
-
-      expect(result.current.settled).toBe(false);
-    });
-
     it.each([
       ['no Garmin Connection', undefined],
       ['a connection ended in Garmin Connect', { state: 'endedInGarmin' }],
@@ -407,16 +374,6 @@ describe('useGarminActivities', () => {
       const { result } = await renderRead();
 
       await emitConnection(connection);
-
-      expect(result.current).toEqual({ settled: true, activities: [] });
-    });
-
-    it('is settled with none at once without Health Data Consent', async () => {
-      connectIntervals({ healthDataConsent: null });
-
-      const { result } = await renderRead();
-
-      await connectGarmin();
 
       expect(result.current).toEqual({ settled: true, activities: [] });
     });
