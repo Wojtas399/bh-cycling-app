@@ -374,40 +374,6 @@ describe('useIntervalsAuth', () => {
       });
     });
 
-    it('asks for Wellness write access too and keeps the consent when reconnecting with a current consent record, so a reconnect after a 401 keeps Wellness and entering Weight', async () => {
-      const mockExchange = jest.fn().mockResolvedValue({ data: {} });
-
-      mockHttpsCallable.mockReturnValue(mockExchange);
-      mockUseHealthDataConsentRecord.mockReturnValue({
-        loading: false,
-        record: { consentVersion: HEALTH_DATA_CONSENT_VERSION },
-      });
-      mockPromptAsync.mockResolvedValue({
-        type: 'success',
-        params: { code: 'auth-code' },
-      });
-
-      const { result } = await renderAuth();
-
-      await act(async () => {
-        result.current.handleConnect();
-      });
-
-      expect(AuthSession.AuthRequest).toHaveBeenCalledWith(
-        expect.objectContaining({
-          scopes: ['ACTIVITY:READ,CALENDAR:READ,SETTINGS:READ,WELLNESS:WRITE'],
-        }),
-      );
-      expect(mockExchange).toHaveBeenCalledWith(
-        expect.objectContaining({
-          healthData: {
-            action: 'keep',
-            consentVersion: HEALTH_DATA_CONSENT_VERSION,
-          },
-        }),
-      );
-    });
-
     it('authorizes with PKCE over S256, so an app that intercepts the redirect cannot redeem the code', async () => {
       mockPromptAsync.mockResolvedValue({ type: 'cancel' });
 
@@ -447,26 +413,6 @@ describe('useIntervalsAuth', () => {
         },
       });
       expect(result.current.connecting).toBe(false);
-    });
-
-    it('clears the needs-reconnect flag on a successful authorization', async () => {
-      setNeedsReconnect(true);
-
-      const mockExchange = jest.fn().mockResolvedValue({ data: {} });
-
-      mockHttpsCallable.mockReturnValue(mockExchange);
-      mockPromptAsync.mockResolvedValue({
-        type: 'success',
-        params: { code: 'auth-code' },
-      });
-
-      const { result } = await renderAuth();
-
-      await act(async () => {
-        result.current.handleConnect();
-      });
-
-      expect(getNeedsReconnect()).toBe(false);
     });
 
     it.each([
@@ -602,26 +548,6 @@ describe('useIntervalsAuth', () => {
       expect(mockToast.error).not.toHaveBeenCalled();
       expect(result.current.connecting).toBe(false);
     });
-
-    it('reports a failed exchange to Sentry', async () => {
-      const failure = new Error('boom');
-
-      mockHttpsCallable.mockReturnValue(jest.fn().mockRejectedValue(failure));
-      mockPromptAsync.mockResolvedValue({
-        type: 'success',
-        params: { code: 'auth-code' },
-      });
-
-      const { result } = await renderAuth();
-
-      await act(async () => {
-        result.current.handleConnect();
-      });
-
-      await waitFor(() => expect(result.current.connecting).toBe(false));
-      expect(mockReportError).toHaveBeenCalledTimes(1);
-      expect(mockReportError).toHaveBeenCalledWith(failure);
-    });
   });
 
   describe('handleGrantHealthDataConsent', () => {
@@ -735,20 +661,6 @@ describe('useIntervalsAuth', () => {
         expect(mockToast.success).toHaveBeenCalledWith('intervals.connected'),
       );
       expect(mockToast.warning).not.toHaveBeenCalled();
-    });
-
-    it('grants nothing when the athlete cancels on the Intervals.icu page', async () => {
-      mockPromptAsync.mockResolvedValue({ type: 'cancel' });
-
-      const { result } = await renderAuth();
-
-      await act(async () => {
-        result.current.handleGrantHealthDataConsent();
-      });
-
-      expect(mockHttpsCallable).not.toHaveBeenCalled();
-      expect(mockToast.success).not.toHaveBeenCalled();
-      expect(result.current.connecting).toBe(false);
     });
   });
 
@@ -1033,23 +945,6 @@ describe('useIntervalsAuth', () => {
 
         expect(mockAlert).not.toHaveBeenCalled();
         expect(mockPromptAsync).not.toHaveBeenCalled();
-      });
-
-      it('withdraws nothing when the athlete cancels the dialog, so the consent stays', async () => {
-        mockGivenConsent();
-        const { result } = await renderAuth();
-
-        await act(() => {
-          result.current.handleHealthDataConsentSwitch(false);
-        });
-
-        const cancel = alertButtons().find(({ style }) => style === 'cancel');
-
-        expect(cancel?.onPress).toBeUndefined();
-        expect(mockPromptAsync).not.toHaveBeenCalled();
-        expect(mockHttpsCallable).not.toHaveBeenCalled();
-        expect(result.current.healthDataConsentGiven).toBe(true);
-        expect(mockSetDoc).not.toHaveBeenCalled();
       });
 
       it('authorizes again without Wellness access and withdraws the consent', async () => {

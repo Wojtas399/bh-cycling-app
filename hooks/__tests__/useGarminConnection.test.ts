@@ -133,15 +133,6 @@ describe('useGarminConnection', () => {
     expect(result.current).toEqual(NOT_CONNECTED);
   });
 
-  it('turns not connected when the backend deletes the document mid-session', async () => {
-    const { result } = await renderHook(() => useGarminConnection());
-
-    await emitSnapshot({ state: 'connected', connectedAt: CONNECTED_AT });
-    await emitSnapshot(undefined);
-
-    expect(result.current).toEqual(NOT_CONNECTED);
-  });
-
   it.each([
     ['the backend deletes the document', undefined],
     [

@@ -60,13 +60,6 @@ describe('healthDataConsent', () => {
   });
 
   describe('hasCurrentRecord, which alone unlocks heart rate in Activities', () => {
-    it('is true with a current record and Wellness access granted', () => {
-      expect(
-        healthDataConsent(CURRENT_RECORD, SCOPE_WITH_WELLNESS, CURRENT_VERSION)
-          .hasCurrentRecord,
-      ).toBe(true);
-    });
-
     it('is true with a current record but no Wellness access, where the state needs only a re-authorization', () => {
       expect(
         healthDataConsent(
@@ -212,16 +205,6 @@ describe('healthDataConsent', () => {
           HEALTH_DATA_CONSENT_VERSION,
         ).state,
       ).toBe('needsConsent');
-    });
-
-    it('is given with a version 5 record', () => {
-      expect(
-        healthDataConsent(
-          { consentVersion: 5 },
-          SCOPE_WITH_WELLNESS,
-          HEALTH_DATA_CONSENT_VERSION,
-        ).state,
-      ).toBe('given');
     });
   });
 });

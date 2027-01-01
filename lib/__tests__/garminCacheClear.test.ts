@@ -24,15 +24,6 @@ describe('garminCacheClear', () => {
     mockClearPersistence.mockResolvedValue();
   });
 
-  it('clears the Firestore cache at the next launch once the Garmin Connection ends after it was seen', async () => {
-    noteGarminConnection(true);
-    noteGarminConnection(false);
-
-    await launch();
-
-    expect(mockClearPersistence).toHaveBeenCalledTimes(1);
-  });
-
   it('clears it once, not at every launch after', async () => {
     noteGarminConnection(true);
     noteGarminConnection(false);

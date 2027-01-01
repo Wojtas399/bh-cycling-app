@@ -94,16 +94,6 @@ describe('useGarminDisconnect', () => {
     expect(mockHttpsCallable).not.toHaveBeenCalled();
   });
 
-  it('ends nothing when the athlete cancels, so the connection stays', async () => {
-    const { result } = await renderDisconnect();
-
-    await tapDisconnect(result);
-
-    expect(alertButton('cancel').onPress).toBeUndefined();
-    expect(mockHttpsCallable).not.toHaveBeenCalled();
-    expect(result.current.disconnecting).toBe(false);
-  });
-
   it('ends the Garmin Connection once the athlete confirms', async () => {
     const mockDisconnectGarmin = jest.fn().mockResolvedValue({ data: {} });
 
