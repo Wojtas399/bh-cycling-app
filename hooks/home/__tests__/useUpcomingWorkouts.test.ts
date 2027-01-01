@@ -85,7 +85,14 @@ describe('useUpcomingWorkouts', () => {
     mockGetActivities.mockResolvedValue([]);
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("reads the new day's list at midnight, and lists that day's Workout as today's", async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 15, 12));
+    mockUseToday.mockReturnValue(toLocalDateString(new Date()));
     connectIntervals();
     const tomorrow = toLocalDateString(addDays(new Date(), 1));
     const dayAfterTomorrow = toLocalDateString(addDays(new Date(), 2));
