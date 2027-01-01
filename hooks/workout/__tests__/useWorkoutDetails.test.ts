@@ -705,7 +705,7 @@ describe('useWorkoutDetails', () => {
           withheldActivity: null,
           garminDevice: 'Garmin Edge 540',
           activityMetrics: [
-            { metric: 'movingTime', value: 5400 },
+            { metric: 'ridingTime', value: 5400 },
             { metric: 'distance', value: 48_200 },
             { metric: 'averagePower', value: 182 },
             { metric: 'averageHeartRate', value: 141 },
@@ -723,6 +723,27 @@ describe('useWorkoutDetails', () => {
           },
           route: null,
           recordedActivity: { id: 'i90001', day: '2026-10-16' },
+        }),
+      );
+    });
+
+    it('shows a Garmin run with the metrics of a Foot Activity, and no zero distance or cadence', async () => {
+      showGarminActivities([
+        garminActivity({
+          startDateLocal: '2026-10-16T15:05:40',
+          sport: 'VirtualRun',
+          movingTimeSeconds: 1800,
+          distanceMeters: 0,
+          averageCadenceRpm: 84,
+        }),
+      ]);
+
+      const { result } = await renderDetails();
+
+      await waitFor(() =>
+        expect(result.current.query.data).toMatchObject({
+          mode: 'completed',
+          activityMetrics: [{ metric: 'movingTime', value: 1800 }],
         }),
       );
     });
@@ -918,7 +939,7 @@ describe('useWorkoutDetails', () => {
       });
 
       expect(metrics).toEqual([
-        { metric: 'movingTime', value: 3500 },
+        { metric: 'ridingTime', value: 3500 },
         { metric: 'distance', value: 32_000 },
         { metric: 'load', value: 75 },
         { metric: 'intensity', value: 82 },
@@ -944,9 +965,69 @@ describe('useWorkoutDetails', () => {
       });
 
       expect(metrics).toEqual([
-        { metric: 'movingTime', value: 3500 },
+        { metric: 'ridingTime', value: 3500 },
         { metric: 'distance', value: 32_000 },
         { metric: 'averagePower', value: 190 },
+      ]);
+    });
+
+    it('leaves out the average speed of 0,0 km/h of a ride with no distance', async () => {
+      const metrics = await metricsFor({
+        moving_time: 3500,
+        distance: 0,
+        average_speed: 0,
+        icu_average_watts: 190,
+      });
+
+      expect(metrics).toEqual([
+        { metric: 'ridingTime', value: 3500 },
+        { metric: 'averagePower', value: 190 },
+      ]);
+    });
+
+    it('follows the sport of the Activity when it differs from the planned ride, as for a run done in its place', async () => {
+      const metrics = await metricsFor({
+        type: 'Run',
+        moving_time: 2700,
+        distance: 9000,
+        average_cadence: 86,
+        average_speed: 3.33,
+      });
+
+      expect(metrics).toEqual([
+        { metric: 'movingTime', value: 2700 },
+        { metric: 'distance', value: 9000 },
+        { metric: 'averagePace', value: 3.33 },
+      ]);
+    });
+
+    it('shows a completed strength Workout its time, heart rate, load and calories, as for an unplanned one', async () => {
+      connectIntervals();
+      mockGetCalendarEvent.mockResolvedValue(event({ type: 'WeightTraining' }));
+      mockGetActivities.mockResolvedValue([
+        activity({
+          paired_event_id: EVENT_ID,
+          name: 'Siłownia',
+          type: 'WeightTraining',
+          moving_time: 3480,
+          distance: 0,
+          icu_training_load: 40,
+          icu_average_watts: 0,
+          average_heartrate: 118,
+          calories: 410,
+          average_speed: 0,
+          elapsed_time: 3480,
+        }),
+      ]);
+
+      const { result } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+      expect(result.current.query.data?.activityMetrics).toEqual([
+        { metric: 'time', value: 3480 },
+        { metric: 'load', value: 40 },
+        { metric: 'averageHeartRate', value: 118 },
+        { metric: 'calories', value: 410 },
       ]);
     });
 

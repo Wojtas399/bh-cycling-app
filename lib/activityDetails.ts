@@ -217,7 +217,10 @@ function withheldOrFilledFromGarmin(
     type: garmin.sport,
     startLocal: listed.start_date_local,
     recorded: NO_RECORDED_PROFILE,
-    metrics: summariseActivity(garminActivityMetrics(garmin)),
+    metrics: summariseActivity({
+      type: garmin.sport,
+      ...garminActivityMetrics(garmin),
+    }),
     route: summariseGarminRoute(listed, garmin),
     pairedEventId: garminMatch.pairedEventId,
     garminDevice: isGarminDeviceName(garmin.deviceName)

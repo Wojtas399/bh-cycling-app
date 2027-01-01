@@ -305,7 +305,7 @@ describe('useActivityDetails', () => {
       );
 
       expect(details.metrics).toEqual([
-        { metric: 'movingTime', value: 5520 },
+        { metric: 'ridingTime', value: 5520 },
         { metric: 'distance', value: 48_200 },
         { metric: 'load', value: 92 },
         { metric: 'intensity', value: 81 },
@@ -334,14 +334,14 @@ describe('useActivityDetails', () => {
       );
 
       expect(details.metrics).toEqual([
-        { metric: 'movingTime', value: 2400 },
+        { metric: 'ridingTime', value: 2400 },
         { metric: 'distance', value: 7100 },
         { metric: 'averageHeartRate', value: 152 },
         { metric: 'elapsedTime', value: 2460 },
       ]);
     });
 
-    it('shows only the times for a strength session, whose every other summary metric intervals.icu sends as null', async () => {
+    it('shows only the time of a strength session, whose every other summary metric intervals.icu sends as null, and no total time that shows the same', async () => {
       const details = await shownDetailsOf(
         activity({
           name: 'Siłownia',
@@ -366,9 +366,53 @@ describe('useActivityDetails', () => {
         }),
       );
 
+      expect(details.metrics).toEqual([{ metric: 'time', value: 3480 }]);
+    });
+
+    it('shows a run with its moving time and pace, and no NP, VI or cadence', async () => {
+      const details = await shownDetailsOf(
+        activity({
+          name: 'Bieg',
+          type: 'Run',
+          moving_time: 2700,
+          distance: 9000,
+          icu_training_load: 48,
+          icu_average_watts: 246,
+          icu_weighted_avg_watts: 251,
+          icu_variability_index: 1.02,
+          average_cadence: 86,
+          average_speed: 3.33,
+          elapsed_time: 2760,
+        }),
+      );
+
       expect(details.metrics).toEqual([
-        { metric: 'movingTime', value: 3480 },
-        { metric: 'elapsedTime', value: 3480 },
+        { metric: 'movingTime', value: 2700 },
+        { metric: 'distance', value: 9000 },
+        { metric: 'load', value: 48 },
+        { metric: 'averagePower', value: 246 },
+        { metric: 'averagePace', value: 3.33 },
+        { metric: 'elapsedTime', value: 2760 },
+      ]);
+    });
+
+    it('leaves out the zero distance, speed and elevation gain of an indoor ride, which only mean nothing was recorded', async () => {
+      const details = await shownDetailsOf(
+        activity({
+          type: 'VirtualRide',
+          moving_time: 3600,
+          distance: 0,
+          average_speed: 0,
+          total_elevation_gain: 0,
+          icu_average_watts: 201,
+          elapsed_time: 3600,
+        }),
+      );
+
+      expect(details.metrics).toEqual([
+        { metric: 'ridingTime', value: 3600 },
+        { metric: 'averagePower', value: 201 },
+        { metric: 'elapsedTime', value: 3600 },
       ]);
     });
   });
@@ -975,7 +1019,7 @@ describe('useActivityDetails', () => {
         );
         expect(result.current.query.data).toMatchObject({
           metrics: [
-            { metric: 'movingTime', value: 5520 },
+            { metric: 'ridingTime', value: 5520 },
             { metric: 'distance', value: 48_200 },
           ],
         });
@@ -1014,7 +1058,7 @@ describe('useActivityDetails', () => {
       );
       expect(result.current.query.data).toMatchObject({
         metrics: [
-          { metric: 'movingTime', value: 5520 },
+          { metric: 'ridingTime', value: 5520 },
           { metric: 'distance', value: 48_200 },
         ],
       });
@@ -1100,7 +1144,7 @@ describe('useActivityDetails', () => {
         startLocal: WITHHELD_START,
         garminDevice: 'Garmin Edge 540',
         metrics: [
-          { metric: 'movingTime', value: 5400 },
+          { metric: 'ridingTime', value: 5400 },
           { metric: 'distance', value: 48_200 },
           { metric: 'averagePower', value: 182 },
           { metric: 'averageHeartRate', value: 141 },
@@ -1143,6 +1187,50 @@ describe('useActivityDetails', () => {
         metrics: [],
         recorded: { intervals: [], icuZoneTimes: null },
         route: null,
+      });
+    });
+
+    it('shows a Garmin run with the metrics of a Foot Activity, and no cadence', async () => {
+      showGarminActivities([
+        garminActivity({
+          startDateLocal: WITHHELD_START,
+          sport: 'Run',
+          name: 'Bieg',
+          movingTimeSeconds: 2700,
+          distanceMeters: 9000,
+          averagePowerWatts: 246,
+          averageCadenceRpm: 86,
+          elapsedTimeSeconds: 2760,
+        }),
+      ]);
+
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toMatchObject({
+        isWithheldActivity: false,
+        metrics: [
+          { metric: 'movingTime', value: 2700 },
+          { metric: 'distance', value: 9000 },
+          { metric: 'averagePower', value: 246 },
+          { metric: 'elapsedTime', value: 2760 },
+        ],
+      });
+    });
+
+    it('shows a Garmin strength session its time alone, with no zero distance or power', async () => {
+      showGarminActivities([
+        garminActivity({
+          startDateLocal: WITHHELD_START,
+          sport: 'WeightTraining',
+          name: 'Siłownia',
+          movingTimeSeconds: 3480,
+          distanceMeters: 0,
+          averagePowerWatts: 0,
+          elapsedTimeSeconds: 3480,
+        }),
+      ]);
+
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toMatchObject({
+        isWithheldActivity: false,
+        metrics: [{ metric: 'time', value: 3480 }],
       });
     });
 

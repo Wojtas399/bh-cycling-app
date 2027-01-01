@@ -7,7 +7,9 @@ import {
 describe('formatMetric', () => {
   it('reads times as hours and minutes', () => {
     expect(formatMetric('duration', 4500)).toBe('1h 15m');
-    expect(formatMetric('movingTime', 3000)).toBe('50m');
+    expect(formatMetric('ridingTime', 3000)).toBe('50m');
+    expect(formatMetric('movingTime', 2700)).toBe('45m');
+    expect(formatMetric('time', 3480)).toBe('58m');
     expect(formatMetric('elapsedTime', 7200)).toBe('2h');
   });
 
@@ -17,6 +19,15 @@ describe('formatMetric', () => {
 
   it('reads speed in km/h from m/s', () => {
     expect(formatMetric('averageSpeed', 8.75)).toBe('31,5 km/h');
+  });
+
+  it('reads pace in minutes and seconds per km from m/s', () => {
+    expect(formatMetric('averagePace', 2.98)).toBe('5:36 min/km');
+    expect(formatMetric('averagePace', 1.2)).toBe('13:53 min/km');
+  });
+
+  it('carries a pace that rounds to a full minute into the minutes', () => {
+    expect(formatMetric('averagePace', 1000 / 359.6)).toBe('6:00 min/km');
   });
 
   it('reads the variability index as a ratio to two decimals', () => {

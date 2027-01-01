@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 
+import { isRideType } from './cyclingWorkout';
 import type { Ionicons } from '@expo/vector-icons';
 
 export type SportIconName = ComponentProps<typeof Ionicons>['name'];
@@ -20,8 +21,10 @@ interface Sport {
   label: SportLabelKey;
 }
 
+const RIDE: Sport = { icon: 'bicycle', label: 'sport.ride' };
+
 const SPORTS_BY_FIRST_MATCHING_TYPE_PATTERN: [RegExp, Sport][] = [
-  [/Ride$|Velomobile|Handcycle/, { icon: 'bicycle', label: 'sport.ride' }],
+  [/Ride$/, RIDE],
   [/Run$/, { icon: 'walk', label: 'sport.run' }],
   [/Walk|Hike/, { icon: 'footsteps', label: 'sport.walk' }],
   [/Swim/, { icon: 'water', label: 'sport.swim' }],
@@ -36,6 +39,8 @@ export const GENERIC_SPORT_ICON: SportIconName = 'fitness';
 const GENERIC_SPORT: Sport = { icon: GENERIC_SPORT_ICON, label: 'sport.other' };
 
 function sportOf(type: string): Sport {
+  if (isRideType(type)) return RIDE;
+
   return (
     SPORTS_BY_FIRST_MATCHING_TYPE_PATTERN.find(([pattern]) =>
       pattern.test(type),
