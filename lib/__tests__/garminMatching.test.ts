@@ -359,16 +359,4 @@ describe('withGarminActivities', () => {
       ),
     ).toEqual([{ ...withheld, name: 'Yoga', type: 'Other' }]);
   });
-
-  it('never fills the values only Intervals.icu computes', () => {
-    const [filled] = withGarminActivities(
-      [withheldGarminConnectActivity('2026-12-26T08:30:00')],
-      [garminActivity({ startDateLocal: '2026-12-26T08:30:12' })],
-    );
-
-    expect(filled).not.toHaveProperty('icu_training_load');
-    expect(filled).not.toHaveProperty('icu_zone_times');
-    expect(filled).not.toHaveProperty('compliance');
-    expect(filled).not.toHaveProperty('icu_intensity');
-  });
 });

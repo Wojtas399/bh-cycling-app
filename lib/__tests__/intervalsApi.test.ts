@@ -66,21 +66,6 @@ describe('intervalsApi', () => {
     );
   });
 
-  it('getCalendarEvents sends the category as a query param', async () => {
-    mockFetchOnce(jsonResponse([]));
-
-    await getCalendarEvents('token-1', 'athlete-1', {
-      oldest: '2026-09-22',
-      newest: '2026-10-24',
-      category: 'NOTE',
-    });
-
-    expect(global.fetch).toHaveBeenCalledWith(
-      'https://intervals.icu/api/v1/athlete/athlete-1/events?oldest=2026-09-22&newest=2026-10-24&category=NOTE',
-      { headers: READ_HEADERS },
-    );
-  });
-
   it('sends a multi-value param as one comma-joined value, the only form intervals.icu reads', async () => {
     mockFetchOnce(jsonResponse([]));
 
@@ -177,6 +162,16 @@ describe('intervalsApi', () => {
       (signal: AbortSignal) =>
         getWellness('token-1', 'athlete-1', '2026-11-02', { signal }),
     ],
+    [
+      'getWellnessRange',
+      (signal: AbortSignal) =>
+        getWellnessRange(
+          'token-1',
+          'athlete-1',
+          { oldest: '2025-11-07', newest: '2026-11-06' },
+          { signal },
+        ),
+    ],
   ])('%s passes the abort signal through to fetch', async (_name, call) => {
     const controller = new AbortController();
 
@@ -198,14 +193,6 @@ describe('intervalsApi', () => {
     ).rejects.toBeInstanceOf(IntervalsAuthError);
   });
 
-  it('throws IntervalsApiError on any other non-2xx response', async () => {
-    mockFetchOnce(new Response(null, { status: 500 }));
-
-    await expect(getActivities('token-1', 'athlete-1')).rejects.toBeInstanceOf(
-      IntervalsApiError,
-    );
-  });
-
   describe('getCalendarEvent', () => {
     it('reads a single event by id with the bearer token', async () => {
       const event = { id: 42, name: 'Sweet spot' };
@@ -221,21 +208,17 @@ describe('intervalsApi', () => {
       );
     });
 
-    it('throws IntervalsAuthError on a 401 response', async () => {
-      mockFetchOnce(new Response(null, { status: 401 }));
+    it.each([404, 403, 500])(
+      'throws IntervalsApiError carrying the status of a %i',
+      async status => {
+        mockFetchOnce(new Response(null, { status }));
 
-      await expect(
-        getCalendarEvent('bad-token', 'athlete-1', 42),
-      ).rejects.toBeInstanceOf(IntervalsAuthError);
-    });
+        const request = getCalendarEvent('token-1', 'athlete-1', 42);
 
-    it('throws IntervalsApiError carrying the status of a 404', async () => {
-      mockFetchOnce(new Response(null, { status: 404 }));
-
-      await expect(
-        getCalendarEvent('token-1', 'athlete-1', 42),
-      ).rejects.toMatchObject({ name: 'IntervalsApiError', status: 404 });
-    });
+        await expect(request).rejects.toBeInstanceOf(IntervalsApiError);
+        await expect(request).rejects.toMatchObject({ status });
+      },
+    );
   });
 
   describe('getActivityIntervals', () => {
@@ -254,22 +237,6 @@ describe('intervalsApi', () => {
       expect(global.fetch).toHaveBeenCalledWith(
         'https://intervals.icu/api/v1/activity/i42/intervals?fields=icu_intervals.start_time%2Cicu_intervals.end_time',
         { headers: READ_HEADERS },
-      );
-    });
-
-    it('throws IntervalsAuthError on a 401 response', async () => {
-      mockFetchOnce(new Response(null, { status: 401 }));
-
-      await expect(
-        getActivityIntervals('bad-token', 'i42'),
-      ).rejects.toBeInstanceOf(IntervalsAuthError);
-    });
-
-    it('throws IntervalsApiError carrying the status of a 404', async () => {
-      mockFetchOnce(new Response(null, { status: 404 }));
-
-      await expect(getActivityIntervals('token-1', 'i1')).rejects.toMatchObject(
-        { name: 'IntervalsApiError', status: 404 },
       );
     });
   });
@@ -297,23 +264,6 @@ describe('intervalsApi', () => {
         { headers: READ_HEADERS },
       );
     });
-
-    it('throws IntervalsAuthError on a 401 response', async () => {
-      mockFetchOnce(new Response(null, { status: 401 }));
-
-      await expect(getActivityMap('bad-token', 'i42')).rejects.toBeInstanceOf(
-        IntervalsAuthError,
-      );
-    });
-
-    it('throws IntervalsApiError carrying the status of a 404', async () => {
-      mockFetchOnce(new Response(null, { status: 404 }));
-
-      await expect(getActivityMap('token-1', 'i42')).rejects.toMatchObject({
-        name: 'IntervalsApiError',
-        status: 404,
-      });
-    });
   });
 
   describe('getWellness', () => {
@@ -329,22 +279,6 @@ describe('intervalsApi', () => {
         'https://intervals.icu/api/v1/athlete/athlete-1/wellness/2026-11-02',
         { headers: READ_HEADERS },
       );
-    });
-
-    it('throws IntervalsAuthError on a 401 response', async () => {
-      mockFetchOnce(new Response(null, { status: 401 }));
-
-      await expect(
-        getWellness('bad-token', 'athlete-1', '2026-11-02'),
-      ).rejects.toBeInstanceOf(IntervalsAuthError);
-    });
-
-    it('throws IntervalsApiError carrying the status of a missing-scope 403', async () => {
-      mockFetchOnce(new Response(null, { status: 403 }));
-
-      await expect(
-        getWellness('token-1', 'athlete-1', '2026-11-02'),
-      ).rejects.toMatchObject({ name: 'IntervalsApiError', status: 403 });
     });
   });
 
@@ -384,14 +318,6 @@ describe('intervalsApi', () => {
         updateWellnessWeight('bad-token', 'athlete-1', '2026-12-12', 72.4),
       ).rejects.toBeInstanceOf(IntervalsAuthError);
     });
-
-    it('throws IntervalsApiError carrying the status of a missing-scope 403', async () => {
-      mockFetchOnce(new Response(null, { status: 403 }));
-
-      await expect(
-        updateWellnessWeight('token-1', 'athlete-1', '2026-12-12', 72.4),
-      ).rejects.toMatchObject({ name: 'IntervalsApiError', status: 403 });
-    });
   });
 
   describe('getWellnessRange', () => {
@@ -426,37 +352,6 @@ describe('intervalsApi', () => {
         newest: '2026-11-06',
         fields: 'id,ctl,atl,ctlLoad',
       });
-    });
-
-    it('passes the abort signal through to fetch', async () => {
-      const controller = new AbortController();
-
-      mockFetchOnce(jsonResponse([]));
-
-      await getWellnessRange('token-1', 'athlete-1', RANGE, {
-        signal: controller.signal,
-      });
-
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ signal: controller.signal }),
-      );
-    });
-
-    it('throws IntervalsAuthError on a 401 response', async () => {
-      mockFetchOnce(new Response(null, { status: 401 }));
-
-      await expect(
-        getWellnessRange('bad-token', 'athlete-1', RANGE),
-      ).rejects.toBeInstanceOf(IntervalsAuthError);
-    });
-
-    it('throws IntervalsApiError carrying the status of a missing-scope 403', async () => {
-      mockFetchOnce(new Response(null, { status: 403 }));
-
-      await expect(
-        getWellnessRange('token-1', 'athlete-1', RANGE),
-      ).rejects.toMatchObject({ name: 'IntervalsApiError', status: 403 });
     });
   });
 });

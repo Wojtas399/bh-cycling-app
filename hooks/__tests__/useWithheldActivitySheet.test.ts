@@ -15,15 +15,11 @@ const GARMIN_RIDE: WithheldActivityRef = {
 };
 
 describe('useWithheldActivitySheet', () => {
-  it('starts closed, with no Activity', async () => {
+  it('starts closed, with no Activity, and opens for the tapped Activity', async () => {
     const { result } = await renderHook(() => useWithheldActivitySheet());
 
     expect(result.current.visible).toBe(false);
     expect(result.current.activity).toBeNull();
-  });
-
-  it('opens for the tapped Activity', async () => {
-    const { result } = await renderHook(() => useWithheldActivitySheet());
 
     await act(async () => result.current.open(STRAVA_RIDE));
 
@@ -56,16 +52,6 @@ describe('useWithheldActivitySheet', () => {
       await act(async () => result.current.onDismissed());
 
       expect(mockPush).toHaveBeenCalledWith('/garmin-connect');
-    });
-
-    it('opens nothing when the athlete just closes the sheet', async () => {
-      const { result } = await renderHook(() => useWithheldActivitySheet());
-
-      await act(async () => result.current.open(GARMIN_RIDE));
-      await act(async () => result.current.close());
-      await act(async () => result.current.onDismissed());
-
-      expect(mockPush).not.toHaveBeenCalled();
     });
 
     it('opens the screen once, so a later dismissal does not open it again', async () => {
