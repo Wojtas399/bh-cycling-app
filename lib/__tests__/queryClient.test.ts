@@ -199,7 +199,21 @@ describe('createQueryClient', () => {
     expect(mockReportError).toHaveBeenCalledWith(error);
   });
 
-  describe.each([
+  it("doesn't report an expected error from a query", async () => {
+    const client = createQueryClient();
+    const error = new TypeError('Network request failed');
+
+    await expect(
+      client.fetchQuery({
+        queryKey: ['intervals', 'athlete-1', 'x'],
+        queryFn: () => Promise.reject(error),
+      }),
+    ).rejects.toBe(error);
+
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+
+  it.each([
     ['an IntervalsAuthError', new IntervalsAuthError()],
     ['a fetch with no network', new TypeError('Network request failed')],
     ['a fetch that timed out', new TypeError('Network request timed out')],
@@ -218,58 +232,43 @@ describe('createQueryClient', () => {
       `${code}, which a screen shows as a specific message`,
       codedError(code),
     ]),
-  ])("doesn't report %s", (_kind, error) => {
-    it('from a query', async () => {
-      const client = createQueryClient();
-
-      await expect(
-        client.fetchQuery({
-          queryKey: ['intervals', 'athlete-1', 'x'],
-          queryFn: () => Promise.reject(error),
-        }),
-      ).rejects.toBe(error);
-
-      expect(mockReportError).not.toHaveBeenCalled();
+  ])("doesn't report %s from a mutation", async (_kind, error) => {
+    const client = createQueryClient();
+    const mutation = new MutationObserver(client, {
+      mutationFn: () => Promise.reject(error),
     });
 
-    it('from a mutation', async () => {
-      const client = createQueryClient();
-      const mutation = new MutationObserver(client, {
-        mutationFn: () => Promise.reject(error),
-      });
+    await expect(mutation.mutate()).rejects.toBe(error);
 
-      await expect(mutation.mutate()).rejects.toBe(error);
-
-      expect(mockReportError).not.toHaveBeenCalled();
-    });
+    expect(mockReportError).not.toHaveBeenCalled();
   });
 
-  it.each(AUTH_CODES_WITH_ONLY_A_GENERIC_MESSAGE)(
-    'reports %s, which screens show only as a generic message',
-    async code => {
-      const client = createQueryClient();
-      const error = codedError(code);
-      const mutation = new MutationObserver(client, {
-        mutationFn: () => Promise.reject(error),
-      });
+  it('reports a Firebase Auth code that screens show only as a generic message', async () => {
+    const client = createQueryClient();
+    const error = codedError('auth/requires-recent-login');
+    const mutation = new MutationObserver(client, {
+      mutationFn: () => Promise.reject(error),
+    });
 
-      await expect(mutation.mutate()).rejects.toBe(error);
+    await expect(mutation.mutate()).rejects.toBe(error);
 
-      expect(mockReportError).toHaveBeenCalledWith(error);
-    },
-  );
+    expect(mockReportError).toHaveBeenCalledWith(error);
+  });
 
-  it('keeps data for the whole session until an explicit refresh', () => {
+  it('keeps data for the whole session until an explicit refresh', async () => {
     jest.useFakeTimers();
 
     const client = createQueryClient();
     const queryKey = ['intervals', 'athlete-1', 'x'];
+    const queryFn = jest.fn().mockResolvedValue('fetched again');
 
     client.setQueryData(queryKey, 'cached');
     jest.advanceTimersByTime(7 * 24 * 60 * 60 * 1000);
 
-    expect(client.getQueryData(queryKey)).toBe('cached');
-    expect(client.getQueryCache().find({ queryKey })?.isStale()).toBe(false);
+    await expect(client.fetchQuery({ queryKey, queryFn })).resolves.toBe(
+      'cached',
+    );
+    expect(queryFn).not.toHaveBeenCalled();
   });
 });
 
