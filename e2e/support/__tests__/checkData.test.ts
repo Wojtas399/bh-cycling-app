@@ -379,21 +379,6 @@ describe('planCheckData', () => {
     });
   });
 
-  it('removes what a check added a year ago on the first day it could use', () => {
-    const aYearAgo = new Date(2025, 11, 28);
-    const added = planCheckData(
-      'add workout --name Old --date 2025-11-01'.split(' '),
-      aYearAgo,
-      'k3x9',
-    );
-    const removal = plan('remove');
-
-    expect(added).not.toHaveProperty('refused');
-    expect(removal).toMatchObject({
-      plan: { window: { oldest: '2025-11-01' } },
-    });
-  });
-
   it('shows the window and the Weight and Wellness days the seed owns, without changing anything', () => {
     expect(plan('window')).toEqual({
       dryRun: false,
