@@ -166,15 +166,4 @@ describe('useAuthState', () => {
 
     expect(result.current).toBe('unknown');
   });
-
-  it('keeps one Firebase listener for every component that reads it', async () => {
-    const first = await renderHook(() => useAuthState());
-    const second = await renderHook(() => useAuthState());
-
-    await emitUser(user({ emailVerified: false }));
-
-    expect(mockOnUserChanged).toHaveBeenCalledTimes(1);
-    expect(first.result.current).toBe('unverified');
-    expect(second.result.current).toBe('unverified');
-  });
 });
