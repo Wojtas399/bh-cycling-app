@@ -110,12 +110,13 @@ describe('useWellnessDetails', () => {
     turnWellnessOn();
   });
 
-  it('asks to connect, and asks for nothing, when not connected', async () => {
+  it('asks to connect, without the range selector and pull to refresh, and asks for nothing, when not connected', async () => {
     disconnectIntervals();
 
     const { result } = await renderHookWithClient(() => useWellnessDetails());
 
     expect(result.current.state).toEqual({ status: 'notConnected' });
+    expect(result.current.chartArea).toBeNull();
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
   });
 
@@ -148,13 +149,14 @@ describe('useWellnessDetails', () => {
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
   });
 
-  it('says Wellness is off, and asks for nothing, with Wellness off', async () => {
+  it('says Wellness is off, without the range selector and pull to refresh, and asks for nothing, with Wellness off', async () => {
     connectIntervals();
     turnWellnessOff();
 
     const { result } = await renderHookWithClient(() => useWellnessDetails());
 
     expect(result.current.state).toEqual({ status: 'off' });
+    expect(result.current.chartArea).toBeNull();
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
   });
 
@@ -847,23 +849,6 @@ describe('useWellnessDetails', () => {
     const { result } = await renderSettled();
 
     expect(result.current.state).toEqual({ status: 'empty' });
-  });
-
-  it('leaves out the range selector and pull to refresh while asking to connect', async () => {
-    disconnectIntervals();
-
-    const { result } = await renderHookWithClient(() => useWellnessDetails());
-
-    expect(result.current.chartArea).toBeNull();
-  });
-
-  it('leaves out the range selector and pull to refresh with Wellness off', async () => {
-    connectIntervals();
-    turnWellnessOff();
-
-    const { result } = await renderHookWithClient(() => useWellnessDetails());
-
-    expect(result.current.chartArea).toBeNull();
   });
 
   it.each([
