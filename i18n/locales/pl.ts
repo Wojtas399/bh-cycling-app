@@ -634,6 +634,7 @@ const pl = {
       metrics: {
         ridingTime: 'Czas jazdy',
         movingTime: 'Czas ruchu',
+        time: 'Czas',
         distance: 'Dystans',
         load: 'Obciążenie',
         intensity: 'Intensywność',

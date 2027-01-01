@@ -24,6 +24,7 @@ const METRIC_FORMATS: Record<WorkoutMetric, (value: number) => string> = {
   duration: formatDuration,
   ridingTime: formatDuration,
   movingTime: formatDuration,
+  time: formatDuration,
   elapsedTime: formatDuration,
   distance: value => `${withPolishDecimalComma(value / 1000, 1)} km`,
   load: value => whole(value),

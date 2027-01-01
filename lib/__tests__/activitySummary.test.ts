@@ -91,6 +91,63 @@ describe('summariseActivity', () => {
     ]);
   });
 
+  it.each([
+    'WeightTraining',
+    'HighIntensityIntervalTraining',
+    'Swim',
+    'Yoga',
+    'Rowing',
+    'Workout',
+  ])(
+    'shows a %s, neither a Cycling nor a Foot Activity, with its time, distance, load, intensity, heart rate and calories',
+    type => {
+      expect(summariseActivity({ type, ...EVERY_METRIC })).toEqual([
+        { metric: 'time', value: 5520 },
+        { metric: 'distance', value: 48_200 },
+        { metric: 'load', value: 92 },
+        { metric: 'intensity', value: 81 },
+        { metric: 'averageHeartRate', value: 146 },
+        { metric: 'maxHeartRate', value: 178 },
+        { metric: 'calories', value: 1094 },
+        { metric: 'elapsedTime', value: 6180 },
+      ]);
+    },
+  );
+
+  it.each([
+    ['the same', 3480],
+    ['under a minute longer, which rounds to the same', 3500],
+  ])(
+    'leaves out the total time of a sport with no kind when it shows as its time: %s',
+    (_, elapsedTime) => {
+      expect(
+        summariseActivity({
+          type: 'WeightTraining',
+          moving_time: 3480,
+          elapsed_time: elapsedTime,
+        }),
+      ).toEqual([{ metric: 'time', value: 3480 }]);
+    },
+  );
+
+  it('shows the total time of a sport with no kind when its time is missing', () => {
+    expect(summariseActivity({ type: 'Yoga', elapsed_time: 3600 })).toEqual([
+      { metric: 'elapsedTime', value: 3600 },
+    ]);
+  });
+
+  it.each(['Ride', 'Run'])(
+    'keeps the total time of a %s even when it is the same as its moving time',
+    type => {
+      expect(
+        summariseActivity({ type, moving_time: 3600, elapsed_time: 3600 }),
+      ).toEqual([
+        expect.objectContaining({ value: 3600 }),
+        { metric: 'elapsedTime', value: 3600 },
+      ]);
+    },
+  );
+
   it('drops a metric the Activity lacks but keeps a 0 that is a result', () => {
     expect(
       summariseActivity({

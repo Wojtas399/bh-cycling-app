@@ -1,9 +1,12 @@
+import { isRideType } from './cyclingWorkout';
+import { formatMetric } from './formatWorkoutMetric';
 import type { IntervalsActivity } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 
 export type ActivityMetricKey =
   | 'ridingTime'
   | 'movingTime'
+  | 'time'
   | 'distance'
   | 'load'
   | 'intensity'
@@ -43,7 +46,7 @@ const ACTIVITY_METRIC_FIELDS = [
 
 export type ActivityMetricField = (typeof ACTIVITY_METRIC_FIELDS)[number];
 
-type ActivityKind = 'cycling' | 'foot';
+type ActivityKind = 'cycling' | 'foot' | 'other';
 
 const FOOT_TYPES: ReadonlySet<string> = new Set([
   'Run',
@@ -54,7 +57,9 @@ const FOOT_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 function activityKind(type: string): ActivityKind {
-  return FOOT_TYPES.has(type) ? 'foot' : 'cycling';
+  if (isRideType(type)) return 'cycling';
+
+  return FOOT_TYPES.has(type) ? 'foot' : 'other';
 }
 
 const METRICS_BY_KIND: Record<
@@ -88,6 +93,16 @@ const METRICS_BY_KIND: Record<
     ['elevationGain', 'total_elevation_gain'],
     ['calories', 'calories'],
     ['averagePace', 'average_speed'],
+    ['elapsedTime', 'elapsed_time'],
+  ],
+  other: [
+    ['time', 'moving_time'],
+    ['distance', 'distance'],
+    ['load', 'icu_training_load'],
+    ['intensity', 'icu_intensity'],
+    ['averageHeartRate', 'average_heartrate'],
+    ['maxHeartRate', 'max_heartrate'],
+    ['calories', 'calories'],
     ['elapsedTime', 'elapsed_time'],
   ],
 };
@@ -130,14 +145,30 @@ export type SummarisedActivity = Partial<
 export function summariseActivity(
   activity: SummarisedActivity,
 ): ActivityMetric[] {
-  return METRICS_BY_KIND[activityKind(activity.type)].flatMap(
-    ([metric, field]) => {
-      const value = activity[field];
+  const kind = activityKind(activity.type);
+  const metrics = METRICS_BY_KIND[kind].flatMap(([metric, field]) => {
+    const value = activity[field];
 
-      return isFiniteNumber(value) && isRecorded(field, value)
-        ? [{ metric, value }]
-        : [];
-    },
+    return isFiniteNumber(value) && isRecorded(field, value)
+      ? [{ metric, value }]
+      : [];
+  });
+
+  return kind === 'other' ? withoutTotalTimeShownAsTime(metrics) : metrics;
+}
+
+function withoutTotalTimeShownAsTime(
+  metrics: ActivityMetric[],
+): ActivityMetric[] {
+  const time = metrics.find(({ metric }) => metric === 'time');
+
+  if (time === undefined) return metrics;
+
+  const shownTime = formatMetric('time', time.value);
+
+  return metrics.filter(
+    ({ metric, value }) =>
+      metric !== 'elapsedTime' || formatMetric(metric, value) !== shownTime,
   );
 }
 

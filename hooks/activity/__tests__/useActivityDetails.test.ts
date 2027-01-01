@@ -341,7 +341,7 @@ describe('useActivityDetails', () => {
       ]);
     });
 
-    it('shows only the times for a strength session, whose every other summary metric intervals.icu sends as null', async () => {
+    it('shows only the time of a strength session, whose every other summary metric intervals.icu sends as null, and no total time that shows the same', async () => {
       const details = await shownDetailsOf(
         activity({
           name: 'Siłownia',
@@ -366,9 +366,53 @@ describe('useActivityDetails', () => {
         }),
       );
 
+      expect(details.metrics).toEqual([{ metric: 'time', value: 3480 }]);
+    });
+
+    it('shows a run with its moving time and pace, and no NP, VI or cadence', async () => {
+      const details = await shownDetailsOf(
+        activity({
+          name: 'Bieg',
+          type: 'Run',
+          moving_time: 2700,
+          distance: 9000,
+          icu_training_load: 48,
+          icu_average_watts: 246,
+          icu_weighted_avg_watts: 251,
+          icu_variability_index: 1.02,
+          average_cadence: 86,
+          average_speed: 3.33,
+          elapsed_time: 2760,
+        }),
+      );
+
       expect(details.metrics).toEqual([
-        { metric: 'ridingTime', value: 3480 },
-        { metric: 'elapsedTime', value: 3480 },
+        { metric: 'movingTime', value: 2700 },
+        { metric: 'distance', value: 9000 },
+        { metric: 'load', value: 48 },
+        { metric: 'averagePower', value: 246 },
+        { metric: 'averagePace', value: 3.33 },
+        { metric: 'elapsedTime', value: 2760 },
+      ]);
+    });
+
+    it('leaves out the zero distance, speed and elevation gain of an indoor ride, which only mean nothing was recorded', async () => {
+      const details = await shownDetailsOf(
+        activity({
+          type: 'VirtualRide',
+          moving_time: 3600,
+          distance: 0,
+          average_speed: 0,
+          total_elevation_gain: 0,
+          icu_average_watts: 201,
+          elapsed_time: 3600,
+        }),
+      );
+
+      expect(details.metrics).toEqual([
+        { metric: 'ridingTime', value: 3600 },
+        { metric: 'averagePower', value: 201 },
+        { metric: 'elapsedTime', value: 3600 },
       ]);
     });
   });

@@ -9,6 +9,7 @@ describe('formatMetric', () => {
     expect(formatMetric('duration', 4500)).toBe('1h 15m');
     expect(formatMetric('ridingTime', 3000)).toBe('50m');
     expect(formatMetric('movingTime', 2700)).toBe('45m');
+    expect(formatMetric('time', 3480)).toBe('58m');
     expect(formatMetric('elapsedTime', 7200)).toBe('2h');
   });
 
