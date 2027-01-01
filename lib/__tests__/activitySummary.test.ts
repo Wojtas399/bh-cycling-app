@@ -55,6 +55,42 @@ describe('summariseActivity', () => {
     },
   );
 
+  it.each(['Run', 'TrailRun', 'VirtualRun', 'Walk', 'Hike'])(
+    'shows a %s, a Foot Activity, with its moving time and pace in place of speed, and no NP, VI or cadence',
+    type => {
+      expect(summariseActivity({ type, ...EVERY_METRIC })).toEqual([
+        { metric: 'movingTime', value: 5520 },
+        { metric: 'distance', value: 48_200 },
+        { metric: 'load', value: 92 },
+        { metric: 'intensity', value: 81 },
+        { metric: 'averagePower', value: 198 },
+        { metric: 'averageHeartRate', value: 146 },
+        { metric: 'maxHeartRate', value: 178 },
+        { metric: 'elevationGain', value: 640 },
+        { metric: 'calories', value: 1094 },
+        { metric: 'averagePace', value: 8.7 },
+        { metric: 'elapsedTime', value: 6180 },
+      ]);
+    },
+  );
+
+  it('drops a zero pace on a Foot Activity, as a treadmill run without a foot pod has', () => {
+    expect(
+      summariseActivity({
+        type: 'VirtualRun',
+        moving_time: 1800,
+        distance: 0,
+        average_speed: 0,
+        total_elevation_gain: 0,
+        icu_average_watts: 0,
+        elapsed_time: 1800,
+      }),
+    ).toEqual([
+      { metric: 'movingTime', value: 1800 },
+      { metric: 'elapsedTime', value: 1800 },
+    ]);
+  });
+
   it('drops a metric the Activity lacks but keeps a 0 that is a result', () => {
     expect(
       summariseActivity({

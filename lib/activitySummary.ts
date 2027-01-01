@@ -3,6 +3,7 @@ import { isFiniteNumber } from './isFiniteNumber';
 
 export type ActivityMetricKey =
   | 'ridingTime'
+  | 'movingTime'
   | 'distance'
   | 'load'
   | 'intensity'
@@ -14,6 +15,7 @@ export type ActivityMetricKey =
   | 'elevationGain'
   | 'calories'
   | 'averageSpeed'
+  | 'averagePace'
   | 'elapsedTime'
   | 'variabilityIndex';
 
@@ -23,26 +25,72 @@ export interface ActivityMetric {
 }
 
 const ACTIVITY_METRIC_FIELDS = [
-  ['ridingTime', 'moving_time'],
-  ['distance', 'distance'],
-  ['load', 'icu_training_load'],
-  ['intensity', 'icu_intensity'],
-  ['averagePower', 'icu_average_watts'],
-  ['normalizedPower', 'icu_weighted_avg_watts'],
-  ['averageHeartRate', 'average_heartrate'],
-  ['maxHeartRate', 'max_heartrate'],
-  ['cadence', 'average_cadence'],
-  ['elevationGain', 'total_elevation_gain'],
-  ['calories', 'calories'],
-  ['averageSpeed', 'average_speed'],
-  ['elapsedTime', 'elapsed_time'],
-  ['variabilityIndex', 'icu_variability_index'],
-] as const satisfies readonly (readonly [
-  ActivityMetricKey,
-  keyof IntervalsActivity,
-])[];
+  'moving_time',
+  'distance',
+  'icu_training_load',
+  'icu_intensity',
+  'icu_average_watts',
+  'icu_weighted_avg_watts',
+  'average_heartrate',
+  'max_heartrate',
+  'average_cadence',
+  'total_elevation_gain',
+  'calories',
+  'average_speed',
+  'elapsed_time',
+  'icu_variability_index',
+] as const satisfies readonly (keyof IntervalsActivity)[];
 
-export type ActivityMetricField = (typeof ACTIVITY_METRIC_FIELDS)[number][1];
+export type ActivityMetricField = (typeof ACTIVITY_METRIC_FIELDS)[number];
+
+type ActivityKind = 'cycling' | 'foot';
+
+const FOOT_TYPES: ReadonlySet<string> = new Set([
+  'Run',
+  'TrailRun',
+  'VirtualRun',
+  'Walk',
+  'Hike',
+]);
+
+function activityKind(type: string): ActivityKind {
+  return FOOT_TYPES.has(type) ? 'foot' : 'cycling';
+}
+
+const METRICS_BY_KIND: Record<
+  ActivityKind,
+  readonly (readonly [ActivityMetricKey, ActivityMetricField])[]
+> = {
+  cycling: [
+    ['ridingTime', 'moving_time'],
+    ['distance', 'distance'],
+    ['load', 'icu_training_load'],
+    ['intensity', 'icu_intensity'],
+    ['averagePower', 'icu_average_watts'],
+    ['normalizedPower', 'icu_weighted_avg_watts'],
+    ['averageHeartRate', 'average_heartrate'],
+    ['maxHeartRate', 'max_heartrate'],
+    ['cadence', 'average_cadence'],
+    ['elevationGain', 'total_elevation_gain'],
+    ['calories', 'calories'],
+    ['averageSpeed', 'average_speed'],
+    ['elapsedTime', 'elapsed_time'],
+    ['variabilityIndex', 'icu_variability_index'],
+  ],
+  foot: [
+    ['movingTime', 'moving_time'],
+    ['distance', 'distance'],
+    ['load', 'icu_training_load'],
+    ['intensity', 'icu_intensity'],
+    ['averagePower', 'icu_average_watts'],
+    ['averageHeartRate', 'average_heartrate'],
+    ['maxHeartRate', 'max_heartrate'],
+    ['elevationGain', 'total_elevation_gain'],
+    ['calories', 'calories'],
+    ['averagePace', 'average_speed'],
+    ['elapsedTime', 'elapsed_time'],
+  ],
+};
 
 export const ACTIVITY_HEART_RATE_FIELDS = [
   'average_heartrate',
@@ -57,9 +105,7 @@ const HEART_RATE_FIELDS: ReadonlySet<ActivityMetricField> = new Set(
 );
 
 export const ACTIVITY_METRIC_FIELD_NAMES: readonly ActivityMetricField[] =
-  ACTIVITY_METRIC_FIELDS.map(([, field]) => field).filter(
-    field => !HEART_RATE_FIELDS.has(field),
-  );
+  ACTIVITY_METRIC_FIELDS.filter(field => !HEART_RATE_FIELDS.has(field));
 
 export function withHeartRateFields<Field extends keyof IntervalsActivity>(
   fields: readonly Field[],
@@ -84,13 +130,15 @@ export type SummarisedActivity = Partial<
 export function summariseActivity(
   activity: SummarisedActivity,
 ): ActivityMetric[] {
-  return ACTIVITY_METRIC_FIELDS.flatMap(([metric, field]) => {
-    const value = activity[field];
+  return METRICS_BY_KIND[activityKind(activity.type)].flatMap(
+    ([metric, field]) => {
+      const value = activity[field];
 
-    return isFiniteNumber(value) && isRecorded(field, value)
-      ? [{ metric, value }]
-      : [];
-  });
+      return isFiniteNumber(value) && isRecorded(field, value)
+        ? [{ metric, value }]
+        : [];
+    },
+  );
 }
 
 function isRecorded(field: ActivityMetricField, value: number): boolean {
