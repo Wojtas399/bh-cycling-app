@@ -20,6 +20,12 @@ The end-to-end suite runs against real staging, started by hand from the dev's m
 
 Read `CODING_STANDARDS.md` before writing or reviewing code. It covers testing scope (Jest for business logic, e2e for user-facing flows, no Jest render tests of components or screens) and says ADRs are binding.
 
+## Checks
+
+After every code change, run `npm run check:fast` and fix what it reports. It checks the files changed since `origin/main`, uncommitted ones included, and type-checks the whole project. On a branch from `rc/*`, pass the base: `npm run check:fast -- --base origin/rc/X.Y.Z`.
+
+`npm run check:fast` uses caches, so it can miss an error in an unchanged file. `npm run check:full` checks everything without a cache, and CI runs it on every PR. Run it yourself after changing a dependency or the config of ESLint, Prettier, Jest or TypeScript.
+
 ## Fresh worktree
 
 Run `npm run worktree:setup` before your first commit. The git hooks type-check `functions/` too, and a root `npm ci` alone leaves its dependencies out.
