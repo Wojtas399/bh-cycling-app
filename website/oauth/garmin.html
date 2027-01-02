@@ -4,6 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'"
+    />
     <title>Powrót do BH Cycling</title>
     <meta name="theme-color" content="#0a0a0a" />
     <link rel="icon" type="image/png" href="/favicon.png" />
@@ -14,17 +19,12 @@
     <main>
       <section class="hero">
         <img class="hero-icon" src="/icon.png" alt="" width="96" height="96" />
-        <h1>Wracasz do BH Cycling</h1>
-        <p class="lead">
-          Jeśli aplikacja nie otworzyła się sama, naciśnij przycisk.
+        <h1 id="title">Wróć do aplikacji</h1>
+        <p id="message" class="lead">
+          Wróć do aplikacji BH Cycling i połącz Garmin jeszcze raz.
         </p>
-        <p>
-          <a
-            id="open-app"
-            class="button"
-            href="blackhorsecyclingapp://oauth/garmin"
-            >Otwórz BH Cycling</a
-          >
+        <p id="open-app-row" hidden>
+          <a id="open-app" class="button">Otwórz BH Cycling</a>
         </p>
       </section>
     </main>
