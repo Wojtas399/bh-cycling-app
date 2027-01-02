@@ -1,14 +1,23 @@
+import { Platform } from 'react-native';
+
 import { useHealthDataConsent } from '@/hooks/useHealthDataConsent';
 import { useIntervalsAuth } from '@/hooks/useIntervalsAuth';
 import { functions } from '@/lib/firebase';
 import {
-  type GarminAuthSessionOutcome,
+  type GarminCompletion,
   type GarminConnectOutcome,
-  garminAuthSessionOutcome,
+  type GarminReturn,
+  type ReturnTo,
+  garminReturnTo,
+  readGarminReturn,
 } from '@/lib/garminAuthSession';
 import { getErrorCode } from '@/lib/getErrorCode';
-import { GARMIN_REDIRECT_URI } from '@/lib/oauthRedirect';
+import {
+  GARMIN_ANDROID_REDIRECT_URI,
+  GARMIN_REDIRECT_URI,
+} from '@/lib/oauthRedirect';
 import { useMutation } from '@tanstack/react-query';
+import Constants from 'expo-constants';
 import { useNavigation } from 'expo-router';
 import {
   type NavigationAction,
@@ -19,6 +28,10 @@ import * as v from 'valibot';
 
 const startResponseSchema = v.object({
   authorizationUrl: v.pipe(v.string(), v.url()),
+});
+
+const completeResponseSchema = v.object({
+  result: v.picklist(['connected', 'denied', 'capReached']),
 });
 
 const USER_CAP_REACHED_CODE = 'resource-exhausted';
@@ -33,9 +46,23 @@ export interface GarminConnectFlow {
   proceed: () => void;
 }
 
-async function requestAuthorizationUrl(): Promise<string | null> {
+function appReturnTo(): ReturnTo {
+  const returnTo = garminReturnTo(Constants.expoConfig?.extra?.appEnv);
+
+  if (returnTo === null) {
+    throw new Error('The app environment names no app to return to.');
+  }
+
+  return returnTo;
+}
+
+async function requestAuthorizationUrl(
+  returnTo: ReturnTo,
+): Promise<string | null> {
   try {
-    const { data } = await functions().httpsCallable('startGarminConnection')();
+    const { data } = await functions().httpsCallable('startGarminConnection')({
+      returnTo,
+    });
 
     return v.parse(startResponseSchema, data).authorizationUrl;
   } catch (error) {
@@ -45,26 +72,38 @@ async function requestAuthorizationUrl(): Promise<string | null> {
   }
 }
 
-async function connectGarmin(): Promise<GarminAuthSessionOutcome> {
-  const authorizationUrl = await requestAuthorizationUrl();
+function signInOnGarmin(authorizationUrl: string) {
+  return Platform.OS === 'ios'
+    ? WebBrowser.openAuthSessionAsync(authorizationUrl, GARMIN_REDIRECT_URI, {
+        preferUniversalLinks: true,
+      })
+    : WebBrowser.openAuthSessionAsync(
+        authorizationUrl,
+        GARMIN_ANDROID_REDIRECT_URI,
+      );
+}
+
+async function completeConnection(
+  garminReturn: GarminReturn,
+): Promise<GarminCompletion> {
+  const { data } = await functions().httpsCallable('completeGarminConnection')(
+    garminReturn,
+  );
+
+  return v.parse(completeResponseSchema, data).result;
+}
+
+async function connectGarmin(): Promise<GarminCompletion | null> {
+  const returnTo = appReturnTo();
+  const authorizationUrl = await requestAuthorizationUrl(returnTo);
 
   if (authorizationUrl === null) return 'capReached';
 
-  return garminAuthSessionOutcome(
-    await WebBrowser.openAuthSessionAsync(
-      authorizationUrl,
-      GARMIN_REDIRECT_URI,
-    ),
-  );
-}
+  const signIn = await signInOnGarmin(authorizationUrl);
 
-function shownOutcome(
-  failed: boolean,
-  outcome: GarminAuthSessionOutcome | undefined,
-): GarminConnectOutcome | null {
-  if (failed) return 'error';
+  if (signIn.type !== 'success') return null;
 
-  return outcome === undefined || outcome === 'browserClosed' ? null : outcome;
+  return completeConnection(readGarminReturn(signIn.url, returnTo));
 }
 
 export function useGarminConnect(): GarminConnectFlow {
@@ -97,7 +136,7 @@ export function useGarminConnect(): GarminConnectFlow {
     loading: consent.loading,
     needsConsent,
     busy,
-    outcome: shownOutcome(connection.isError, connection.data),
+    outcome: connection.isError ? 'error' : (connection.data ?? null),
     proceed,
   };
 }

@@ -1,4 +1,5 @@
 import {
+  GARMIN_ANDROID_REDIRECT_URI,
   GARMIN_REDIRECT_URI,
   INTERVALS_REDIRECT_URI,
   routeForSystemPath,
@@ -27,16 +28,22 @@ describe('routeForSystemPath', () => {
     expect(routeForSystemPath('/oauth/intervals?code=abc')).toBeNull();
   });
 
-  it('keeps the router off the Garmin redirect, which the auth session handles', () => {
+  it('keeps the router off both Garmin return addresses, which the auth session handles', () => {
+    const query = '?code=abc&state=staging.xyz';
+
+    expect(routeForSystemPath(`${GARMIN_REDIRECT_URI}${query}`)).toBeNull();
     expect(
-      routeForSystemPath(`${GARMIN_REDIRECT_URI}?result=connected`),
+      routeForSystemPath(`${GARMIN_ANDROID_REDIRECT_URI}${query}`),
     ).toBeNull();
-    expect(routeForSystemPath('/oauth/garmin?result=denied')).toBeNull();
-    expect(routeForSystemPath(GARMIN_REDIRECT_URI)).toBeNull();
+    expect(routeForSystemPath(`/oauth/garmin${query}`)).toBeNull();
+    expect(routeForSystemPath(GARMIN_ANDROID_REDIRECT_URI)).toBeNull();
   });
 
-  it('sends the Garmin result to the path the redirect page forwards to', () => {
-    expect(GARMIN_REDIRECT_URI).toBe('blackhorsecyclingapp://oauth/garmin');
+  it('returns from Garmin to the shared website address, and on Android to the address its page opens', () => {
+    expect(GARMIN_REDIRECT_URI).toBe('https://bh-cycling.web.app/oauth/garmin');
+    expect(GARMIN_ANDROID_REDIRECT_URI).toBe(
+      'blackhorsecyclingapp://oauth/garmin',
+    );
   });
 
   it('keeps the router off the custom-scheme redirect of older builds', () => {

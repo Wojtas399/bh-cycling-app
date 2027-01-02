@@ -1,19 +1,27 @@
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { useGarminConnect } from '../useGarminConnect';
 import { HEALTH_DATA_CONSENT_VERSION } from '@/constants/legal';
 import { useHealthDataConsentRecord } from '@/hooks/useHealthDataConsentRecord';
 import { useIntervalsConnection } from '@/hooks/useIntervalsConnection';
 import { reportError } from '@/lib/errorReporting';
+import { GarminReturnUnreadableError } from '@/lib/garminAuthSession';
 import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { settleQueries } from '@/test-utils/settle';
 import { act, waitFor } from '@testing-library/react-native';
 
 const AUTHORIZATION_URL = 'https://connect.garmin.example/authorize?ticket=1';
+const SECRET = 'Qm9va2luZy1hdHRlbXB0LXNlY3JldC0zMi1ieXRlcw_';
+const STATE = `staging.${SECRET}`;
+const CODE = 'c0de-from-the-sign-in';
+const IOS_RETURN = 'https://bh-cycling.web.app/oauth/garmin';
+const ANDROID_RETURN = 'blackhorsecyclingapp://oauth/garmin';
 
 const mockHttpsCallable = jest.fn();
 const mockStartGarminConnection = jest.fn();
+const mockCompleteGarminConnection = jest.fn();
+let mockAppEnv: unknown = 'staging';
 const mockOpenAuthSessionAsync = jest.fn();
 const mockPromptAsync = jest.fn();
 const mockDispatch = jest.fn();
@@ -50,8 +58,17 @@ jest.mock('expo-auth-session', () => ({
 jest.mock('expo-web-browser', () => ({
   maybeCompleteAuthSession: jest.fn(),
   openBrowserAsync: jest.fn(),
-  openAuthSessionAsync: (url: string, redirectUrl: string) =>
-    mockOpenAuthSessionAsync(url, redirectUrl),
+  openAuthSessionAsync: (...args: unknown[]) =>
+    mockOpenAuthSessionAsync(...args),
+}));
+
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: {
+    get expoConfig() {
+      return { extra: { appEnv: mockAppEnv } };
+    },
+  },
 }));
 
 jest.mock('react-i18next', () => ({
@@ -91,14 +108,26 @@ function mockConsentRecord(consentVersion: number | null) {
   });
 }
 
-function mockGarminReturnsWith(result: string) {
+function mockSignInReturnsTo(url: string) {
   mockStartGarminConnection.mockResolvedValue({
     data: { authorizationUrl: AUTHORIZATION_URL },
   });
-  mockOpenAuthSessionAsync.mockResolvedValue({
-    type: 'success',
-    url: `blackhorsecyclingapp://oauth/garmin?result=${result}`,
-  });
+  mockOpenAuthSessionAsync.mockResolvedValue({ type: 'success', url });
+}
+
+function mockGarminConnectionFinishesWith(result: string) {
+  mockSignInReturnsTo(`${IOS_RETURN}?code=${CODE}&state=${STATE}`);
+  mockCompleteGarminConnection.mockResolvedValue({ data: { result } });
+}
+
+function reportedText(): string {
+  return mockReportError.mock.calls
+    .map(([error]) =>
+      error instanceof Error
+        ? `${error.name} ${error.message} ${error.stack}`
+        : JSON.stringify(error),
+    )
+    .join('\n');
 }
 
 function callableError(code: string) {
@@ -150,6 +179,8 @@ describe('useGarminConnect', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockPreventRemove = null;
+    mockAppEnv = 'staging';
+    jest.replaceProperty(Platform, 'OS', 'ios');
     setHealthDataConsentWithdrawn(false);
     jest.mocked(useIntervalsConnection).mockReturnValue({
       isConnected: true,
@@ -160,9 +191,15 @@ describe('useGarminConnect', () => {
       loading: false,
     });
     mockConsentRecord(HEALTH_DATA_CONSENT_VERSION);
-    mockHttpsCallable.mockImplementation((name: string) =>
-      name === 'startGarminConnection' ? mockStartGarminConnection : jest.fn(),
-    );
+    mockHttpsCallable.mockImplementation((name: string) => {
+      if (name === 'startGarminConnection') return mockStartGarminConnection;
+
+      if (name === 'completeGarminConnection') {
+        return mockCompleteGarminConnection;
+      }
+
+      return jest.fn();
+    });
   });
 
   describe('without a current Health Data Consent', () => {
@@ -188,7 +225,7 @@ describe('useGarminConnect', () => {
   });
 
   it('goes straight to Garmin under a current Health Data Consent', async () => {
-    mockGarminReturnsWith('connected');
+    mockGarminConnectionFinishesWith('connected');
 
     const { result } = await proceed();
 
@@ -196,16 +233,196 @@ describe('useGarminConnect', () => {
     expect(mockAlert).not.toHaveBeenCalled();
     expect(mockOpenAuthSessionAsync).toHaveBeenCalledWith(
       AUTHORIZATION_URL,
-      'blackhorsecyclingapp://oauth/garmin',
+      expect.any(String),
+      expect.anything(),
     );
   });
 
-  it('shows the athlete is connected when Garmin returns connected', async () => {
-    mockGarminReturnsWith('connected');
+  it.each(['production', 'staging', 'dev'])(
+    'starts the connection naming the %s app as the one to return to',
+    async appEnv => {
+      mockAppEnv = appEnv;
+      mockGarminConnectionFinishesWith('connected');
+
+      await proceed();
+
+      expect(mockStartGarminConnection).toHaveBeenCalledWith({
+        returnTo: appEnv,
+      });
+    },
+  );
+
+  it('shows an error, without starting, when the app names no environment Garmin can return to', async () => {
+    mockAppEnv = undefined;
 
     const { result } = await proceed();
 
-    expect(result.current.outcome).toBe('connected');
+    expect(result.current.outcome).toBe('error');
+    expect(mockStartGarminConnection).not.toHaveBeenCalled();
+    expect(mockReportError).toHaveBeenCalled();
+  });
+
+  it('on iOS waits in the sign-in session for the shared website address', async () => {
+    mockGarminConnectionFinishesWith('connected');
+
+    await proceed();
+
+    expect(mockOpenAuthSessionAsync).toHaveBeenCalledWith(
+      AUTHORIZATION_URL,
+      IOS_RETURN,
+      { preferUniversalLinks: true },
+    );
+  });
+
+  it('on Android waits for the app address the website page opens', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockGarminConnectionFinishesWith('connected');
+
+    await proceed();
+
+    expect(mockOpenAuthSessionAsync).toHaveBeenCalledWith(
+      AUTHORIZATION_URL,
+      ANDROID_RETURN,
+    );
+  });
+
+  it.each([
+    ['iOS', 'ios', IOS_RETURN],
+    ['Android', 'android', ANDROID_RETURN],
+  ] as const)(
+    'on %s finishes the connection with the state and the code the sign-in returned',
+    async (_platform, os, returnAddress) => {
+      jest.replaceProperty(Platform, 'OS', os);
+      mockSignInReturnsTo(`${returnAddress}?code=${CODE}&state=${STATE}`);
+      mockCompleteGarminConnection.mockResolvedValue({
+        data: { result: 'connected' },
+      });
+
+      const { result } = await proceed();
+
+      expect(mockCompleteGarminConnection).toHaveBeenCalledTimes(1);
+      expect(mockCompleteGarminConnection.mock.calls[0]).toStrictEqual([
+        { state: STATE, code: CODE },
+      ]);
+      expect(result.current.outcome).toBe('connected');
+    },
+  );
+
+  it('finishes with the state alone when no code came back, as after a decline', async () => {
+    mockSignInReturnsTo(`${IOS_RETURN}?error=access_denied&state=${STATE}`);
+    mockCompleteGarminConnection.mockResolvedValue({
+      data: { result: 'denied' },
+    });
+
+    const { result } = await proceed();
+
+    expect(mockCompleteGarminConnection.mock.calls[0]).toStrictEqual([
+      { state: STATE },
+    ]);
+    expect(result.current.outcome).toBe('denied');
+  });
+
+  it.each(['connected', 'denied', 'capReached'] as const)(
+    'shows the %s outcome the backend finishes with',
+    async outcome => {
+      mockGarminConnectionFinishesWith(outcome);
+
+      const { result } = await proceed();
+
+      expect(result.current.outcome).toBe(outcome);
+    },
+  );
+
+  it.each([
+    ['an outcome it does not know', { result: 'error' }],
+    ['no outcome', {}],
+    ['nothing', null],
+  ])(
+    'shows an error when the backend finishes with %s',
+    async (_case, data) => {
+      mockSignInReturnsTo(`${IOS_RETURN}?code=${CODE}&state=${STATE}`);
+      mockCompleteGarminConnection.mockResolvedValue({ data });
+
+      const { result } = await proceed();
+
+      expect(result.current.outcome).toBe('error');
+      expect(mockReportError).toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    'unauthenticated',
+    'permission-denied',
+    'invalid-argument',
+    'failed-precondition',
+    'internal',
+  ])(
+    'shows an error and reports it when finishing fails with %s',
+    async code => {
+      mockSignInReturnsTo(`${IOS_RETURN}?code=${CODE}&state=${STATE}`);
+      mockCompleteGarminConnection.mockRejectedValue(callableError(code));
+
+      const { result } = await proceed();
+
+      expect(result.current.outcome).toBe('error');
+      expect(mockReportError).toHaveBeenCalled();
+    },
+  );
+
+  it('shows an error without reporting it when finishing fails for a while', async () => {
+    mockSignInReturnsTo(`${IOS_RETURN}?code=${CODE}&state=${STATE}`);
+    mockCompleteGarminConnection.mockRejectedValue(
+      callableError('unavailable'),
+    );
+
+    const { result } = await proceed();
+
+    expect(result.current.outcome).toBe('error');
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no state', `?code=${CODE}`],
+    ['the state of another app', `?code=${CODE}&state=dev.${SECRET}`],
+    ['two codes', `?code=${CODE}&code=${CODE}x&state=${STATE}`],
+    ['a code with a broken escape', `?code=${CODE}%E0%A4%A&state=${STATE}`],
+  ])(
+    'shows an error, without finishing, when the return has %s, and reports no part of the address',
+    async (_case, query) => {
+      mockSignInReturnsTo(`${IOS_RETURN}${query}`);
+
+      const { result } = await proceed();
+
+      expect(result.current.outcome).toBe('error');
+      expect(mockCompleteGarminConnection).not.toHaveBeenCalled();
+      expect(mockReportError).toHaveBeenCalledWith(
+        expect.any(GarminReturnUnreadableError),
+      );
+      expect(reportedText()).not.toContain(CODE);
+      expect(reportedText()).not.toContain(SECRET);
+    },
+  );
+
+  it('keeps the code out of the state the query client holds', async () => {
+    mockGarminConnectionFinishesWith('connected');
+
+    const { client } = await proceed();
+    const [mutation] = client.getMutationCache().getAll();
+
+    expect(mutation?.state.status).toBe('success');
+    expect(JSON.stringify(mutation?.state)).not.toContain(CODE);
+  });
+
+  it('keeps the code out of a failed finish the query client holds', async () => {
+    mockSignInReturnsTo(`${IOS_RETURN}?code=${CODE}&state=${STATE}`);
+    mockCompleteGarminConnection.mockRejectedValue(callableError('internal'));
+
+    const { client } = await proceed();
+    const [mutation] = client.getMutationCache().getAll();
+
+    expect(mutation?.state.status).toBe('error');
+    expect(JSON.stringify(mutation?.state)).not.toContain(CODE);
+    expect(reportedText()).not.toContain(CODE);
   });
 
   it('says the connections are full, without opening the browser, when the backend refuses at the user cap', async () => {
@@ -220,17 +437,23 @@ describe('useGarminConnect', () => {
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
-  it('shows nothing and connects nothing when the athlete closes the browser', async () => {
-    mockStartGarminConnection.mockResolvedValue({
-      data: { authorizationUrl: AUTHORIZATION_URL },
-    });
-    mockOpenAuthSessionAsync.mockResolvedValue({ type: 'cancel' });
+  it.each(['ios', 'android'] as const)(
+    'on %s shows nothing and finishes nothing when the athlete closes the browser',
+    async os => {
+      jest.replaceProperty(Platform, 'OS', os);
+      mockStartGarminConnection.mockResolvedValue({
+        data: { authorizationUrl: AUTHORIZATION_URL },
+      });
+      mockOpenAuthSessionAsync.mockResolvedValue({ type: 'cancel' });
 
-    const { result } = await proceed();
+      const { result } = await proceed();
 
-    expect(result.current.outcome).toBeNull();
-    expect(mockStartGarminConnection).toHaveBeenCalledTimes(1);
-  });
+      expect(result.current.outcome).toBeNull();
+      expect(mockStartGarminConnection).toHaveBeenCalledTimes(1);
+      expect(mockCompleteGarminConnection).not.toHaveBeenCalled();
+      expect(mockReportError).not.toHaveBeenCalled();
+    },
+  );
 
   it('shows an error, without opening the browser, when the backend call fails', async () => {
     mockStartGarminConnection.mockRejectedValue(callableError('internal'));
@@ -252,7 +475,7 @@ describe('useGarminConnect', () => {
   });
 
   it('clears the last outcome when the athlete tries again', async () => {
-    mockGarminReturnsWith('denied');
+    mockGarminConnectionFinishesWith('denied');
 
     const { result } = await proceed();
 
@@ -305,7 +528,7 @@ describe('useGarminConnect', () => {
   });
 
   it('allows going back once Garmin has answered', async () => {
-    mockGarminReturnsWith('denied');
+    mockGarminConnectionFinishesWith('denied');
 
     const { result } = await proceed();
 
