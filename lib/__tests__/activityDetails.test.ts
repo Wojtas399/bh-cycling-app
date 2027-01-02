@@ -6,6 +6,7 @@ import {
   routeOf,
   toStoredActivity,
 } from '../activityDetails';
+import { resolveZoneConfig } from '../powerZones';
 import type { RouteSummary } from '../route';
 import type { WithheldActivity } from '../withheldActivity';
 import { SKYLINE_CHART } from '@/test-utils/skylineChart';
@@ -313,7 +314,7 @@ describe('buildActivityDetails', () => {
       expect(details).toMatchObject({ recorded: { intervals: [] } });
     });
 
-    it("counts measured watts in Coggan's zones when the Activity kept no power zones", () => {
+    it("counts measured watts in Coggan's zones, and draws the card's zone lines from them, when the Activity kept no power zones", () => {
       const details = buildActivityDetails({
         isWithheldActivity: false,
         activity: {
@@ -332,6 +333,7 @@ describe('buildActivityDetails', () => {
           intervals: [
             { startSeconds: 0, endSeconds: 600, intensity: 58, zone: 2 },
           ],
+          icuZoneConfig: resolveZoneConfig(),
         },
       });
     });

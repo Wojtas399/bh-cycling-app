@@ -23,6 +23,7 @@ import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
 import type { LocalDateTimeString } from './localDateTime';
 import {
+  type ZoneConfig,
   isZone,
   ownZoneConfig,
   resolveZoneConfig,
@@ -295,10 +296,14 @@ function recordedProfileOf(activity: StoredActivity): RecordedProfile {
 
   if (metric === 'heartRate' || metric === 'pace') return NO_RECORDED_PROFILE;
 
-  const powerOf =
+  const ftp = resolveFtp(activity.icu_ftp);
+  const { powerOf, zoneConfig } =
     metric === 'power'
-      ? powerIntervalsIcuMeasured
-      : powerFromMeasuredWatts(activity);
+      ? {
+          powerOf: powerRatedByIcu,
+          zoneConfig: ownZoneConfig(activity.icu_power_zones),
+        }
+      : powerFromMeasuredWatts(ftp, activity.icu_power_zones);
   const timed = (activity.icu_intervals ?? [])
     .flatMap(interval => toTimedIntervalIfTimesUsable(interval, powerOf))
     .sort((a, b) => a.start - b.start);
@@ -310,8 +315,8 @@ function recordedProfileOf(activity: StoredActivity): RecordedProfile {
       powerIntervalFromSpanStart(interval, spanStart),
     ),
     endSeconds: spanEnd - spanStart,
-    icuFtp: resolveFtp(activity.icu_ftp),
-    icuZoneConfig: ownZoneConfig(activity.icu_power_zones),
+    icuFtp: ftp,
+    icuZoneConfig: zoneConfig,
     icuZoneTimes: zoneTimesFromIcu(activity.icu_zone_times),
   };
 }
@@ -322,28 +327,34 @@ type PowerOfInterval = (
   interval: StoredActivityInterval,
 ) => IntervalPower | null;
 
-function powerIntervalsIcuMeasured({
+function powerRatedByIcu({
   intensity,
   zone,
 }: StoredActivityInterval): IntervalPower | null {
   return isFiniteNumber(intensity) && isZone(zone) ? { intensity, zone } : null;
 }
 
-function powerFromMeasuredWatts({
-  icu_ftp,
-  icu_power_zones,
-}: StoredActivity): PowerOfInterval {
-  const ftp = resolveFtp(icu_ftp);
-  const zoneConfig = resolveZoneConfig({ powerZones: icu_power_zones });
+function powerFromMeasuredWatts(
+  ftp: number | null,
+  powerZones: StoredActivity['icu_power_zones'],
+): { powerOf: PowerOfInterval; zoneConfig: ZoneConfig } {
+  const zoneConfig = resolveZoneConfig({ powerZones });
 
-  return ({ average_watts }) => {
-    if (ftp === null || !isFiniteNumber(average_watts) || average_watts <= 0) {
-      return null;
-    }
+  return {
+    zoneConfig,
+    powerOf: ({ average_watts }) => {
+      if (
+        ftp === null ||
+        !isFiniteNumber(average_watts) ||
+        average_watts <= 0
+      ) {
+        return null;
+      }
 
-    const intensity = (average_watts * 100) / ftp;
+      const intensity = (average_watts * 100) / ftp;
 
-    return { intensity, zone: zoneForFtpPercent(intensity, zoneConfig) };
+      return { intensity, zone: zoneForFtpPercent(intensity, zoneConfig) };
+    },
   };
 }
 

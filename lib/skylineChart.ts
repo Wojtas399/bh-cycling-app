@@ -1,6 +1,6 @@
-export type ProfileMetric = 'power' | 'heartRate' | 'pace';
+type ProfileMetric = 'power' | 'heartRate' | 'pace';
 
-export type EncodedSkylineChart = string | readonly string[];
+type EncodedSkylineChart = string | readonly string[];
 
 const METRIC_BY_TYPE: Readonly<Record<number, ProfileMetric>> = {
   1: 'power',

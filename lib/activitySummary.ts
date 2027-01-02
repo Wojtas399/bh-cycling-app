@@ -1,4 +1,4 @@
-import { isRideType } from './cyclingWorkout';
+import { type ActivityKind, activityKind } from './activityKind';
 import { formatMetric } from './formatWorkoutMetric';
 import type { IntervalsActivity } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
@@ -66,22 +66,6 @@ export function withHeartRateFields<Field extends keyof IntervalsActivity>(
   withHeartRate: boolean,
 ): readonly (Field | ActivityHeartRateField)[] {
   return withHeartRate ? [...fields, ...ACTIVITY_HEART_RATE_FIELDS] : fields;
-}
-
-type ActivityKind = 'cycling' | 'foot' | 'other';
-
-const FOOT_TYPES: ReadonlySet<string> = new Set([
-  'Run',
-  'TrailRun',
-  'VirtualRun',
-  'Walk',
-  'Hike',
-]);
-
-function activityKind(type: string): ActivityKind {
-  if (isRideType(type)) return 'cycling';
-
-  return FOOT_TYPES.has(type) ? 'foot' : 'other';
 }
 
 const METRICS_BY_KIND: Record<
