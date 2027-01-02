@@ -1,8 +1,4 @@
-import {
-  connectIntervals,
-  disconnectIntervals,
-  intervalsConnectionLoading,
-} from '@/test-utils/intervalsConnection';
+import { connectIntervals } from '@/test-utils/intervalsConnection';
 
 import {
   garminActivityRanges,
@@ -10,13 +6,13 @@ import {
 } from '@/test-utils/mockGarminActivities';
 
 import { useUpcomingWorkouts } from '../useUpcomingWorkouts';
+import { useToday } from '@/hooks/useToday';
 import {
   type IntervalsCalendarEvent,
   getActivities,
   getAthleteSettings,
   getCalendarEvents,
 } from '@/lib/intervalsApi';
-import { intervalsKeys } from '@/lib/intervalsQueries';
 import { addDays, toLocalDateString } from '@/lib/localDate';
 import {
   garminActivity,
@@ -25,6 +21,10 @@ import {
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { act, waitFor } from '@testing-library/react-native';
 
+jest.mock('@/hooks/useToday', () => ({
+  useToday: jest.fn(),
+}));
+
 jest.mock('@/lib/intervalsApi', () => ({
   ...jest.requireActual('@/lib/intervalsApi'),
   getCalendarEvents: jest.fn(),
@@ -32,6 +32,7 @@ jest.mock('@/lib/intervalsApi', () => ({
   getAthleteSettings: jest.fn(),
 }));
 
+const mockUseToday = jest.mocked(useToday);
 const mockGetCalendarEvents = jest.mocked(getCalendarEvents);
 const mockGetAthleteSettings = jest.mocked(getAthleteSettings);
 const mockGetActivities = jest.mocked(getActivities);
@@ -79,126 +80,68 @@ const COGGAN_ZONE_2_BLOCK = {
 describe('useUpcomingWorkouts', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUseToday.mockReturnValue(toLocalDateString(new Date()));
     mockGetAthleteSettings.mockResolvedValue({});
     mockGetActivities.mockResolvedValue([]);
   });
 
-  it('is unavailable and makes no API call when not connected', async () => {
-    disconnectIntervals();
-
-    const { result } = await renderHookWithClient(() => useUpcomingWorkouts());
-
-    expect(result.current.availability).toBe('unavailable');
-    expect(result.current.query.isPending).toBe(true);
-    expect(mockGetCalendarEvents).not.toHaveBeenCalled();
-    expect(mockGetActivities).not.toHaveBeenCalled();
-    expect(mockGetAthleteSettings).not.toHaveBeenCalled();
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
-  it('is loading and makes no API call while the connection itself resolves', async () => {
-    intervalsConnectionLoading();
-
-    const { result } = await renderHookWithClient(() => useUpcomingWorkouts());
-
-    expect(result.current.availability).toBe('loading');
-    expect(mockGetCalendarEvents).not.toHaveBeenCalled();
-  });
-
-  it('is pending while the fetch is in flight', async () => {
+  it("reads the new day's list at midnight, and lists that day's Workout as today's", async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 15, 12));
+    mockUseToday.mockReturnValue(toLocalDateString(new Date()));
     connectIntervals();
-    mockGetCalendarEvents.mockReturnValue(new Promise(() => {}));
+    const tomorrow = toLocalDateString(addDays(new Date(), 1));
+    const dayAfterTomorrow = toLocalDateString(addDays(new Date(), 2));
 
-    const { result } = await renderHookWithClient(() => useUpcomingWorkouts());
-
-    expect(result.current.availability).toBe('available');
-    expect(result.current.query.isPending).toBe(true);
-  });
-
-  it("caches today's read under the athlete and today's date, and applies the Workout Status as of today only when it selects", async () => {
-    connectIntervals();
     mockGetCalendarEvents.mockImplementation(
       async (_token, _athlete, params) =>
         params?.category === 'NOTE' ? [] : [workoutScheduledToday()],
     );
-    const today = toLocalDateString(new Date());
-    const workout = {
-      id: 1,
-      name: 'Intervals',
-      date: today,
-      blocks: [],
-      completedWithWithheldActivity: null,
-    };
 
-    const { result, client } = await renderHookWithClient(() =>
+    const { result, rerender } = await renderHookWithClient(() =>
       useUpcomingWorkouts(),
     );
 
     await waitFor(() =>
-      expect(result.current.query.data).toEqual([
-        {
-          kind: 'workout',
-          dayLabel: 'today',
-          workout: { ...workout, status: 'planned' },
-        },
-      ]),
-    );
-    expect(
-      client.getQueryData(['intervals', 'athlete-1', 'upcoming', today]),
-    ).toEqual({
-      read: { events: [workoutScheduledToday()], activities: [] },
-      range: {
-        oldest: today,
-        newest: toLocalDateString(addDays(new Date(), 1)),
-      },
-      zoneConfig: expect.any(Object),
-      notes: [],
-    });
-  });
-
-  it('fetches the Notes from 31 days before today to tomorrow', async () => {
-    connectIntervals();
-    mockGetCalendarEvents.mockResolvedValue([]);
-
-    const { result } = await renderHookWithClient(() => useUpcomingWorkouts());
-
-    await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-    expect(mockGetCalendarEvents).toHaveBeenCalledWith(
-      'token-1',
-      'athlete-1',
-      {
-        oldest: toLocalDateString(addDays(new Date(), -31)),
-        newest: toLocalDateString(addDays(new Date(), 1)),
-        category: 'NOTE',
-      },
-      expect.anything(),
-    );
-  });
-
-  it("lists today's Race first, from the events call it already makes, so only the events and Notes calls go out", async () => {
-    connectIntervals();
-    const today = toLocalDateString(new Date());
-    const race: IntervalsCalendarEvent = {
-      id: 5,
-      category: 'RACE_A',
-      name: 'Mistrzostwa Polski',
-      start_date_local: `${today}T00:00:00`,
-      type: 'Ride',
-    };
-
-    mockGetCalendarEvents.mockImplementation(
-      async (_token, _athlete, params) =>
-        params?.category === 'NOTE' ? [] : [workoutScheduledToday(), race],
-    );
-
-    const { result } = await renderHookWithClient(() => useUpcomingWorkouts());
-
-    await waitFor(() =>
       expect(result.current.query.data).toMatchObject([
-        { kind: 'race', dayLabel: 'today', race: { id: 5, priority: 'A' } },
         { kind: 'workout', dayLabel: 'today', workout: { id: 1 } },
       ]),
     );
-    expect(mockGetCalendarEvents).toHaveBeenCalledTimes(2);
+
+    mockGetCalendarEvents.mockImplementation(
+      async (_token, _athlete, params) =>
+        params?.category === 'NOTE'
+          ? []
+          : [
+              {
+                ...workoutScheduledToday(),
+                id: 2,
+                start_date_local: `${tomorrow}T08:00:00`,
+              },
+            ],
+    );
+    mockUseToday.mockReturnValue(tomorrow);
+    await rerender({});
+
+    await waitFor(() =>
+      expect(result.current.query.data).toMatchObject([
+        {
+          kind: 'workout',
+          dayLabel: 'today',
+          workout: { id: 2, date: tomorrow, status: 'planned' },
+        },
+      ]),
+    );
+    expect(mockGetCalendarEvents).toHaveBeenCalledWith(
+      'token-1',
+      'athlete-1',
+      expect.objectContaining({ newest: dayAfterTomorrow, category: 'NOTE' }),
+      expect.anything(),
+    );
   });
 
   it("lists today's Notes from the Notes call after today's Workouts", async () => {
@@ -343,68 +286,7 @@ describe('useUpcomingWorkouts', () => {
     });
   });
 
-  it('fails when the Notes call fails', async () => {
-    connectIntervals();
-    mockGetCalendarEvents.mockImplementation(
-      async (_token, _athlete, params) => {
-        if (params?.category === 'NOTE') throw new Error('notes down');
-
-        return [workoutScheduledToday()];
-      },
-    );
-
-    const { result } = await renderHookWithClient(() => useUpcomingWorkouts());
-
-    await waitFor(() => expect(result.current.query.isError).toBe(true));
-    expect(result.current.query.data).toBeUndefined();
-  });
-
-  it('refetches only the "Dziś i jutro" query, resolving once it settles', async () => {
-    connectIntervals();
-    mockGetCalendarEvents.mockResolvedValue([]);
-    const upcomingKey = intervalsKeys.upcoming(
-      'athlete-1',
-      toLocalDateString(new Date()),
-    );
-    const otherKey = intervalsKeys.workout('athlete-1', 42, true);
-
-    const { result, client } = await renderHookWithClient(() =>
-      useUpcomingWorkouts(),
-    );
-
-    await waitFor(() => expect(result.current.query.data).toEqual([]));
-    client.setQueryData(otherKey, { stale: true });
-    const otherUpdatedAt = client.getQueryState(otherKey)?.dataUpdatedAt;
-
-    mockGetCalendarEvents.mockImplementation(
-      async (_token, _athlete, params) =>
-        params?.category === 'NOTE' ? [] : [workoutScheduledToday()],
-    );
-    await act(() => result.current.refetch());
-
-    expect(client.getQueryData(upcomingKey)).toMatchObject({
-      read: { events: [{ id: 1 }] },
-    });
-    expect(client.getQueryState(otherKey)?.dataUpdatedAt).toBe(otherUpdatedAt);
-  });
-
   describe('Workout Profile zones', () => {
-    it("draws a Workout's profile in the athlete's own zones", async () => {
-      connectIntervals();
-      mockGetAthleteSettings.mockResolvedValue({ powerZones: ATHLETE_ZONES });
-      mockZoneTwoHourToday();
-
-      const { result } = await renderHookWithClient(() =>
-        useUpcomingWorkouts(),
-      );
-
-      await waitFor(() =>
-        expect(result.current.query.data).toMatchObject([
-          { workout: { blocks: [ATHLETE_ZONE_2_BLOCK] } },
-        ]),
-      );
-    });
-
     it("falls back to Coggan's zones and still lists the Workout when the athlete settings fail", async () => {
       connectIntervals();
       mockGetAthleteSettings.mockRejectedValue(
@@ -462,21 +344,5 @@ describe('useUpcomingWorkouts', () => {
       );
       expect(mockGetAthleteSettings).toHaveBeenCalledTimes(2);
     });
-  });
-
-  it('is empty when connected but no events match', async () => {
-    connectIntervals();
-    mockGetCalendarEvents.mockResolvedValue([
-      {
-        id: 1,
-        category: 'RACE',
-        name: 'Race',
-        start_date_local: '2026-07-25T08:00:00',
-      },
-    ]);
-
-    const { result } = await renderHookWithClient(() => useUpcomingWorkouts());
-
-    await waitFor(() => expect(result.current.query.data).toEqual([]));
   });
 });

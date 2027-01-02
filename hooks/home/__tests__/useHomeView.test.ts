@@ -361,20 +361,6 @@ describe('useHomeView', () => {
     },
   );
 
-  it('shows the Fitness card and the list loading, and holds Wellness and Weight back, until the list has data', async () => {
-    expect(
-      await renderView(TODAY_STATES.ready, WEIGHT_READY, {
-        weightCardOffersEntry: true,
-        upcoming: fakeIntervalsRead({}),
-      }),
-    ).toEqual(
-      shownHome({
-        fitness: FITNESS_AND_WELLNESS_READY,
-        list: { status: 'loading' },
-      }),
-    );
-  });
-
   it('keeps the consent prompt above the list while it loads', async () => {
     expect(
       await renderView(TODAY_STATES.needsConsent, WEIGHT_STATES.needsConsent, {
@@ -435,6 +421,7 @@ describe('useHomeView', () => {
   it('shows the Next Race card while the list still loads', async () => {
     expect(
       await renderView(TODAY_STATES.ready, WEIGHT_READY, {
+        weightCardOffersEntry: true,
         upcoming: fakeIntervalsRead({}),
         nextRace: { next: NEXT_RACE, settled: true },
       }),

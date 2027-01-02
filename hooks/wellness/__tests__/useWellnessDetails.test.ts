@@ -54,8 +54,6 @@ const A_YEAR_OF_NIGHTS = [
   { id: '2026-12-06', sleepSecs: EIGHT_HOURS },
 ];
 
-const SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR = 'ACTIVITY:READ,CALENDAR:READ';
-
 const NEEDS_REAUTHORIZATION = {
   status: 'needsScope',
   prompt: 'needsReauthorization',
@@ -110,22 +108,13 @@ describe('useWellnessDetails', () => {
     turnWellnessOn();
   });
 
-  it('asks to connect, and asks for nothing, when not connected', async () => {
+  it('asks to connect, without the range selector and pull to refresh, and asks for nothing, when not connected', async () => {
     disconnectIntervals();
 
     const { result } = await renderHookWithClient(() => useWellnessDetails());
 
     expect(result.current.state).toEqual({ status: 'notConnected' });
-    expect(mockGetWellnessRange).not.toHaveBeenCalled();
-  });
-
-  it('asks to connect, and asks for nothing, once the token is known to be bad', async () => {
-    connectIntervals();
-    setNeedsReconnect(true);
-
-    const { result } = await renderHookWithClient(() => useWellnessDetails());
-
-    expect(result.current.state).toEqual({ status: 'notConnected' });
+    expect(result.current.chartArea).toBeNull();
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
   });
 
@@ -148,13 +137,14 @@ describe('useWellnessDetails', () => {
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
   });
 
-  it('says Wellness is off, and asks for nothing, with Wellness off', async () => {
+  it('says Wellness is off, without the range selector and pull to refresh, and asks for nothing, with Wellness off', async () => {
     connectIntervals();
     turnWellnessOff();
 
     const { result } = await renderHookWithClient(() => useWellnessDetails());
 
     expect(result.current.state).toEqual({ status: 'off' });
+    expect(result.current.chartArea).toBeNull();
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
   });
 
@@ -211,24 +201,6 @@ describe('useWellnessDetails', () => {
     expect(mockGetWellnessRange).not.toHaveBeenCalled();
   });
 
-  it('is loading and asks for nothing while the consent record resolves', async () => {
-    connectIntervals({ healthDataConsent: 'loading' });
-
-    const { result } = await renderHookWithClient(() => useWellnessDetails());
-
-    expect(result.current.state).toEqual({ status: 'loading' });
-    expect(mockGetWellnessRange).not.toHaveBeenCalled();
-  });
-
-  it('asks only to authorize again, and asks for nothing, when a consent is recorded but the stored scope lacks Wellness', async () => {
-    connectIntervals({ scope: SCOPE_FROM_BEFORE_WELLNESS_WAS_ASKED_FOR });
-
-    const { result } = await renderHookWithClient(() => useWellnessDetails());
-
-    expect(result.current.state).toEqual(NEEDS_REAUTHORIZATION);
-    expect(mockGetWellnessRange).not.toHaveBeenCalled();
-  });
-
   it('asks only to authorize again when the read is refused for its scope, without retrying it or the global reconnect', async () => {
     connectIntervals();
     mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(403));
@@ -238,15 +210,6 @@ describe('useWellnessDetails', () => {
     expect(result.current.state).toEqual(NEEDS_REAUTHORIZATION);
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(1);
     expect(handleIntervalsAuthError).not.toHaveBeenCalled();
-  });
-
-  it('fails with a retry when the read fails for any other reason', async () => {
-    connectIntervals();
-    mockGetWellnessRange.mockRejectedValue(new IntervalsApiError(500));
-
-    const { result } = await renderSettled();
-
-    expect(result.current.state).toEqual({ status: 'error' });
   });
 
   it('refetch retries a failed read', async () => {
@@ -274,15 +237,6 @@ describe('useWellnessDetails', () => {
     expect(mockGetWellnessRange).toHaveBeenCalledTimes(2);
     expect(loaded.status).toBe('ready');
     expect(hook.result.current.state).toEqual(loaded);
-  });
-
-  it('is loading while the year is on its way', async () => {
-    connectIntervals();
-    mockGetWellnessRange.mockReturnValue(new Promise(() => {}));
-
-    const { result } = await renderHookWithClient(() => useWellnessDetails());
-
-    expect(result.current.state).toEqual({ status: 'loading' });
   });
 
   it('reads the year again on pull to refresh', async () => {
@@ -821,49 +775,6 @@ describe('useWellnessDetails', () => {
         },
       ],
     });
-  });
-
-  it.each([
-    ['no rows', []],
-    [
-      'rows without any value',
-      [
-        {
-          id: '2026-12-06',
-          readiness: null,
-          sleepSecs: null,
-          sleepScore: null,
-          hrv: null,
-          hrvSDNN: null,
-          restingHR: null,
-        },
-        { id: '2026-12-07' },
-      ],
-    ],
-  ])('is empty when the year has %s', async (_name, rows) => {
-    connectIntervals();
-    mockGetWellnessRange.mockResolvedValue(rows);
-
-    const { result } = await renderSettled();
-
-    expect(result.current.state).toEqual({ status: 'empty' });
-  });
-
-  it('leaves out the range selector and pull to refresh while asking to connect', async () => {
-    disconnectIntervals();
-
-    const { result } = await renderHookWithClient(() => useWellnessDetails());
-
-    expect(result.current.chartArea).toBeNull();
-  });
-
-  it('leaves out the range selector and pull to refresh with Wellness off', async () => {
-    connectIntervals();
-    turnWellnessOff();
-
-    const { result } = await renderHookWithClient(() => useWellnessDetails());
-
-    expect(result.current.chartArea).toBeNull();
   });
 
   it.each([

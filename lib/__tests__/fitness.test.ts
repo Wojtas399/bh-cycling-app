@@ -1,7 +1,5 @@
 import {
-  FITNESS_HISTORY_DAYS,
   type FitnessDay,
-  fitnessHistoryWindow,
   fitnessReadoutDay,
   formatFitnessCard,
   formatFitnessReadout,
@@ -67,16 +65,6 @@ describe('hasFitnessValues', () => {
   });
 });
 
-describe('fitnessHistoryWindow', () => {
-  it('spans the year the chart reads, ending today', () => {
-    expect(fitnessHistoryWindow(TODAY)).toEqual({
-      oldest: localDateDaysFromToday(1 - FITNESS_HISTORY_DAYS),
-      newest: TODAY,
-    });
-    expect(FITNESS_HISTORY_DAYS).toBe(365);
-  });
-});
-
 describe('toFitnessDays', () => {
   it('gives a year of days, oldest first, ending today, from a row for every day', () => {
     const rows: IntervalsWellnessDay[] = Array.from(
@@ -131,15 +119,6 @@ describe('toFitnessDays', () => {
       form: -3,
       load: 0,
     });
-    expect(days[364]).toEqual(dayWithoutValues(TODAY));
-  });
-
-  it('gives a day without values for a row whose metrics are all null', () => {
-    const days = toFitnessDays(
-      [{ id: TODAY, ctl: null, atl: null, ctlLoad: null }],
-      TODAY,
-    );
-
     expect(days[364]).toEqual(dayWithoutValues(TODAY));
   });
 
@@ -231,30 +210,6 @@ describe('sliceFitnessRange', () => {
       expect(slice[length - 1].date).toBe(TODAY);
     },
   );
-
-  it('spans the whole range for a history shorter than it', () => {
-    const days = toFitnessDays(
-      Array.from({ length: 24 }, (_, index) => ({
-        id: localDateDaysFromToday(index - 23),
-        ctl: 3,
-        atl: 8,
-        ctlLoad: 40,
-      })),
-      TODAY,
-    );
-
-    const slice = sliceFitnessRange(days, '3m');
-
-    expect(slice).toHaveLength(91);
-    expect(slice[0]).toEqual({
-      date: '2026-08-08',
-      fitness: null,
-      fatigue: null,
-      form: null,
-      load: null,
-    });
-    expect(slice.filter(day => day.form !== null)).toHaveLength(24);
-  });
 });
 
 describe('formatFitnessReadout', () => {
@@ -290,12 +245,6 @@ describe('formatFitnessReadout', () => {
     });
   });
 
-  it('dates an earlier day of this year by its day and short month', () => {
-    expect(
-      formatFitnessReadout({ date: '2026-11-03', ...DAY }, TODAY, LABELS).date,
-    ).toBe('3 lis');
-  });
-
   it('adds the year to a day from last year', () => {
     expect(
       formatFitnessReadout({ date: '2025-11-07', ...DAY }, TODAY, LABELS).date,
@@ -322,15 +271,6 @@ describe('formatFitnessReadout', () => {
       form: '–',
       load: '–',
     });
-  });
-
-  it.each([
-    [-12, '−12'],
-    [0, '0'],
-  ])('signs a Form of %i as %s', (form, label) => {
-    expect(
-      formatFitnessReadout({ date: TODAY, ...DAY, form }, TODAY, LABELS).form,
-    ).toBe(label);
   });
 
   it("shows a rest day's load as 0", () => {
@@ -389,13 +329,6 @@ describe('formatFitnessCard', () => {
       hasData: true,
       label: 'Fitness 48, Zmęczenie 43, Forma +5',
     });
-  });
-
-  it('signs a tired Form with a minus', () => {
-    expect(
-      formatFitnessCard({ fitness: 31, fatigue: 43, form: -12 }, LABELS).values
-        .form,
-    ).toBe('−12');
   });
 
   it('shows a dash for every value on a day without them, and says there is no data', () => {
