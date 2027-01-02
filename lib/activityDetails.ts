@@ -93,17 +93,34 @@ export function activityDetailsListFields(
 const STORED_INTERVAL_FIELDS = [
   'start_time',
   'end_time',
-  'intensity',
-  'zone',
   'average_watts',
 ] as const;
 
-export const ACTIVITY_DETAILS_INTERVAL_FIELDS: readonly IntervalsActivityIntervalField[] =
-  STORED_INTERVAL_FIELDS.map(field => `icu_intervals.${field}` as const);
+const STORED_INTERVAL_FIELDS_UNDER_CONSENT = ['intensity', 'zone'] as const;
+
+type StoredIntervalField =
+  | (typeof STORED_INTERVAL_FIELDS)[number]
+  | (typeof STORED_INTERVAL_FIELDS_UNDER_CONSENT)[number];
+
+function storedIntervalFields(
+  withHeartRate: boolean,
+): readonly StoredIntervalField[] {
+  return withHeartRate
+    ? [...STORED_INTERVAL_FIELDS, ...STORED_INTERVAL_FIELDS_UNDER_CONSENT]
+    : STORED_INTERVAL_FIELDS;
+}
+
+export function activityDetailsIntervalFields(
+  withHeartRate: boolean,
+): readonly IntervalsActivityIntervalField[] {
+  return storedIntervalFields(withHeartRate).map(
+    field => `icu_intervals.${field}` as const,
+  );
+}
 
 export type StoredActivityInterval = Pick<
   IntervalsActivityInterval,
-  (typeof STORED_INTERVAL_FIELDS)[number]
+  StoredIntervalField
 >;
 
 export type StoredActivity = Pick<IntervalsActivity, StoredActivityField> & {
@@ -149,7 +166,7 @@ export function toStoredActivity(
     type: listed.type,
     ...(icu_intervals != null && {
       icu_intervals: icu_intervals.map(interval =>
-        pick(interval, STORED_INTERVAL_FIELDS),
+        pick(interval, storedIntervalFields(withHeartRate)),
       ),
     }),
   };

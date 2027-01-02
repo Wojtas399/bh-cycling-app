@@ -1020,9 +1020,9 @@ describe('useActivityDetails', () => {
     const STORED_INTERVAL_FIELDS = [
       'icu_intervals.start_time',
       'icu_intervals.end_time',
+      'icu_intervals.average_watts',
       'icu_intervals.intensity',
       'icu_intervals.zone',
-      'icu_intervals.average_watts',
     ];
 
     it("lists the activities from the day before the Activity's day to the day after and reads its intervals, each with only the fields Activity Details stores", async () => {
@@ -1205,6 +1205,110 @@ describe('useActivityDetails', () => {
         expect(result.current.query.data).toMatchObject({
           metrics: expect.arrayContaining(HEART_RATE_METRICS),
         }),
+      );
+    });
+  });
+
+  describe('Activity Profile under the Health Data Consent', () => {
+    const POWER_RIDE = activity({
+      icu_ftp: 250,
+      icu_power_zones: [60, 80, 95, 105, 120, 150, 999],
+    });
+    const INTERVALS_WITH_INTENSITY_AND_WATTS: IntervalsActivityIntervals = {
+      icu_intervals: [
+        {
+          start_time: 0,
+          end_time: 600,
+          intensity: 70,
+          zone: 2,
+          average_watts: 150,
+        },
+        {
+          start_time: 600,
+          end_time: 1800,
+          intensity: 96,
+          zone: 4,
+          average_watts: 250,
+        },
+      ],
+    };
+
+    function listedFields() {
+      return mockGetActivities.mock.calls.at(-1)?.[2]?.fields;
+    }
+
+    function intervalFields() {
+      return mockGetActivityIntervals.mock.calls.at(-1)?.[2]?.fields;
+    }
+
+    it("asks for the chart field and the intervals' intensity and zone with the consent", async () => {
+      await shownDetailsOf(POWER_RIDE, INTERVALS_WITH_INTENSITY_AND_WATTS);
+
+      expect(listedFields()).toEqual(
+        expect.arrayContaining(['skyline_chart_bytes']),
+      );
+      expect(intervalFields()).toEqual(
+        expect.arrayContaining([
+          'icu_intervals.intensity',
+          'icu_intervals.zone',
+          'icu_intervals.average_watts',
+        ]),
+      );
+    });
+
+    it.each([
+      ['without a consent record', null],
+      ['with a record for an older consent version', { consentVersion: 0 }],
+    ])(
+      "leaves out the chart field and the intervals' intensity and zone %s, and draws the profile from measured watts at the Activity's own FTP and zones",
+      async (_, healthDataConsent) => {
+        connectIntervals({ healthDataConsent });
+        serve(POWER_RIDE, INTERVALS_WITH_INTENSITY_AND_WATTS);
+
+        const { result } = await renderDetails();
+
+        await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+        expect(listedFields()).not.toEqual(
+          expect.arrayContaining(['skyline_chart_bytes']),
+        );
+        expect(intervalFields()).toEqual([
+          'icu_intervals.start_time',
+          'icu_intervals.end_time',
+          'icu_intervals.average_watts',
+        ]);
+        expect(result.current.query.data).toMatchObject({
+          recorded: {
+            intervals: [
+              { startSeconds: 0, endSeconds: 600, intensity: 60, zone: 1 },
+              { startSeconds: 600, endSeconds: 1800, intensity: 100, zone: 4 },
+            ],
+          },
+        });
+      },
+    );
+
+    it('stores no chart field, interval intensity or zone without the consent, even when Intervals.icu sends them', async () => {
+      connectIntervals({ healthDataConsent: null });
+      serve(POWER_RIDE, INTERVALS_WITH_INTENSITY_AND_WATTS);
+
+      const { result, client } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+
+      const stored = client.getQueryData(
+        intervalsKeys.activity('athlete-1', ACTIVITY_ID, false),
+      );
+
+      expect(stored).toMatchObject({
+        activity: {
+          icu_intervals: [
+            { start_time: 0, end_time: 600, average_watts: 150 },
+            { start_time: 600, end_time: 1800, average_watts: 250 },
+          ],
+        },
+      });
+      expect(JSON.stringify(stored)).not.toMatch(
+        /skyline_chart_bytes|intensity|"zone"|heartrate/,
       );
     });
   });
