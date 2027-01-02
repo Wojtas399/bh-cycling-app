@@ -139,7 +139,7 @@ export default function SettingsScreen() {
                   : tIntervals('connected')
                 : undefined
             }
-            trailing={
+            textAction={
               <Tappable
                 onPress={
                   connection.isConnected ? handleDisconnect : handleConnect

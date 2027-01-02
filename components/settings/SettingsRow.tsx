@@ -1,3 +1,4 @@
+import type { ReactElement, ReactNode } from 'react';
 import { ActivityIndicator } from 'react-native';
 
 import Box from '@/components/Box';
@@ -17,25 +18,30 @@ type IconColor = Extract<
 >;
 type BuiltInTrailing = 'chevron' | 'external' | 'none';
 
-interface SettingsRowProps {
-  icon: IconName;
-  iconColor: IconColor;
+type SettingsRowIcon =
+  | { icon: IconName; iconColor: IconColor; appIcon?: never }
+  | { appIcon: ReactElement; icon?: never; iconColor?: never };
+
+type SettingsRowProps = SettingsRowIcon & {
   label: string;
   subtitle?: string;
   value?: string;
   trailing?: BuiltInTrailing | React.ReactNode;
+  textAction?: ReactNode;
   onPress?: () => void;
   danger?: boolean;
   loading?: boolean;
-}
+};
 
 export default function SettingsRow({
   icon,
   iconColor,
+  appIcon,
   label,
   subtitle,
   value,
   trailing = 'none',
+  textAction,
   onPress,
   danger,
   loading,
@@ -94,16 +100,19 @@ export default function SettingsRow({
         paddingHorizontal="base"
         style={{ minHeight: 44 }}
       >
-        <Box
-          width={ICON_TILE_SIZE}
-          height={ICON_TILE_SIZE}
-          borderRadius="md"
-          alignItems="center"
-          justifyContent="center"
-          marginRight="md"
-          backgroundColor={iconColor}
-        >
-          <Ionicons name={icon} size={16} color={theme.colors.white} />
+        <Box marginRight="md">
+          {appIcon ?? (
+            <Box
+              width={ICON_TILE_SIZE}
+              height={ICON_TILE_SIZE}
+              borderRadius="md"
+              alignItems="center"
+              justifyContent="center"
+              backgroundColor={iconColor}
+            >
+              <Ionicons name={icon} size={16} color={theme.colors.white} />
+            </Box>
+          )}
         </Box>
 
         <Box
@@ -126,6 +135,11 @@ export default function SettingsRow({
               {value}
             </Text>
           ) : null}
+          {textAction && largeText ? (
+            <Box alignSelf="flex-start" marginTop="sm">
+              {textAction}
+            </Box>
+          ) : null}
         </Box>
 
         {valueBeside ? (
@@ -143,6 +157,9 @@ export default function SettingsRow({
         ) : null}
 
         {trailingContent ? <Box marginLeft="sm">{trailingContent}</Box> : null}
+        {textAction && !largeText ? (
+          <Box marginLeft="sm">{textAction}</Box>
+        ) : null}
       </Box>
     );
   }

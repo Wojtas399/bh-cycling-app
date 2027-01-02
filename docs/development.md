@@ -104,6 +104,12 @@ npx firebase deploy --only storage
 
 `firebase.json` (repo root) points at `functions/` as the functions source, `firestore.rules` (repo root) as the Firestore rules file and `storage.rules` (repo root) as the Cloud Storage rules file. Both rules files default to deny-all; update them per-feature as Firestore or Storage-backed features are added.
 
+### Garmin Connect app icon
+
+The Garmin Connect app icon isn't in this repository. The app downloads it from `brand/garmin-connect-app-icon.png` in each project's default Cloud Storage bucket, and the Storage rules let any signed-in athlete with a verified email read it. The owner uploads it by hand as a PNG of at least 112 × 112 px. Upload it and deploy the Storage rules before the app reaches that project's users. Until then, the app shows the name with an empty space for the icon and reports each failed download to Sentry.
+
+The app keeps the downloaded file, so an icon that changes needs a new file name, in `lib/garminConnectAppIcon.ts` and in `storage.rules`.
+
 ### npm overrides in functions
 
 The `overrides` block in `functions/package.json` forces a fixed version where a parent package still asks for a vulnerable one. JSON has no comments, so this table records why each rule exists. Each rule sits under the parent that needs it, so other copies of the package keep their own version.

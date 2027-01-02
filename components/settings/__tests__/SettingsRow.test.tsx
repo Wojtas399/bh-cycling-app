@@ -3,7 +3,14 @@ import theme from '@/constants/theme';
 import { ThemeProvider } from '@shopify/restyle';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-function renderRow(props: Partial<React.ComponentProps<typeof SettingsRow>>) {
+function renderRow(
+  props: Partial<
+    Omit<
+      React.ComponentProps<typeof SettingsRow>,
+      'icon' | 'iconColor' | 'appIcon'
+    >
+  >,
+) {
   return render(
     <ThemeProvider theme={theme}>
       <SettingsRow

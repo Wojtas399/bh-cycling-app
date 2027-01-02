@@ -223,6 +223,10 @@ describe('createQueryClient', () => {
     ],
     ['a Cloud Function call with no network', codedError('unavailable')],
     ['a Cloud Function call that timed out', codedError('deadline-exceeded')],
+    [
+      'a Cloud Storage download with no network',
+      codedError('storage/retry-limit-exceeded'),
+    ],
     ['a cancelled Google sign-in', codedError('GOOGLE_SIGN_IN_CANCELLED')],
     [
       'an email the athlete checked before verifying it',
