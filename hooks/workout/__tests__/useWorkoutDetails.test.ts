@@ -149,6 +149,12 @@ describe('useWorkoutDetails', () => {
           status: 'planned',
           title: 'Sweet spot 3x10',
           date: '2026-10-18',
+          comparison: null,
+          activityMetrics: null,
+          route: null,
+          garminDevice: null,
+          withheldActivity: null,
+          recordedActivity: null,
         }),
       );
     });
@@ -622,39 +628,6 @@ describe('useWorkoutDetails', () => {
       );
     });
 
-    it('is null when the Activity the event names is outside the fetched range', async () => {
-      connectIntervals();
-      const planned = event({ start_date_local: '2026-10-16T00:00:00' });
-
-      mockGetCalendarEvent.mockResolvedValue(planned);
-      mockGetCalendarEvents.mockResolvedValue([
-        { ...planned, paired_activity_id: '20664018356' },
-      ]);
-
-      const { result } = await renderDetails();
-
-      await waitFor(() =>
-        expect(result.current.query.data).toMatchObject({
-          mode: 'completed',
-          withheldActivity: null,
-        }),
-      );
-    });
-
-    it('is null in planned mode', async () => {
-      connectIntervals();
-      mockGetCalendarEvent.mockResolvedValue(event());
-
-      const { result } = await renderDetails();
-
-      await waitFor(() =>
-        expect(result.current.query.data).toMatchObject({
-          mode: 'planned',
-          withheldActivity: null,
-        }),
-      );
-    });
-
     it('requests the name and type that tell a Withheld Activity apart, and its source', async () => {
       connectIntervals();
       mockGetCalendarEvent.mockResolvedValue(event());
@@ -895,16 +868,6 @@ describe('useWorkoutDetails', () => {
 
       expect(comparison?.compliance).toBeNull();
     });
-
-    it('is absent in planned mode', async () => {
-      connectIntervals();
-      mockGetCalendarEvent.mockResolvedValue(event({ moving_time: 3600 }));
-
-      const { result } = await renderDetails();
-
-      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-      expect(result.current.query.data?.comparison).toBeNull();
-    });
   });
 
   describe('completed mode: activity metrics', () => {
@@ -1035,17 +998,7 @@ describe('useWorkoutDetails', () => {
       ]);
     });
 
-    it('is absent in planned mode', async () => {
-      connectIntervals();
-      mockGetCalendarEvent.mockResolvedValue(event());
-
-      const { result } = await renderDetails();
-
-      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-      expect(result.current.query.data?.activityMetrics).toBeNull();
-    });
-
-    it('requests the summary metrics with the activities', async () => {
+    it('requests the summary metrics, stream types and trainer flag with the activities', async () => {
       await metricsFor({});
 
       const fields = mockGetActivities.mock.calls[0][2]?.fields;
@@ -1068,6 +1021,8 @@ describe('useWorkoutDetails', () => {
           'icu_joules',
           'average_speed',
           'compliance',
+          'stream_types',
+          'trainer',
         ]),
       );
     });
@@ -1322,22 +1277,6 @@ describe('useWorkoutDetails', () => {
 
     it('is null when the Activity has no stream types', async () => {
       expect(await routeFor({ stream_types: undefined })).toBeNull();
-    });
-
-    it('is null in planned mode', async () => {
-      expect(
-        await routeFor(null, { start_date_local: '2026-10-18T08:00:00' }),
-      ).toBeNull();
-    });
-
-    it('requests the stream types and trainer flag with the activities', async () => {
-      await routeFor(null);
-
-      const fields = mockGetActivities.mock.calls[0][2]?.fields;
-
-      expect(fields).toEqual(
-        expect.arrayContaining(['stream_types', 'trainer']),
-      );
     });
   });
 

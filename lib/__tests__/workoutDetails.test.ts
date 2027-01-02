@@ -137,6 +137,7 @@ describe('buildWorkoutDetails', () => {
         mode: 'completed',
         status: 'completed',
         activityMetrics: null,
+        withheldActivity: null,
         recordedActivity: null,
       });
     });
@@ -256,10 +257,6 @@ describe('buildWorkoutDetails', () => {
       });
     });
 
-    it('is null for a Workout without its Activity', async () => {
-      expect((await details(ride)).recordedActivity).toBeNull();
-    });
-
     it('is null for a Withheld Activity, which has no intervals to fetch', async () => {
       const withheld = { ...pairedActivity, name: undefined, type: undefined };
 
@@ -285,10 +282,6 @@ describe('buildWorkoutDetails', () => {
         (await details(ride, { ...garminRide, device_name: 'Wahoo ELEMNT' }))
           .garminDevice,
       ).toBeNull();
-    });
-
-    it('is null for a Workout without its Activity', async () => {
-      expect((await details(ride)).garminDevice).toBeNull();
     });
   });
 
