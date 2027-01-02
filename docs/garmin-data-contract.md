@@ -26,7 +26,7 @@ While it's off:
 
 - the app hides every way to connect, and the Garmin row in Settings for an athlete who isn't connected;
 - an athlete who is already connected keeps seeing their Garmin data and can still disconnect;
-- `startGarminConnection` refuses to start.
+- `startGarminConnection` refuses to start, while `completeGarminConnection` still finishes an attempt that started before.
 
 The owner turns it on in production only once the backend, rules, functions and website are live there (#641).
 
@@ -143,23 +143,54 @@ Each value fills a day only where Intervals.icu has none (#640). An HRV of eithe
 
 ## Callables
 
-Firebase callables in `europe-west1`. Both need an athlete signed in with a verified email and take no data. Both refuse a session that has ended with `unauthenticated`: when `users/{uid}/security/endedSessions` exists, the ID token's `auth_time` must be greater than its `endedAtSeconds` (ADR 0028).
+Firebase callables in `europe-west1`. Each needs an athlete signed in with a verified email, and refuses a session that has ended with `unauthenticated`: when `users/{uid}/security/endedSessions` exists, the ID token's `auth_time` must be greater than its `endedAtSeconds` (ADR 0028). No error message or detail quotes the data a call took.
+
+`startGarminConnection` and `completeGarminConnection` share these error codes:
+
+| Error code          | When                                     |
+| ------------------- | ---------------------------------------- |
+| `unauthenticated`   | Not signed in, or the session has ended. |
+| `permission-denied` | The email isn't verified.                |
+| `internal`          | Anything else failed on the backend.     |
 
 ### `startGarminConnection`
 
-Returns `{ authorizationUrl: string }`, Garmin's sign-in page for this athlete. The app opens it in the system browser. The code exchange happens only on the backend, and Garmin tokens never reach the app.
+Takes `{ returnTo: 'production' | 'staging' | 'dev' }`, the environment of the app that calls it. Returns `{ authorizationUrl: string }`, Garmin's sign-in page for this athlete, and starts an attempt. The app opens it in the system browser.
 
 | Error code            | When                                                                                         |
 | --------------------- | -------------------------------------------------------------------------------------------- |
-| `unauthenticated`     | Not signed in.                                                                               |
+| `invalid-argument`    | `returnTo` is unknown, or names an app this environment doesn't serve.                       |
 | `failed-precondition` | Intervals.icu isn't connected, there's no current Health Data Consent, or the switch is off. |
-| `resource-exhausted`  | The user cap is reached.                                                                     |
+| `resource-exhausted`  | The user cap is reached. The app shows it as `capReached`.                                   |
 
-When the athlete finishes on Garmin's page, the backend sends the browser to `https://bh-cycling.web.app/oauth/garmin?result={result}`. That page forwards to `blackhorsecyclingapp://oauth/garmin?result={result}` (#636). `result` is one of `connected`, `denied`, `capReached` or `error`. The page forwards any other or missing value as `error`, and passes on no other parameter. Settings learns the outcome from the connection document either way.
+### The return
+
+All our apps share the return address `https://bh-cycling.web.app/oauth/garmin` (ADR 0030). When the athlete finishes on Garmin's page, the browser comes back to it with the attempt's `state`, and with a one-time `code` unless the athlete declined. The state is `{returnTo}.{secret}`: the `returnTo` the attempt started with, a dot, and 43 characters of `A-Z`, `a-z`, `0-9`, `_` and `-`.
+
+- **iOS:** the sign-in session takes the address before the page loads.
+- **Android:** the page, `website/oauth/garmin.html`, opens the app that `returnTo` names by its package name, at `blackhorsecyclingapp://oauth/garmin?code={code}&state={state}`, and shows a button that does the same. It passes on only the state and the code, the code exactly as it arrived, and leaves out `code` when none came back. With a state in any other format, and outside Android, it opens no app and asks the athlete to go back to the app and connect again.
+
+The app reads the state and the code from the address and passes them to `completeGarminConnection`. The code exchange happens only on the backend, and Garmin tokens never reach the app.
+
+### `completeGarminConnection`
+
+Takes `{ state: string, code?: string }`, as the return address carried them, with `code` left out when none came back. Returns `{ result }` with one of these values. The app treats any other answer as an error.
+
+- `connected`: the athlete is connected, and the connection document says `connected`.
+- `denied`: the athlete didn't allow the connection on Garmin's page.
+- `capReached`: the user cap was reached before the attempt finished.
+
+An attempt works once, and only for the athlete who started it. So a sign-in address sent to someone else can't bring that person's Garmin data into the sender's account. The switch isn't checked again, so an attempt that started before the owner turned it off still finishes.
+
+| Error code            | When                                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-argument`    | The attempt is unknown, used, expired or someone else's, or the data is malformed.                                                          |
+| `failed-precondition` | The athlete's connection to another Garmin account is still open, Intervals.icu isn't connected, or there's no current Health Data Consent. |
+| `unavailable`         | A temporary failure. The athlete can connect again.                                                                                         |
 
 ### `disconnectGarmin`
 
-Returns `{}`. Ends the backend's access to the athlete's Garmin data and deletes everything listed here for the athlete: the connection document, Garmin Activities, Garmin Wellness and the processed files. Succeeds when nothing is connected, and works while the switch is off.
+Takes no data and returns `{}`. Ends the backend's access to the athlete's Garmin data and deletes everything listed here for the athlete: the connection document, Garmin Activities, Garmin Wellness and the processed files. Succeeds when nothing is connected, and works while the switch is off.
 
 ## When the athlete turns off health data
 
