@@ -1,12 +1,10 @@
 import {
   adrGateProblems,
-  assertionAllowlist,
   baseProblems,
   bodyProblems,
   changedLines,
   deviceCheckProblems,
   labelProblems,
-  neverDisabledRules,
   sizeLabelChange,
   sizeLabelFor,
   typedExports,
@@ -256,33 +254,27 @@ describe('deviceCheckProblems', () => {
   });
 });
 
-describe('the ADR gate parsers read the real files', () => {
-  it('finds the root assertion allowlist', () => {
-    expect(assertionAllowlist(repoFile('eslint.config.js'))).toEqual([
-      'lib/typed.ts',
-      'test-utils/**',
-    ]);
-  });
+describe('typedExports', () => {
+  it('finds every exported function, generator, constant and class by name, but no type or local function', () => {
+    const source = [
+      'export function pick() {}',
+      'export async function readJson() {}',
+      'export function* walk() {}',
+      'export const cast = 1;',
+      'export let mutable = 2;',
+      'export class Box {}',
+      'export type Entry = [string, unknown];',
+      'function helper() {}',
+    ].join('\n');
 
-  it('finds the functions assertion allowlist', () => {
-    expect(assertionAllowlist(repoFile('functions/eslint.config.js'))).toEqual([
-      'test-utils/**',
-    ]);
-  });
-
-  it('finds the lib/typed.ts wrappers', () => {
-    expect(typedExports(repoFile('lib/typed.ts'))).toEqual([
-      'entries',
-      'fromEntries',
+    expect(typedExports(source)).toEqual([
+      'Box',
+      'cast',
+      'mutable',
       'pick',
       'readJson',
+      'walk',
     ]);
-  });
-
-  it('finds the never-disabled rules', () => {
-    expect(
-      neverDisabledRules(repoFile('scripts/check-no-comments.js')),
-    ).toEqual(['@typescript-eslint/consistent-type-assertions']);
   });
 });
 

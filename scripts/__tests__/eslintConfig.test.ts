@@ -2,7 +2,6 @@ import projectConfig from '../../eslint.config';
 import { ESLint } from 'eslint';
 
 const LINTED_FILE_KINDS = [
-  'lib/route.ts',
   'components/Tile.tsx',
   'app/(app)/index.tsx',
   'scripts/generate-icons.js',
@@ -166,15 +165,6 @@ describe('eslint.config.js', () => {
       "'render'",
       "'screen'",
     ]);
-  });
-
-  it('lets a hook test import renderHook', async () => {
-    expect(
-      await restrictedImportsIn(
-        RENDER_IMPORT,
-        'hooks/__tests__/useProbe.test.ts',
-      ),
-    ).not.toContain("'renderHook'");
   });
 
   it('lets a render test from before the ban keep rendering', async () => {

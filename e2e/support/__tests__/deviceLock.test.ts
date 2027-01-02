@@ -478,6 +478,12 @@ describe('decideRelease', () => {
       ['ios', 'android'],
       session('/wt/a', 'device check'),
     );
+    const third = decideTake(
+      foreign.state,
+      ['ios', 'android'],
+      session('/wt/c', 'device check'),
+      world(),
+    );
     const next = decideTake(
       own.state,
       ['ios', 'android'],
@@ -489,7 +495,10 @@ describe('decideRelease', () => {
       expect.objectContaining({ platform: 'ios', action: 'refuse' }),
       expect.objectContaining({ platform: 'android', action: 'refuse' }),
     ]);
-    expect(foreign.state).toBe(check.state);
+    expect(third.verdicts).toEqual([
+      expect.objectContaining({ platform: 'ios', action: 'refuse' }),
+      expect.objectContaining({ platform: 'android', action: 'refuse' }),
+    ]);
     expect(own.verdicts).toEqual([
       { platform: 'ios', action: 'release' },
       { platform: 'android', action: 'release' },
@@ -497,6 +506,39 @@ describe('decideRelease', () => {
     expect(next.verdicts).toEqual([
       { platform: 'ios', action: 'take' },
       { platform: 'android', action: 'take' },
+    ]);
+  });
+
+  it('releases nothing when another worktree holds one of the platforms', () => {
+    const ios = decideTake(
+      {},
+      ['ios'],
+      session('/wt/a', 'device check'),
+      world(),
+    );
+    const android = decideTake(
+      ios.state,
+      ['android'],
+      session('/wt/b', 'device check'),
+      world(),
+    );
+    const release = decideRelease(
+      android.state,
+      ['ios', 'android'],
+      session('/wt/b', 'device check'),
+    );
+    const third = decideTake(
+      release.state,
+      ['android'],
+      session('/wt/c', 'device check'),
+      world(),
+    );
+
+    expect(release.verdicts).toContainEqual(
+      expect.objectContaining({ platform: 'ios', action: 'refuse' }),
+    );
+    expect(third.verdicts).toEqual([
+      expect.objectContaining({ platform: 'android', action: 'refuse' }),
     ]);
   });
 

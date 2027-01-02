@@ -99,13 +99,15 @@ describe('revokeIntervalsToken', () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
 
     await expect(revokeIntervalsToken('user-1')).resolves.toBeUndefined();
+    expect(console.error).not.toHaveBeenCalled();
   });
 
-  it('does not throw on other HTTP failures, so callers can always proceed', async () => {
+  it('logs other HTTP failures but does not throw, so callers can always proceed', async () => {
     mockIntegration('token-1');
     fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
 
     await expect(revokeIntervalsToken('user-1')).resolves.toBeUndefined();
+    expect(console.error).toHaveBeenCalled();
   });
 
   it('does not throw on network failure', async () => {
