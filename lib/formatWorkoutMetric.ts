@@ -61,6 +61,10 @@ export function formatMetric(metric: WorkoutMetric, value: number): string {
   return METRIC_FORMATS[metric](value);
 }
 
+export function readsAsZero(metric: WorkoutMetric, value: number): boolean {
+  return formatMetric(metric, value) === formatMetric(metric, 0);
+}
+
 export function formatMetricDifference(
   metric: WorkoutMetric,
   actualMinusPlanned: number,

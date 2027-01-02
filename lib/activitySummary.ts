@@ -1,5 +1,5 @@
 import { type ActivityKind, activityKind } from './activityKind';
-import { formatMetric } from './formatWorkoutMetric';
+import { formatMetric, readsAsZero } from './formatWorkoutMetric';
 import type { IntervalsActivity } from './intervalsApi';
 import { isFiniteNumber } from './isFiniteNumber';
 
@@ -113,14 +113,16 @@ const METRICS_BY_KIND: Record<
   ],
 };
 
-const FIELDS_WHOSE_ZERO_MEANS_NOT_RECORDED: ReadonlySet<ActivityMetricField> =
-  new Set([
-    'distance',
-    'average_speed',
-    'total_elevation_gain',
-    'icu_average_watts',
-    'icu_weighted_avg_watts',
-  ]);
+const METRIC_WHOSE_ZERO_MEANS_NOT_RECORDED: Partial<
+  Record<ActivityMetricField, ActivityMetricKey>
+> = {
+  distance: 'distance',
+  average_speed: 'averageSpeed',
+  total_elevation_gain: 'elevationGain',
+  icu_average_watts: 'averagePower',
+  icu_weighted_avg_watts: 'normalizedPower',
+  average_cadence: 'cadence',
+};
 
 type SummarisedActivity = Partial<
   Pick<IntervalsActivity, ActivityMetricField>
@@ -157,5 +159,7 @@ function withoutTotalTimeShownAsTime(
 }
 
 function isRecorded(field: ActivityMetricField, value: number): boolean {
-  return value > 0 || !FIELDS_WHOSE_ZERO_MEANS_NOT_RECORDED.has(field);
+  const metric = METRIC_WHOSE_ZERO_MEANS_NOT_RECORDED[field];
+
+  return metric === undefined || !readsAsZero(metric, value);
 }

@@ -162,23 +162,30 @@ describe('summariseActivity', () => {
     ]);
   });
 
-  it('drops a zero distance, speed, elevation gain, average power and NP, which only mean nothing was recorded', () => {
-    expect(
-      summariseActivity({
-        type: 'VirtualRide',
-        moving_time: 3600,
-        distance: 0,
-        average_speed: 0,
-        total_elevation_gain: 0,
-        icu_average_watts: 0,
-        icu_weighted_avg_watts: 0,
-        average_heartrate: 138,
-      }),
-    ).toEqual([
-      { metric: 'ridingTime', value: 3600 },
-      { metric: 'averageHeartRate', value: 138 },
-    ]);
-  });
+  it.each([
+    ['zero', 0, 0, 0],
+    ['so small that it reads as zero', 30, 0.01, 0.4],
+  ])(
+    'drops a distance, speed, elevation gain, power, NP or cadence that is %s, which only means nothing was recorded',
+    (_, distance, averageSpeed, other) => {
+      expect(
+        summariseActivity({
+          type: 'VirtualRide',
+          moving_time: 3600,
+          distance,
+          average_speed: averageSpeed,
+          total_elevation_gain: other,
+          icu_average_watts: other,
+          icu_weighted_avg_watts: other,
+          average_cadence: other,
+          average_heartrate: 138,
+        }),
+      ).toEqual([
+        { metric: 'ridingTime', value: 3600 },
+        { metric: 'averageHeartRate', value: 138 },
+      ]);
+    },
+  );
 });
 
 describe('ACTIVITY_METRIC_FIELD_NAMES', () => {
