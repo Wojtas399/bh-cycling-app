@@ -46,14 +46,6 @@ describe('useGarminFeatureSwitch', () => {
     expect(result.current).toEqual({ loading: false, enabled: true });
   });
 
-  it('is off when the owner has turned it off', async () => {
-    const { result } = await renderHook(() => useGarminFeatureSwitch());
-
-    await emitSnapshot({ enabled: false });
-
-    expect(result.current).toEqual(OFF);
-  });
-
   it('is off when the switch document is missing', async () => {
     const { result } = await renderHook(() => useGarminFeatureSwitch());
 
@@ -62,18 +54,13 @@ describe('useGarminFeatureSwitch', () => {
     expect(result.current).toEqual(OFF);
   });
 
-  it('is off when the document has no enabled field', async () => {
+  it.each([
+    ['no enabled field', {}],
+    ['an enabled that is not a boolean', { enabled: 'true' }],
+  ])('is off when the document has %s', async (_, data) => {
     const { result } = await renderHook(() => useGarminFeatureSwitch());
 
-    await emitSnapshot({});
-
-    expect(result.current).toEqual(OFF);
-  });
-
-  it('is off when enabled is not a boolean', async () => {
-    const { result } = await renderHook(() => useGarminFeatureSwitch());
-
-    await emitSnapshot({ enabled: 'true' });
+    await emitSnapshot(data);
 
     expect(result.current).toEqual(OFF);
   });

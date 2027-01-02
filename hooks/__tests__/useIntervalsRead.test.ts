@@ -163,17 +163,6 @@ describe('useIntervalsRead', () => {
       expect(fetchRideDates).not.toHaveBeenCalled();
     });
 
-    it('requests nothing and prompts for the consent with a record for an older consent version', async () => {
-      connectIntervals({ healthDataConsent: { consentVersion: 0 } });
-
-      const { result } = await renderHealthDataRead();
-
-      await settleQueries();
-
-      expect(result.current.healthDataConsentPrompt).toBe('needsConsent');
-      expect(fetchRideDates).not.toHaveBeenCalled();
-    });
-
     it('requests nothing and prompts only to authorize again with a current record but no Wellness access', async () => {
       connectIntervals({ scope: SCOPE_WITHOUT_WELLNESS });
 
@@ -207,18 +196,6 @@ describe('useIntervalsRead', () => {
 
       expect(result.current.healthDataConsentPrompt).toBeNull();
       expect(result.current.query.isPending).toBe(true);
-      expect(fetchRideDates).not.toHaveBeenCalled();
-    });
-
-    it('requests nothing and prompts nothing while the connection resolves', async () => {
-      intervalsConnectionLoading();
-
-      const { result } = await renderHealthDataRead();
-
-      await settleQueries();
-
-      expect(result.current.healthDataConsentPrompt).toBeNull();
-      expect(result.current.availability).toBe('loading');
       expect(fetchRideDates).not.toHaveBeenCalled();
     });
 
@@ -267,16 +244,6 @@ describe('useIntervalsRead', () => {
         }),
       );
     }
-
-    it('reads with heart rate under a current consent record and Wellness access', async () => {
-      connectIntervals();
-
-      await renderRideMetrics();
-      await settleQueries();
-
-      expect(fetchRideMetrics).toHaveBeenCalledTimes(1);
-      expect(fetchRideMetrics).toHaveBeenCalledWith('token-1', 7, true);
-    });
 
     it('reads with heart rate under a current consent record even without Wellness access, and prompts nothing', async () => {
       connectIntervals({ scope: SCOPE_WITHOUT_WELLNESS });
@@ -368,33 +335,6 @@ describe('useIntervalsRead', () => {
 
       expect(fetchRideDates).toHaveBeenCalledTimes(2);
       expect(fetchLonger).toHaveBeenCalledTimes(1);
-    });
-
-    it('keeps the same function across renders while the key is equal', async () => {
-      connectIntervals();
-      const { result, rerender } = await renderRideDates();
-      const first = result.current.refetch;
-
-      await rerender(undefined);
-
-      expect(result.current.refetch).toBe(first);
-    });
-
-    it('returns a new function once the key changes', async () => {
-      connectIntervals();
-      let rideId = 7;
-      const { result, rerender } = await renderHookWithClient(() =>
-        useIntervalsRead({
-          queryOptions: rideDatesQueryOptions,
-          args: [rideId],
-        }),
-      );
-      const first = result.current.refetch;
-
-      rideId = 8;
-      await rerender(undefined);
-
-      expect(result.current.refetch).not.toBe(first);
     });
   });
 

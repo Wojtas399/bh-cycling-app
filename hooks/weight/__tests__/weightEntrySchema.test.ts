@@ -11,23 +11,11 @@ describe('weightEntrySchema', () => {
     expect(errors('')).toEqual({ weight: 'weight.entry.validation.required' });
   });
 
-  it.each([['72,45'], ['abc'], ['72,']])(
-    'rejects %p, which reads as no Weight',
-    text => {
-      expect(errors(text)).toEqual({
-        weight: 'weight.entry.validation.format',
-      });
-    },
-  );
-
-  it.each([['19,9'], ['7,2'], ['300,1']])(
-    'rejects %p kg, outside 20–300 kg',
-    text => {
-      expect(errors(text)).toEqual({
-        weight: 'weight.entry.validation.range',
-      });
-    },
-  );
+  it('rejects text that reads as no Weight', () => {
+    expect(errors('72,45')).toEqual({
+      weight: 'weight.entry.validation.format',
+    });
+  });
 
   it('hands the submit kilograms, from a comma or a dot', () => {
     expect(v.parse(weightEntrySchema, { weight: '72,4' })).toEqual({

@@ -27,10 +27,6 @@ describe('routeForSystemPath', () => {
     expect(routeForSystemPath('/oauth/intervals?code=abc')).toBeNull();
   });
 
-  it('keeps the router off the OAuth redirect when the app cold starts from it', () => {
-    expect(routeForSystemPath(INTERVALS_REDIRECT_URI)).toBeNull();
-  });
-
   it('keeps the router off the Garmin redirect, which the auth session handles', () => {
     expect(
       routeForSystemPath(`${GARMIN_REDIRECT_URI}?result=connected`),

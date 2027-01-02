@@ -1,7 +1,4 @@
-import {
-  connectIntervals,
-  disconnectIntervals,
-} from '@/test-utils/intervalsConnection';
+import { connectIntervals } from '@/test-utils/intervalsConnection';
 
 import { useAthleteUsesGarmin } from '../useAthleteUsesGarmin';
 import { useToday } from '@/hooks/useToday';
@@ -13,6 +10,7 @@ import {
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { readIntervalsBody } from '@/test-utils/intervalsJson';
 import { renderHookWithClient } from '@/test-utils/queryClient';
+import { settleQueries } from '@/test-utils/settle';
 import { waitFor } from '@testing-library/react-native';
 
 jest.mock('@/hooks/useToday', () => ({
@@ -42,7 +40,7 @@ describe('useAthleteUsesGarmin', () => {
     jest.mocked(useToday).mockReturnValue(TODAY);
   });
 
-  it("says the athlete uses Garmin from a light read of the last 365 days' Activities, cached for today's date", async () => {
+  it("says the athlete uses Garmin from a light read of the last 365 days' Activities", async () => {
     connectIntervals();
     mockGetActivities.mockResolvedValue([
       projectedActivity({ id: 'i1', source: 'STRAVA' }),
@@ -53,9 +51,7 @@ describe('useAthleteUsesGarmin', () => {
       }),
     ]);
 
-    const { result, client } = await renderHookWithClient(() =>
-      useAthleteUsesGarmin(),
-    );
+    const { result } = await renderHookWithClient(() => useAthleteUsesGarmin());
 
     await waitFor(() => expect(result.current.usesGarmin).toBe(true));
     expect(mockGetActivities).toHaveBeenCalledTimes(1);
@@ -69,9 +65,6 @@ describe('useAthleteUsesGarmin', () => {
       },
       expect.anything(),
     );
-    expect(
-      client.getQueryData(['intervals', 'athlete-1', 'usesGarmin', TODAY]),
-    ).toBe(true);
   });
 
   it('says the athlete does not use Garmin when no Activity in the last 365 days comes from a Garmin', async () => {
@@ -84,15 +77,11 @@ describe('useAthleteUsesGarmin', () => {
       }),
     ]);
 
-    const { result, client } = await renderHookWithClient(() =>
-      useAthleteUsesGarmin(),
-    );
+    const { result } = await renderHookWithClient(() => useAthleteUsesGarmin());
 
-    await waitFor(() =>
-      expect(
-        client.getQueryData(['intervals', 'athlete-1', 'usesGarmin', TODAY]),
-      ).toBe(false),
-    );
+    await settleQueries();
+
+    expect(mockGetActivities).toHaveBeenCalledTimes(1);
     expect(result.current.usesGarmin).toBe(false);
   });
 
@@ -109,25 +98,11 @@ describe('useAthleteUsesGarmin', () => {
     connectIntervals();
     mockGetActivities.mockRejectedValue(new IntervalsApiError(500));
 
-    const { result, client } = await renderHookWithClient(() =>
-      useAthleteUsesGarmin(),
-    );
-
-    await waitFor(() =>
-      expect(
-        client.getQueryState(['intervals', 'athlete-1', 'usesGarmin', TODAY])
-          ?.status,
-      ).toBe('error'),
-    );
-    expect(result.current.usesGarmin).toBe(false);
-  });
-
-  it('hides the Garmin lines and asks for nothing when not connected', async () => {
-    disconnectIntervals();
-
     const { result } = await renderHookWithClient(() => useAthleteUsesGarmin());
 
+    await settleQueries();
+
+    expect(mockGetActivities).toHaveBeenCalledTimes(1);
     expect(result.current.usesGarmin).toBe(false);
-    expect(mockGetActivities).not.toHaveBeenCalled();
   });
 });

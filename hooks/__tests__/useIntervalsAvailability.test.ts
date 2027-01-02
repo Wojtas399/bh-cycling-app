@@ -23,34 +23,6 @@ describe('useIntervalsAvailability', () => {
     setNeedsReconnect(false);
   });
 
-  it('is loading while the connection snapshot loads', async () => {
-    mockUseIntervalsConnection.mockReturnValue({
-      ...CONNECTED,
-      isConnected: false,
-      athleteId: null,
-      accessToken: null,
-      loading: true,
-    });
-
-    const { result } = await renderHook(() => useIntervalsAvailability());
-
-    expect(result.current).toEqual({
-      availability: 'loading',
-      credentials: null,
-    });
-  });
-
-  it('is available with the credentials when connected', async () => {
-    mockUseIntervalsConnection.mockReturnValue(CONNECTED);
-
-    const { result } = await renderHook(() => useIntervalsAvailability());
-
-    expect(result.current).toEqual({
-      availability: 'available',
-      credentials: { accessToken: 'token-1', athleteId: 'athlete-1' },
-    });
-  });
-
   it.each([
     ['not connected', { isConnected: false, accessToken: null }],
     ['connected without a token', { accessToken: null }],

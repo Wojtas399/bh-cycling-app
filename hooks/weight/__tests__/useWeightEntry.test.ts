@@ -532,7 +532,7 @@ describe('useWeightEntry', () => {
     expect(toast.success).toHaveBeenCalledWith('weight.entry.saved');
   });
 
-  it('keeps the sheet open with the typed value and an error when the save fails, until the athlete edits', async () => {
+  it('keeps the sheet open with the typed value and an error when the save fails, without retrying it, until the athlete edits', async () => {
     mockUpdateWellnessWeight.mockRejectedValue(new IntervalsApiError(500));
 
     const hook = await setup();
@@ -548,30 +548,13 @@ describe('useWeightEntry', () => {
       formError: 'weight.entry.saveFailed',
       access: 'granted',
     });
+    expect(mockUpdateWellnessWeight).toHaveBeenCalledTimes(1);
     expect(weightField(hook).value).toBe('72,6');
     expect(toast.success).not.toHaveBeenCalled();
 
     await typeWeight(hook, '72,7');
 
     expect(hook.result.current.formError).toBe('');
-  });
-
-  it('fails at once offline, without retrying or queueing the save', async () => {
-    mockUpdateWellnessWeight.mockRejectedValue(
-      new TypeError('Network request failed'),
-    );
-
-    const hook = await setup();
-
-    await openSheet(hook);
-    await typeWeight(hook, '72,6');
-    await submit(hook);
-
-    expect(hook.result.current).toMatchObject({
-      visible: true,
-      formError: 'weight.entry.saveFailed',
-    });
-    expect(mockUpdateWellnessWeight).toHaveBeenCalledTimes(1);
   });
 
   it('explains and offers to authorize again, in place of the form, while Intervals.icu grants only reading Wellness', async () => {

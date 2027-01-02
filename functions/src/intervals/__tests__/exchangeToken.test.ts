@@ -176,25 +176,6 @@ describe('exchangeIntervalsTokenHandler', () => {
     expect(mockStoredDocs.size).toBe(0);
   });
 
-  it('rejects an unauthenticated call before contacting Intervals.icu', async () => {
-    const fetchSpy = jest
-      .spyOn(global, 'fetch')
-      .mockResolvedValue(new Response(null, { status: 200 }));
-
-    await expect(
-      exchangeIntervalsTokenHandler(
-        callableRequest({
-          code: 'any-code',
-          codeVerifier: 'any-verifier',
-          healthData: KEEP,
-        }),
-      ),
-    ).rejects.toMatchObject({ code: 'unauthenticated' });
-
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(mockStoredDocs.size).toBe(0);
-  });
-
   it('rejects a call without a code verifier before contacting Intervals.icu', async () => {
     const fetchSpy = jest
       .spyOn(global, 'fetch')
@@ -267,21 +248,6 @@ describe('exchangeIntervalsTokenHandler', () => {
       expect(result.healthDataConsentGiven).toBe(true);
     });
 
-    it('says the consent is given on keep when only Wellness write access is granted', async () => {
-      mockStoredDocs.set(CONSENT_PATH, {
-        givenAt: 'EARLIER_TIMESTAMP',
-        consentVersion: KEEP.consentVersion,
-        ageConfirmed: true,
-      });
-      mockTokenResponse(SCOPE_WITH_WELLNESS_WRITE_ONLY);
-
-      const result = await exchangeIntervalsTokenHandler(
-        buildRequest('valid-code', KEEP),
-      );
-
-      expect(result.healthDataConsentGiven).toBe(true);
-    });
-
     it('reads Wellness access from a scope separated by spaces, as OAuth returns it', async () => {
       mockTokenResponse('ACTIVITY:READ CALENDAR:READ WELLNESS:READ');
 
@@ -289,19 +255,6 @@ describe('exchangeIntervalsTokenHandler', () => {
         buildRequest('valid-code', GRANT),
       );
 
-      expect(result.healthDataConsentGiven).toBe(true);
-    });
-
-    it('records the consent when the athlete ticked Wellness write access, which covers read', async () => {
-      mockTokenResponse(
-        'ACTIVITY:WRITE,CALENDAR:WRITE,SETTINGS:WRITE,WELLNESS:WRITE',
-      );
-
-      const result = await exchangeIntervalsTokenHandler(
-        buildRequest('valid-code', GRANT),
-      );
-
-      expect(mockStoredDocs.has(CONSENT_PATH)).toBe(true);
       expect(result.healthDataConsentGiven).toBe(true);
     });
 

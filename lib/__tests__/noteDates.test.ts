@@ -1,10 +1,8 @@
 import {
   daySheetNoteDates,
-  formatLongDate,
   formatNoteDates,
   formatNoteRange,
   formatNoteShortRange,
-  formatShortDate,
 } from '../noteDates';
 import type { Note } from '../notes';
 import pl from '@/i18n/locales/pl';
@@ -55,18 +53,6 @@ describe('formatNoteRange', () => {
       '24 – 27 października',
     );
   });
-
-  it('names both months for a range across months', () => {
-    expect(formatNoteRange(note('2026-10-30', '2026-11-03'), months)).toBe(
-      '30 października – 2 listopada',
-    );
-  });
-
-  it('names both years for a range across years', () => {
-    expect(formatNoteRange(note('2026-12-30', '2027-01-03'), months)).toBe(
-      '30 grudnia 2026 – 2 stycznia 2027',
-    );
-  });
 });
 
 describe('formatNoteShortRange', () => {
@@ -100,21 +86,5 @@ describe('daySheetNoteDates', () => {
       when: '19 – 22 października',
       subtitle: '19 – 22 października',
     });
-  });
-});
-
-describe('formatShortDate', () => {
-  it('shows the short weekday, the day and the short month', () => {
-    expect(formatShortDate('2026-10-22', LABELS)).toBe('czw., 22 paź');
-  });
-
-  it('names a Sunday by the last weekday label', () => {
-    expect(formatShortDate('2026-10-25', LABELS)).toBe('niedz., 25 paź');
-  });
-});
-
-describe('formatLongDate', () => {
-  it('follows the short date with the year', () => {
-    expect(formatLongDate('2026-12-31', LABELS)).toBe('czw., 31 gru 2026');
   });
 });

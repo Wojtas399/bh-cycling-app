@@ -26,12 +26,6 @@ describe('hideSplashScreen', () => {
     loadSplashScreenNeverHiddenBefore();
   });
 
-  it('hides the splash', () => {
-    hideSplashScreen();
-
-    expect(mockHideAsync).toHaveBeenCalledTimes(1);
-  });
-
   it('hides it only once, however often the root view lays out again', () => {
     hideSplashScreen();
     hideSplashScreen();

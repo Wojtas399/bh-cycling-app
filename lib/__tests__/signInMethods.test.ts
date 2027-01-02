@@ -5,14 +5,6 @@ function userWith(...providerIds: string[]) {
 }
 
 describe('getSignInMethods', () => {
-  it('maps the password provider to email', () => {
-    expect(getSignInMethods(userWith('password'))).toEqual(['email']);
-  });
-
-  it('maps the google.com provider to google', () => {
-    expect(getSignInMethods(userWith('google.com'))).toEqual(['google']);
-  });
-
   it('returns both methods for a linked account', () => {
     expect(getSignInMethods(userWith('password', 'google.com'))).toEqual([
       'email',

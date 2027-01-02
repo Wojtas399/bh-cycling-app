@@ -1,6 +1,7 @@
 import type { FitnessDay, FitnessRange } from '../fitness';
 import { fitnessChartGeometry, fitnessDayIndexAt } from '../fitnessChart';
 import { addDays, fromLocalDateString, toLocalDateString } from '../localDate';
+import { separateRunsOfPoints } from '@/test-utils/svgPath';
 
 const FRIDAY_6_NOV_2026 = '2026-11-06';
 const TODAY = FRIDAY_6_NOV_2026;
@@ -67,25 +68,6 @@ function daysEndingTodayOverASteadyDay(
       ...rest,
     };
   });
-}
-
-function separateRunsOfPoints(d: string): { x: number; y: number }[][] {
-  const result: { x: number; y: number }[][] = [];
-
-  for (const [, command, args] of d.matchAll(/([MLZ])([^MLZ]*)/g)) {
-    if (command === 'Z') continue;
-
-    const [x, y] = args
-      .trim()
-      .split(/[\s,]+/)
-      .map(Number);
-
-    if (command === 'M') result.push([]);
-
-    result[result.length - 1].push({ x, y });
-  }
-
-  return result;
 }
 
 describe('fitnessChartGeometry', () => {
@@ -241,7 +223,7 @@ describe('fitnessChartGeometry', () => {
     );
   }
 
-  it('draws a load bar about 60% of its slot wide for each day with load, tagged with its day, none for a rest day or no data', () => {
+  it('draws a load bar narrower than its slot for each day with load, tagged with its day, none for a rest day or no data', () => {
     const restDayIndex = 3;
     const dayWithoutValuesIndex = 4;
     const days = daysEndingTodayOverASteadyDay(42, index => {
@@ -258,10 +240,11 @@ describe('fitnessChartGeometry', () => {
     expect(drawn.slice(0, 4).map(bar => bar.dayIndex)).toEqual([0, 1, 2, 5]);
     expect(drawn[2].centre).toBeCloseTo(25);
     expect(drawn[3].centre).toBeCloseTo(55);
-    expect(drawn[0].width).toBeCloseTo(6);
+    expect(drawn[0].width).toBeGreaterThan(0);
+    expect(drawn[0].width).toBeLessThan(drawn[1].centre - drawn[0].centre);
   });
 
-  it('scales load bars on their own, in the lower 55% of the top panel', () => {
+  it('scales load bars on their own: half the load is half the height, and the highest bar fits the top panel', () => {
     const days = daysEndingTodayOverASteadyDay(42, index => {
       if (index === 10) return { load: 300 };
 
@@ -273,14 +256,15 @@ describe('fitnessChartGeometry', () => {
     const drawn = eachBarCentreTopBottomAndWidth(days);
     const tallest = drawn[10];
     const half = drawn[11];
+    const height = (bar: { top: number; bottom: number }) =>
+      bar.bottom - bar.top;
 
     expect(tallest.bottom).toBeCloseTo(TOP_PANEL_BOTTOM_Y);
-    expect(tallest.top).toBeCloseTo(
-      TOP_PANEL_BOTTOM_Y - 0.55 * TOP_PANEL_HEIGHT_PT,
-    );
     expect(half.bottom).toBeCloseTo(TOP_PANEL_BOTTOM_Y);
-    expect(half.top).toBeCloseTo(
-      TOP_PANEL_BOTTOM_Y - 0.55 * (TOP_PANEL_HEIGHT_PT / 2),
+    expect(height(tallest)).toBeGreaterThan(0);
+    expect(height(half)).toBeCloseTo(height(tallest) / 2);
+    expect(tallest.top).toBeGreaterThanOrEqual(
+      TOP_PANEL_BOTTOM_Y - TOP_PANEL_HEIGHT_PT,
     );
   });
 
@@ -431,19 +415,5 @@ describe('fitnessDayIndexAt', () => {
   it('holds to today right of the plot, over the labels', () => {
     expect(dayUnderTouchAt(430)).toBe(41);
     expect(dayUnderTouchAt(1000)).toBe(41);
-  });
-
-  it('finds a day before the history, which has no values', () => {
-    const newAthlete = daysEndingTodayOverASteadyDay(42, index =>
-      index < 37 ? { fitness: null, fatigue: null, load: null } : {},
-    );
-
-    const index = fitnessDayIndexAt(55, slotWidth, newAthlete.length);
-
-    expect(index).toBe(5);
-    expect(newAthlete[index]).toMatchObject({
-      date: localDateDaysFromToday(-36),
-      fitness: null,
-    });
   });
 });

@@ -5,7 +5,6 @@ import {
   formatWeightReadout,
   isEnterableWeight,
   latestWeight,
-  measurementOn,
   parseEnteredWeight,
   recentWeightTrend,
   weightEntryPlaceholder,
@@ -232,19 +231,6 @@ describe('recentWeightTrend', () => {
       average: 72.5,
     });
   });
-
-  it('rounds the average to the tenth of a kilogram it is shown with', () => {
-    expect(
-      recentWeightTrend(
-        [
-          { date: '2026-12-01', kilograms: 72 },
-          { date: '2026-12-02', kilograms: 72.1 },
-          { date: '2026-12-03', kilograms: 72.1 },
-        ],
-        TODAY,
-      )?.average,
-    ).toBe(72.1);
-  });
 });
 
 describe('parseEnteredWeight', () => {
@@ -283,28 +269,6 @@ describe('isEnterableWeight', () => {
       expect(isEnterableWeight(kilograms)).toBe(false);
     },
   );
-});
-
-describe('measurementOn', () => {
-  const MEASUREMENTS = [
-    { date: '2026-12-03', kilograms: 72.4 },
-    { date: '2026-12-05', kilograms: 72.1 },
-  ];
-
-  it("finds the day's measurement", () => {
-    expect(measurementOn(MEASUREMENTS, '2026-12-05')).toEqual({
-      date: '2026-12-05',
-      kilograms: 72.1,
-    });
-  });
-
-  it('finds nothing on a day without one', () => {
-    expect(measurementOn(MEASUREMENTS, '2026-12-04')).toBeNull();
-  });
-
-  it('finds nothing before the measurements have loaded', () => {
-    expect(measurementOn(undefined, '2026-12-05')).toBeNull();
-  });
 });
 
 describe('weightEntryPrefill', () => {

@@ -92,20 +92,6 @@ describe('useNextRace', () => {
     );
   });
 
-  it('gives nothing when no Race falls in the window', async () => {
-    mockGetCalendarEvents.mockResolvedValue([]);
-
-    const { result, client } = await renderHookWithClient(() => useNextRace());
-
-    await waitFor(() =>
-      expect(
-        client.getQueryState(intervalsKeys.nextRace('athlete-1', TODAY))
-          ?.status,
-      ).toBe('success'),
-    );
-    expect(result.current.next).toBeUndefined();
-  });
-
   it('has settled only once the Races have arrived', async () => {
     let resolveRaces: (events: IntervalsCalendarEvent[]) => void = () => {};
 

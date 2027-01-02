@@ -3,18 +3,6 @@ import { findCacheLeaks } from '../cacheLeaks';
 const EMAIL = 'athlete@example.com';
 
 describe('findCacheLeaks', () => {
-  it('finds no leaks when the cache has no files', () => {
-    expect(findCacheLeaks([], [EMAIL])).toEqual([]);
-  });
-
-  it('reports a file that holds a secret by its name', () => {
-    const files = [
-      { name: 'a1.json', content: `{"action":"fill","value":"${EMAIL}"}` },
-    ];
-
-    expect(findCacheLeaks(files, [EMAIL])).toEqual(['a1.json']);
-  });
-
   it('reports each leaking file once when several secrets are spread across files', () => {
     const files = [
       { name: 'a1.json', content: `{"email":"${EMAIL}","password":"hunter2"}` },

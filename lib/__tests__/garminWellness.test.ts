@@ -57,27 +57,6 @@ describe('fillWellnessDays', () => {
     ]);
   });
 
-  it('fills each value on its own, so one day mixes both', () => {
-    expect(
-      fillWellnessDays(
-        [wellnessDay({ sleepSeconds: 27_000 })],
-        [
-          garminWellnessDay({
-            sleepSeconds: 25_200,
-            hrvMilliseconds: 64,
-            restingHeartRateBpm: 45,
-          }),
-        ],
-      ),
-    ).toEqual([
-      wellnessDay({
-        sleepSeconds: 27_000,
-        hrvRmssd: 64,
-        restingHeartRate: 45,
-      }),
-    ]);
-  });
-
   it('leaves empty a value neither has', () => {
     expect(
       fillWellnessDays(

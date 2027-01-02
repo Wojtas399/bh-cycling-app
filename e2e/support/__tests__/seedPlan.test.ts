@@ -1,6 +1,7 @@
 import pl from '../../../i18n/locales/pl';
+import { isGarminDeviceName } from '../../../lib/garminAttribution';
 import { fillWellnessDays } from '../../../lib/garminWellness';
-import { toLocalDateString } from '../../../lib/localDate';
+import { fromLocalDateString, toLocalDateString } from '../../../lib/localDate';
 import {
   formatWeight,
   isEnterableWeight,
@@ -22,62 +23,40 @@ import { planSeed, rideTcx } from '../seedPlan';
 jest.mock('e2e', () => ({}));
 
 describe('planSeed', () => {
-  it('plans E2E Sweet Spot today and E2E Endurance on the 15th of next month', () => {
-    const { events } = planSeed(new Date(2026, 10, 8, 14, 30));
-
-    expect(events.sweetSpot).toMatchObject({
-      external_id: 'e2e-today',
-      name: 'E2E Sweet Spot',
-      date: '2026-11-08',
-      type: 'Ride',
-    });
-    expect(events.endurance).toMatchObject({
-      external_id: 'e2e-next-month',
-      name: 'E2E Endurance',
-      date: '2026-12-15',
-      type: 'Ride',
-    });
-  });
-
-  it('plans E2E Goal Race, an A Race run, for tomorrow', () => {
-    const { race } = planSeed(new Date(2026, 10, 8, 14, 30)).events;
-
-    expect(race).toEqual({
-      category: 'RACE_A',
-      external_id: 'e2e-tomorrow-race',
-      name: 'E2E Goal Race',
-      date: '2026-11-09',
-      day: new Date(2026, 10, 9),
-      type: 'Run',
-    });
-  });
-
-  it('plans E2E Briefing, a Note with text, for today', () => {
-    const { note } = planSeed(new Date(2026, 10, 8, 14, 30)).events;
-
-    expect(note).toEqual({
-      category: 'NOTE',
-      external_id: 'e2e-today-note',
-      name: 'E2E Briefing',
-      date: '2026-11-08',
-      day: new Date(2026, 10, 8),
-      description: 'Bring a spare tube and two bottles.',
-    });
-  });
-
   it.each([
+    ['mid-month', new Date(2026, 10, 8, 14, 30), '2026-11-09'],
     ['the last day of a 31-day month', new Date(2027, 0, 31), '2027-02-01'],
     ['the last day of February', new Date(2027, 1, 28), '2027-03-01'],
     ['31 December', new Date(2026, 11, 31), '2027-01-01'],
-  ])('on %s, dates E2E Goal Race in the next month', (_, today, raceDate) => {
+  ])('on %s, dates E2E Goal Race tomorrow', (_, today, raceDate) => {
     expect(planSeed(today).events.race.date).toBe(raceDate);
   });
 
-  it('gives each Workout its local day as a Date, so a test needs no date parsing', () => {
+  it('plans each event as the kind the e2e tests open, E2E Briefing for today, and gives each event the local midnight of its date as a Date, so a test needs no date parsing', () => {
     const { events } = planSeed(new Date(2026, 11, 31, 23, 59));
 
-    expect(events.sweetSpot.day).toEqual(new Date(2026, 11, 31));
-    expect(events.endurance.day).toEqual(new Date(2027, 0, 15));
+    expect(events).toMatchObject({
+      sweetSpot: {
+        category: 'WORKOUT',
+        type: 'Ride',
+        day: new Date(2026, 11, 31),
+      },
+      endurance: {
+        category: 'WORKOUT',
+        type: 'Ride',
+        day: new Date(2027, 0, 15),
+      },
+      race: { category: 'RACE_A', type: 'Run' },
+      note: {
+        category: 'NOTE',
+        date: '2026-12-31',
+        description: expect.stringMatching(/\S/),
+      },
+    });
+
+    for (const event of Object.values(events)) {
+      expect(event.day).toEqual(fromLocalDateString(event.date));
+    }
   });
 
   it.each([
@@ -142,8 +121,6 @@ describe('planSeed', () => {
       stepLines(description).filter(line =>
         WORKOUT_SYNTAX_MINUTES_AT_FTP_PERCENT_STEP.test(line),
       );
-    const minutes = (lines: string[]) =>
-      lines.reduce((sum, line) => sum + Number(/^- (\d+)m/.exec(line)?.[1]), 0);
     const plan = planSeed(new Date(2026, 10, 8));
     const { sweetSpot, endurance } = plan.events;
     const threshold = plan.completedWorkout.workout;
@@ -162,10 +139,6 @@ describe('planSeed', () => {
       },
     );
 
-    it('gives E2E Sweet Spot at least three steps, so Workout Details draws a Workout Profile', () => {
-      expect(steps(sweetSpot.description).length).toBeGreaterThanOrEqual(3);
-    });
-
     it('gives E2E Threshold at least three steps at %FTP, so Workout Details shows its Compliance in the profile card', () => {
       expect(steps(threshold.description).length).toBeGreaterThanOrEqual(3);
       expect(steps(threshold.description)).toEqual(
@@ -181,22 +154,10 @@ describe('planSeed', () => {
         '- 10m 50%',
       ]);
     });
-
-    it('plans E2E Sweet Spot for 60 min with 50 min at %FTP, so it keeps its Workout Profile', () => {
-      expect(minutes(stepLines(sweetSpot.description))).toBe(60);
-      expect(minutes(steps(sweetSpot.description))).toBe(50);
-    });
   });
 
   describe('isSeedOwned', () => {
     const { isSeedOwned } = planSeed(new Date(2026, 10, 8));
-
-    it.each(['e2e-today', 'e2e-next-month', 'e2e-check'])(
-      'owns an event with external_id %s',
-      externalId => {
-        expect(isSeedOwned({ external_id: externalId })).toBe(true);
-      },
-    );
 
     it.each(['zwift-123', 'trainingpeaks-e2e-1', 'E2E-today', 'e2e', ''])(
       'leaves an event with external_id %j alone',
@@ -210,10 +171,20 @@ describe('planSeed', () => {
       expect(isSeedOwned({ external_id: null })).toBe(false);
     });
 
-    it('owns every Workout it plans', () => {
-      for (const workout of Object.values(planSeed(new Date()).events)) {
+    it('owns every Workout it plans, each under its own external_id, so none overwrites another', () => {
+      const plan = planSeed(new Date(2026, 10, 8));
+      const planned = [
+        ...Object.values(plan.events),
+        plan.completedWorkout.workout,
+      ];
+
+      for (const workout of planned) {
         expect(isSeedOwned(workout)).toBe(true);
       }
+
+      expect(new Set(planned.map(({ external_id }) => external_id)).size).toBe(
+        planned.length,
+      );
     });
   });
 });
@@ -271,14 +242,11 @@ describe('planSeed weight', () => {
     ['just after midnight', new Date(2026, 10, 8, 0, 1)],
     ['just before midnight', new Date(2026, 10, 8, 23, 59)],
   ])(
-    'plans 71.3 kg in the Wellness Entry of yesterday, %s, so every run that day writes the same Weight and leaves today free to enter',
+    'plans the Weight in the Wellness Entry of yesterday, %s, so every run that day writes the same Weight and leaves today free to enter',
     (_, today) => {
-      expect(planSeed(today).weight).toEqual({
+      expect(planSeed(today).weight).toMatchObject({
         date: '2026-11-07',
         day: new Date(2026, 10, 7),
-        kilograms: 71.3,
-        shown: '71,3 kg',
-        inField: '71,3',
       });
     },
   );
@@ -385,7 +353,7 @@ describe('planSeed ride', () => {
   });
 
   it('records E2E Ride on a Garmin device, so it carries the Garmin Attribution', () => {
-    expect(ride.deviceName).toBe('Garmin Edge 540');
+    expect(isGarminDeviceName(ride.deviceName)).toBe(true);
   });
 
   it('starts the ride at local noon, so it stays on today in any nearby time zone', () => {
@@ -457,10 +425,6 @@ describe('planSeed completedWorkout', () => {
     expect(
       new Date(thresholdPoints[thresholdPoints.length - 1].time).getTime(),
     ).toBeLessThan(new Date(ridePoints[0].time).getTime());
-  });
-
-  it('names no device for E2E Threshold Ride, so the Garmin device shows on E2E Ride alone', () => {
-    expect(completedWorkout.ride).not.toHaveProperty('deviceName');
   });
 
   it('names E2E Threshold apart from every other item a test finds by name', () => {

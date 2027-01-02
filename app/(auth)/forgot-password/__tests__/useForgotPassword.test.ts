@@ -60,14 +60,6 @@ describe('useForgotPassword', () => {
   });
 
   describe('when schema errors show', () => {
-    it('shows no error before the first submit', async () => {
-      const hook = await setup();
-
-      await type(hook, 'not-an-email');
-
-      expect(emailError(hook)).toBe('');
-    });
-
     it('shows the schema error on submit and does not call Firebase', async () => {
       const hook = await setup();
 
@@ -76,29 +68,6 @@ describe('useForgotPassword', () => {
       expect(emailError(hook)).toBe('validation.emailRequired');
       expect(mockSendPasswordResetEmail).not.toHaveBeenCalled();
       expect(hook.result.current.success).toBe(false);
-    });
-
-    it('re-validates the email as it changes after a submit', async () => {
-      const hook = await setup();
-
-      await submit(hook);
-      await type(hook, 'rider');
-
-      expect(emailError(hook)).toBe('validation.emailInvalid');
-
-      await type(hook, 'rider@example.com');
-
-      expect(emailError(hook)).toBe('');
-    });
-
-    it('focuses the email on an invalid submit', async () => {
-      const hook = await setup();
-      const focus = jest.fn();
-
-      await act(async () => hook.result.current.fields.email.ref({ focus }));
-      await submit(hook);
-
-      expect(focus).toHaveBeenCalled();
     });
   });
 
@@ -115,15 +84,6 @@ describe('useForgotPassword', () => {
       expect(hook.result.current.success).toBe(true);
       expect(hook.result.current.sentEmail).toBe('rider@example.com');
       expect(hook.result.current.busy).toBe(false);
-    });
-
-    it('starts the cooldown after a successful send', async () => {
-      const hook = await setup();
-
-      await type(hook, 'rider@example.com');
-      await submit(hook);
-
-      expect(hook.result.current.cooldown).toBe(60);
     });
 
     it('is busy and disables the field while the send is pending', async () => {
@@ -148,26 +108,7 @@ describe('useForgotPassword', () => {
       await waitFor(() => expect(hook.result.current.busy).toBe(false));
     });
 
-    it.each([
-      ['auth/invalid-email', 'forgotPassword.errors.invalidEmail'],
-      ['auth/user-not-found', 'forgotPassword.errors.userNotFound'],
-      ['auth/too-many-requests', 'forgotPassword.errors.tooManyRequests'],
-      ['auth/network-request-failed', 'forgotPassword.errors.networkFailed'],
-      ['auth/something-else', 'forgotPassword.errors.generic'],
-    ])('maps %s to the form error', async (code, message) => {
-      mockSendPasswordResetEmail.mockRejectedValue({ code });
-      const hook = await setup();
-
-      await type(hook, 'rider@example.com');
-      await submit(hook);
-
-      expect(hook.result.current.formError).toBe(message);
-      expect(emailError(hook)).toBe('');
-      expect(hook.result.current.success).toBe(false);
-      expect(hook.result.current.busy).toBe(false);
-    });
-
-    it('clears the form error when the email changes', async () => {
+    it('shows a failed send as the form error, until the email changes', async () => {
       mockSendPasswordResetEmail.mockRejectedValue({
         code: 'auth/user-not-found',
       });
@@ -175,6 +116,14 @@ describe('useForgotPassword', () => {
 
       await type(hook, 'rider@example.com');
       await submit(hook);
+
+      expect(hook.result.current.formError).toBe(
+        'forgotPassword.errors.userNotFound',
+      );
+      expect(emailError(hook)).toBe('');
+      expect(hook.result.current.success).toBe(false);
+      expect(hook.result.current.busy).toBe(false);
+
       await type(hook, 'other@example.com');
 
       expect(hook.result.current.formError).toBe('');

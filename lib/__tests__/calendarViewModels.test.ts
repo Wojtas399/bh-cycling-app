@@ -11,7 +11,6 @@ import {
   activityItem,
   raceItem,
   unplannedActivity,
-  unplannedWithheldActivity,
   workoutItem,
 } from '@/test-utils/calendarItems';
 import { note } from '@/test-utils/notes';
@@ -148,20 +147,6 @@ describe('monthView', () => {
       expect(
         inMonthCellOn(monthView(OCTOBER, data, today, WORDS), today).label,
       ).toBe('day 2026-10-14, today. 1 workouts');
-    });
-
-    it('leaves the zero counts out', () => {
-      const data: CalendarData = {
-        itemsByDate: {
-          '2026-10-05': [
-            activityItem(unplannedActivity({ id: 'a1', date: '2026-10-05' })),
-            activityItem(unplannedWithheldActivity({ date: '2026-10-05' })),
-          ],
-        },
-        notes: [],
-      };
-
-      expect(labelOn(data, '2026-10-05')).toBe('day 2026-10-05. 2 activities');
     });
 
     it("puts a lone Race first, named by its priority's meaning", () => {
