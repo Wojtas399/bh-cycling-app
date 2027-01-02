@@ -14,6 +14,7 @@ import {
 import { resolveRideSettings } from '@/lib/rideSettings';
 import type { WorkoutStep } from '@/lib/workoutProfile';
 import { renderHookWithClient } from '@/test-utils/queryClient';
+import { SKYLINE_CHART } from '@/test-utils/skylineChart';
 import { waitFor } from '@testing-library/react-native';
 
 jest.mock('@/lib/intervalsApi', () => ({
@@ -46,6 +47,7 @@ const RIDE_DRAWING_A_600_S_PROFILE: IntervalsActivity = {
   start_date_local: '2026-10-23T16:42:00',
   moving_time: 600,
   distance: 5000,
+  skyline_chart_bytes: SKYLINE_CHART.power,
 };
 
 const INTERVALS_DRAWING_A_600_S_PROFILE: IntervalsActivityIntervals = {

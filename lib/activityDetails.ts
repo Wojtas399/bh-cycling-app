@@ -22,7 +22,7 @@ import type {
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
 import type { LocalDateTimeString } from './localDateTime';
-import { type Zone, isZone } from './powerZones';
+import { isZone, resolveZoneConfig, zoneForFtpPercent } from './powerZones';
 import type { RecordedInterval, RecordedProfile } from './profileCard';
 import { resolveFtp } from './rideSettings';
 import {
@@ -57,6 +57,7 @@ const STORED_ACTIVITY_FIELDS = [
   'trainer',
   'paired_event_id',
   'icu_ftp',
+  'icu_power_zones',
   'icu_zone_times',
 ] as const;
 
@@ -94,6 +95,7 @@ const STORED_INTERVAL_FIELDS = [
   'end_time',
   'intensity',
   'zone',
+  'average_watts',
 ] as const;
 
 export const ACTIVITY_DETAILS_INTERVAL_FIELDS: readonly IntervalsActivityIntervalField[] =
@@ -265,18 +267,17 @@ export function pairedEventIdOf(
   return details.pairedEventId;
 }
 
-function recordedProfileOf({
-  icu_intervals,
-  icu_ftp,
-  icu_zone_times,
-  skyline_chart_bytes,
-}: StoredActivity): RecordedProfile {
-  const metric = skylineChartMetric(skyline_chart_bytes);
+function recordedProfileOf(activity: StoredActivity): RecordedProfile {
+  const metric = skylineChartMetric(activity.skyline_chart_bytes);
 
   if (metric === 'heartRate' || metric === 'pace') return NO_RECORDED_PROFILE;
 
-  const timed = (icu_intervals ?? [])
-    .flatMap(toTimedIntervalIfTimesUsable)
+  const powerOf =
+    metric === 'power'
+      ? powerIntervalsIcuMeasured
+      : powerFromMeasuredWatts(activity);
+  const timed = (activity.icu_intervals ?? [])
+    .flatMap(interval => toTimedIntervalIfTimesUsable(interval, powerOf))
     .sort((a, b) => a.start - b.start);
   const spanStart = timed.length > 0 ? timed[0].start : 0;
   const spanEnd = Math.max(spanStart, ...timed.map(({ end }) => end));
@@ -286,23 +287,53 @@ function recordedProfileOf({
       powerIntervalFromSpanStart(interval, spanStart),
     ),
     endSeconds: spanEnd - spanStart,
-    icuFtp: resolveFtp(icu_ftp),
-    icuZoneTimes: zoneTimesFromIcu(icu_zone_times),
+    icuFtp: resolveFtp(activity.icu_ftp),
+    icuZoneTimes: zoneTimesFromIcu(activity.icu_zone_times),
+  };
+}
+
+type IntervalPower = Pick<RecordedInterval, 'intensity' | 'zone'>;
+
+type PowerOfInterval = (
+  interval: StoredActivityInterval,
+) => IntervalPower | null;
+
+function powerIntervalsIcuMeasured({
+  intensity,
+  zone,
+}: StoredActivityInterval): IntervalPower | null {
+  return isFiniteNumber(intensity) && isZone(zone) ? { intensity, zone } : null;
+}
+
+function powerFromMeasuredWatts({
+  icu_ftp,
+  icu_power_zones,
+}: StoredActivity): PowerOfInterval {
+  const ftp = resolveFtp(icu_ftp);
+  const zoneConfig = resolveZoneConfig({ powerZones: icu_power_zones });
+
+  return ({ average_watts }) => {
+    if (ftp === null || !isFiniteNumber(average_watts) || average_watts <= 0) {
+      return null;
+    }
+
+    const intensity = (average_watts * 100) / ftp;
+
+    return { intensity, zone: zoneForFtpPercent(intensity, zoneConfig) };
   };
 }
 
 function powerIntervalFromSpanStart(
-  { start, end, intensity, zone }: TimedInterval,
+  { start, end, power }: TimedInterval,
   spanStart: number,
 ): RecordedInterval[] {
-  if (intensity === null || zone === null) return [];
+  if (power === null) return [];
 
   return [
     {
       startSeconds: start - spanStart,
       endSeconds: end - spanStart,
-      intensity,
-      zone,
+      ...power,
     },
   ];
 }
@@ -310,16 +341,15 @@ function powerIntervalFromSpanStart(
 interface TimedInterval {
   start: number;
   end: number;
-  intensity: number | null;
-  zone: Zone | null;
+  power: IntervalPower | null;
 }
 
-function toTimedIntervalIfTimesUsable({
-  start_time,
-  end_time,
-  intensity,
-  zone,
-}: StoredActivityInterval): TimedInterval[] {
+function toTimedIntervalIfTimesUsable(
+  interval: StoredActivityInterval,
+  powerOf: PowerOfInterval,
+): TimedInterval[] {
+  const { start_time, end_time } = interval;
+
   if (
     !isFiniteNumber(start_time) ||
     !isFiniteNumber(end_time) ||
@@ -328,16 +358,7 @@ function toTimedIntervalIfTimesUsable({
     return [];
   }
 
-  const hasPower = isFiniteNumber(intensity) && isZone(zone);
-
-  return [
-    {
-      start: start_time,
-      end: end_time,
-      intensity: hasPower ? intensity : null,
-      zone: hasPower ? zone : null,
-    },
-  ];
+  return [{ start: start_time, end: end_time, power: powerOf(interval) }];
 }
 
 function descriptionOf({ description }: StoredActivity): {

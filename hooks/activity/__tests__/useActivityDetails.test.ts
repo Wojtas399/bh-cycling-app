@@ -58,6 +58,7 @@ function activity(
     start_date_local: '2026-10-23T16:42:00',
     moving_time: 5520,
     distance: 48_200,
+    skyline_chart_bytes: SKYLINE_CHART.power,
     ...overrides,
   });
 }
@@ -235,6 +236,71 @@ describe('useActivityDetails', () => {
           { startSeconds: 600, endSeconds: 1800, intensity: 96.4, zone: 4 },
         ],
         endSeconds: 1800,
+      });
+    });
+
+    describe('of an Activity without the chart field', () => {
+      const OWN_FTP = 250;
+      const OWN_POWER_ZONES = [60, 80, 95, 105, 120, 150, 999];
+
+      it("is drawn from the intervals' measured watts, at the Activity's own FTP and power zones", async () => {
+        const details = await shownDetailsOf(
+          activity({
+            skyline_chart_bytes: null,
+            icu_ftp: OWN_FTP,
+            icu_power_zones: OWN_POWER_ZONES,
+          }),
+          {
+            icu_intervals: [
+              {
+                start_time: 0,
+                end_time: 600,
+                intensity: 70,
+                zone: 2,
+                average_watts: 150,
+              },
+              {
+                start_time: 600,
+                end_time: 1800,
+                intensity: 96,
+                zone: 4,
+                average_watts: 250,
+              },
+            ],
+          },
+        );
+
+        expect(details.recorded).toMatchObject({
+          intervals: [
+            { startSeconds: 0, endSeconds: 600, intensity: 60, zone: 1 },
+            { startSeconds: 600, endSeconds: 1800, intensity: 100, zone: 4 },
+          ],
+          endSeconds: 1800,
+        });
+      });
+
+      it('has none when its intervals have no measured watts', async () => {
+        const details = await shownDetailsOf(
+          activity({
+            type: 'Walk',
+            skyline_chart_bytes: null,
+            icu_ftp: OWN_FTP,
+            icu_power_zones: OWN_POWER_ZONES,
+          }),
+          {
+            icu_intervals: [
+              {
+                start_time: 0,
+                end_time: 1800,
+                intensity: 54,
+                zone: 1,
+                average_watts: null,
+              },
+            ],
+          },
+        );
+
+        expect(details.recorded.intervals).toEqual([]);
       });
     });
 
@@ -723,9 +789,11 @@ describe('useActivityDetails', () => {
           trainer: false,
           paired_event_id: 4242,
           icu_ftp: 268,
+          icu_power_zones: [55, 75, 90, 105, 120, 150, 999],
           icu_joules: 1_090_000,
           compliance: null,
           icu_zone_times: [{ id: 'Z1', secs: 900 }],
+          skyline_chart_bytes: SKYLINE_CHART.power,
         },
         {
           icu_athlete_id: 'athlete-1',
@@ -743,9 +811,10 @@ describe('useActivityDetails', () => {
                 end_time: 900,
                 intensity: 62,
                 zone: 2,
+                average_watts: 166,
                 type: 'RECOVERY',
               },
-              { label: null, average_watts: 166, moving_time: 880 },
+              { label: null, moving_time: 880 },
             ),
             readIntervalsBody<IntervalsActivityInterval>(
               {
@@ -753,9 +822,10 @@ describe('useActivityDetails', () => {
                 end_time: 6180,
                 intensity: 104,
                 zone: 4,
+                average_watts: 279,
                 type: 'WORK',
               },
-              { label: null, average_watts: 279, moving_time: 4640 },
+              { label: null, moving_time: 4640 },
             ),
           ],
         },
@@ -794,10 +864,24 @@ describe('useActivityDetails', () => {
           trainer: false,
           paired_event_id: 4242,
           icu_ftp: 268,
+          icu_power_zones: [55, 75, 90, 105, 120, 150, 999],
           icu_zone_times: [{ id: 'Z1', secs: 900 }],
+          skyline_chart_bytes: SKYLINE_CHART.power,
           icu_intervals: [
-            { start_time: 0, end_time: 900, intensity: 62, zone: 2 },
-            { start_time: 900, end_time: 6180, intensity: 104, zone: 4 },
+            {
+              start_time: 0,
+              end_time: 900,
+              intensity: 62,
+              zone: 2,
+              average_watts: 166,
+            },
+            {
+              start_time: 900,
+              end_time: 6180,
+              intensity: 104,
+              zone: 4,
+              average_watts: 279,
+            },
           ],
         },
       });
@@ -938,6 +1022,7 @@ describe('useActivityDetails', () => {
       'icu_intervals.end_time',
       'icu_intervals.intensity',
       'icu_intervals.zone',
+      'icu_intervals.average_watts',
     ];
 
     it("lists the activities from the day before the Activity's day to the day after and reads its intervals, each with only the fields Activity Details stores", async () => {
