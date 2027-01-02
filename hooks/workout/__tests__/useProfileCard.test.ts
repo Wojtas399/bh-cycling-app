@@ -14,6 +14,7 @@ import {
 import { resolveRideSettings } from '@/lib/rideSettings';
 import type { WorkoutStep } from '@/lib/workoutProfile';
 import { renderHookWithClient } from '@/test-utils/queryClient';
+import { SKYLINE_CHART } from '@/test-utils/skylineChart';
 import { waitFor } from '@testing-library/react-native';
 
 jest.mock('@/lib/intervalsApi', () => ({
@@ -46,6 +47,7 @@ const RIDE_DRAWING_A_600_S_PROFILE: IntervalsActivity = {
   start_date_local: '2026-10-23T16:42:00',
   moving_time: 600,
   distance: 5000,
+  skyline_chart_bytes: SKYLINE_CHART.power,
 };
 
 const INTERVALS_DRAWING_A_600_S_PROFILE: IntervalsActivityIntervals = {
@@ -190,6 +192,35 @@ describe('useProfileCard', () => {
       },
     ]);
   });
+
+  it.each([
+    ['measured by heart rate', SKYLINE_CHART.heartRate],
+    ['without the chart field or measured watts', null],
+  ])(
+    "keeps the plan's profile and Time in Zone alone for a ride %s",
+    async (_, skyline_chart_bytes) => {
+      mockGetActivities.mockResolvedValue([
+        {
+          ...RIDE_DRAWING_A_600_S_PROFILE,
+          skyline_chart_bytes,
+          icu_zone_times: [{ id: 'Z2', secs: 600 }],
+        },
+      ]);
+
+      const { result, client } =
+        await renderCardWithCurrentRideSettings(RECORDED_ACTIVITY);
+
+      await waitFor(() => expect(mockGetActivityIntervals).toHaveBeenCalled());
+      await waitFor(() => expect(client.isFetching()).toBe(0));
+      expect(result.current).toMatchObject({
+        ...PLAN_ALONE,
+        timeInZone: [
+          { zone: 2, planned: { seconds: 600, share: 1 }, recorded: null },
+          { zone: 4, planned: { seconds: 600, share: 1 }, recorded: null },
+        ],
+      });
+    },
+  );
 
   it('keeps the plan alone when the Activity fails to load', async () => {
     mockGetActivities.mockRejectedValue(new Error('offline'));

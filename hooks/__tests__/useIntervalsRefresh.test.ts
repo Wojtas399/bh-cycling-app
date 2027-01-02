@@ -28,6 +28,7 @@ import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { resolveRideSettings } from '@/lib/rideSettings';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { settleQueries } from '@/test-utils/settle';
+import { SKYLINE_CHART } from '@/test-utils/skylineChart';
 import type { QueryClient } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react-native';
 
@@ -74,6 +75,7 @@ const RECORDED_RIDE: IntervalsActivity = {
   start_date_local: `${TODAY}T16:42:00`,
   moving_time: 600,
   distance: 5000,
+  skyline_chart_bytes: SKYLINE_CHART.power,
 };
 
 function recordedIntervals(endTimeSeconds: number): IntervalsActivityIntervals {

@@ -8,6 +8,7 @@ import {
 } from '../activityDetails';
 import type { RouteSummary } from '../route';
 import type { WithheldActivity } from '../withheldActivity';
+import { SKYLINE_CHART } from '@/test-utils/skylineChart';
 
 const WITHHELD: WithheldActivity = {
   isWithheldActivity: true,
@@ -39,6 +40,7 @@ function shown({
       intervals: [],
       endSeconds: 0,
       icuFtp: null,
+      icuZoneConfig: null,
       icuZoneTimes: null,
     },
     metrics: [],
@@ -86,13 +88,16 @@ describe('pairedEventIdOf', () => {
 
 describe('activityDetailsFields', () => {
   const HEART_RATE_FIELDS = ['average_heartrate', 'max_heartrate'];
+  const FIELDS_UNDER_CONSENT = ['skyline_chart_bytes', ...HEART_RATE_FIELDS];
 
-  it('asks for the heart rate only with it', () => {
+  it('asks for the heart rate and the chart field, which can hold intensities from heart rate, only with the consent', () => {
     expect(activityDetailsFields(true)).toEqual(
-      expect.arrayContaining(HEART_RATE_FIELDS),
+      expect.arrayContaining(FIELDS_UNDER_CONSENT),
     );
     expect(activityDetailsFields(false)).not.toEqual(
-      expect.arrayContaining([expect.stringMatching(/heartrate/)]),
+      expect.arrayContaining([
+        expect.stringMatching(/heartrate|skyline_chart_bytes/),
+      ]),
     );
   });
 
@@ -121,11 +126,12 @@ describe('activityDetailsFields', () => {
       'trainer',
       'paired_event_id',
       'icu_ftp',
+      'icu_power_zones',
       'icu_zone_times',
     ]);
     expect(activityDetailsFields(true)).toEqual([
       ...activityDetailsFields(false),
-      ...HEART_RATE_FIELDS,
+      ...FIELDS_UNDER_CONSENT,
     ]);
   });
 });
@@ -168,6 +174,7 @@ describe('buildActivityDetails', () => {
         start_date_local: '2026-10-23T16:42:00',
         moving_time: 600,
         distance: 0,
+        skyline_chart_bytes: SKYLINE_CHART.power,
         icu_intervals: [
           { start_time: 0, end_time: 600, intensity: 80, zone: 3 },
           { end_time: 1200, intensity: 90, zone: 4 },
@@ -196,6 +203,7 @@ describe('buildActivityDetails', () => {
         start_date_local: '2026-10-23T16:42:00',
         moving_time: 1800,
         distance: 0,
+        skyline_chart_bytes: SKYLINE_CHART.power,
         icu_intervals: [
           { start_time: 0, end_time: 600, intensity: 80, zone: 3 },
           { start_time: 600, end_time: 1200, intensity: null, zone: 4 },
@@ -211,6 +219,121 @@ describe('buildActivityDetails', () => {
         ],
         endSeconds: 1800,
       },
+    });
+  });
+
+  describe('Activity Profile by the metric in the chart field', () => {
+    const FROM_INTERVALS_ICU = [
+      { startSeconds: 0, endSeconds: 600, intensity: 55, zone: 1 },
+      { startSeconds: 600, endSeconds: 1800, intensity: 96, zone: 4 },
+    ];
+    const FROM_MEASURED_WATTS_AT_250_W = [
+      { startSeconds: 0, endSeconds: 600, intensity: 60, zone: 2 },
+      { startSeconds: 600, endSeconds: 1800, intensity: 100, zone: 4 },
+    ];
+
+    function intervalsOf(
+      skyline_chart_bytes: string | string[] | null | undefined,
+    ) {
+      const details = buildActivityDetails({
+        isWithheldActivity: false,
+        activity: {
+          id: 'i42',
+          type: 'Run',
+          start_date_local: '2026-10-23T16:42:00',
+          moving_time: 1800,
+          distance: 5000,
+          icu_ftp: 250,
+          icu_power_zones: [55, 75, 90, 105, 120, 150, 999],
+          skyline_chart_bytes,
+          icu_intervals: [
+            {
+              start_time: 0,
+              end_time: 600,
+              intensity: 55,
+              zone: 1,
+              average_watts: 150,
+            },
+            {
+              start_time: 600,
+              end_time: 1800,
+              intensity: 96,
+              zone: 4,
+              average_watts: 250,
+            },
+          ],
+        },
+      });
+
+      if (details.isWithheldActivity) throw new Error('Expected an Activity.');
+
+      return details.recorded.intervals;
+    }
+
+    it.each([
+      ['power', SKYLINE_CHART.power, FROM_INTERVALS_ICU],
+      ['power, in a list of one', [SKYLINE_CHART.power], FROM_INTERVALS_ICU],
+      ['heart rate', SKYLINE_CHART.heartRate, []],
+      ['heart rate, in a list of one', [SKYLINE_CHART.heartRate], []],
+      ['pace', SKYLINE_CHART.pace, []],
+    ])('follows a chart field measured by %s', (_, chart, expected) => {
+      expect(intervalsOf(chart)).toEqual(expected);
+    });
+
+    it.each([
+      ['no chart field', undefined],
+      ['a null chart field', null],
+      ['an empty chart field', ''],
+      ['an empty list', []],
+      ['a chart without a metric', SKYLINE_CHART.withoutMetric],
+      ['a chart of an unknown metric', SKYLINE_CHART.ofUnknownMetric],
+      ['a chart cut short', SKYLINE_CHART.cutShort],
+      ['a chart that is not base64', SKYLINE_CHART.notBase64],
+    ])(
+      "draws power from the intervals' measured watts, at the Activity's FTP and zones, with %s",
+      (_, chart) => {
+        expect(intervalsOf(chart)).toEqual(FROM_MEASURED_WATTS_AT_250_W);
+      },
+    );
+
+    it('has no profile from measured watts without an FTP to measure them against', () => {
+      const details = buildActivityDetails({
+        isWithheldActivity: false,
+        activity: {
+          id: 'i42',
+          type: 'Ride',
+          start_date_local: '2026-10-23T16:42:00',
+          moving_time: 600,
+          distance: 5000,
+          icu_ftp: null,
+          icu_intervals: [{ start_time: 0, end_time: 600, average_watts: 200 }],
+        },
+      });
+
+      expect(details).toMatchObject({ recorded: { intervals: [] } });
+    });
+
+    it("counts measured watts in Coggan's zones when the Activity kept no power zones", () => {
+      const details = buildActivityDetails({
+        isWithheldActivity: false,
+        activity: {
+          id: 'i42',
+          type: 'Ride',
+          start_date_local: '2026-10-23T16:42:00',
+          moving_time: 600,
+          distance: 5000,
+          icu_ftp: 200,
+          icu_intervals: [{ start_time: 0, end_time: 600, average_watts: 116 }],
+        },
+      });
+
+      expect(details).toMatchObject({
+        recorded: {
+          intervals: [
+            { startSeconds: 0, endSeconds: 600, intensity: 58, zone: 2 },
+          ],
+        },
+      });
     });
   });
 
