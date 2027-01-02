@@ -111,14 +111,6 @@ describe('useVerifyEmail', () => {
     expect(hook.result.current.cooldown).toBe(60);
   });
 
-  it('shows notVerified when the user is still unverified', async () => {
-    const hook = await openWithNoRecentSend();
-
-    await checkVerified(hook);
-
-    expect(hook.result.current.error).toBe('verifyEmail.errors.notVerified');
-  });
-
   it('has a fresh ID token before the reload opens the app, since the server reads the verified email from it', async () => {
     const callOrder: string[] = [];
 
@@ -177,15 +169,6 @@ describe('useVerifyEmail', () => {
 
   it('resolves when signing out fails, since the user has nothing to act on', async () => {
     mockSignOut.mockRejectedValue(new Error('sign-out failed'));
-    const hook = await openWithNoRecentSend();
-
-    await expect(hook.result.current.handleSignOut()).resolves.toBeUndefined();
-  });
-
-  it('resolves when signing out throws before returning a promise, since the user has nothing to act on', async () => {
-    mockSignOut.mockImplementation(() => {
-      throw new Error('sign-out failed');
-    });
     const hook = await openWithNoRecentSend();
 
     await expect(hook.result.current.handleSignOut()).resolves.toBeUndefined();

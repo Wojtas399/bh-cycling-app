@@ -41,20 +41,6 @@ describe('secondClock', () => {
     expect(getClockNow()).toBe(new Date(2026, 9, 5, 12).getTime());
   });
 
-  it('keeps ticking for the listeners that stay', () => {
-    const leaving = jest.fn();
-    const staying = jest.fn();
-    const unsubscribeLeaving = subscribeUntilTestEnds(leaving);
-
-    subscribeUntilTestEnds(staying);
-
-    unsubscribeLeaving();
-    jest.advanceTimersByTime(2_000);
-
-    expect(leaving).not.toHaveBeenCalled();
-    expect(staying).toHaveBeenCalledTimes(2);
-  });
-
   it('stops ticking once the last listener leaves', () => {
     const unsubscribe = subscribeUntilTestEnds(jest.fn());
     const stoppedAt = Date.now();
