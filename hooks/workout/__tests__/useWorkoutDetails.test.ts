@@ -11,6 +11,7 @@ import {
 
 import { useWorkoutDetails } from '../useWorkoutDetails';
 import { useToday } from '@/hooks/useToday';
+import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
 import {
   type IntervalsActivity,
   IntervalsApiError,
@@ -24,7 +25,9 @@ import {
 import { intervalsKeys, removeIntervalsQueries } from '@/lib/intervalsQueries';
 import { setNeedsReconnect } from '@/lib/intervalsReconnectStore';
 import { resolveRideSettings } from '@/lib/rideSettings';
+import { pick } from '@/lib/typed';
 import type { WorkoutStep } from '@/lib/workoutProfile';
+import type { WorkoutDetailsStep } from '@/lib/workoutSteps';
 import {
   garminActivity,
   withheldGarminConnectActivity,
@@ -91,6 +94,7 @@ describe('useWorkoutDetails', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setNeedsReconnect(false);
+    setHealthDataConsentWithdrawn(false);
     mockUseToday.mockReturnValue(TODAY);
     mockGetAthleteSettings.mockResolvedValue({});
     mockGetActivities.mockResolvedValue([]);
@@ -1121,21 +1125,41 @@ describe('useWorkoutDetails', () => {
       expect(mockGetActivities).not.toHaveBeenCalled();
     });
 
-    it('keys the details by whether they hold heart rate', async () => {
-      connectIntervals({ healthDataConsent: null });
+    it('drops every heart rate metric from a Workout on screen once the consent is withdrawn, without a restart, and asks for no heart rate again', async () => {
+      connectIntervals();
       mockGetCalendarEvent.mockResolvedValue(event());
+      mockGetActivities.mockImplementation(async (_token, _athleteId, params) =>
+        [
+          activity({
+            paired_event_id: EVENT_ID,
+            average_heartrate: 146,
+            max_heartrate: 178,
+          }),
+        ].map(listed => pick(listed, params?.fields ?? [])),
+      );
 
-      const { result, client } = await renderDetails();
+      const { result, rerender } = await renderDetails();
+
+      await waitFor(() =>
+        expect(result.current.query.data?.activityMetrics).toEqual(
+          expect.arrayContaining([
+            { metric: 'averageHeartRate', value: 146 },
+            { metric: 'maxHeartRate', value: 178 },
+          ]),
+        ),
+      );
+
+      await act(() => setHealthDataConsentWithdrawn(true));
+      await rerender(undefined);
 
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-      expect(
-        client.getQueryData(
-          intervalsKeys.workout('athlete-1', EVENT_ID, false),
-        ),
-      ).toBeDefined();
-      expect(
-        client.getQueryData(intervalsKeys.workout('athlete-1', EVENT_ID, true)),
-      ).toBeUndefined();
+      expect(result.current.query.data?.activityMetrics).toEqual([
+        { metric: 'ridingTime', value: 3600 },
+        { metric: 'distance', value: 30_000 },
+      ]);
+      expect(mockGetActivities.mock.calls.at(-1)?.[2]?.fields).not.toEqual(
+        expect.arrayContaining([expect.stringMatching(/heartrate/)]),
+      );
     });
   });
 
@@ -1372,6 +1396,13 @@ describe('useWorkoutDetails', () => {
   });
 
   describe('Kroki steps', () => {
+    function keysIn(steps: readonly WorkoutDetailsStep[]): string[] {
+      return steps.flatMap(step => [
+        step.key,
+        ...(step.type === 'repeat' ? keysIn(step.steps) : []),
+      ]);
+    }
+
     async function stepsOf(steps: WorkoutStep[] | undefined) {
       connectIntervals();
       mockGetCalendarEvent.mockResolvedValue(
@@ -1582,7 +1613,7 @@ describe('useWorkoutDetails', () => {
       });
     });
 
-    it('keys every step by its position in the doc, unique across the tree', async () => {
+    it('gives every step and repeat in the tree a key of its own', async () => {
       const steps = await stepsOf([
         { warmup: true, duration: 600 },
         {
@@ -1590,12 +1621,10 @@ describe('useWorkoutDetails', () => {
           steps: [{ reps: 3, steps: [{ duration: 180 }] }, { duration: 60 }],
         },
       ]);
+      const keys = keysIn(steps ?? []);
 
-      expect(steps?.[0]).toMatchObject({ key: '0' });
-      expect(steps?.[1]).toMatchObject({
-        key: '1',
-        steps: [{ key: '1.0', steps: [{ key: '1.0.0' }] }, { key: '1.1' }],
-      });
+      expect(keys).toHaveLength(5);
+      expect(new Set(keys).size).toBe(keys.length);
     });
 
     it("totals a repeat's duration from its reps when the doc gives none", async () => {

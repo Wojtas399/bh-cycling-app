@@ -5,10 +5,18 @@ import {
   pairedEventIdOf,
   routeOf,
   toStoredActivity,
+  toStoredWithheldActivity,
 } from '../activityDetails';
+import type {
+  IntervalsActivity,
+  IntervalsActivityInterval,
+  IntervalsActivityIntervals,
+} from '../intervalsApi';
 import { resolveZoneConfig } from '../powerZones';
 import type { RouteSummary } from '../route';
-import type { WithheldActivity } from '../withheldActivity';
+import type { SharedActivity, WithheldActivity } from '../withheldActivity';
+import { withheldGarminConnectActivity } from '@/test-utils/garminActivities';
+import { readIntervalsBody } from '@/test-utils/intervalsJson';
 import { SKYLINE_CHART } from '@/test-utils/skylineChart';
 
 const WITHHELD: WithheldActivity = {
@@ -138,6 +146,125 @@ describe('activityDetailsFields', () => {
 });
 
 describe('toStoredActivity', () => {
+  it('keeps only the agreed fields of the body, and of each interval, from a slice of the full body with fields Activity Details never reads', () => {
+    const listed = readIntervalsBody<SharedActivity>(
+      {
+        id: 'i196064284',
+        name: 'Popołudniowa jazda',
+        type: 'Ride',
+        start_date_local: '2026-10-23T16:42:00',
+        source: 'UPLOAD',
+        device_name: 'Garmin Edge 540',
+        description: 'Wiatr w twarz.',
+        moving_time: 5520,
+        distance: 48_200,
+        icu_training_load: 92,
+        icu_intensity: 81,
+        icu_average_watts: 198,
+        icu_weighted_avg_watts: 221,
+        average_heartrate: 146,
+        max_heartrate: 178,
+        average_cadence: 88,
+        total_elevation_gain: 640,
+        calories: 1094,
+        average_speed: 8.7,
+        elapsed_time: 6180,
+        icu_variability_index: 1.12,
+        stream_types: ['time', 'watts', 'latlng'],
+        trainer: false,
+        paired_event_id: 4242,
+        icu_ftp: 268,
+        icu_power_zones: [55, 75, 90, 105, 120, 150, 999],
+        icu_joules: 1_090_000,
+        compliance: null,
+        external_id: '25085818414',
+        icu_zone_times: [{ id: 'Z1', secs: 900 }],
+        skyline_chart_bytes: SKYLINE_CHART.power,
+      },
+      {
+        icu_athlete_id: 'athlete-1',
+        interval_summary: ['1x 1h28m 279w'],
+        icu_power_hr_z2: 1.4,
+      },
+    );
+    const intervals = readIntervalsBody<IntervalsActivityIntervals>(
+      {
+        icu_intervals: [
+          readIntervalsBody<IntervalsActivityInterval>(
+            {
+              start_time: 0,
+              end_time: 900,
+              intensity: 62,
+              zone: 2,
+              average_watts: 166,
+              type: 'RECOVERY',
+            },
+            { label: null, moving_time: 880 },
+          ),
+          readIntervalsBody<IntervalsActivityInterval>(
+            {
+              start_time: 900,
+              end_time: 6180,
+              intensity: 104,
+              zone: 4,
+              average_watts: 279,
+              type: 'WORK',
+            },
+            { label: null, moving_time: 4640 },
+          ),
+        ],
+      },
+      { id: 'i196064284', icu_groups: [] },
+    );
+
+    expect(toStoredActivity(listed, intervals, true)).toStrictEqual({
+      id: 'i196064284',
+      name: 'Popołudniowa jazda',
+      type: 'Ride',
+      start_date_local: '2026-10-23T16:42:00',
+      source: 'UPLOAD',
+      device_name: 'Garmin Edge 540',
+      description: 'Wiatr w twarz.',
+      moving_time: 5520,
+      distance: 48_200,
+      icu_training_load: 92,
+      icu_intensity: 81,
+      icu_average_watts: 198,
+      icu_weighted_avg_watts: 221,
+      average_heartrate: 146,
+      max_heartrate: 178,
+      average_cadence: 88,
+      total_elevation_gain: 640,
+      calories: 1094,
+      average_speed: 8.7,
+      elapsed_time: 6180,
+      icu_variability_index: 1.12,
+      stream_types: ['time', 'watts', 'latlng'],
+      trainer: false,
+      paired_event_id: 4242,
+      icu_ftp: 268,
+      icu_power_zones: [55, 75, 90, 105, 120, 150, 999],
+      icu_zone_times: [{ id: 'Z1', secs: 900 }],
+      skyline_chart_bytes: SKYLINE_CHART.power,
+      icu_intervals: [
+        {
+          start_time: 0,
+          end_time: 900,
+          intensity: 62,
+          zone: 2,
+          average_watts: 166,
+        },
+        {
+          start_time: 900,
+          end_time: 6180,
+          intensity: 104,
+          zone: 4,
+          average_watts: 279,
+        },
+      ],
+    });
+  });
+
   const LISTED_WITH_HEART_RATE = {
     id: 'i42',
     name: 'Popołudniowa jazda',
@@ -162,6 +289,54 @@ describe('toStoredActivity', () => {
     expect(stored).not.toHaveProperty('average_heartrate');
     expect(stored).not.toHaveProperty('max_heartrate');
     expect(stored).toMatchObject({ moving_time: 600, distance: 5000 });
+  });
+});
+
+describe('toStoredWithheldActivity', () => {
+  it('keeps only what matching needs from a Withheld Activity from Garmin Connect and the activities around its day', () => {
+    const withheld = withheldGarminConnectActivity('2026-10-23T08:30:00', {
+      id: 'i196064284',
+      external_id: '25085818414',
+      paired_event_id: 4242,
+    });
+    const listedNearby = [
+      withheld,
+      readIntervalsBody<IntervalsActivity>({
+        id: 'i1',
+        name: 'Popołudniowa jazda',
+        type: 'Ride',
+        start_date_local: '2026-10-23T16:42:00',
+        device_name: 'Garmin Edge 540',
+        moving_time: 5520,
+        distance: 48_200,
+        calories: 900,
+      }),
+    ];
+
+    expect(toStoredWithheldActivity(withheld, listedNearby)).toStrictEqual({
+      isWithheldActivity: true,
+      id: 'i196064284',
+      source: 'garminConnect',
+      startTime: '8:30',
+      garminMatch: {
+        pairedEventId: 4242,
+        listedNearby: [
+          {
+            id: 'i196064284',
+            start_date_local: '2026-10-23T08:30:00',
+            source: 'GARMIN_CONNECT',
+            external_id: '25085818414',
+          },
+          {
+            id: 'i1',
+            name: 'Popołudniowa jazda',
+            type: 'Ride',
+            start_date_local: '2026-10-23T16:42:00',
+            device_name: 'Garmin Edge 540',
+          },
+        ],
+      },
+    });
   });
 });
 

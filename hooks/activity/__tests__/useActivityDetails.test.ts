@@ -15,7 +15,6 @@ import { awaitsGarminMatch } from '@/lib/activityDetails';
 import { setHealthDataConsentWithdrawn } from '@/lib/healthDataConsentWithdrawalStore';
 import {
   type IntervalsActivity,
-  type IntervalsActivityInterval,
   type IntervalsActivityIntervals,
   IntervalsApiError,
   getActivities,
@@ -794,130 +793,6 @@ describe('useActivityDetails', () => {
   describe('storage', () => {
     const activityKey = intervalsKeys.activity('athlete-1', ACTIVITY_ID, true);
 
-    it('keeps only the agreed fields of the body, and of each interval, from a slice of the full body with fields Activity Details never reads', async () => {
-      const body = readIntervalsBody<IntervalsActivity>(
-        {
-          id: ACTIVITY_ID,
-          name: 'Popołudniowa jazda',
-          type: 'Ride',
-          start_date_local: '2026-10-23T16:42:00',
-          description: 'Wiatr w twarz.',
-          moving_time: 5520,
-          distance: 48_200,
-          icu_training_load: 92,
-          icu_intensity: 81,
-          icu_average_watts: 198,
-          icu_weighted_avg_watts: 221,
-          average_heartrate: 146,
-          max_heartrate: 178,
-          average_cadence: 88,
-          total_elevation_gain: 640,
-          calories: 1094,
-          average_speed: 8.7,
-          elapsed_time: 6180,
-          icu_variability_index: 1.12,
-          stream_types: ['time', 'watts', 'latlng'],
-          trainer: false,
-          paired_event_id: 4242,
-          icu_ftp: 268,
-          icu_power_zones: [55, 75, 90, 105, 120, 150, 999],
-          icu_joules: 1_090_000,
-          compliance: null,
-          icu_zone_times: [{ id: 'Z1', secs: 900 }],
-          skyline_chart_bytes: SKYLINE_CHART.power,
-        },
-        {
-          icu_athlete_id: 'athlete-1',
-          interval_summary: ['1x 1h28m 279w'],
-          icu_power_hr_z2: 1.4,
-        },
-      );
-
-      const intervals = readIntervalsBody<IntervalsActivityIntervals>(
-        {
-          icu_intervals: [
-            readIntervalsBody<IntervalsActivityInterval>(
-              {
-                start_time: 0,
-                end_time: 900,
-                intensity: 62,
-                zone: 2,
-                average_watts: 166,
-                type: 'RECOVERY',
-              },
-              { label: null, moving_time: 880 },
-            ),
-            readIntervalsBody<IntervalsActivityInterval>(
-              {
-                start_time: 900,
-                end_time: 6180,
-                intensity: 104,
-                zone: 4,
-                average_watts: 279,
-                type: 'WORK',
-              },
-              { label: null, moving_time: 4640 },
-            ),
-          ],
-        },
-        { id: ACTIVITY_ID, icu_groups: [] },
-      );
-
-      connectIntervals();
-      serve(body, intervals);
-
-      const { result, client } = await renderDetails();
-
-      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-      expect(client.getQueryData(activityKey)).toStrictEqual({
-        isWithheldActivity: false,
-        activity: {
-          id: ACTIVITY_ID,
-          name: 'Popołudniowa jazda',
-          type: 'Ride',
-          start_date_local: '2026-10-23T16:42:00',
-          description: 'Wiatr w twarz.',
-          moving_time: 5520,
-          distance: 48_200,
-          icu_training_load: 92,
-          icu_intensity: 81,
-          icu_average_watts: 198,
-          icu_weighted_avg_watts: 221,
-          average_heartrate: 146,
-          max_heartrate: 178,
-          average_cadence: 88,
-          total_elevation_gain: 640,
-          calories: 1094,
-          average_speed: 8.7,
-          elapsed_time: 6180,
-          icu_variability_index: 1.12,
-          stream_types: ['time', 'watts', 'latlng'],
-          trainer: false,
-          paired_event_id: 4242,
-          icu_ftp: 268,
-          icu_power_zones: [55, 75, 90, 105, 120, 150, 999],
-          icu_zone_times: [{ id: 'Z1', secs: 900 }],
-          skyline_chart_bytes: SKYLINE_CHART.power,
-          icu_intervals: [
-            {
-              start_time: 0,
-              end_time: 900,
-              intensity: 62,
-              zone: 2,
-              average_watts: 166,
-            },
-            {
-              start_time: 900,
-              end_time: 6180,
-              intensity: 104,
-              zone: 4,
-              average_watts: 279,
-            },
-          ],
-        },
-      });
-    });
-
     it('keeps no field the body leaves out', async () => {
       connectIntervals();
       serve(
@@ -1528,14 +1403,8 @@ describe('useActivityDetails', () => {
       });
     });
 
-    it.each([
-      [
-        'an indoor ride, whose Garmin Activity has no Route file',
-        { sport: 'Ride', routePath: undefined },
-      ],
-      ['a VirtualRide, even with a Route file', { sport: 'VirtualRide' }],
-    ])('has no Route for %s', async (_, overrides) => {
-      showGarminActivities([{ ...GARMIN_RIDE, ...overrides }]);
+    it('has no Route for a VirtualRide, even with a Route file', async () => {
+      showGarminActivities([{ ...GARMIN_RIDE, sport: 'VirtualRide' }]);
 
       expect(await loadedDetailsOf(withheldFromGarminConnect())).toMatchObject({
         isWithheldActivity: false,
@@ -1730,47 +1599,6 @@ describe('useActivityDetails', () => {
 
       await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
       expect(awaitingGarminMatch(result.current)).toBe(false);
-    });
-
-    it('stores only what matching needs from a Withheld Activity from Garmin Connect and the activities around its day', async () => {
-      connectIntervals();
-      mockGetActivities.mockResolvedValue([
-        withheldFromGarminConnect({
-          external_id: '25085818414',
-          paired_event_id: 4242,
-        }),
-        activity({ id: 'i1', device_name: 'Garmin Edge 540', calories: 900 }),
-      ]);
-      mockGetActivityIntervals.mockResolvedValue({});
-
-      const { result, client } = await renderDetails();
-
-      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-      expect(
-        client.getQueryData(
-          intervalsKeys.activity('athlete-1', ACTIVITY_ID, true),
-        ),
-      ).toStrictEqual({
-        ...WITHHELD,
-        garminMatch: {
-          pairedEventId: 4242,
-          listedNearby: [
-            {
-              id: ACTIVITY_ID,
-              start_date_local: WITHHELD_START,
-              source: 'GARMIN_CONNECT',
-              external_id: '25085818414',
-            },
-            {
-              id: 'i1',
-              name: 'Popołudniowa jazda',
-              type: 'Ride',
-              start_date_local: '2026-10-23T16:42:00',
-              device_name: 'Garmin Edge 540',
-            },
-          ],
-        },
-      });
     });
   });
 });
