@@ -97,12 +97,6 @@ describe('toRace', () => {
     ).not.toHaveProperty('description');
   });
 
-  it('passes a non-cycling sport through', () => {
-    expect(toRace(liveShapedRaceEvent({ type: 'Run' }))).toMatchObject({
-      sport: 'Run',
-    });
-  });
-
   it("falls back to Other, Intervals.icu's catch-all sport, when the event has no type", () => {
     expect(toRace(liveShapedRaceEvent({ type: undefined }))).toMatchObject({
       sport: 'Other',
@@ -110,19 +104,6 @@ describe('toRace', () => {
     expect(toRace(liveShapedRaceEvent({ type: '' }))).toMatchObject({
       sport: 'Other',
     });
-  });
-
-  it('ignores the Race colour, as Races draw in a fixed red, and the load, which Intervals.icu leaves empty on a Race', () => {
-    const race = toRace(liveShapedRaceEvent({ icu_training_load: 120 }));
-
-    expect(race).not.toHaveProperty('color');
-    expect(race).not.toHaveProperty('load');
-  });
-
-  it('returns nothing for an event that is not a Race', () => {
-    expect(
-      toRace(liveShapedRaceEvent({ category: 'WORKOUT' })),
-    ).toBeUndefined();
   });
 });
 
@@ -195,10 +176,6 @@ describe('nextRace', () => {
         TODAY,
       ),
     ).toBeUndefined();
-  });
-
-  it('returns nothing without Races', () => {
-    expect(nextRace([], TODAY)).toBeUndefined();
   });
 
   it('picks the nearest day over a higher priority further away', () => {

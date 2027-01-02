@@ -1,13 +1,7 @@
 import { useNoteTitle } from '../useNoteTitle';
+import '@/i18n';
 import type { Note } from '@/lib/notes';
 import { renderHook } from '@testing-library/react-native';
-
-jest.mock('react-i18next', () => ({
-  useTranslation: (_ns: unknown, options?: { keyPrefix?: string }) => ({
-    t: (key: string) =>
-      options?.keyPrefix === 'note' && key === 'untitled' ? 'Notatka' : key,
-  }),
-}));
 
 function note(name: string | null): Note {
   return {

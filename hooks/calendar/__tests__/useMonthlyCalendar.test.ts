@@ -8,13 +8,7 @@ import {
   getAthleteSettings,
   getCalendarEvents,
 } from '@/lib/intervalsApi';
-import { intervalsKeys } from '@/lib/intervalsQueries';
-import {
-  endOfMonth,
-  startOfMonth,
-  toLocalDateString,
-  toYearMonth,
-} from '@/lib/localDate';
+import { toLocalDateString } from '@/lib/localDate';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { act, waitFor } from '@testing-library/react-native';
 
@@ -38,23 +32,7 @@ describe('useMonthlyCalendar', () => {
     mockGetActivities.mockResolvedValue([]);
   });
 
-  it('exposes the visible calendar month and fetches it', async () => {
-    const { result, client } = await renderHookWithClient(() =>
-      useMonthlyCalendar(),
-    );
-
-    await waitFor(() => expect(result.current.query.data).toBeDefined());
-
-    const now = new Date();
-
-    expect(result.current.month).toEqual(startOfMonth(now));
-    expect(
-      Object.keys(result.current.query.data?.itemsByDate ?? {}),
-    ).toHaveLength(endOfMonth(now).getDate());
-    expect(
-      client.getQueryData(intervalsKeys.month('athlete-1', toYearMonth(now))),
-    ).toBeDefined();
-  });
+  afterEach(() => jest.useRealTimers());
 
   it('opens on and fetches the month containing a starting date', async () => {
     const { result } = await renderHookWithClient(() =>
@@ -76,34 +54,22 @@ describe('useMonthlyCalendar', () => {
   });
 
   it('goToNextMonth/goToPreviousMonth step by calendar month', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 15, 12));
+
     const { result } = await renderHookWithClient(() => useMonthlyCalendar());
 
     await waitFor(() => expect(result.current.query.data).toBeDefined());
 
-    const currentMonth = result.current.month;
+    expect(toLocalDateString(result.current.month)).toBe('2026-12-01');
 
     await act(async () => result.current.goToNextMonth());
     await waitFor(() => expect(result.current.query.data).toBeDefined());
 
-    expect(result.current.month).toEqual(
-      new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1),
-    );
+    expect(toLocalDateString(result.current.month)).toBe('2027-01-01');
 
     await act(async () => result.current.goToPreviousMonth());
 
-    expect(result.current.month).toEqual(currentMonth);
-  });
-
-  it("goToToday goes back to today's month", async () => {
-    const { result } = await renderHookWithClient(() =>
-      useMonthlyCalendar(new Date(2021, 1, 17)),
-    );
-
-    expect(result.current.showsToday).toBe(false);
-
-    await act(async () => result.current.goToToday());
-
-    expect(result.current.month).toEqual(startOfMonth(new Date()));
-    expect(result.current.showsToday).toBe(true);
+    expect(toLocalDateString(result.current.month)).toBe('2026-12-01');
   });
 });

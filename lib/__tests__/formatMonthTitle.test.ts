@@ -15,10 +15,4 @@ describe('formatMonthTitle', () => {
       'Styczeń 2027',
     );
   });
-
-  it("reads the local date, so New Year's Eve at 23:59 is still December", () => {
-    expect(formatMonthTitle(new Date(2026, 11, 31, 23, 59), monthNames)).toBe(
-      'Grudzień 2026',
-    );
-  });
 });

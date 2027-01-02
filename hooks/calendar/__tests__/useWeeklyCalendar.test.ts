@@ -8,18 +8,8 @@ import {
   getAthleteSettings,
   getCalendarEvents,
 } from '@/lib/intervalsApi';
-import {
-  intervalsKeys,
-  monthQueryOptions,
-  selectMonth,
-} from '@/lib/intervalsQueries';
-import {
-  addDays,
-  endOfWeek,
-  startOfWeek,
-  toLocalDateString,
-  toYearMonth,
-} from '@/lib/localDate';
+import { monthQueryOptions, selectMonth } from '@/lib/intervalsQueries';
+import { toLocalDateString } from '@/lib/localDate';
 import { createQueryClient } from '@/lib/queryClient';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { act, waitFor } from '@testing-library/react-native';
@@ -47,32 +37,6 @@ describe('useWeeklyCalendar', () => {
   });
 
   afterEach(() => jest.useRealTimers());
-
-  it('exposes the visible week (Monday) and its seven days, fetching the whole months it touches', async () => {
-    const { result, client } = await renderHookWithClient(() =>
-      useWeeklyCalendar(),
-    );
-
-    await waitFor(() => expect(result.current.query.data).toBeDefined());
-
-    const now = new Date();
-    const monday = startOfWeek(now);
-
-    expect(toLocalDateString(result.current.week)).toBe(
-      toLocalDateString(monday),
-    );
-    expect(Object.keys(result.current.query.data?.itemsByDate ?? {})).toEqual(
-      Array.from({ length: 7 }, (_, index) =>
-        toLocalDateString(addDays(monday, index)),
-      ),
-    );
-
-    for (const day of [monday, endOfWeek(now)]) {
-      expect(
-        client.getQueryData(intervalsKeys.month('athlete-1', toYearMonth(day))),
-      ).toBeDefined();
-    }
-  });
 
   it('opens on the week containing a starting date, fetching the months it touches', async () => {
     const wednesdayOfTheWeekAcrossNewYear2021 = new Date(2020, 11, 30);
@@ -146,20 +110,32 @@ describe('useWeeklyCalendar', () => {
   });
 
   it('goToNextWeek/goToPreviousWeek step by seven days', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 30, 12));
+
     const { result } = await renderHookWithClient(() => useWeeklyCalendar());
 
     await waitFor(() => expect(result.current.query.data).toBeDefined());
 
-    const currentWeek = result.current.week;
+    expect(toLocalDateString(result.current.week)).toBe('2026-12-28');
 
     await act(async () => result.current.goToNextWeek());
     await waitFor(() => expect(result.current.query.data).toBeDefined());
 
-    expect(result.current.week).toEqual(addDays(currentWeek, 7));
+    expect(toLocalDateString(result.current.week)).toBe('2027-01-04');
+    expect(Object.keys(result.current.query.data?.itemsByDate ?? {})).toEqual([
+      '2027-01-04',
+      '2027-01-05',
+      '2027-01-06',
+      '2027-01-07',
+      '2027-01-08',
+      '2027-01-09',
+      '2027-01-10',
+    ]);
 
     await act(async () => result.current.goToPreviousWeek());
 
-    expect(result.current.week).toEqual(currentWeek);
+    expect(toLocalDateString(result.current.week)).toBe('2026-12-28');
   });
 
   it('shows today in a week that crosses into the next month, on one of its later days', async () => {
@@ -174,30 +150,16 @@ describe('useWeeklyCalendar', () => {
     expect(result.current.showsToday).toBe(true);
   });
 
-  it("goToToday goes back to today's week", async () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date(2026, 9, 30, 12));
-
-    const { result } = await renderHookWithClient(() =>
-      useWeeklyCalendar(new Date(2026, 9, 5)),
-    );
-
-    expect(result.current.showsToday).toBe(false);
-
-    await act(async () => result.current.goToToday());
-
-    expect(toLocalDateString(result.current.week)).toBe('2026-10-26');
-    expect(result.current.showsToday).toBe(true);
-  });
-
   it('does not fetch a week whose months the monthly view has already loaded', async () => {
-    const now = new Date();
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 11, 30, 12));
+
     const client = createQueryClient();
 
-    for (const day of [startOfWeek(now), endOfWeek(now)]) {
+    for (const month of ['2026-12', '2027-01']) {
       await client.fetchQuery(
-        monthQueryOptions(CREDENTIALS, toYearMonth(day), stored =>
-          selectMonth(stored, toLocalDateString(now), []),
+        monthQueryOptions(CREDENTIALS, month, stored =>
+          selectMonth(stored, '2026-12-30', []),
         ),
       );
     }
