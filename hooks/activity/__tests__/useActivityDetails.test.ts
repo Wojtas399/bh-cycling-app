@@ -33,6 +33,7 @@ import {
   readIntervalsBody,
 } from '@/test-utils/intervalsJson';
 import { renderHookWithClient } from '@/test-utils/queryClient';
+import { SKYLINE_CHART } from '@/test-utils/skylineChart';
 import { act, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/lib/intervalsApi', () => ({
@@ -197,6 +198,46 @@ describe('useActivityDetails', () => {
   });
 
   describe('Activity Profile', () => {
+    it.each([
+      ['a HIIT session', 'HighIntensityIntervalTraining'],
+      ['a ride without a power meter', 'Ride'],
+    ])(
+      'has none for %s Intervals.icu measured by heart rate',
+      async (_, type) => {
+        const details = await shownDetailsOf(
+          activity({ type, skyline_chart_bytes: SKYLINE_CHART.heartRate }),
+          {
+            icu_intervals: [
+              { start_time: 0, end_time: 1800, intensity: 54, zone: 1 },
+              { start_time: 1800, end_time: 2400, intensity: 88, zone: 3 },
+            ],
+          },
+        );
+
+        expect(details.recorded.intervals).toEqual([]);
+      },
+    );
+
+    it('keeps the profile of a ride Intervals.icu measured by power', async () => {
+      const details = await shownDetailsOf(
+        activity({ skyline_chart_bytes: SKYLINE_CHART.power }),
+        {
+          icu_intervals: [
+            { start_time: 0, end_time: 600, intensity: 55, zone: 1 },
+            { start_time: 600, end_time: 1800, intensity: 96.4, zone: 4 },
+          ],
+        },
+      );
+
+      expect(details.recorded).toMatchObject({
+        intervals: [
+          { startSeconds: 0, endSeconds: 600, intensity: 55, zone: 1 },
+          { startSeconds: 600, endSeconds: 1800, intensity: 96.4, zone: 4 },
+        ],
+        endSeconds: 1800,
+      });
+    });
+
     it('carries each interval with power in seconds from the start of the first, with its intensity and zone', async () => {
       const details = await shownDetailsOf(activity(), {
         icu_intervals: [

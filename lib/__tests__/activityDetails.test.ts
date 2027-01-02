@@ -86,13 +86,16 @@ describe('pairedEventIdOf', () => {
 
 describe('activityDetailsFields', () => {
   const HEART_RATE_FIELDS = ['average_heartrate', 'max_heartrate'];
+  const FIELDS_UNDER_CONSENT = ['skyline_chart_bytes', ...HEART_RATE_FIELDS];
 
-  it('asks for the heart rate only with it', () => {
+  it('asks for the heart rate and the chart field, which can hold intensities from heart rate, only with the consent', () => {
     expect(activityDetailsFields(true)).toEqual(
-      expect.arrayContaining(HEART_RATE_FIELDS),
+      expect.arrayContaining(FIELDS_UNDER_CONSENT),
     );
     expect(activityDetailsFields(false)).not.toEqual(
-      expect.arrayContaining([expect.stringMatching(/heartrate/)]),
+      expect.arrayContaining([
+        expect.stringMatching(/heartrate|skyline_chart_bytes/),
+      ]),
     );
   });
 
@@ -125,7 +128,7 @@ describe('activityDetailsFields', () => {
     ]);
     expect(activityDetailsFields(true)).toEqual([
       ...activityDetailsFields(false),
-      ...HEART_RATE_FIELDS,
+      ...FIELDS_UNDER_CONSENT,
     ]);
   });
 });

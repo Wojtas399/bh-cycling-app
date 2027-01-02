@@ -88,6 +88,7 @@ export interface IntervalsActivityInterval {
   end_time?: Seconds;
   intensity?: Percent | null;
   zone?: Zone | null;
+  average_watts?: Watts | null;
   type?: 'WORK' | 'RECOVERY';
 }
 
@@ -121,7 +122,9 @@ export interface IntervalsActivity {
   icu_average_watts?: Watts;
   icu_weighted_avg_watts?: Watts;
   icu_ftp?: Watts | null;
+  icu_power_zones?: Percent[] | null;
   icu_zone_times?: IntervalsZoneTime[] | null;
+  skyline_chart_bytes?: string | string[] | null;
   icu_variability_index?: number;
   average_heartrate?: Bpm;
   max_heartrate?: Bpm;

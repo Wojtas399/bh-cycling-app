@@ -30,6 +30,7 @@ import {
   summariseGarminRoute,
   summariseRoute,
 } from './route';
+import { skylineChartMetric } from './skylineChart';
 import { zoneTimesFromIcu } from './timeInZone';
 import { pick } from './typed';
 import {
@@ -59,14 +60,22 @@ const STORED_ACTIVITY_FIELDS = [
   'icu_zone_times',
 ] as const;
 
+const STORED_ACTIVITY_FIELDS_UNDER_CONSENT = ['skyline_chart_bytes'] as const;
+
 type StoredActivityField =
   | (typeof STORED_ACTIVITY_FIELDS)[number]
+  | (typeof STORED_ACTIVITY_FIELDS_UNDER_CONSENT)[number]
   | ActivityHeartRateField;
 
 export function activityDetailsFields(
   withHeartRate: boolean,
 ): readonly StoredActivityField[] {
-  return withHeartRateFields(STORED_ACTIVITY_FIELDS, withHeartRate);
+  return withHeartRateFields(
+    withHeartRate
+      ? [...STORED_ACTIVITY_FIELDS, ...STORED_ACTIVITY_FIELDS_UNDER_CONSENT]
+      : STORED_ACTIVITY_FIELDS,
+    withHeartRate,
+  );
 }
 
 export function activityDetailsListFields(
@@ -260,7 +269,12 @@ function recordedProfileOf({
   icu_intervals,
   icu_ftp,
   icu_zone_times,
+  skyline_chart_bytes,
 }: StoredActivity): RecordedProfile {
+  const metric = skylineChartMetric(skyline_chart_bytes);
+
+  if (metric === 'heartRate' || metric === 'pace') return NO_RECORDED_PROFILE;
+
   const timed = (icu_intervals ?? [])
     .flatMap(toTimedIntervalIfTimesUsable)
     .sort((a, b) => a.start - b.start);
