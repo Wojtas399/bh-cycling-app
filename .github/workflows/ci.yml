@@ -32,21 +32,5 @@ jobs:
       - run: npm ci
         working-directory: functions
 
-      - run: npm run lint
-
-      - if: ${{ !cancelled() }}
-        run: npx prettier --check .
-
-      - if: ${{ !cancelled() }}
-        run: npx tsc --noEmit
-
-      - if: ${{ !cancelled() }}
-        run: npm test -- --ci
-
-      - if: ${{ !cancelled() }}
-        run: npx tsc --noEmit
-        working-directory: functions
-
-      - if: ${{ !cancelled() }}
-        run: npx jest --ci
-        working-directory: functions
+      # Runs every check even after one fails, and lists the results at the end.
+      - run: npm run check:full
