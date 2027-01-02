@@ -143,7 +143,8 @@ function ActivityDetailsContent({
     { recorded: details.recorded },
     rideSettingsOrCoggan(settings.data),
   );
-  const profileUnitsPending = settings.isLoading;
+  const profileUnitsPending =
+    settings.isLoading && details.recorded.intervals.length > 0;
 
   return (
     <Box gap="md">
