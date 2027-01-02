@@ -22,7 +22,12 @@ import type {
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
 import type { LocalDateTimeString } from './localDateTime';
-import { isZone, resolveZoneConfig, zoneForFtpPercent } from './powerZones';
+import {
+  isZone,
+  ownZoneConfig,
+  resolveZoneConfig,
+  zoneForFtpPercent,
+} from './powerZones';
 import type { RecordedInterval, RecordedProfile } from './profileCard';
 import { resolveFtp } from './rideSettings';
 import {
@@ -221,6 +226,7 @@ const NO_RECORDED_PROFILE: RecordedProfile = {
   intervals: [],
   endSeconds: 0,
   icuFtp: null,
+  icuZoneConfig: null,
   icuZoneTimes: null,
 };
 
@@ -305,6 +311,7 @@ function recordedProfileOf(activity: StoredActivity): RecordedProfile {
     ),
     endSeconds: spanEnd - spanStart,
     icuFtp: resolveFtp(activity.icu_ftp),
+    icuZoneConfig: ownZoneConfig(activity.icu_power_zones),
     icuZoneTimes: zoneTimesFromIcu(activity.icu_zone_times),
   };
 }

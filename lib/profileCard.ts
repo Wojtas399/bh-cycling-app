@@ -11,6 +11,7 @@ import {
 } from './timeInZone';
 import {
   type RampEnds,
+  type StepAtItsTime,
   type WorkoutStep,
   hasWorkoutProfile,
   stepsAtTheirTime,
@@ -31,6 +32,7 @@ export interface RecordedProfile {
   intervals: RecordedInterval[];
   endSeconds: number;
   icuFtp: Watts | null;
+  icuZoneConfig: ZoneConfig | null;
   icuZoneTimes: ZoneTimes | null;
 }
 
@@ -121,17 +123,22 @@ export function buildProfileCard(
   { planned, recorded }: ProfileCardInput,
   settings: RideSettings,
 ): ProfileCard | null {
+  const plannedAtTheirTime = stepsAtTheirTime(planned, settings.zoneConfig);
+  const drawsPlan = hasWorkoutProfile(plannedAtTheirTime);
+  const recordedSettings = recordedRideSettings(recorded, settings);
+  const scaleSettings = drawsPlan ? settings : recordedSettings;
   const unit: ScaleUnit = settings.ftp === null ? 'ftpPct' : 'watts';
   const recordedStrip =
     recorded && recorded.intervals.length > 0
-      ? recordedStripOf(recorded, {
-          ftp: recorded.icuFtp ?? settings.ftp,
+      ? recordedStripOf(recorded, { ftp: recordedSettings.ftp, unit })
+      : null;
+  const plannedStrip =
+    planned && drawsPlan
+      ? plannedStripOf(planned, plannedAtTheirTime, settings.zoneConfig, {
+          ftp: settings.ftp,
           unit,
         })
       : null;
-  const plannedStrip = planned
-    ? plannedStripOf(planned, settings.zoneConfig, { ftp: settings.ftp, unit })
-    : null;
 
   if (!plannedStrip && !recordedStrip) return null;
 
@@ -143,7 +150,7 @@ export function buildProfileCard(
     scale: sharedScale(
       [plannedStrip, recordedStrip].filter(strip => strip !== null),
       unit,
-      settings,
+      scaleSettings,
     ),
     planned: plannedStrip,
     recorded: recordedStrip,
@@ -154,15 +161,22 @@ export function buildProfileCard(
   };
 }
 
+function recordedRideSettings(
+  recorded: RecordedProfile | undefined,
+  settings: RideSettings,
+): RideSettings {
+  return {
+    ftp: recorded?.icuFtp ?? settings.ftp,
+    zoneConfig: recorded?.icuZoneConfig ?? settings.zoneConfig,
+  };
+}
+
 function plannedStripOf(
   steps: WorkoutStep[],
+  atTheirTime: StepAtItsTime[],
   zoneConfig: ZoneConfig,
   onScale: StripOnScale,
-): ProfileStrip<WorkoutProfileSummary> | null {
-  const atTheirTime = stepsAtTheirTime(steps, zoneConfig);
-
-  if (!hasWorkoutProfile(atTheirTime)) return null;
-
+): ProfileStrip<WorkoutProfileSummary> {
   const timed = atTheirTime.flatMap(({ startSeconds, endSeconds, band }) =>
     band ? [{ ...band, startSeconds, endSeconds }] : [],
   );

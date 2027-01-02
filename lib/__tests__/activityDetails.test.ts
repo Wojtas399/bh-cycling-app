@@ -40,6 +40,7 @@ function shown({
       intervals: [],
       endSeconds: 0,
       icuFtp: null,
+      icuZoneConfig: null,
       icuZoneTimes: null,
     },
     metrics: [],

@@ -239,6 +239,37 @@ describe('useActivityDetails', () => {
       });
     });
 
+    it('keeps the profile of a run Intervals.icu measured by power, with its own FTP and power zones', async () => {
+      const details = await shownDetailsOf(
+        activity({
+          type: 'Run',
+          icu_ftp: 300,
+          icu_power_zones: [50, 70, 85, 100, 115, 140, 999],
+        }),
+        {
+          icu_intervals: [
+            { start_time: 0, end_time: 600, intensity: 90, zone: 4 },
+          ],
+        },
+      );
+
+      expect(details.recorded).toMatchObject({
+        intervals: [
+          { startSeconds: 0, endSeconds: 600, intensity: 90, zone: 4 },
+        ],
+        icuFtp: 300,
+        icuZoneConfig: [
+          { zone: 1, minPct: 0, maxPct: 50 },
+          { zone: 2, minPct: 50, maxPct: 70 },
+          { zone: 3, minPct: 70, maxPct: 85 },
+          { zone: 4, minPct: 85, maxPct: 100 },
+          { zone: 5, minPct: 100, maxPct: 115 },
+          { zone: 6, minPct: 115, maxPct: 140 },
+          { zone: 7, minPct: 140, maxPct: 999 },
+        ],
+      });
+    });
+
     describe('of an Activity without the chart field', () => {
       const OWN_FTP = 250;
       const OWN_POWER_ZONES = [60, 80, 95, 105, 120, 150, 999];
@@ -1387,6 +1418,7 @@ describe('useActivityDetails', () => {
           intervals: [],
           endSeconds: 0,
           icuFtp: null,
+          icuZoneConfig: null,
           icuZoneTimes: null,
         },
         route: {

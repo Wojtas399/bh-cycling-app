@@ -48,13 +48,17 @@ function toZoneConfig(ceilings: number[]): ZoneConfig {
   }));
 }
 
+export function ownZoneConfig(
+  ceilings: number[] | null | undefined,
+): ZoneConfig | null {
+  return areUsableCeilings(ceilings) ? toZoneConfig(ceilings) : null;
+}
+
 export function resolveZoneConfig(
   settings?: AthleteZoneSettings | null,
 ): ZoneConfig {
-  const ceilings = settings?.powerZones;
-
-  return toZoneConfig(
-    areUsableCeilings(ceilings) ? ceilings : COGGAN_ZONE_CEILINGS,
+  return (
+    ownZoneConfig(settings?.powerZones) ?? toZoneConfig(COGGAN_ZONE_CEILINGS)
   );
 }
 

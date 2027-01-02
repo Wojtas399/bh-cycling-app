@@ -1,4 +1,4 @@
-import type { Zone } from '../powerZones';
+import { type Zone, resolveZoneConfig } from '../powerZones';
 import {
   type ProfileStrip,
   type RecordedProfile,
@@ -59,8 +59,11 @@ function ride(
   endSeconds: number,
   {
     icuFtp = null,
+    icuZoneConfig = null,
     icuZoneTimes = null,
-  }: Partial<Pick<RecordedProfile, 'icuFtp' | 'icuZoneTimes'>> = {},
+  }: Partial<
+    Pick<RecordedProfile, 'icuFtp' | 'icuZoneConfig' | 'icuZoneTimes'>
+  > = {},
 ): RecordedProfile {
   return {
     intervals: rows.map(([startSeconds, end, intensity, zone]) => ({
@@ -71,6 +74,7 @@ function ride(
     })),
     endSeconds,
     icuFtp,
+    icuZoneConfig,
     icuZoneTimes,
   };
 }
@@ -599,6 +603,44 @@ describe('buildProfileCard', () => {
         unit: 'ftpPct',
         ceiling: 230,
         gridlines: [55, 75, 90, 105, 120, 150],
+      });
+    });
+
+    describe("of an Activity's profile alone", () => {
+      const RUN_ZONES = [50, 70, 85, 100, 115, 140, 999];
+
+      it("is drawn at the Activity's own FTP and power zones, as a run's differ from the Ride settings", () => {
+        const card = buildProfileCard(
+          {
+            recorded: ride([[0, 3600, 100, 4]], 3600, {
+              icuFtp: 300,
+              icuZoneConfig: resolveZoneConfig({ powerZones: RUN_ZONES }),
+            }),
+          },
+          COGGAN_AT_250_W,
+        );
+
+        expect(card?.scale).toEqual({
+          unit: 'watts',
+          ceiling: 345,
+          gridlines: [150, 210, 255, 300],
+        });
+        expect(card?.recorded?.segments[0].maxWatts).toBe(300);
+      });
+
+      it("keeps the plan's Ride settings for the scale when the plan draws a profile", () => {
+        const card = buildProfileCard(
+          {
+            planned: PLAN_TO_110,
+            recorded: ride([[0, 3600, 100, 4]], 3600, {
+              icuFtp: 300,
+              icuZoneConfig: resolveZoneConfig({ powerZones: RUN_ZONES }),
+            }),
+          },
+          COGGAN_AT_250_W,
+        );
+
+        expect(card?.scale.gridlines).toEqual([138, 188, 225, 263, 300]);
       });
     });
 

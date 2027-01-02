@@ -32,6 +32,7 @@ const RIDE_OF_10_MINUTES_PEAKING_AT_98_PCT: RecordedProfile = {
   ],
   endSeconds: 600,
   icuFtp: FTP,
+  icuZoneConfig: null,
   icuZoneTimes: null,
 };
 
@@ -118,6 +119,7 @@ function rideOf(
     })),
     endSeconds,
     icuFtp: FTP,
+    icuZoneConfig: null,
     icuZoneTimes: null,
   };
 }
