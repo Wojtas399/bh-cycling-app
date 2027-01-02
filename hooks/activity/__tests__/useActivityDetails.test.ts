@@ -1318,6 +1318,38 @@ describe('useActivityDetails', () => {
       },
     );
 
+    it("redraws the profile from measured watts once the consent is withdrawn, without a restart, so no intensity or zone of Intervals.icu's stays on screen", async () => {
+      connectIntervals();
+      serve(POWER_RIDE, INTERVALS_WITH_INTENSITY_AND_WATTS);
+
+      const { result, rerender } = await renderDetails();
+
+      await waitFor(() =>
+        expect(result.current.query.data).toMatchObject({
+          recorded: { intervals: [{ intensity: 70, zone: 2 }, {}] },
+        }),
+      );
+
+      await act(() => setHealthDataConsentWithdrawn(true));
+      await rerender(undefined);
+
+      await waitFor(() =>
+        expect(result.current.query.data).toMatchObject({
+          recorded: {
+            intervals: [
+              { intensity: 60, zone: 1 },
+              { intensity: 100, zone: 4 },
+            ],
+          },
+        }),
+      );
+      expect(intervalFields()).toEqual([
+        'icu_intervals.start_time',
+        'icu_intervals.end_time',
+        'icu_intervals.average_watts',
+      ]);
+    });
+
     it('stores no chart field, interval intensity or zone without the consent, even when Intervals.icu sends them', async () => {
       connectIntervals({ healthDataConsent: null });
       serve(POWER_RIDE, INTERVALS_WITH_INTENSITY_AND_WATTS);
