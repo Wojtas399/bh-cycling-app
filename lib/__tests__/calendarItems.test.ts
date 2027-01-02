@@ -844,12 +844,15 @@ describe('toStoredCalendarItems', () => {
     });
   });
 
-  it('drops an Activity metric that is missing or zero', async () => {
+  it.each([
+    ['zero', 0],
+    ['so small that it reads as 0,0 km', 30],
+  ])('drops an Activity metric that is missing or %s', async (_, distance) => {
     const { items } = await listedItems({
       activities: [
         intervalsActivity({
           moving_time: 0,
-          distance: 0,
+          distance,
           icu_training_load: undefined,
         }),
       ],

@@ -22,7 +22,9 @@ export interface PlanMetric {
 
 const METRIC_FORMATS: Record<WorkoutMetric, (value: number) => string> = {
   duration: formatDuration,
+  ridingTime: formatDuration,
   movingTime: formatDuration,
+  time: formatDuration,
   elapsedTime: formatDuration,
   distance: value => `${withPolishDecimalComma(value / 1000, 1)} km`,
   load: value => whole(value),
@@ -36,11 +38,19 @@ const METRIC_FORMATS: Record<WorkoutMetric, (value: number) => string> = {
   elevationGain: value => `${whole(value)} m`,
   calories: value => `${whole(value)} kcal`,
   averageSpeed: value => `${withPolishDecimalComma(value * 3.6, 1)} km/h`,
+  averagePace: formatPace,
   variabilityIndex: value => withPolishDecimalComma(value, 2),
 };
 
 function whole(value: number): string {
   return `${Math.round(value)}`;
+}
+
+function formatPace(metersPerSecond: number): string {
+  const secondsPerKm = Math.round(1000 / metersPerSecond);
+  const seconds = `${secondsPerKm % 60}`.padStart(2, '0');
+
+  return `${Math.floor(secondsPerKm / 60)}:${seconds} min/km`;
 }
 
 export function formatHeartRate(heartRateBpm: number): string {
@@ -49,6 +59,10 @@ export function formatHeartRate(heartRateBpm: number): string {
 
 export function formatMetric(metric: WorkoutMetric, value: number): string {
   return METRIC_FORMATS[metric](value);
+}
+
+export function readsAsZero(metric: WorkoutMetric, value: number): boolean {
+  return formatMetric(metric, value) === formatMetric(metric, 0);
 }
 
 export function formatMetricDifference(

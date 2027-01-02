@@ -632,7 +632,9 @@ const pl = {
     activity: {
       title: 'Wykonanie',
       metrics: {
-        movingTime: 'Czas jazdy',
+        ridingTime: 'Czas jazdy',
+        movingTime: 'Czas ruchu',
+        time: 'Czas',
         distance: 'Dystans',
         load: 'Obciążenie',
         intensity: 'Intensywność',
@@ -644,6 +646,7 @@ const pl = {
         elevationGain: 'Przewyższenie',
         calories: 'Kalorie',
         averageSpeed: 'Śr. prędkość',
+        averagePace: 'Śr. tempo',
         elapsedTime: 'Czas całkowity',
         variabilityIndex: 'VI',
       },

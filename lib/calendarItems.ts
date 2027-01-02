@@ -1,5 +1,6 @@
 import { activityCompliance } from './compliance';
 import { rideSteps } from './cyclingWorkout';
+import { readsAsZero } from './formatWorkoutMetric';
 import { garminDevice } from './garminAttribution';
 import { type GarminActivity, withGarminActivities } from './garminMatching';
 import type {
@@ -418,7 +419,7 @@ function toUnplannedActivity(
     id: source.id,
     date: toDate(source.start_date_local),
     durationSeconds: positiveOrUndefined(source.moving_time),
-    distanceMeters: positiveOrUndefined(source.distance),
+    distanceMeters: distanceOrUndefinedWhenItReadsAsZero(source.distance),
     load: positiveOrUndefined(source.icu_training_load),
   };
 
@@ -446,6 +447,14 @@ function complianceField(activity: Pick<IntervalsActivity, 'compliance'>): {
   const compliance = activityCompliance(activity);
 
   return compliance === null ? {} : { compliance };
+}
+
+function distanceOrUndefinedWhenItReadsAsZero(
+  meters: number | undefined,
+): number | undefined {
+  return isFiniteNumber(meters) && !readsAsZero('distance', meters)
+    ? meters
+    : undefined;
 }
 
 function positiveOrUndefined(value: number | undefined): number | undefined {

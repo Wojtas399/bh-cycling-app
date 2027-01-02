@@ -22,7 +22,13 @@ import type {
 import { isFiniteNumber } from './isFiniteNumber';
 import type { LocalDateString } from './localDate';
 import type { LocalDateTimeString } from './localDateTime';
-import { type Zone, isZone } from './powerZones';
+import {
+  type ZoneConfig,
+  isZone,
+  ownZoneConfig,
+  resolveZoneConfig,
+  zoneForFtpPercent,
+} from './powerZones';
 import type { RecordedInterval, RecordedProfile } from './profileCard';
 import { resolveFtp } from './rideSettings';
 import {
@@ -30,6 +36,7 @@ import {
   summariseGarminRoute,
   summariseRoute,
 } from './route';
+import { skylineChartMetric } from './skylineChart';
 import { zoneTimesFromIcu } from './timeInZone';
 import { pick } from './typed';
 import {
@@ -56,17 +63,26 @@ const STORED_ACTIVITY_FIELDS = [
   'trainer',
   'paired_event_id',
   'icu_ftp',
+  'icu_power_zones',
   'icu_zone_times',
 ] as const;
 
+const STORED_ACTIVITY_FIELDS_UNDER_CONSENT = ['skyline_chart_bytes'] as const;
+
 type StoredActivityField =
   | (typeof STORED_ACTIVITY_FIELDS)[number]
+  | (typeof STORED_ACTIVITY_FIELDS_UNDER_CONSENT)[number]
   | ActivityHeartRateField;
 
 export function activityDetailsFields(
   withHeartRate: boolean,
 ): readonly StoredActivityField[] {
-  return withHeartRateFields(STORED_ACTIVITY_FIELDS, withHeartRate);
+  return withHeartRateFields(
+    withHeartRate
+      ? [...STORED_ACTIVITY_FIELDS, ...STORED_ACTIVITY_FIELDS_UNDER_CONSENT]
+      : STORED_ACTIVITY_FIELDS,
+    withHeartRate,
+  );
 }
 
 export function activityDetailsListFields(
@@ -83,16 +99,34 @@ export function activityDetailsListFields(
 const STORED_INTERVAL_FIELDS = [
   'start_time',
   'end_time',
-  'intensity',
-  'zone',
+  'average_watts',
 ] as const;
 
-export const ACTIVITY_DETAILS_INTERVAL_FIELDS: readonly IntervalsActivityIntervalField[] =
-  STORED_INTERVAL_FIELDS.map(field => `icu_intervals.${field}` as const);
+const STORED_INTERVAL_FIELDS_UNDER_CONSENT = ['intensity', 'zone'] as const;
+
+type StoredIntervalField =
+  | (typeof STORED_INTERVAL_FIELDS)[number]
+  | (typeof STORED_INTERVAL_FIELDS_UNDER_CONSENT)[number];
+
+function storedIntervalFields(
+  withHeartRate: boolean,
+): readonly StoredIntervalField[] {
+  return withHeartRate
+    ? [...STORED_INTERVAL_FIELDS, ...STORED_INTERVAL_FIELDS_UNDER_CONSENT]
+    : STORED_INTERVAL_FIELDS;
+}
+
+export function activityDetailsIntervalFields(
+  withHeartRate: boolean,
+): readonly IntervalsActivityIntervalField[] {
+  return storedIntervalFields(withHeartRate).map(
+    field => `icu_intervals.${field}` as const,
+  );
+}
 
 export type StoredActivityInterval = Pick<
   IntervalsActivityInterval,
-  (typeof STORED_INTERVAL_FIELDS)[number]
+  StoredIntervalField
 >;
 
 export type StoredActivity = Pick<IntervalsActivity, StoredActivityField> & {
@@ -138,7 +172,7 @@ export function toStoredActivity(
     type: listed.type,
     ...(icu_intervals != null && {
       icu_intervals: icu_intervals.map(interval =>
-        pick(interval, STORED_INTERVAL_FIELDS),
+        pick(interval, storedIntervalFields(withHeartRate)),
       ),
     }),
   };
@@ -193,6 +227,7 @@ const NO_RECORDED_PROFILE: RecordedProfile = {
   intervals: [],
   endSeconds: 0,
   icuFtp: null,
+  icuZoneConfig: null,
   icuZoneTimes: null,
 };
 
@@ -217,7 +252,10 @@ function withheldOrFilledFromGarmin(
     type: garmin.sport,
     startLocal: listed.start_date_local,
     recorded: NO_RECORDED_PROFILE,
-    metrics: summariseActivity(garminActivityMetrics(garmin)),
+    metrics: summariseActivity({
+      type: garmin.sport,
+      ...garminActivityMetrics(garmin),
+    }),
     route: summariseGarminRoute(listed, garmin),
     pairedEventId: garminMatch.pairedEventId,
     garminDevice: isGarminDeviceName(garmin.deviceName)
@@ -253,13 +291,21 @@ export function pairedEventIdOf(
   return details.pairedEventId;
 }
 
-function recordedProfileOf({
-  icu_intervals,
-  icu_ftp,
-  icu_zone_times,
-}: StoredActivity): RecordedProfile {
-  const timed = (icu_intervals ?? [])
-    .flatMap(toTimedIntervalIfTimesUsable)
+function recordedProfileOf(activity: StoredActivity): RecordedProfile {
+  const metric = skylineChartMetric(activity.skyline_chart_bytes);
+
+  if (metric === 'heartRate' || metric === 'pace') return NO_RECORDED_PROFILE;
+
+  const ftp = resolveFtp(activity.icu_ftp);
+  const { powerOf, zoneConfig } =
+    metric === 'power'
+      ? {
+          powerOf: powerRatedByIcu,
+          zoneConfig: ownZoneConfig(activity.icu_power_zones),
+        }
+      : powerFromMeasuredWatts(ftp, activity.icu_power_zones);
+  const timed = (activity.icu_intervals ?? [])
+    .flatMap(interval => toTimedIntervalIfTimesUsable(interval, powerOf))
     .sort((a, b) => a.start - b.start);
   const spanStart = timed.length > 0 ? timed[0].start : 0;
   const spanEnd = Math.max(spanStart, ...timed.map(({ end }) => end));
@@ -269,23 +315,60 @@ function recordedProfileOf({
       powerIntervalFromSpanStart(interval, spanStart),
     ),
     endSeconds: spanEnd - spanStart,
-    icuFtp: resolveFtp(icu_ftp),
-    icuZoneTimes: zoneTimesFromIcu(icu_zone_times),
+    icuFtp: ftp,
+    icuZoneConfig: zoneConfig,
+    icuZoneTimes: zoneTimesFromIcu(activity.icu_zone_times),
+  };
+}
+
+type IntervalPower = Pick<RecordedInterval, 'intensity' | 'zone'>;
+
+type PowerOfInterval = (
+  interval: StoredActivityInterval,
+) => IntervalPower | null;
+
+function powerRatedByIcu({
+  intensity,
+  zone,
+}: StoredActivityInterval): IntervalPower | null {
+  return isFiniteNumber(intensity) && isZone(zone) ? { intensity, zone } : null;
+}
+
+function powerFromMeasuredWatts(
+  ftp: number | null,
+  powerZones: StoredActivity['icu_power_zones'],
+): { powerOf: PowerOfInterval; zoneConfig: ZoneConfig } {
+  const zoneConfig = resolveZoneConfig({ powerZones });
+
+  return {
+    zoneConfig,
+    powerOf: ({ average_watts }) => {
+      if (
+        ftp === null ||
+        !isFiniteNumber(average_watts) ||
+        average_watts <= 0
+      ) {
+        return null;
+      }
+
+      const intensity = (average_watts * 100) / ftp;
+
+      return { intensity, zone: zoneForFtpPercent(intensity, zoneConfig) };
+    },
   };
 }
 
 function powerIntervalFromSpanStart(
-  { start, end, intensity, zone }: TimedInterval,
+  { start, end, power }: TimedInterval,
   spanStart: number,
 ): RecordedInterval[] {
-  if (intensity === null || zone === null) return [];
+  if (power === null) return [];
 
   return [
     {
       startSeconds: start - spanStart,
       endSeconds: end - spanStart,
-      intensity,
-      zone,
+      ...power,
     },
   ];
 }
@@ -293,16 +376,15 @@ function powerIntervalFromSpanStart(
 interface TimedInterval {
   start: number;
   end: number;
-  intensity: number | null;
-  zone: Zone | null;
+  power: IntervalPower | null;
 }
 
-function toTimedIntervalIfTimesUsable({
-  start_time,
-  end_time,
-  intensity,
-  zone,
-}: StoredActivityInterval): TimedInterval[] {
+function toTimedIntervalIfTimesUsable(
+  interval: StoredActivityInterval,
+  powerOf: PowerOfInterval,
+): TimedInterval[] {
+  const { start_time, end_time } = interval;
+
   if (
     !isFiniteNumber(start_time) ||
     !isFiniteNumber(end_time) ||
@@ -311,16 +393,7 @@ function toTimedIntervalIfTimesUsable({
     return [];
   }
 
-  const hasPower = isFiniteNumber(intensity) && isZone(zone);
-
-  return [
-    {
-      start: start_time,
-      end: end_time,
-      intensity: hasPower ? intensity : null,
-      zone: hasPower ? zone : null,
-    },
-  ];
+  return [{ start: start_time, end: end_time, power: powerOf(interval) }];
 }
 
 function descriptionOf({ description }: StoredActivity): {

@@ -402,6 +402,7 @@ describe('workoutCompliance', () => {
       ],
       endSeconds: 3500,
       icuFtp: 250,
+      icuZoneConfig: null,
       icuZoneTimes: null,
     });
 

@@ -31,7 +31,7 @@ import { stripNoteHtml } from './stripNoteHtml';
 import { entries, fromEntries } from './typed';
 import {
   type WithheldActivity,
-  isWithheldActivity,
+  isSharedActivity,
   toWithheldActivity,
 } from './withheldActivity';
 import type { WorkoutStep } from './workoutProfile';
@@ -184,7 +184,7 @@ export function buildWorkoutDetails(
     new Set(paired.completedEventIds),
     today,
   );
-  const measured = activity && !isWithheldActivity(activity) ? activity : null;
+  const measured = activity && isSharedActivity(activity) ? activity : null;
   const withheld = activity && !measured ? activity : null;
 
   return {

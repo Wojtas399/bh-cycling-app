@@ -33,6 +33,7 @@ import {
   readIntervalsBody,
 } from '@/test-utils/intervalsJson';
 import { renderHookWithClient } from '@/test-utils/queryClient';
+import { SKYLINE_CHART } from '@/test-utils/skylineChart';
 import { act, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/lib/intervalsApi', () => ({
@@ -57,6 +58,7 @@ function activity(
     start_date_local: '2026-10-23T16:42:00',
     moving_time: 5520,
     distance: 48_200,
+    skyline_chart_bytes: SKYLINE_CHART.power,
     ...overrides,
   });
 }
@@ -197,6 +199,142 @@ describe('useActivityDetails', () => {
   });
 
   describe('Activity Profile', () => {
+    it.each([
+      ['a HIIT session', 'HighIntensityIntervalTraining'],
+      ['a ride without a power meter', 'Ride'],
+    ])(
+      'has none for %s Intervals.icu measured by heart rate',
+      async (_, type) => {
+        const details = await shownDetailsOf(
+          activity({ type, skyline_chart_bytes: SKYLINE_CHART.heartRate }),
+          {
+            icu_intervals: [
+              { start_time: 0, end_time: 1800, intensity: 54, zone: 1 },
+              { start_time: 1800, end_time: 2400, intensity: 88, zone: 3 },
+            ],
+          },
+        );
+
+        expect(details.recorded.intervals).toEqual([]);
+      },
+    );
+
+    it('keeps the profile of a ride Intervals.icu measured by power', async () => {
+      const details = await shownDetailsOf(
+        activity({ skyline_chart_bytes: SKYLINE_CHART.power }),
+        {
+          icu_intervals: [
+            { start_time: 0, end_time: 600, intensity: 55, zone: 1 },
+            { start_time: 600, end_time: 1800, intensity: 96.4, zone: 4 },
+          ],
+        },
+      );
+
+      expect(details.recorded).toMatchObject({
+        intervals: [
+          { startSeconds: 0, endSeconds: 600, intensity: 55, zone: 1 },
+          { startSeconds: 600, endSeconds: 1800, intensity: 96.4, zone: 4 },
+        ],
+        endSeconds: 1800,
+      });
+    });
+
+    it('keeps the profile of a run Intervals.icu measured by power, with its own FTP and power zones', async () => {
+      const details = await shownDetailsOf(
+        activity({
+          type: 'Run',
+          icu_ftp: 300,
+          icu_power_zones: [50, 70, 85, 100, 115, 140, 999],
+        }),
+        {
+          icu_intervals: [
+            { start_time: 0, end_time: 600, intensity: 90, zone: 4 },
+          ],
+        },
+      );
+
+      expect(details.recorded).toMatchObject({
+        intervals: [
+          { startSeconds: 0, endSeconds: 600, intensity: 90, zone: 4 },
+        ],
+        icuFtp: 300,
+        icuZoneConfig: [
+          { zone: 1, minPct: 0, maxPct: 50 },
+          { zone: 2, minPct: 50, maxPct: 70 },
+          { zone: 3, minPct: 70, maxPct: 85 },
+          { zone: 4, minPct: 85, maxPct: 100 },
+          { zone: 5, minPct: 100, maxPct: 115 },
+          { zone: 6, minPct: 115, maxPct: 140 },
+          { zone: 7, minPct: 140, maxPct: 999 },
+        ],
+      });
+    });
+
+    describe('of an Activity without the chart field', () => {
+      const OWN_FTP = 250;
+      const OWN_POWER_ZONES = [60, 80, 95, 105, 120, 150, 999];
+
+      it("is drawn from the intervals' measured watts, at the Activity's own FTP and power zones", async () => {
+        const details = await shownDetailsOf(
+          activity({
+            skyline_chart_bytes: null,
+            icu_ftp: OWN_FTP,
+            icu_power_zones: OWN_POWER_ZONES,
+          }),
+          {
+            icu_intervals: [
+              {
+                start_time: 0,
+                end_time: 600,
+                intensity: 70,
+                zone: 2,
+                average_watts: 150,
+              },
+              {
+                start_time: 600,
+                end_time: 1800,
+                intensity: 96,
+                zone: 4,
+                average_watts: 250,
+              },
+            ],
+          },
+        );
+
+        expect(details.recorded).toMatchObject({
+          intervals: [
+            { startSeconds: 0, endSeconds: 600, intensity: 60, zone: 1 },
+            { startSeconds: 600, endSeconds: 1800, intensity: 100, zone: 4 },
+          ],
+          endSeconds: 1800,
+        });
+      });
+
+      it('has none when its intervals have no measured watts', async () => {
+        const details = await shownDetailsOf(
+          activity({
+            type: 'Walk',
+            skyline_chart_bytes: null,
+            icu_ftp: OWN_FTP,
+            icu_power_zones: OWN_POWER_ZONES,
+          }),
+          {
+            icu_intervals: [
+              {
+                start_time: 0,
+                end_time: 1800,
+                intensity: 54,
+                zone: 1,
+                average_watts: null,
+              },
+            ],
+          },
+        );
+
+        expect(details.recorded.intervals).toEqual([]);
+      });
+    });
+
     it('carries each interval with power in seconds from the start of the first, with its intensity and zone', async () => {
       const details = await shownDetailsOf(activity(), {
         icu_intervals: [
@@ -305,7 +443,7 @@ describe('useActivityDetails', () => {
       );
 
       expect(details.metrics).toEqual([
-        { metric: 'movingTime', value: 5520 },
+        { metric: 'ridingTime', value: 5520 },
         { metric: 'distance', value: 48_200 },
         { metric: 'load', value: 92 },
         { metric: 'intensity', value: 81 },
@@ -334,14 +472,14 @@ describe('useActivityDetails', () => {
       );
 
       expect(details.metrics).toEqual([
-        { metric: 'movingTime', value: 2400 },
+        { metric: 'ridingTime', value: 2400 },
         { metric: 'distance', value: 7100 },
         { metric: 'averageHeartRate', value: 152 },
         { metric: 'elapsedTime', value: 2460 },
       ]);
     });
 
-    it('shows only the times for a strength session, whose every other summary metric intervals.icu sends as null', async () => {
+    it('shows only the time of a strength session, whose every other summary metric intervals.icu sends as null, and no total time that shows the same', async () => {
       const details = await shownDetailsOf(
         activity({
           name: 'Siłownia',
@@ -366,9 +504,53 @@ describe('useActivityDetails', () => {
         }),
       );
 
+      expect(details.metrics).toEqual([{ metric: 'time', value: 3480 }]);
+    });
+
+    it('shows a run with its moving time and pace, and no NP, VI or cadence', async () => {
+      const details = await shownDetailsOf(
+        activity({
+          name: 'Bieg',
+          type: 'Run',
+          moving_time: 2700,
+          distance: 9000,
+          icu_training_load: 48,
+          icu_average_watts: 246,
+          icu_weighted_avg_watts: 251,
+          icu_variability_index: 1.02,
+          average_cadence: 86,
+          average_speed: 3.33,
+          elapsed_time: 2760,
+        }),
+      );
+
       expect(details.metrics).toEqual([
-        { metric: 'movingTime', value: 3480 },
-        { metric: 'elapsedTime', value: 3480 },
+        { metric: 'movingTime', value: 2700 },
+        { metric: 'distance', value: 9000 },
+        { metric: 'load', value: 48 },
+        { metric: 'averagePower', value: 246 },
+        { metric: 'averagePace', value: 3.33 },
+        { metric: 'elapsedTime', value: 2760 },
+      ]);
+    });
+
+    it('leaves out the zero distance, speed and elevation gain of an indoor ride, which only mean nothing was recorded', async () => {
+      const details = await shownDetailsOf(
+        activity({
+          type: 'VirtualRide',
+          moving_time: 3600,
+          distance: 0,
+          average_speed: 0,
+          total_elevation_gain: 0,
+          icu_average_watts: 201,
+          elapsed_time: 3600,
+        }),
+      );
+
+      expect(details.metrics).toEqual([
+        { metric: 'ridingTime', value: 3600 },
+        { metric: 'averagePower', value: 201 },
+        { metric: 'elapsedTime', value: 3600 },
       ]);
     });
   });
@@ -638,9 +820,11 @@ describe('useActivityDetails', () => {
           trainer: false,
           paired_event_id: 4242,
           icu_ftp: 268,
+          icu_power_zones: [55, 75, 90, 105, 120, 150, 999],
           icu_joules: 1_090_000,
           compliance: null,
           icu_zone_times: [{ id: 'Z1', secs: 900 }],
+          skyline_chart_bytes: SKYLINE_CHART.power,
         },
         {
           icu_athlete_id: 'athlete-1',
@@ -658,9 +842,10 @@ describe('useActivityDetails', () => {
                 end_time: 900,
                 intensity: 62,
                 zone: 2,
+                average_watts: 166,
                 type: 'RECOVERY',
               },
-              { label: null, average_watts: 166, moving_time: 880 },
+              { label: null, moving_time: 880 },
             ),
             readIntervalsBody<IntervalsActivityInterval>(
               {
@@ -668,9 +853,10 @@ describe('useActivityDetails', () => {
                 end_time: 6180,
                 intensity: 104,
                 zone: 4,
+                average_watts: 279,
                 type: 'WORK',
               },
-              { label: null, average_watts: 279, moving_time: 4640 },
+              { label: null, moving_time: 4640 },
             ),
           ],
         },
@@ -709,10 +895,24 @@ describe('useActivityDetails', () => {
           trainer: false,
           paired_event_id: 4242,
           icu_ftp: 268,
+          icu_power_zones: [55, 75, 90, 105, 120, 150, 999],
           icu_zone_times: [{ id: 'Z1', secs: 900 }],
+          skyline_chart_bytes: SKYLINE_CHART.power,
           icu_intervals: [
-            { start_time: 0, end_time: 900, intensity: 62, zone: 2 },
-            { start_time: 900, end_time: 6180, intensity: 104, zone: 4 },
+            {
+              start_time: 0,
+              end_time: 900,
+              intensity: 62,
+              zone: 2,
+              average_watts: 166,
+            },
+            {
+              start_time: 900,
+              end_time: 6180,
+              intensity: 104,
+              zone: 4,
+              average_watts: 279,
+            },
           ],
         },
       });
@@ -851,6 +1051,7 @@ describe('useActivityDetails', () => {
     const STORED_INTERVAL_FIELDS = [
       'icu_intervals.start_time',
       'icu_intervals.end_time',
+      'icu_intervals.average_watts',
       'icu_intervals.intensity',
       'icu_intervals.zone',
     ];
@@ -975,7 +1176,7 @@ describe('useActivityDetails', () => {
         );
         expect(result.current.query.data).toMatchObject({
           metrics: [
-            { metric: 'movingTime', value: 5520 },
+            { metric: 'ridingTime', value: 5520 },
             { metric: 'distance', value: 48_200 },
           ],
         });
@@ -1014,7 +1215,7 @@ describe('useActivityDetails', () => {
       );
       expect(result.current.query.data).toMatchObject({
         metrics: [
-          { metric: 'movingTime', value: 5520 },
+          { metric: 'ridingTime', value: 5520 },
           { metric: 'distance', value: 48_200 },
         ],
       });
@@ -1035,6 +1236,142 @@ describe('useActivityDetails', () => {
         expect(result.current.query.data).toMatchObject({
           metrics: expect.arrayContaining(HEART_RATE_METRICS),
         }),
+      );
+    });
+  });
+
+  describe('Activity Profile under the Health Data Consent', () => {
+    const POWER_RIDE = activity({
+      icu_ftp: 250,
+      icu_power_zones: [60, 80, 95, 105, 120, 150, 999],
+    });
+    const INTERVALS_WITH_INTENSITY_AND_WATTS: IntervalsActivityIntervals = {
+      icu_intervals: [
+        {
+          start_time: 0,
+          end_time: 600,
+          intensity: 70,
+          zone: 2,
+          average_watts: 150,
+        },
+        {
+          start_time: 600,
+          end_time: 1800,
+          intensity: 96,
+          zone: 4,
+          average_watts: 250,
+        },
+      ],
+    };
+
+    function listedFields() {
+      return mockGetActivities.mock.calls.at(-1)?.[2]?.fields;
+    }
+
+    function intervalFields() {
+      return mockGetActivityIntervals.mock.calls.at(-1)?.[2]?.fields;
+    }
+
+    it("asks for the chart field and the intervals' intensity and zone with the consent", async () => {
+      await shownDetailsOf(POWER_RIDE, INTERVALS_WITH_INTENSITY_AND_WATTS);
+
+      expect(listedFields()).toEqual(
+        expect.arrayContaining(['skyline_chart_bytes']),
+      );
+      expect(intervalFields()).toEqual(
+        expect.arrayContaining([
+          'icu_intervals.intensity',
+          'icu_intervals.zone',
+          'icu_intervals.average_watts',
+        ]),
+      );
+    });
+
+    it.each([
+      ['without a consent record', null],
+      ['with a record for an older consent version', { consentVersion: 0 }],
+    ])(
+      "leaves out the chart field and the intervals' intensity and zone %s, and draws the profile from measured watts at the Activity's own FTP and zones",
+      async (_, healthDataConsent) => {
+        connectIntervals({ healthDataConsent });
+        serve(POWER_RIDE, INTERVALS_WITH_INTENSITY_AND_WATTS);
+
+        const { result } = await renderDetails();
+
+        await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+        expect(listedFields()).not.toEqual(
+          expect.arrayContaining(['skyline_chart_bytes']),
+        );
+        expect(intervalFields()).toEqual([
+          'icu_intervals.start_time',
+          'icu_intervals.end_time',
+          'icu_intervals.average_watts',
+        ]);
+        expect(result.current.query.data).toMatchObject({
+          recorded: {
+            intervals: [
+              { startSeconds: 0, endSeconds: 600, intensity: 60, zone: 1 },
+              { startSeconds: 600, endSeconds: 1800, intensity: 100, zone: 4 },
+            ],
+          },
+        });
+      },
+    );
+
+    it("redraws the profile from measured watts once the consent is withdrawn, without a restart, so no intensity or zone of Intervals.icu's stays on screen", async () => {
+      connectIntervals();
+      serve(POWER_RIDE, INTERVALS_WITH_INTENSITY_AND_WATTS);
+
+      const { result, rerender } = await renderDetails();
+
+      await waitFor(() =>
+        expect(result.current.query.data).toMatchObject({
+          recorded: { intervals: [{ intensity: 70, zone: 2 }, {}] },
+        }),
+      );
+
+      await act(() => setHealthDataConsentWithdrawn(true));
+      await rerender(undefined);
+
+      await waitFor(() =>
+        expect(result.current.query.data).toMatchObject({
+          recorded: {
+            intervals: [
+              { intensity: 60, zone: 1 },
+              { intensity: 100, zone: 4 },
+            ],
+          },
+        }),
+      );
+      expect(intervalFields()).toEqual([
+        'icu_intervals.start_time',
+        'icu_intervals.end_time',
+        'icu_intervals.average_watts',
+      ]);
+    });
+
+    it('stores no chart field, interval intensity or zone without the consent, even when Intervals.icu sends them', async () => {
+      connectIntervals({ healthDataConsent: null });
+      serve(POWER_RIDE, INTERVALS_WITH_INTENSITY_AND_WATTS);
+
+      const { result, client } = await renderDetails();
+
+      await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+
+      const stored = client.getQueryData(
+        intervalsKeys.activity('athlete-1', ACTIVITY_ID, false),
+      );
+
+      expect(stored).toMatchObject({
+        activity: {
+          icu_intervals: [
+            { start_time: 0, end_time: 600, average_watts: 150 },
+            { start_time: 600, end_time: 1800, average_watts: 250 },
+          ],
+        },
+      });
+      expect(JSON.stringify(stored)).not.toMatch(
+        /skyline_chart_bytes|intensity|"zone"|heartrate/,
       );
     });
   });
@@ -1100,7 +1437,7 @@ describe('useActivityDetails', () => {
         startLocal: WITHHELD_START,
         garminDevice: 'Garmin Edge 540',
         metrics: [
-          { metric: 'movingTime', value: 5400 },
+          { metric: 'ridingTime', value: 5400 },
           { metric: 'distance', value: 48_200 },
           { metric: 'averagePower', value: 182 },
           { metric: 'averageHeartRate', value: 141 },
@@ -1113,6 +1450,7 @@ describe('useActivityDetails', () => {
           intervals: [],
           endSeconds: 0,
           icuFtp: null,
+          icuZoneConfig: null,
           icuZoneTimes: null,
         },
         route: {
@@ -1143,6 +1481,50 @@ describe('useActivityDetails', () => {
         metrics: [],
         recorded: { intervals: [], icuZoneTimes: null },
         route: null,
+      });
+    });
+
+    it('shows a Garmin run with the metrics of a Foot Activity, and no cadence', async () => {
+      showGarminActivities([
+        garminActivity({
+          startDateLocal: WITHHELD_START,
+          sport: 'Run',
+          name: 'Bieg',
+          movingTimeSeconds: 2700,
+          distanceMeters: 9000,
+          averagePowerWatts: 246,
+          averageCadenceRpm: 86,
+          elapsedTimeSeconds: 2760,
+        }),
+      ]);
+
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toMatchObject({
+        isWithheldActivity: false,
+        metrics: [
+          { metric: 'movingTime', value: 2700 },
+          { metric: 'distance', value: 9000 },
+          { metric: 'averagePower', value: 246 },
+          { metric: 'elapsedTime', value: 2760 },
+        ],
+      });
+    });
+
+    it('shows a Garmin strength session its time alone, with no zero distance or power', async () => {
+      showGarminActivities([
+        garminActivity({
+          startDateLocal: WITHHELD_START,
+          sport: 'WeightTraining',
+          name: 'Siłownia',
+          movingTimeSeconds: 3480,
+          distanceMeters: 0,
+          averagePowerWatts: 0,
+          elapsedTimeSeconds: 3480,
+        }),
+      ]);
+
+      expect(await loadedDetailsOf(withheldFromGarminConnect())).toMatchObject({
+        isWithheldActivity: false,
+        metrics: [{ metric: 'time', value: 3480 }],
       });
     });
 

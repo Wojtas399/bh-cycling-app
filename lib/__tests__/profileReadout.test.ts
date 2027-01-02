@@ -30,6 +30,7 @@ function ride(rows: IntervalRow[], endSeconds: number): RecordedProfile {
     })),
     endSeconds,
     icuFtp: 250,
+    icuZoneConfig: null,
     icuZoneTimes: null,
   };
 }

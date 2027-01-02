@@ -16,6 +16,14 @@ _Avoid_: Notes-first workout, strength workout (as the general term)
 A session the athlete actually recorded on Intervals.icu, of any sport: a ride, a run, a strength session. An Activity that fulfils a Workout is paired to it; the athlete sets the pairing on Intervals.icu, and it counts whichever side records it. The two show as one item on the Activity's day — even when the Workout was planned for another day — as on Intervals.icu.
 _Avoid_: Ride, completed workout
 
+**Cycling Activity**:
+An Activity whose sport is one of the ride types that make a Workout a Cycling Workout. The Activity's own sport decides, not that of the Workout it is paired to.
+_Avoid_: Ride (one of the sports, not the whole kind)
+
+**Foot Activity**:
+An Activity covered on foot: a run, a trail or treadmill run, a walk or a hike. Its speed is told as pace, in minutes per kilometre. An Activity that is neither a Cycling Activity nor a Foot Activity, such as strength, HIIT, yoga or a swim, has no kind of its own.
+_Avoid_: Run (one of the sports, not the whole kind), running activity
+
 **Unplanned Activity**:
 An Activity not paired to any Workout, e.g. a spontaneous Zwift ride. It shows on its own day alongside that day's Workouts. It has no Workout Status: status describes a plan, and there is none.
 _Avoid_: Free ride (a kind of planned Workout), extra workout, unpaired ride
@@ -65,11 +73,11 @@ The planned shape of a Cycling Workout's effort, drawn from its steps: a block f
 _Avoid_: Workout graph, workout chart, Activity Profile, which is the recorded shape
 
 **Activity Profile**:
-The recorded shape of an Activity's effort, drawn from intervals.icu's detected intervals and coloured by power zone. Shown on Activity Details, and on a completed Workout's Workout Details below its Workout Profile, the two on one time scale.
+The recorded shape of an Activity's effort, drawn from its intervals on Intervals.icu in the one metric Intervals.icu measured them by: power, heart rate or pace. Each interval is as tall as its share of the athlete's threshold for that metric and coloured by that metric's zone. The athlete's settings on Intervals.icu pick the metric, not the sport alone, so a run can have a power profile and a ride without a power meter a heart-rate one. Shown on Activity Details, and on a completed Workout's Workout Details below its Workout Profile, the two on one time scale.
 _Avoid_: Workout Profile, which is the planned shape
 
 **Time in Zone**:
-How long a session spends in each power zone, Z1 to Z7, listed under the large profile card. The plan's time comes from the Workout's steps. The ride's time comes from intervals.icu's zone times, so the two apps agree, or from the Activity Profile when intervals.icu has none.
+How long a session spends in each zone, listed under the large profile card. The zones are those of the metric its profile is drawn in: Power Zones, heart-rate zones or pace zones. The plan's time comes from the Workout's steps. The Activity's time comes from intervals.icu's zone times, so the two apps agree, or from the Activity Profile when intervals.icu has none. Zones of different metrics are never set side by side: when the plan and the Activity are in different metrics, only the Activity's time shows.
 _Avoid_: Zone distribution, zone breakdown
 
 **Scrub Readout**:

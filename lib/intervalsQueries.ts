@@ -1,8 +1,8 @@
 import {
-  ACTIVITY_DETAILS_INTERVAL_FIELDS,
   type ActivityDetails,
   type ActivityOnDay,
   type StoredActivityDetails,
+  activityDetailsIntervalFields,
   activityDetailsListFields,
   toStoredActivity,
   toStoredWithheldActivity,
@@ -673,7 +673,7 @@ async function readActivityDetails(
     getActivityIntervals(
       accessToken,
       id,
-      { fields: ACTIVITY_DETAILS_INTERVAL_FIELDS },
+      { fields: activityDetailsIntervalFields(withHeartRate) },
       { signal },
     ),
   ]);
