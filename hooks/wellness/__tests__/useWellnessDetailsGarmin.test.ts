@@ -70,7 +70,7 @@ describe('useWellnessDetails with Garmin Wellness', () => {
     connectIntervals();
   });
 
-  it('fills a value Intervals.icu lacks from Garmin Wellness, keeping the rest of the day from Intervals.icu', async () => {
+  it('fills a value Intervals.icu lacks from Garmin Wellness, keeping the rest of the day from Intervals.icu, and says a value came from Garmin', async () => {
     mockGetWellnessRange.mockResolvedValue([
       { ...NIGHT_IN_INTERVALS, restingHR: null },
     ]);
@@ -94,6 +94,7 @@ describe('useWellnessDetails with Garmin Wellness', () => {
     expect(sectionOf(result.current.state, 'hrv')).toMatchObject({
       latest: { date: YESTERDAY, value: 58 },
     });
+    expect(result.current.showsGarminWellness).toBe(true);
   });
 
   it("keeps Intervals.icu's values over Garmin Wellness and says no value came from Garmin", async () => {
@@ -113,17 +114,6 @@ describe('useWellnessDetails with Garmin Wellness', () => {
       latest: { date: YESTERDAY, value: 48 },
     });
     expect(result.current.showsGarminWellness).toBe(false);
-  });
-
-  it('says a value came from Garmin while one it shows does', async () => {
-    mockGetWellnessRange.mockResolvedValue([
-      { ...NIGHT_IN_INTERVALS, restingHR: null },
-    ]);
-    showGarminWellness([{ date: YESTERDAY, restingHeartRateBpm: 46 }]);
-
-    const { result } = await renderSettled();
-
-    expect(result.current.showsGarminWellness).toBe(true);
   });
 
   it('shows the sections from Garmin Wellness alone when Intervals.icu has none in the range', async () => {

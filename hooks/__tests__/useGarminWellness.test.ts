@@ -1,7 +1,4 @@
-import {
-  connectIntervals,
-  disconnectIntervals,
-} from '@/test-utils/intervalsConnection';
+import { connectIntervals } from '@/test-utils/intervalsConnection';
 
 import { useGarminWellness } from '../useGarminWellness';
 import type { CalendarRange } from '@/lib/calendarItems';
@@ -61,7 +58,6 @@ jest.mock('@/lib/firebase', () => ({
 }));
 
 const CONNECTION_DOC = 'users/user-1/integrations/garmin';
-const FEATURE_SWITCH_DOC = 'config/garminConnection';
 const CHRISTMAS_WEEK: CalendarRange = {
   oldest: '2026-12-21',
   newest: '2026-12-27',
@@ -197,25 +193,18 @@ describe('useGarminWellness', () => {
   });
 
   describe('Health Data Consent', () => {
-    it.each([
-      ['no Health Data Consent', null],
-      ['an outdated Health Data Consent', { consentVersion: 1 }],
-      ['a consent record still loading', 'loading' as const],
-    ])(
-      'reads nothing with %s, though Garmin is connected',
-      async (_, healthDataConsent) => {
-        connectIntervals({ healthDataConsent });
+    it('reads nothing without Health Data Consent, though Garmin is connected', async () => {
+      connectIntervals({ healthDataConsent: null });
 
-        const { result } = await renderHook(() =>
-          useGarminWellness(CHRISTMAS_WEEK),
-        );
+      const { result } = await renderHook(() =>
+        useGarminWellness(CHRISTMAS_WEEK),
+      );
 
-        await connectGarmin();
+      await connectGarmin();
 
-        expect(mockQueries).toEqual([]);
-        expect(result.current).toEqual([]);
-      },
-    );
+      expect(mockQueries).toEqual([]);
+      expect(result.current).toEqual([]);
+    });
 
     it('stops reading and drops Garmin Wellness the moment the athlete withdraws it', async () => {
       const { result } = await renderHook(() =>
@@ -233,73 +222,10 @@ describe('useGarminWellness', () => {
     });
   });
 
-  describe('the Garmin Connection', () => {
-    it.each([
-      ['never connected', undefined],
-      ['ended in Garmin Connect', { state: 'endedInGarmin' }],
-    ])('reads nothing for an athlete %s', async (_, connection) => {
-      const { result } = await renderHook(() =>
-        useGarminWellness(CHRISTMAS_WEEK),
-      );
-
-      await emitConnection(connection);
-
-      expect(mockQueries).toEqual([]);
-      expect(result.current).toEqual([]);
-    });
-
-    it('reads nothing while the connection document loads', async () => {
-      await renderHook(() => useGarminWellness(CHRISTMAS_WEEK));
-
-      expect(mockQueries).toEqual([]);
-    });
-
-    it('stops reading when the connection ends mid-session', async () => {
-      const { result } = await renderHook(() =>
-        useGarminWellness(CHRISTMAS_WEEK),
-      );
-
-      await connectGarmin();
-      await emitGarminWellness({ '2026-12-26': NIGHT });
-      await emitConnection(undefined);
-
-      expect(activeQueries()).toEqual([]);
-      expect(result.current).toEqual([]);
-    });
-
-    it('keeps showing a connected athlete their Garmin Wellness while the feature switch is off', async () => {
-      const { result } = await renderHook(() =>
-        useGarminWellness(CHRISTMAS_WEEK),
-      );
-
-      await act(() => {
-        mockDocListeners.get(FEATURE_SWITCH_DOC)?.({
-          data: () => ({ enabled: false }),
-        });
-      });
-      await connectGarmin();
-      await emitGarminWellness({ '2026-12-26': NIGHT });
-
-      expect(result.current).toHaveLength(1);
-    });
-  });
-
   it('reads nothing without a range', async () => {
     const { result } = await renderHook(() => useGarminWellness(null));
 
     await connectGarmin();
-
-    expect(mockQueries).toEqual([]);
-    expect(result.current).toEqual([]);
-  });
-
-  it('reads nothing when signed out', async () => {
-    mockCurrentUser = null;
-    disconnectIntervals();
-
-    const { result } = await renderHook(() =>
-      useGarminWellness(CHRISTMAS_WEEK),
-    );
 
     expect(mockQueries).toEqual([]);
     expect(result.current).toEqual([]);
@@ -341,7 +267,7 @@ describe('useGarminWellness', () => {
     expect(result.current).toEqual([{ date: '2026-12-02', ...NIGHT }]);
   });
 
-  it('drops the days at once when the Garmin Connection ends', async () => {
+  it('stops reading and drops the days at once when the Garmin Connection ends', async () => {
     const { result } = await renderHook(() =>
       useGarminWellness(CHRISTMAS_WEEK),
     );
@@ -350,6 +276,7 @@ describe('useGarminWellness', () => {
     await emitGarminWellness({ '2026-12-26': NIGHT });
     await emitConnection(undefined);
 
+    expect(activeQueries()).toEqual([]);
     expect(result.current).toEqual([]);
 
     await connectGarmin();

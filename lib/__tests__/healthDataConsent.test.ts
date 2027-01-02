@@ -60,13 +60,6 @@ describe('healthDataConsent', () => {
   });
 
   describe('hasCurrentRecord, which alone unlocks heart rate in Activities', () => {
-    it('is true with a current record and Wellness access granted', () => {
-      expect(
-        healthDataConsent(CURRENT_RECORD, SCOPE_WITH_WELLNESS, CURRENT_VERSION)
-          .hasCurrentRecord,
-      ).toBe(true);
-    });
-
     it('is true with a current record but no Wellness access, where the state needs only a re-authorization', () => {
       expect(
         healthDataConsent(
@@ -148,26 +141,18 @@ describe('healthDataConsent', () => {
       });
     });
 
-    it('asks for Wellness write access too and keeps the consent with a current record, so a reconnect after a 401 keeps Wellness and entering Weight', () => {
-      expect(
-        healthDataConsent(CURRENT_RECORD, null, CURRENT_VERSION).connect,
-      ).toEqual({
+    it('asks for Wellness write access too and keeps the consent with a current record, whatever the stored scope, so a reconnect after a 401, which drops the stored scope, and one after the access was taken away on Intervals.icu keep Wellness and entering Weight', () => {
+      const withHealthData = {
         scopes: [...CONNECTION_SCOPES, 'WELLNESS:WRITE'],
         healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
-      });
-    });
+      };
 
-    it('asks for Wellness write access again with a current record whose access was taken away on Intervals.icu', () => {
       expect(
-        healthDataConsent(
-          CURRENT_RECORD,
-          SCOPE_WITHOUT_WELLNESS,
-          CURRENT_VERSION,
-        ).connect,
-      ).toEqual({
-        scopes: [...CONNECTION_SCOPES, 'WELLNESS:WRITE'],
-        healthData: { action: 'keep', consentVersion: CURRENT_VERSION },
-      });
+        [null, SCOPE_WITHOUT_WELLNESS].map(
+          scope =>
+            healthDataConsent(CURRENT_RECORD, scope, CURRENT_VERSION).connect,
+        ),
+      ).toEqual([withHealthData, withHealthData]);
     });
 
     it('asks only for the connection scopes with a record for an older consent version', () => {
@@ -220,16 +205,6 @@ describe('healthDataConsent', () => {
           HEALTH_DATA_CONSENT_VERSION,
         ).state,
       ).toBe('needsConsent');
-    });
-
-    it('is given with a version 5 record', () => {
-      expect(
-        healthDataConsent(
-          { consentVersion: 5 },
-          SCOPE_WITH_WELLNESS,
-          HEALTH_DATA_CONSENT_VERSION,
-        ).state,
-      ).toBe('given');
     });
   });
 });

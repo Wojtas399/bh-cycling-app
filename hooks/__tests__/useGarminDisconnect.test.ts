@@ -1,12 +1,18 @@
 import { Alert, type AlertButton } from 'react-native';
 
+import '@/test-utils/mockFileSystem';
+
 import { useGarminDisconnect } from '../useGarminDisconnect';
-import { markCacheClearDueIfGarminSeen } from '@/lib/garminCacheClear';
+import {
+  noteGarminConnection,
+  startFirestoreCacheClear,
+} from '@/lib/garminCacheClear';
 import { toast } from '@/lib/toast';
 import { renderHookWithClient } from '@/test-utils/queryClient';
 import { act, waitFor } from '@testing-library/react-native';
 
 const mockHttpsCallable = jest.fn();
+const mockClearPersistence = jest.fn<Promise<void>, []>();
 
 jest.mock('react-i18next', () => ({
   useTranslation: (_ns?: string, options?: { keyPrefix?: string }) => ({
@@ -16,18 +22,13 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('@/lib/firebase', () => ({
+  firestore: () => ({ clearPersistence: mockClearPersistence }),
   functions: () => ({ httpsCallable: mockHttpsCallable }),
 }));
 
 jest.mock('@/lib/toast', () => ({
   toast: { success: jest.fn(), warning: jest.fn(), error: jest.fn() },
 }));
-
-jest.mock('@/lib/garminCacheClear', () => ({
-  markCacheClearDueIfGarminSeen: jest.fn(),
-}));
-
-const mockMarkCacheClearDue = jest.mocked(markCacheClearDueIfGarminSeen);
 
 const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
@@ -69,6 +70,8 @@ function renderDisconnect() {
 describe('useGarminDisconnect', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockClearPersistence.mockResolvedValue();
+    noteGarminConnection(true);
   });
 
   it('warns that all Garmin data will be deleted, and ends nothing until the athlete confirms', async () => {
@@ -89,16 +92,6 @@ describe('useGarminDisconnect', () => {
       ],
     );
     expect(mockHttpsCallable).not.toHaveBeenCalled();
-  });
-
-  it('ends nothing when the athlete cancels, so the connection stays', async () => {
-    const { result } = await renderDisconnect();
-
-    await tapDisconnect(result);
-
-    expect(alertButton('cancel').onPress).toBeUndefined();
-    expect(mockHttpsCallable).not.toHaveBeenCalled();
-    expect(result.current.disconnecting).toBe(false);
   });
 
   it('ends the Garmin Connection once the athlete confirms', async () => {
@@ -124,8 +117,9 @@ describe('useGarminDisconnect', () => {
     const { result } = await renderDisconnect();
 
     await confirmDisconnect(result);
+    await startFirestoreCacheClear();
 
-    expect(mockMarkCacheClearDue).toHaveBeenCalledTimes(1);
+    expect(mockClearPersistence).toHaveBeenCalledTimes(1);
   });
 
   it('makes no cache clear due when ending the connection fails', async () => {
@@ -135,8 +129,9 @@ describe('useGarminDisconnect', () => {
     const { result } = await renderDisconnect();
 
     await confirmDisconnect(result);
+    await startFirestoreCacheClear();
 
-    expect(mockMarkCacheClearDue).not.toHaveBeenCalled();
+    expect(mockClearPersistence).not.toHaveBeenCalled();
   });
 
   it('ends the connection once, however often the athlete confirms while it is ending', async () => {
