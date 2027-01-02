@@ -1,6 +1,17 @@
+import {
+  GARMIN_ANDROID_REDIRECT_URI,
+  GARMIN_REDIRECT_URI,
+} from '../oauthRedirect';
 import { sentryOptions, sentryUser } from '../sentryConfig';
 
 const DSN = 'https://public@o1.ingest.sentry.io/2';
+
+const GARMIN_CODE = 'c0de-from-the-sign-in';
+const GARMIN_STATE = 'staging.Qm9va2luZy1hdHRlbXB0LXNlY3JldC0zMi1ieXRlcw_';
+const GARMIN_RETURN_ADDRESSES = [
+  ['the shared website address', GARMIN_REDIRECT_URI],
+  ['the app address the page opens on Android', GARMIN_ANDROID_REDIRECT_URI],
+];
 
 describe('sentryOptions', () => {
   it('turns Sentry off when the build has no DSN', () => {
@@ -107,6 +118,21 @@ describe('beforeSend', () => {
     );
   });
 
+  it.each(GARMIN_RETURN_ADDRESSES)(
+    'filters the Garmin code and state out of %s in the request URL',
+    (_address, returnAddress) => {
+      const { beforeSend } = releaseOptions();
+
+      expect(
+        beforeSend({
+          request: {
+            url: `${returnAddress}?state=${GARMIN_STATE}&code=${GARMIN_CODE}`,
+          },
+        }).request?.url,
+      ).toBe(`${returnAddress}?state=[Filtered]&code=[Filtered]`);
+    },
+  );
+
   it('filters tokens and the OAuth code and state out of the query string, in each of its forms', () => {
     const { beforeSend } = releaseOptions();
     const queryString = (query_string: string | Record<string, string>) =>
@@ -153,6 +179,27 @@ describe('beforeSend', () => {
 });
 
 describe('beforeBreadcrumb', () => {
+  it.each(GARMIN_RETURN_ADDRESSES)(
+    "filters the Garmin code and state out of %s in a breadcrumb's message and data",
+    (_address, returnAddress) => {
+      const { beforeBreadcrumb } = releaseOptions();
+      const returned = `${returnAddress}?code=${GARMIN_CODE}&state=${GARMIN_STATE}`;
+      const filtered = `${returnAddress}?code=[Filtered]&state=[Filtered]`;
+
+      expect(
+        beforeBreadcrumb({
+          category: 'navigation',
+          message: `Opened ${returned}`,
+          data: { to: returned, link: { url: returned } },
+        }),
+      ).toEqual({
+        category: 'navigation',
+        message: `Opened ${filtered}`,
+        data: { to: filtered, link: { url: filtered } },
+      });
+    },
+  );
+
   it("filters tokens and the OAuth code and state out of a breadcrumb's URLs and message", () => {
     const { beforeBreadcrumb } = releaseOptions();
 
